@@ -10,7 +10,12 @@ import { loadStripe, type Appearance } from "@stripe/stripe-js";
 const publishableKey = process.env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY;
 export const stripePromise = publishableKey ? loadStripe(publishableKey) : null;
 
-export const STRIPE_FONTS = [{ cssSrc: "https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" }];
+/**
+ * No web fonts in Stripe's frames: loading Inter from Google Fonts there would
+ * send the student's IP address to Google (a GDPR problem in Germany). The
+ * site's own fonts are self-hosted by next/font; Stripe uses the system font.
+ */
+export const STRIPE_FONTS: never[] = [];
 
 // ── Theme → Stripe appearance ─────────────────────────────────────────
 // Stripe's form draws in its own frame, so it needs solid colours. Midnight
@@ -80,7 +85,7 @@ function readAppearance(base: Element | null): Appearance {
       colorTextSecondary: css(muted),
       colorTextPlaceholder: css(muted),
       colorDanger: css(danger),
-      fontFamily: "Inter, system-ui, sans-serif",
+      fontFamily: "system-ui, -apple-system, \"Segoe UI\", Roboto, sans-serif",
       fontSizeBase: "15px",
       borderRadius: "10px",
       spacingUnit: "4px",
