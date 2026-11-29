@@ -10,6 +10,7 @@ import { requireField, requireOneOf } from "../lib/validation";
 import { checkRateLimit, getClientIp } from "../lib/ratelimit";
 import { isSafeNext } from "../lib/isSafeNext";
 import type { ActionResult } from "../lib/types";
+import { cancelSignup } from "@/lib/stripe/signup";
 
 const IB_YEAR_OPTIONS = ["Pre-IB", "DP1", "DP2", "Alumni", "Educator"];
 
@@ -192,6 +193,15 @@ export async function deleteAccount(): Promise<ActionResult<null> | void> {
     data: { user },
   } = await supabase.auth.getUser();
   if (!user) return { success: false, error: "Not logged in" };
+
+  // A DiplomaPro plan stops first: otherwise a monthly subscription would
+  // keep charging after the account (and its sign-up row) is gone.
+  try {
+    await cancelSignup(user.id, "now", { includePaid: true });
+  } catch (e) {
+    console.error("deleteAccount: cancel plan", e);
+    return { success: false, error: "Couldn't cancel your DiplomaPro plan. Try again, or contact us." };
+  }
 
   const admin = createAdminClient();
   const { error } = await admin.auth.admin.deleteUser(user.id);
