@@ -23,17 +23,17 @@ function longDate(iso: string): string {
  * and how often your codes have been used. Counts only; never who.
  */
 export function SharingReward({ stats, isUnlimited = false }: { stats: SharingRewardStats; isUnlimited?: boolean }) {
-  const [claimedUntil, setClaimedUntil] = useState<string | null>(null);
+  const [claimedWeek, setClaimedWeek] = useState<{ startsAt: string; expiresAt: string; later: boolean } | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, start] = useTransition();
   const done = Math.min(stats.friends, stats.goal);
-  const claimed = !!stats.claimedAt || !!claimedUntil;
+  const claimed = !!stats.claimedAt || !!claimedWeek;
 
   const claim = () => {
     setError(null);
     start(async () => {
       const r = await claimShareRewardAction();
-      if (r.ok) setClaimedUntil(r.expiresAt);
+      if (r.ok) setClaimedWeek({ startsAt: r.startsAt, expiresAt: r.expiresAt, later: Date.parse(r.startsAt) > Date.now() + 60_000 });
       else setError(r.error);
     });
   };
@@ -50,10 +50,12 @@ export function SharingReward({ stats, isUnlimited = false }: { stats: SharingRe
           </h2>
           <p className="text-body-md text-on-surface-variant">
             {claimed
-              ? claimedUntil
-                ? `Thanks for sharing. Your Pro now runs until ${longDate(claimedUntil)}.`
+              ? claimedWeek
+                ? claimedWeek.later
+                  ? `Thanks for sharing. Your week of Pro runs from ${longDate(claimedWeek.startsAt)} to ${longDate(claimedWeek.expiresAt)}.`
+                  : `Thanks for sharing. Your Pro now runs until ${longDate(claimedWeek.expiresAt)}.`
                 : "Thanks for sharing. Keep going: every code you share helps someone revise."
-              : `When ${stats.goal} different students redeem your set or Hub codes, you can claim ${stats.rewardDays} days of DiplomaPro, once. It adds on after any Pro you already have.`}
+              : `When ${stats.goal} different students redeem your set or Hub codes, you can claim ${stats.rewardDays} days of DiplomaPro, once. It starts when DiplomaPro launches on 1 December, or after any Pro you already have.`}
           </p>
         </div>
       </div>

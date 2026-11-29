@@ -3,6 +3,9 @@
 import { revalidatePath } from "next/cache";
 import { createClient } from "../supabase/server";
 import { createAdminClient } from "../supabase/admin";
+import { cancelSignup } from "@/lib/stripe/signup";
+import { runCampaignCharges, type ChargeRun } from "@/lib/stripe/charge";
+import { campaignOpen } from "@/lib/campaign";
 import { isAdmin } from "../admin";
 import { createNotification } from "./notifications";
 import type { ActionResult } from "../types";
@@ -20,8 +23,8 @@ async function requireAdmin() {
   return { admin: createAdminClient(), user: user! };
 }
 
-export type EntitlementPlan = "beta" | "trial" | "monthly" | "one_year" | "two_year" | "unlimited";
-export type EntitlementSource = "beta" | "code" | "points" | "lemon_squeezy" | "admin" | "referral";
+export type EntitlementPlan = "beta" | "trial" | "monthly" | "until_exams" | "one_year" | "two_year" | "unlimited";
+export type EntitlementSource = "beta" | "code" | "points" | "lemon_squeezy" | "admin" | "referral" | "stripe";
 export type EntitlementStatus = "active" | "scheduled" | "ended";
 
 export type AdminEntitlementRow = {
@@ -49,7 +52,7 @@ export type ProAdminStats = {
 
 export type ProUserHit = { id: string; displayName: string; email: string; isPro: boolean; expiresAt: string | null };
 
-const PLANS: EntitlementPlan[] = ["unlimited", "beta", "trial", "monthly", "one_year", "two_year"];
+const PLANS: EntitlementPlan[] = ["unlimited", "beta", "trial", "monthly", "until_exams", "one_year", "two_year"];
 const DAY_MS = 86_400_000;
 
 function ms(v: string): number {
@@ -196,7 +199,7 @@ export async function grantBetaEntitlement(userId: string, days: number, note?: 
 export async function endEntitlement(id: string): Promise<ActionResult<null>> {
   const ctx = await requireAdmin();
   if (!ctx) return { success: false, error: "Not authorized" };
-  const { data: row, error } = await ctx.admin.from("entitlements").select("plan, starts_at, expires_at").eq("id", id).single();
+  const { data: row, error } = await ctx.admin.from("entitlements").select("plan, source, user_id, starts_at, expires_at").eq("id", id).single();
   if (error) return { success: false, error: error.message };
   if (row.plan === "unlimited") return { success: false, error: "The admin's unlimited Pro can't be ended here" };
   const now = Date.now();
@@ -205,9 +208,25 @@ export async function endEntitlement(id: string): Promise<ActionResult<null>> {
   const end = new Date(Math.max(now, ms(row.starts_at))).toISOString();
   const { error: e2 } = await ctx.admin.from("entitlements").update({ expires_at: end }).eq("id", id);
   if (e2) return { success: false, error: e2.message };
+  // Ending a card-saved trial cancels the campaign sign-up too: no charge on
+  // the campaign's last day, out of the counter, and they can join again.
+  if (row.source === "stripe") {
+    const res = await cancelCampaignSignup(row.user_id as string);
+    if (!res.success) return res;
+  }
   revalidatePath("/admin/pro");
   revalidatePath("/admin/users");
   return { success: true, data: null };
+}
+
+/** Cancels a student's campaign sign-up, paid or not (lib/stripe/signup.ts): no more charges, card removed. No automatic refund. */
+async function cancelCampaignSignup(userId: string): Promise<ActionResult<null>> {
+  try {
+    await cancelSignup(userId, "now", { includePaid: true });
+    return { success: true, data: null };
+  } catch (e) {
+    return { success: false, error: (e as Error).message };
+  }
 }
 
 /** Ends every running or scheduled entitlement of one student. */
@@ -332,4 +351,23 @@ export async function getProCodes(): Promise<ActionResult<AdminProCode[]>> {
       redeemedBy: (r.share_code_redemptions ?? []).map((x) => ({ userId: x.user_id, name: x.user?.display_name || "Student", at: x.redeemed_at })),
     })),
   };
+}
+
+/**
+ * Admin → Pro, "Run campaign charges": the same job as the daily cron. Before
+ * the campaign ends it only runs with sandbox keys (sk_test_…), for testing,
+ * and then doesn't fix the final price.
+ */
+export async function runCampaignChargesNow(): Promise<ActionResult<ChargeRun>> {
+  const ctx = await requireAdmin();
+  if (!ctx) return { success: false, error: "Not authorized" };
+  const sandbox = (process.env.STRIPE_SECRET_KEY ?? "").startsWith("sk_test_");
+  if (campaignOpen() && !sandbox) return { success: false, error: "The campaign hasn't ended. Charges run on their own when it does." };
+  try {
+    const run = await runCampaignCharges({ force: sandbox });
+    revalidatePath("/admin/pro");
+    return { success: true, data: run };
+  } catch (e) {
+    return { success: false, error: (e as Error).message };
+  }
 }

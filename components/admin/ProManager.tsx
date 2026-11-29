@@ -11,6 +11,7 @@ import {
   endEntitlement,
   grantBetaEntitlement,
   refreshProNow,
+  runCampaignChargesNow,
   searchUsersForPro,
   type AdminEntitlementRow,
   type ProUserHit,
@@ -21,6 +22,7 @@ const PLAN_LABEL: Record<AdminEntitlementRow["plan"], string> = {
   beta: "Beta",
   trial: "Trial",
   monthly: "Monthly",
+  until_exams: "Until exams",
   one_year: "1 year",
   two_year: "2 years",
   unlimited: "Unlimited",
@@ -32,6 +34,7 @@ const SOURCE_LABEL: Record<AdminEntitlementRow["source"], string> = {
   lemon_squeezy: "Lemon Squeezy",
   admin: "Admin",
   referral: "Referral week",
+  stripe: "Stripe",
 };
 const DAY_CHOICES = [7, 30, 90, 365];
 
@@ -302,6 +305,39 @@ export function RefreshNow() {
         className="inline-flex items-center gap-xs rounded-lg border border-primary text-primary px-md py-xs text-label-md font-semibold hover:bg-primary-fixed disabled:opacity-60 cursor-pointer"
       >
         <RefreshCw size={14} aria-hidden="true" className={pending ? "animate-spin" : ""} /> Refresh now
+      </button>
+    </div>
+  );
+}
+
+/** Runs the campaign charge job now (sandbox keys only before the campaign ends). */
+export function RunChargesNow() {
+  const router = useRouter();
+  const [text, setText] = useState<string | null>(null);
+  const [pending, start] = useTransition();
+  return (
+    <div className="flex items-center gap-sm">
+      {text && <span className="text-label-md text-on-surface-variant">{text}</span>}
+      <button
+        type="button"
+        disabled={pending}
+        onClick={() =>
+          start(async () => {
+            if (!confirm("Charge every saved card in the launch campaign now?")) return;
+            const res = await runCampaignChargesNow();
+            setText(
+              res.success
+                ? res.data.ran
+                  ? `€${((res.data.priceCents ?? 0) / 100).toFixed(2)}/month · ${res.data.paid} paid · ${res.data.actionNeeded} to approve · ${res.data.processing} processing · ${res.data.errors} errors · ${res.data.expired} expired · ${res.data.remaining} left`
+                  : "Nothing to do yet"
+                : res.error,
+            );
+            router.refresh();
+          })
+        }
+        className="inline-flex items-center gap-xs rounded-lg border border-primary text-primary px-md py-xs text-label-md font-semibold hover:bg-primary-fixed disabled:opacity-60 cursor-pointer"
+      >
+        <RefreshCw size={14} aria-hidden="true" className={pending ? "animate-spin" : ""} /> Run campaign charges
       </button>
     </div>
   );

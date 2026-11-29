@@ -44,7 +44,9 @@ export async function GET(request: Request) {
       .eq("id", data.user.id)
       .single();
 
-    const destination = profile?.ib_year ? (safeNext ?? "/") : "/profile/edit";
+    const destination = profile?.ib_year
+      ? (safeNext ?? "/")
+      : `/profile/edit${safeNext ? `?next=${encodeURIComponent(safeNext)}` : ""}`; // keeps e.g. /pro/join after the profile
 
     return NextResponse.redirect(`${origin}${destination}`, {
       headers: response.headers, // carry over the session cookies we set above

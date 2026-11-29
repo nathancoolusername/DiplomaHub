@@ -7,6 +7,7 @@ import { Eye } from "lucide-react";
 import { Logo } from "@/components/Logo";
 import { Spinner } from "@/components/spinner";
 import { isSafeNext } from "@/app/lib/isSafeNext";
+import { GoogleButton, OrEmail } from "@/components/auth/GoogleButton";
 
 export default function SignupPage({ searchParams }: { searchParams: Promise<{ next?: string }> }) {
   // Where to go after signing up (a shared code link keeps its code this way).
@@ -61,11 +62,19 @@ export default function SignupPage({ searchParams }: { searchParams: Promise<{ n
     <div className="py-20 px-md bg-surface-container h-full flex flex-col gap-margin items-center">
       <div className="w-full max-w-140 flex flex-col gap-gutter bg-surface-container-lowest p-margin rounded-xl border-1 border-outline-variant">
         <Logo size="lg" prefix="Join " />
-        <h1 className="text-headline-lg font-semibold font-serif">Sign up</h1>
+        <h1 className="sr-only">Sign up for DiplomaHub</h1>
         {guestName !== null && (
           <p className="rounded-lg bg-primary/10 px-md py-sm text-body-md text-on-surface">
             You&apos;ve been playing Deadline as a guest. Sign up here and your games and wins come with you.
           </p>
+        )}
+
+        {/* Google makes a new account, so a Deadline guest (whose games carry over by email sign-up) doesn't get it. */}
+        {guestName === null && (
+          <>
+            <GoogleButton next={next} />
+            <OrEmail />
+          </>
         )}
 
         <form onSubmit={onSubmit} className="space-y-4">

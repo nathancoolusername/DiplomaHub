@@ -69,7 +69,7 @@ export async function redeemCodeAction(code: string, choice?: HubSetChoice): Pro
 }
 
 /** "Claim your week of Pro" on /codes (3 students redeemed your codes; once per account). */
-export async function claimShareRewardAction(): Promise<{ ok: true; expiresAt: string } | { ok: false; error: string }> {
+export async function claimShareRewardAction(): Promise<{ ok: true; startsAt: string; expiresAt: string } | { ok: false; error: string }> {
   await getViewer();
   try {
     const r = await claimShareReward();

@@ -19,7 +19,8 @@ export const QUESTION_LABEL: Record<ReviewKind, string> = {
   tok_exhibition: "IA prompt (word for word)",
 };
 
-export const REVIEWS_PER_MONTH = 6;
+/** Pro's monthly review cap (a trial gets fewer: lib/plans.ts REVIEW_CAPS). */
+export { PRO_REVIEWS_PER_MONTH as REVIEWS_PER_MONTH } from "@/lib/plans";
 
 /** Subjects whose IA can be reviewed, with what the IA is called. */
 export const IA_SUBJECTS: Record<string, string> = {

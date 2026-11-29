@@ -1,5 +1,6 @@
 // app/profile/page.tsx
 import { redirect } from "next/navigation";
+import { isSafeNext } from "@/app/lib/isSafeNext";
 import { ProfileForm } from "@/components/profile/ProfileForm";
 import { ResendConfirmationButton } from "@/components/profile/ReconfirmButton";
 import { ProBadgeToggle } from "@/components/profile/ProBadgeToggle";
@@ -10,7 +11,8 @@ import {
   getCurrentUser,
 } from "@/app/lib/get-current-user";
 
-export default async function ProfilePage() {
+export default async function ProfilePage({ searchParams }: { searchParams: Promise<{ next?: string }> }) {
+  const next = isSafeNext((await searchParams).next);
   const profile = await getCurrentUserProfile();
   const user = await getCurrentUser();
   if (!user) redirect("/login");
@@ -40,7 +42,7 @@ export default async function ProfilePage() {
         </div>
       )}
 
-      <ProfileForm profile={profile} email={profile.email} />
+      <ProfileForm profile={profile} email={profile.email} next={next} />
 
       <section className="flex flex-col gap-sm rounded-lg border border-outline-variant bg-surface-container-lowest p-md">
         <div>

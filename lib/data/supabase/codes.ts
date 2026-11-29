@@ -145,9 +145,9 @@ export async function getSharingStats(): Promise<SharingStats | null> {
 }
 
 /** claim_share_reward: the week of Pro for sharing with 3 students (once per account). */
-export async function claimShareReward(): Promise<{ ok: true; expiresAt: string } | { ok: false; reason: "already_claimed" | "not_yet" | "already_unlimited" }> {
+export async function claimShareReward(): Promise<{ ok: true; startsAt: string; expiresAt: string } | { ok: false; reason: "already_claimed" | "not_yet" | "already_unlimited" }> {
   const r = await rpc<any>("claim_share_reward");
-  return r?.ok ? { ok: true, expiresAt: r.expires_at } : { ok: false, reason: r?.reason ?? "not_yet" };
+  return r?.ok ? { ok: true, startsAt: r.starts_at, expiresAt: r.expires_at } : { ok: false, reason: r?.reason ?? "not_yet" };
 }
 
 /** public_share_uses: how often someone's set and Hub codes were used (shown on profiles). Null if unavailable. */

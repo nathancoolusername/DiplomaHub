@@ -12,7 +12,7 @@ export const metadata: Metadata = {
 // /games: every game in one place (the menu's "Games" item). Static.
 export default function GamesPage() {
   return (
-    <div className="max-w-[960px] mx-auto px-md py-xl flex flex-col gap-lg">
+    <div className="w-full max-w-[1200px] mx-auto px-md md:px-lg py-xl flex flex-col gap-lg">
       <header className="flex flex-col gap-sm">
         <h1 className="font-serif font-bold text-headline-lg md:text-display-lg text-on-surface">Games</h1>
         <p className="text-body-lg text-on-surface-variant">A few minutes off, for a break between sets or a night with friends.</p>

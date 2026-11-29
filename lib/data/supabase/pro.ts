@@ -7,7 +7,7 @@ import { check, db, requireUserId, rpc } from "./client";
 // users.pro_expires_at are kept in step by a trigger and an hourly pg_cron
 // job; the expiry is checked here too, so Pro ends on time between runs.
 
-export type ProPlan = "beta" | "trial" | "monthly" | "one_year" | "two_year" | "unlimited";
+export type ProPlan = "beta" | "trial" | "monthly" | "until_exams" | "one_year" | "two_year" | "unlimited";
 
 export type ProStatus = {
   isPro: boolean;
@@ -78,4 +78,22 @@ export async function requirePro(message?: string): Promise<ProStatus> {
 /** "Hide my Pro badge": other people stop seeing it; Pro itself is unchanged. */
 export async function setProBadgeHidden(hidden: boolean): Promise<void> {
   await rpc("set_pro_badge_hidden", { p_hidden: hidden });
+}
+
+export type UpcomingPro = { startsAt: string; expiresAt: string; source: string };
+
+/** Pro that's booked but hasn't started (a referral week waiting for launch, say). Null when none. */
+export async function getUpcomingPro(): Promise<UpcomingPro | null> {
+  const uid = await requireUserId();
+  const sb = await db();
+  const { data, error } = await sb
+    .from("entitlements")
+    .select("starts_at, expires_at, source")
+    .eq("user_id", uid)
+    .gt("starts_at", new Date().toISOString())
+    .order("starts_at", { ascending: true })
+    .limit(1);
+  check(error);
+  const r = data?.[0];
+  return r ? { startsAt: r.starts_at as string, expiresAt: r.expires_at as string, source: r.source as string } : null;
 }

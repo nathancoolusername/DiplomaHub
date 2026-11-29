@@ -1,11 +1,11 @@
 import Link from "next/link";
 import { getProAdminData, getProCodes } from "@/app/lib/actions/admin-pro";
-import { EntitlementsTable, GrantBeta, MakeProCodes, RefreshNow } from "@/components/admin/ProManager";
+import { EntitlementsTable, GrantBeta, MakeProCodes, RefreshNow, RunChargesNow } from "@/components/admin/ProManager";
 import { Empty, PageHeader, Panel, StatCard, StatGrid, StatsError } from "@/components/admin/ui";
 
 type Props = { searchParams: Promise<{ user?: string }> };
 
-const PLAN_LABEL: Record<string, string> = { unlimited: "Unlimited", beta: "Beta", trial: "Trial", monthly: "Monthly", one_year: "1 year", two_year: "2 years" };
+const PLAN_LABEL: Record<string, string> = { unlimited: "Unlimited", beta: "Beta", trial: "Trial", monthly: "Monthly", until_exams: "Until exams", one_year: "1 year", two_year: "2 years" };
 const th = "px-md py-sm text-label-sm font-semibold text-on-surface-variant uppercase";
 const shortDate = (iso: string) => new Date(iso).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -19,7 +19,7 @@ export default async function AdminProPage({ searchParams }: Props) {
     <PageHeader
       title="Pro"
       description="Who has DiplomaPro and until when. Give beta Pro, make codes or end Pro here; the hourly job (and Refresh now) switches off Pro that ran out. Bro's usage, cost and flags are in Admin → Bro."
-      right={<RefreshNow />}
+      right={<div className="flex flex-wrap items-center gap-sm"><RunChargesNow /><RefreshNow /></div>}
     />
   );
 

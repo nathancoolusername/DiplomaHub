@@ -14,9 +14,12 @@ import type { UserProfile } from "@/app/lib/types";
 export function ProfileForm({
   profile,
   email,
+  next = null,
 }: {
   profile: UserProfile;
   email: string;
+  /** Where to go after saving (a new Google account on its way to /pro/join). */
+  next?: string | null;
 }) {
   const router = useRouter();
   const [error, setError] = useState<string | null>(null);
@@ -55,7 +58,7 @@ export function ProfileForm({
       return;
     }
 
-    router.push(`/profile/${profile.id}`);
+    router.push(next ?? `/profile/${profile.id}`);
   }
 
   function onSubmit(e: FormEvent<HTMLFormElement>) {
