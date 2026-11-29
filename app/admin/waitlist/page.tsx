@@ -2,6 +2,7 @@ import { getWaitlistEntries, getWaitlistStats, parseRange } from "@/app/lib/admi
 import { LineChart } from "@/components/admin/charts/LineChart";
 import { BarChart } from "@/components/admin/charts/BarChart";
 import { WaitlistTable } from "@/components/admin/WaitlistTable";
+import { NotifyWaitlist } from "@/components/admin/NotifyWaitlist";
 import { CHART_1, CHART_2, CHART_3, Empty, PageHeader, Panel, RangeSelect, StatCard, StatGrid, StatsError, percent } from "@/components/admin/ui";
 
 type Props = { searchParams: Promise<{ range?: string }> };
@@ -9,7 +10,7 @@ type Props = { searchParams: Promise<{ range?: string }> };
 export default async function AdminWaitlistPage({ searchParams }: Props) {
   const range = parseRange((await searchParams).range);
   const [result, entries] = await Promise.all([getWaitlistStats(range), getWaitlistEntries(100)]);
-  const header = <PageHeader title="Waitlist" description="People who want DiplomaPro when it opens." right={<RangeSelect basePath="/admin/waitlist" range={range} />} />;
+  const header = <PageHeader title="Waitlist" description="People who want DiplomaPro when it opens." right={<div className="flex flex-wrap items-center gap-sm"><NotifyWaitlist /><RangeSelect basePath="/admin/waitlist" range={range} /></div>} />;
   if (!result.ok) {
     return (
       <>

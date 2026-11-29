@@ -19,7 +19,7 @@ import { links } from "@/lib/practice/links";
 import { DAILY_CAPS, PRO_COMING_SOON } from "@/lib/plans";
 import { REVIEWS_PER_MONTH } from "@/lib/review/labels";
 import { getCurrentUserId } from "@/app/lib/get-current-user";
-import { getBroConversations, getProStatus } from "@/lib/data";
+import { getBroConversations, getProStatus, onProWaitlist } from "@/lib/data";
 import { getTodayUsage } from "@/lib/data/supabase/usage";
 import { getReviewAllowance, getReviewProjects } from "@/lib/data/supabase/reviews";
 import { ProHub } from "@/components/pro/ProHub";
@@ -225,10 +225,13 @@ export default async function ProPage({ searchParams }: { searchParams: Promise<
   }
   const joined = await joinedReady;
   const upcoming = uid ? await getUpcomingPro().catch(() => null) : null;
+  // Once sign-up opens, students from the waitlist get a "you're first in" banner until they join.
+  const fromWaitlist = uid && !PRO_COMING_SOON && campaignOpen() ? await onProWaitlist().catch(() => false) : false;
   const checkoutOpen = !PRO_COMING_SOON && campaignOpen();
   const endDate = campaignEndLabel;
   return (
     <div className="w-full max-w-[1200px] mx-auto px-md md:px-lg py-xl flex flex-col gap-xl [&_p:not([class*=max-w])]:max-w-[75ch]">
+      {fromWaitlist && <WaitlistBanner endDate={campaignEndLabel} />}
       {upcoming && <UpcomingProBanner upcoming={upcoming} />}
 
       <LaunchCounter initial={joined} />
@@ -455,3 +458,34 @@ async function planCardFor(uid: string, joined: number): Promise<React.ReactNode
   return <ManagePlan kind="monthly" price={euros(unit / 100)} nextPayment={next} method={method} cancelsOn={sub?.cancel_at_period_end ? next : null} />;
 }
 
+/** For students who joined the waitlist, once sign-up is open: thanks, and straight to checkout. */
+function WaitlistBanner({ endDate }: { endDate: string }) {
+  return (
+    <section
+      className="relative overflow-hidden rounded-3xl border border-primary bg-primary/10 p-lg md:p-xl flex flex-col sm:flex-row sm:items-center gap-lg"
+      aria-labelledby="waitlist-heading"
+    >
+      <div className="absolute -left-10 -bottom-12 w-56 h-56 rounded-full bg-primary/20 blur-3xl" aria-hidden="true" />
+      <div className="relative shrink-0 self-center sm:self-auto">
+        <DiplomaBroMark size={72} state="notification" />
+      </div>
+      <div className="relative flex-1 flex flex-col gap-xs">
+        <span className="self-start rounded-full bg-tertiary-container text-on-tertiary-container px-sm py-px text-label-sm font-bold uppercase tracking-wide">
+          You were on the list
+        </span>
+        <h2 id="waitlist-heading" className="font-serif font-bold text-headline-md md:text-headline-lg text-on-surface">
+          DiplomaPro is open, and you&apos;re first in
+        </h2>
+        <p className="text-body-md text-on-surface-variant">
+          Thanks for waiting. Start free until {endDate}: every student who joins brings the price down for everyone.
+        </p>
+      </div>
+      <Link
+        href="/pro/join"
+        className="relative self-start sm:self-center inline-flex items-center justify-center rounded-full bg-primary text-on-primary px-xl py-sm font-bold hover:opacity-90 shrink-0"
+      >
+        Join Pro
+      </Link>
+    </section>
+  );
+}

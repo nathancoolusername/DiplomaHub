@@ -5,7 +5,8 @@ import { createClient } from "../supabase/server";
 import { createAdminClient } from "../supabase/admin";
 import { cancelSignup } from "@/lib/stripe/signup";
 import { runCampaignCharges, type ChargeRun } from "@/lib/stripe/charge";
-import { campaignOpen } from "@/lib/campaign";
+import { campaignEndLabel, campaignOpen } from "@/lib/campaign";
+import { PRO_COMING_SOON } from "@/lib/plans";
 import { isAdmin } from "../admin";
 import { createNotification } from "./notifications";
 import type { ActionResult } from "../types";
@@ -370,4 +371,42 @@ export async function runCampaignChargesNow(): Promise<ActionResult<ChargeRun>> 
   } catch (e) {
     return { success: false, error: (e as Error).message };
   }
+}
+
+/** The launch message for everyone on the waitlist (also how a second click recognises who already has it). */
+const WAITLIST_LAUNCH_MESSAGE = `DiplomaPro is live, and you're first in: start free until ${campaignEndLabel}. Every student who joins brings the price down for everyone.`;
+
+/**
+ * Admin → Waitlist, "Notify the waitlist": an in-app notification for every
+ * waitlist member who hasn't joined yet, linking to checkout. Only once the
+ * launch flag is off (before that the link would land on the waitlist), and
+ * each student gets it once, however often it's clicked.
+ */
+export async function notifyWaitlistLaunch(): Promise<ActionResult<{ sent: number; alreadyJoined: number; alreadyNotified: number }>> {
+  const ctx = await requireAdmin();
+  if (!ctx) return { success: false, error: "Not authorized" };
+  if (PRO_COMING_SOON) return { success: false, error: "Turn off NEXT_PUBLIC_PRO_COMING_SOON first: until then the link would show the waitlist." };
+
+  const { data: list, error } = await ctx.admin.from("pro_waitlist").select("user_id").not("user_id", "is", null);
+  if (error) return { success: false, error: error.message };
+  const ids = [...new Set((list ?? []).map((r) => r.user_id as string))];
+  if (ids.length === 0) return { success: true, data: { sent: 0, alreadyJoined: 0, alreadyNotified: 0 } };
+
+  const [{ data: joined, error: e1 }, { data: notified, error: e2 }] = await Promise.all([
+    ctx.admin.from("pro_signups").select("user_id").in("user_id", ids).in("status", ["card_saved", "action_needed", "charged"]),
+    ctx.admin.from("notifications").select("user_id").in("user_id", ids).eq("message", WAITLIST_LAUNCH_MESSAGE),
+  ]);
+  if (e1 || e2) return { success: false, error: (e1 ?? e2)!.message };
+  const skipJoined = new Set((joined ?? []).map((r) => r.user_id as string));
+  const skipNotified = new Set((notified ?? []).map((r) => r.user_id as string));
+  const to = ids.filter((id) => !skipJoined.has(id) && !skipNotified.has(id));
+
+  if (to.length) {
+    const { error: e3 } = await ctx.admin
+      .from("notifications")
+      .insert(to.map((user_id) => ({ user_id, actor_id: null, type: "admin_pro_upgrade", message: WAITLIST_LAUNCH_MESSAGE, link: "/pro/join" })));
+    if (e3) return { success: false, error: e3.message };
+  }
+  revalidatePath("/admin/waitlist");
+  return { success: true, data: { sent: to.length, alreadyJoined: skipJoined.size, alreadyNotified: [...skipNotified].filter((id) => !skipJoined.has(id)).length } };
 }
