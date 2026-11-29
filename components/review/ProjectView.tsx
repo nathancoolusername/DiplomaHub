@@ -56,7 +56,7 @@ export function ProjectView({
       </Link>
       <ProjectHeader project={project} subjectName={subjectName} />
 
-      <div className="grid gap-lg lg:grid-cols-[260px_1fr]">
+      <div className="grid grid-cols-1 gap-lg lg:grid-cols-[260px_minmax(0,1fr)]">
         <aside className="flex flex-col gap-md">
           <UploadCard projectId={project.id} hasDrafts={project.drafts.length > 0} />
           {project.drafts.length > 0 && (

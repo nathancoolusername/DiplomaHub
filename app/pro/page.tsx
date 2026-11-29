@@ -1,11 +1,22 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { redirect } from "next/navigation";
 import { BookOpenCheck, Brain, CalendarClock, Camera, FileText, ListChecks, Mic, MoonStar, Play, ScrollText, TrendingUp } from "lucide-react";
 import { DiplomaBroMark } from "@/components/shared/bro/DiplomaBroIcon";
 import { BroAvatar } from "@/components/shared/BroAvatar";
 import { WaitlistForm } from "@/components/pro/WaitlistForm";
+import { campaignEndLabel, campaignOpen, currentTier, euros, monthsUntilExams, payOnceTotal, trialEndsAt, untilExamsEndsAt } from "@/lib/campaign";
+import { describePaymentMethod, fulfilSetup, getSignup, hasSignedUp } from "@/lib/stripe/signup";
+import { fulfilPayment } from "@/lib/stripe/charge";
+import { stripe } from "@/lib/stripe/server";
+import { PlanSummary } from "@/components/pro/PlanSummary";
+import { ApprovePayment } from "@/components/pro/ApprovePayment";
+import { ManagePlan } from "@/components/pro/ManagePlan";
+import { getExamSessions } from "@/lib/data/supabase/viewer";
+import type { PlanSummaryProps } from "@/components/pro/PlanSummary";
+import { getUpcomingPro, type UpcomingPro } from "@/lib/data/supabase/pro";
 import { links } from "@/lib/practice/links";
-import { DAILY_CAPS } from "@/lib/plans";
+import { DAILY_CAPS, PRO_COMING_SOON } from "@/lib/plans";
 import { REVIEWS_PER_MONTH } from "@/lib/review/labels";
 import { getCurrentUserId } from "@/app/lib/get-current-user";
 import { getBroConversations, getProStatus } from "@/lib/data";
@@ -167,28 +178,65 @@ function FeatureList({ items, muted = false }: { items: { Icon: typeof Brain; ti
   );
 }
 
-export default async function ProPage() {
+export default async function ProPage({ searchParams }: { searchParams: Promise<{ setup_intent?: string; payment_intent?: string }> }) {
   const uid = await getCurrentUserId();
   const joinedReady = getCampaignJoined().catch(() => 0);
+  // Back from a payment method that left the page (PayPal, a bank check):
+  // Stripe adds ?setup_intent=…. Record the sign-up now (the webhook does it
+  // too; whichever is second does nothing).
+  const { setup_intent: setupIntent } = await searchParams;
+  // Back from approving a held payment with the bank or another method: ?payment_intent=….
+  const { payment_intent: paymentIntent } = await searchParams;
+  if (uid && paymentIntent && /^pi_[A-Za-z0-9]+$/.test(paymentIntent)) {
+    const pi = await stripe().paymentIntents.retrieve(paymentIntent).catch(() => null);
+    if (pi?.metadata?.user_id === uid) await fulfilPayment(pi).catch((e) => console.error("pro approval return", e));
+    redirect("/pro");
+  }
+  if (uid && setupIntent && /^seti_[A-Za-z0-9]+$/.test(setupIntent)) {
+    const r = await fulfilSetup(setupIntent, uid).catch((e) => {
+      console.error("pro signup return", e);
+      return null;
+    });
+    if (r?.ok) redirect("/pro/welcome");
+  }
   if (uid) {
     const status = await getProStatus().catch(() => null);
     if (status?.isPro) {
-      const [usage, allowance, projects, chats] = await Promise.all([
+      const [usage, allowance, projects, chats, signedUp] = await Promise.all([
         getTodayUsage(),
         getReviewAllowance().catch(() => null), // null until the reviews migration has run
         getReviewProjects().catch(() => null),
         getBroConversations(3).catch(() => []),
+        status.plan === "trial" ? hasSignedUp(uid).catch(() => false) : Promise.resolve(false),
       ]);
-      return <ProHub status={status} usage={usage} allowance={allowance} projects={projects} chats={chats} />;
+      // Card saved → the trial runs until the first payment; a code or referral trial can still join.
+      const trial =
+        status.plan !== "trial"
+          ? null
+          : signedUp
+            ? ({ kind: "card", firstPayment: campaignEndLabel } as const)
+            : ({ kind: "other", canJoin: !PRO_COMING_SOON && campaignOpen() } as const);
+      const planCard = await planCardFor(uid, await joinedReady).catch((e) => {
+        console.error("pro plan card", e);
+        return null;
+      });
+      return <ProHub status={status} usage={usage} allowance={allowance} projects={projects} chats={chats} trial={trial} planCard={planCard} />;
     }
   }
   const joined = await joinedReady;
+  const upcoming = uid ? await getUpcomingPro().catch(() => null) : null;
+  const checkoutOpen = !PRO_COMING_SOON && campaignOpen();
+  const endDate = campaignEndLabel;
   return (
-    <div className="max-w-[960px] mx-auto px-md py-xl flex flex-col gap-xl">
+    <div className="w-full max-w-[1200px] mx-auto px-md md:px-lg py-xl flex flex-col gap-xl [&_p:not([class*=max-w])]:max-w-[75ch]">
+      {upcoming && <UpcomingProBanner upcoming={upcoming} />}
+
+      <LaunchCounter initial={joined} />
+
       <header className="rounded-3xl bg-surface-container-lowest border border-outline-variant p-lg md:p-xl grid md:grid-cols-[1fr_auto] items-center gap-xl">
         <div className="flex flex-col gap-md">
           <span className="self-start inline-flex items-center gap-xs rounded-full bg-tertiary-container text-on-tertiary-container px-sm py-px text-label-sm font-bold uppercase tracking-wide">
-            Launching 1 December
+            {checkoutOpen ? `Launch price until ${endDate}` : "Launching 1 December"}
           </span>
           <h1 className="font-serif font-bold text-headline-lg md:text-display-lg text-on-surface">
             DiplomaPro
@@ -196,9 +244,24 @@ export default async function ProPage() {
           <p className="text-headline-md font-serif text-on-surface">A study partner who knows your syllabus and your tests, and an examiner for your coursework.</p>
           <p className="text-body-lg text-on-surface-variant max-w-140">
             Practice stays free. DiplomaPro adds DiplomaBro on every page, which helps with the question in front of you and plans your weeks around your tests, and
-            reviews of your IA, EE and TOK drafts against the official IB criteria. Join the list to be first in on launch day and help bring the launch price down.
+            reviews of your IA, EE and TOK drafts against the official IB criteria.{" "}
+            {checkoutOpen
+              ? "Start free today and every student who joins brings the launch price down for everyone."
+              : "Join the list to be first in on launch day and help bring the launch price down."}
           </p>
-          <WaitlistForm />
+          {checkoutOpen ? (
+            <div className="flex flex-col gap-xs">
+              <Link
+                href={uid ? "/pro/join" : "/login?next=/pro/join"}
+                className="self-start inline-flex items-center justify-center rounded-lg bg-primary text-on-primary px-xl py-sm text-body-lg font-bold hover:opacity-90"
+              >
+                Join Pro
+              </Link>
+              <p className="text-label-md text-on-surface-variant">Free until {endDate}. Cancel before then and you pay nothing.</p>
+            </div>
+          ) : (
+            <WaitlistForm />
+          )}
         </div>
         <div className="order-first md:order-last justify-self-center md:justify-self-end" aria-hidden="true">
           <div className="md:hidden">
@@ -270,7 +333,6 @@ export default async function ProPage() {
         </div>
       </section>
 
-      <LaunchCounter initial={joined} />
 
       <section className="flex flex-col gap-md" aria-labelledby="limits-heading">
         <div className="flex flex-col gap-xs">
@@ -320,3 +382,76 @@ function Limit({ value, unit }: { value: string; unit: string }) {
     </li>
   );
 }
+
+const longDate = (iso: string) => new Date(iso).toLocaleDateString("en-GB", { day: "numeric", month: "long", timeZone: "Europe/Dublin" });
+
+/** Pro booked for later (e.g. a referral week waiting for launch day): say when it starts. */
+function UpcomingProBanner({ upcoming }: { upcoming: UpcomingPro }) {
+  return (
+    <section
+      className="relative overflow-hidden rounded-3xl border border-primary bg-primary/10 p-lg md:p-xl flex flex-col sm:flex-row sm:items-center gap-lg"
+      aria-labelledby="upcoming-heading"
+    >
+      <div className="absolute -right-10 -top-10 w-48 h-48 rounded-full bg-primary/20 blur-3xl" aria-hidden="true" />
+      <div className="relative shrink-0 self-center sm:self-auto">
+        <DiplomaBroMark size={72} state="notification" />
+      </div>
+      <div className="relative flex flex-col gap-xs">
+        <span className="self-start rounded-full bg-tertiary-container text-on-tertiary-container px-sm py-px text-label-sm font-bold uppercase tracking-wide">
+          {upcoming.source === "referral" ? "Thanks for sharing" : "Coming up"}
+        </span>
+        <h2 id="upcoming-heading" className="font-serif font-bold text-headline-md md:text-headline-lg text-on-surface">
+          Your {upcoming.source === "referral" ? "week of " : ""}DiplomaPro starts {longDate(upcoming.startsAt)}
+        </h2>
+        <p className="text-body-md text-on-surface-variant">
+          It switches on by itself that day and runs until {longDate(upcoming.expiresAt)}. Nothing to do, and nothing to pay.
+        </p>
+      </div>
+    </section>
+  );
+}
+
+/** The plan card on /pro for the student's campaign sign-up, by its state. */
+async function planCardFor(uid: string, joined: number): Promise<React.ReactNode> {
+  const signup = await getSignup(uid);
+  if (!signup || signup.status === "cancelled" || signup.status === "declined") return null;
+  const method = await describePaymentMethod(signup.paymentMethodId);
+  const price = currentTier(joined).price;
+  const session = signup.examSessionId ? (await getExamSessions().catch(() => [])).find((x) => x.id === signup.examSessionId) : undefined;
+  const months = session ? monthsUntilExams(session.firstExamDate) : null;
+
+  if (signup.status === "card_saved") {
+    const props: PlanSummaryProps =
+      signup.plan === "until_exams" && session && months
+        ? { planLabel: `Until your exams (${session.label})`, amount: `${euros(payOnceTotal(months, price))} once, or less`, firstPayment: campaignEndLabel, method }
+        : { planLabel: "Monthly", amount: `${euros(price)} a month, or less`, firstPayment: campaignEndLabel, method };
+    return <PlanSummary {...props} />;
+  }
+
+  if (signup.status === "action_needed") {
+    const pi = signup.paymentIntentId ? await stripe().paymentIntents.retrieve(signup.paymentIntentId).catch(() => null) : null;
+    const declined = !!pi?.last_payment_error && pi.last_payment_error.code !== "authentication_required";
+    return (
+      <ApprovePayment amount={euros((signup.amountCents ?? 0) / 100)} deadline={longDate(trialEndsAt())} method={method} declined={declined} />
+    );
+  }
+
+  // Charged.
+  if (signup.plan === "until_exams" && session && months) {
+    return (
+      <ManagePlan
+        kind="once"
+        paid={euros((signup.amountCents ?? 0) / 100)}
+        until={longDate(untilExamsEndsAt(months))}
+        session={session.label}
+        method={method}
+      />
+    );
+  }
+  const sub = signup.subscriptionId ? await stripe().subscriptions.retrieve(signup.subscriptionId).catch(() => null) : null;
+  const periodEnd = sub?.items.data[0]?.current_period_end ?? (sub?.trial_end ?? null);
+  const next = periodEnd ? longDate(new Date(periodEnd * 1000).toISOString()) : "—";
+  const unit = sub?.items.data[0]?.price.unit_amount ?? signup.amountCents ?? 0;
+  return <ManagePlan kind="monthly" price={euros(unit / 100)} nextPayment={next} method={method} cancelsOn={sub?.cancel_at_period_end ? next : null} />;
+}
+

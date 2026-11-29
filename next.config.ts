@@ -12,13 +12,20 @@
 // scripts. Still meaningfully blocks loading scripts from attacker-
 // controlled external origins, restricts framing, form-action, etc.
 const isDev = process.env.NODE_ENV === "development";
+// Stripe (the DiplomaPro sign-up form, components/pro/JoinPro.tsx): its
+// script, the embedded Checkout frames (incl. bank checks) and its API,
+// as listed in Stripe's CSP docs.
+const stripeScript = "https://js.stripe.com https://*.js.stripe.com";
+const stripeFrames = "https://js.stripe.com https://*.js.stripe.com https://hooks.stripe.com https://checkout.stripe.com";
+const stripeConnect = "https://api.stripe.com https://checkout.stripe.com https://*.stripe.com";
 const cspHeader = `
   default-src 'self';
-  script-src 'self' 'unsafe-inline'${isDev ? " 'unsafe-eval'" : ""};
+  script-src 'self' 'unsafe-inline'${isDev ? " 'unsafe-eval'" : ""} ${stripeScript};
+  frame-src 'self' ${stripeFrames};
   style-src 'self' 'unsafe-inline';
-  img-src 'self' blob: data: https://gmfqdkbghbxdlxffwfca.supabase.co;
+  img-src 'self' blob: data: https://gmfqdkbghbxdlxffwfca.supabase.co https://*.stripe.com;
   font-src 'self';
-  connect-src 'self' https://gmfqdkbghbxdlxffwfca.supabase.co wss://gmfqdkbghbxdlxffwfca.supabase.co https://*.ingest.de.sentry.io https://*.ingest.sentry.io https://*.sentry.io;
+  connect-src 'self' https://gmfqdkbghbxdlxffwfca.supabase.co wss://gmfqdkbghbxdlxffwfca.supabase.co https://*.ingest.de.sentry.io https://*.ingest.sentry.io https://*.sentry.io ${stripeConnect};
   object-src 'none';
   base-uri 'self';
   form-action 'self';

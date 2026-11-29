@@ -220,7 +220,7 @@ export function AnnotatedDocument({
             step(e.key === "ArrowRight" ? 1 : -1);
           }
         }}
-        className="h-[70vh] lg:h-[min(80vh,960px)] overflow-y-auto overscroll-contain rounded-xl bg-surface-container-low p-sm sm:p-md focus:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+        className="h-[70vh] lg:h-[min(80vh,960px)] overflow-y-auto overflow-x-hidden overscroll-contain rounded-xl bg-surface-container-low p-sm sm:p-md focus:outline-none focus-visible:ring-2 focus-visible:ring-primary"
       >
         <div className="flex flex-col gap-lg">
           {Array.from({ length: doc.numPages }, (_, i) => i + 1).map((p) => (
@@ -358,10 +358,10 @@ function Page({
   });
 
   return (
-    <section data-page={pageNumber} aria-label={`Page ${pageNumber}`} className="grid gap-md lg:grid-cols-[minmax(0,1fr)_280px]">
+    <section data-page={pageNumber} aria-label={`Page ${pageNumber}`} className="grid grid-cols-1 gap-md lg:grid-cols-[minmax(0,1fr)_280px]">
       <div ref={wrap} className="relative min-w-0">
         <div className="relative rounded-lg overflow-hidden shadow-sm border border-outline-variant bg-white" style={{ height }}>
-          <canvas ref={canvasRef} className="block" aria-hidden="true" />
+          <canvas ref={canvasRef} className="block max-w-full" aria-hidden="true" />
           {placed.flatMap((a) =>
             a.boxes.map((b, i) => (
               <button

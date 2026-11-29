@@ -1,7 +1,8 @@
 import "server-only";
 
 import { createAdminClient } from "@/app/lib/supabase/admin";
-import { REVIEWS_PER_MONTH, type ReviewKind, type ReviewLevel } from "@/lib/review/labels";
+import type { ReviewKind, ReviewLevel } from "@/lib/review/labels";
+import { limitTier, reviewCap } from "@/lib/plans";
 import type { Precheck, Report } from "@/lib/review/report";
 import { BUCKET } from "@/lib/review/run";
 import { check, db, requireUserId } from "./client";
@@ -145,15 +146,12 @@ export async function getReviewAllowance(): Promise<ReviewAllowance> {
     .eq("refunded", false)
     .gte("claimed_at", monthStart.toISOString());
   checkReview(error);
-  const cap = reviewCap(pro.plan === "unlimited");
+  const cap = reviewCap(limitTier(pro));
   const used = count ?? 0;
   return { used, cap, remaining: cap === null ? null : Math.max(0, cap - used), resetsAt };
 }
 
 /** The monthly cap: 6 for Pro, none for the admin's unlimited plan. */
-export function reviewCap(unlimited: boolean): number | null {
-  return unlimited ? null : REVIEWS_PER_MONTH;
-}
 
 export async function createReviewProject(input: { kind: ReviewKind; subjectId: string | null; level: ReviewLevel | null; title: string; question: string }): Promise<string> {
   const uid = await requireUserId();
@@ -254,7 +252,7 @@ export async function claimReview(draftId: string): Promise<{ allowed: boolean; 
   const { data, error } = await createAdminClient().rpc("dp_claim_review", {
     p_user: uid,
     p_draft: draftId,
-    p_cap: reviewCap(pro.plan === "unlimited"),
+    p_cap: reviewCap(limitTier(pro)),
   });
   check(error);
   const r = data as { allowed: boolean; remaining: number | null };

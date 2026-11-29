@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { Check, Users } from "lucide-react";
-import { TIERS, currentTier, euros, nextTier } from "@/lib/campaign";
+import { TIERS, campaignEndLabel, currentTier, euros, nextTier } from "@/lib/campaign";
 
 // The launch campaign's live counter on /pro: counts up when it comes into
 // view, fills towards the next price, ticks off the prices already unlocked,
@@ -134,7 +134,7 @@ export function LaunchCounter({ initial }: { initial: number }) {
       </div>
 
       <p className="text-label-md text-on-surface-variant">
-        The launch runs from 1 December until the winter break. After that, DiplomaPro is {euros(sorted[0].price)} a month. Monthly, or one price until your exams.
+        The launch runs from 1 December until {campaignEndLabel}. After that, DiplomaPro is {euros(sorted[0].price)} a month. Monthly, or one price until your exams.
       </p>
     </section>
   );

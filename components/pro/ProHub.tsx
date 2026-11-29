@@ -3,7 +3,8 @@ import { Brain, CalendarClock, ChevronRight, FileCheck2, MessageCircle, MoonStar
 import { BroAvatar } from "@/components/shared/BroAvatar";
 import type { BroConversation, ProStatus } from "@/lib/data";
 import type { ReviewAllowance, ReviewProject } from "@/lib/data/supabase/reviews";
-import { DAILY_CAPS, type UsageMetric } from "@/lib/plans";
+import { DAILY_CAPS, REVIEW_CAPS, dailyCap, limitTier, reviewCap, type UsageMetric } from "@/lib/plans";
+import { campaignEndLabel } from "@/lib/campaign";
 import { KIND_LABELS } from "@/lib/review/labels";
 
 // /pro for students who have DiplomaPro: one place for Bro, coursework
@@ -13,6 +14,7 @@ const PLAN_LABEL: Record<NonNullable<ProStatus["plan"]>, string> = {
   beta: "Beta",
   trial: "Trial",
   monthly: "Monthly",
+  until_exams: "Until your exams",
   one_year: "One year",
   two_year: "Two years",
   unlimited: "Unlimited",
@@ -26,7 +28,13 @@ export function ProHub({
   allowance,
   projects,
   chats,
+  trial = null,
+  planCard = null,
 }: {
+  /** The launch campaign plan card (saved card, approve a payment, or manage the plan). */
+  planCard?: React.ReactNode;
+  /** On a trial: card saved (first payment date), or a code/referral trial that can still join. */
+  trial?: { kind: "card"; firstPayment: string } | { kind: "other"; canJoin: boolean } | null;
   status: ProStatus;
   usage: Record<UsageMetric, number>;
   allowance: ReviewAllowance | null;
@@ -34,17 +42,36 @@ export function ProHub({
   chats: BroConversation[];
 }) {
   const unlimited = status.plan === "unlimited";
-  const cap = (m: UsageMetric) => (unlimited ? null : DAILY_CAPS[m].pro);
+  const tier = limitTier(status);
+  const cap = (m: UsageMetric) => dailyCap(m, tier);
 
   return (
     <div className="max-w-[1100px] mx-auto px-md py-xl flex flex-col gap-lg">
       <header className="flex flex-col gap-xs">
         <h1 className="font-serif font-bold text-headline-lg md:text-display-lg text-on-surface">DiplomaPro</h1>
         <p className="text-body-lg text-on-surface-variant">
-          {status.plan ? `${PLAN_LABEL[status.plan]} plan` : "Pro"}
-          {status.expiresAt ? ` · until ${fmtDate(status.expiresAt)}` : unlimited ? " · no end date" : ""}
+          {trial?.kind === "card"
+            ? `Free trial · first payment on ${trial.firstPayment}`
+            : `${status.plan ? `${PLAN_LABEL[status.plan]} plan` : "Pro"}${status.expiresAt ? ` · until ${fmtDate(status.expiresAt)}` : unlimited ? " · no end date" : ""}`}
         </p>
       </header>
+
+      {planCard}
+
+      {trial?.kind === "other" && trial.canJoin && (
+        <Link
+          href="/pro/join"
+          className="rounded-3xl border border-primary bg-primary/5 p-lg flex flex-col sm:flex-row sm:items-center gap-md hover:bg-primary/10 transition-colors"
+        >
+          <span className="flex-1 flex flex-col gap-xs">
+            <span className="font-semibold text-on-surface">Keep Pro after your trial, with full limits</span>
+            <span className="text-body-md text-on-surface-variant">Join in the launch campaign: free until {campaignEndLabel}, then the launch price.</span>
+          </span>
+          <span className="self-start sm:self-center inline-flex items-center gap-xs rounded-full bg-primary text-on-primary px-lg py-xs font-bold">
+            Join Pro <ChevronRight size={16} aria-hidden="true" />
+          </span>
+        </Link>
+      )}
 
       <div className="grid gap-md lg:grid-cols-2">
         {/* Bro */}
@@ -120,15 +147,30 @@ export function ProHub({
       {/* Limits */}
       <section className="rounded-3xl bg-surface-container-lowest border border-outline-variant p-lg flex flex-col gap-md" aria-labelledby="hub-limits">
         <div className="flex flex-col gap-xs">
-          <h2 id="hub-limits" className="font-serif font-bold text-headline-md text-on-surface">Your limits</h2>
+          <h2 id="hub-limits" className="font-serif font-bold text-headline-md text-on-surface flex items-center gap-sm flex-wrap">
+            Your limits
+            {tier === "trial" && (
+              <span className="rounded-full bg-tertiary-container text-on-tertiary-container px-sm py-px text-label-sm font-bold uppercase tracking-wide font-sans">Trial</span>
+            )}
+          </h2>
           <p className="text-label-md text-on-surface-variant">Practice from the question bank never has a limit.</p>
         </div>
+        {tier === "trial" && (
+          <div className="rounded-2xl border border-tertiary/40 bg-tertiary-container/40 p-md flex flex-col gap-xs">
+            <p className="font-semibold text-on-surface">These are trial limits. Full Pro gives you a lot more.</p>
+            <p className="text-body-md text-on-surface-variant">
+              {trial?.kind === "card" ? `From your first payment on ${trial.firstPayment}: ` : "With full Pro: "}
+              <span className="font-semibold text-on-surface">{DAILY_CAPS.bro_message.pro} Bro messages a day</span> instead of {DAILY_CAPS.bro_message.trial}, and{" "}
+              <span className="font-semibold text-on-surface">{REVIEW_CAPS.pro} coursework reviews a month</span> instead of {REVIEW_CAPS.trial}.
+            </p>
+          </div>
+        )}
         <div className="grid gap-md sm:grid-cols-2">
           <Meter label="Bro messages" used={usage.bro_message} cap={cap("bro_message")} resets="Today. Resets every day at midnight UTC." />
           <Meter
             label="Coursework reviews"
             used={allowance?.used ?? 0}
-            cap={allowance ? allowance.cap : 6}
+            cap={allowance ? allowance.cap : reviewCap(tier)}
             resets={allowance ? `This month. Resets ${fmtDate(allowance.resetsAt)}.` : "This month."}
           />
         </div>

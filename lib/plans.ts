@@ -78,16 +78,37 @@ export const BANNER_FEATURES: Record<"free" | "pro", FeatureKey[]> = {
  */
 export type UsageMetric = "bro_message" | "opus_escalation" | "generated_question";
 
-export const DAILY_CAPS: Record<UsageMetric, { free: number | null; pro: number | null }> = {
-  bro_message: { free: 10, pro: 150 },
-  opus_escalation: { free: 0, pro: 10 },
-  generated_question: { free: 3, pro: 40 },
+export const DAILY_CAPS: Record<UsageMetric, { free: number | null; trial: number | null; pro: number | null }> = {
+  bro_message: { free: 10, trial: 40, pro: 150 },
+  opus_escalation: { free: 0, trial: 2, pro: 10 },
+  generated_question: { free: 3, trial: 10, pro: 40 },
 };
 
+/**
+ * Which set of limits a student gets. A trial (plan 'trial': the card-saved
+ * launch trial, Pro trial codes and the referral week) is Pro with harsher
+ * caps. PLACEHOLDER NUMBERS, like the Pro ones.
+ */
+export type LimitTier = "free" | "trial" | "pro" | "unlimited";
+
+export function limitTier(plan: { isPro: boolean; plan?: string | null }): LimitTier {
+  if (!plan.isPro) return "free";
+  if (plan.plan === "unlimited") return "unlimited";
+  return plan.plan === "trial" ? "trial" : "pro";
+}
+
+/** IA, EE and TOK reviews a month (UTC month), per tier. */
+export const PRO_REVIEWS_PER_MONTH = 6;
+export const REVIEW_CAPS: Record<Exclude<LimitTier, "unlimited">, number> = { free: 0, trial: 1, pro: PRO_REVIEWS_PER_MONTH };
+
 /** The day's cap for this student. The admin's unlimited plan has none. */
-export function dailyCap(metric: UsageMetric, plan: { isPro: boolean; unlimited?: boolean }): number | null {
-  if (plan.unlimited) return null;
-  return plan.isPro ? DAILY_CAPS[metric].pro : DAILY_CAPS[metric].free;
+export function dailyCap(metric: UsageMetric, tier: LimitTier): number | null {
+  return tier === "unlimited" ? null : DAILY_CAPS[metric][tier];
+}
+
+/** This month's coursework review cap; null = no cap. */
+export function reviewCap(tier: LimitTier): number | null {
+  return tier === "unlimited" ? null : REVIEW_CAPS[tier];
 }
 
 export function access(feature: FeatureKey, isPro: boolean): Access {

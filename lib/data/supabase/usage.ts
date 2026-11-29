@@ -2,7 +2,7 @@ import "server-only";
 
 import type { UsageItem } from "@/lib/data/types";
 import { createAdminClient } from "@/app/lib/supabase/admin";
-import { BANNER_FEATURES, FEATURES, access, dailyCap, type UsageMetric } from "@/lib/plans";
+import { BANNER_FEATURES, FEATURES, access, dailyCap, limitTier, type UsageMetric } from "@/lib/plans";
 import { check, requireUserId } from "./client";
 import { getProStatus } from "./pro";
 import { getViewer } from "./viewer";
@@ -58,7 +58,7 @@ export type UsageResult = {
  */
 export async function consumeUsage(metric: UsageMetric): Promise<UsageResult> {
   const [uid, pro] = await Promise.all([requireUserId(), getProStatus()]);
-  const cap = dailyCap(metric, { isPro: pro.isPro, unlimited: pro.plan === "unlimited" });
+  const cap = dailyCap(metric, limitTier(pro));
   const { data, error } = await createAdminClient().rpc("dp_consume_usage", {
     p_user_id: uid,
     p_metric: metric,

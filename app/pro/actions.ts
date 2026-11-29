@@ -1,7 +1,9 @@
 "use server";
 
 import { getCurrentUserId } from "@/app/lib/get-current-user";
+import { revalidatePath } from "next/cache";
 import { joinProWaitlist, onProWaitlist } from "@/lib/data";
+import { cancelSignup } from "@/lib/stripe/signup";
 
 export type WaitlistResult = { ok: true } | { ok: false; error: string };
 
@@ -29,5 +31,19 @@ export async function waitlistStatusAction(): Promise<boolean> {
     return await onProWaitlist();
   } catch {
     return false;
+  }
+}
+
+/** "Cancel plan" on /pro: no charge, card removed, and the trial ends now. */
+export async function cancelMyPlanAction(): Promise<{ ok: boolean; error?: string }> {
+  const uid = await getCurrentUserId();
+  if (!uid) return { ok: false, error: "Sign in first." };
+  try {
+    const cancelled = await cancelSignup(uid, "now");
+    revalidatePath("/", "layout"); // Bro, the menu and /pro all lose Pro
+    return cancelled ? { ok: true } : { ok: false, error: "There's no plan to cancel." };
+  } catch (e) {
+    console.error("cancelMyPlanAction", e);
+    return { ok: false, error: "Couldn't cancel just now. Try again in a moment." };
   }
 }

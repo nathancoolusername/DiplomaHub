@@ -3,7 +3,8 @@
 
 import Link from "next/link";
 import { useState, FormEvent } from "react";
-import { signIn, signInWithGoogle } from "@/app/auth/actions";
+import { signIn } from "@/app/auth/actions";
+import { GoogleButton, OrEmail } from "@/components/auth/GoogleButton";
 import { Eye } from "lucide-react";
 import { Logo } from "@/components/Logo";
 import { Spinner } from "@/components/spinner";
@@ -48,6 +49,9 @@ export default function LoginForm({ next }: { next?: string | null }) {
       <Logo size="lg" />
       <div className="bg-surface-container-lowest p-margin border-1 border-outline-variant rounded-xl flex flex-col gap-margin w-full max-w-120">
         <h1 className="text-headline-lg font-semibold font-serif">Log in</h1>
+
+        <GoogleButton next={next} />
+        <OrEmail />
 
         <form onSubmit={onSubmit} className="space-y-4">
           <div>
@@ -108,22 +112,7 @@ export default function LoginForm({ next }: { next?: string | null }) {
           </button>
         </form>
 
-        <form action={signInWithGoogle}>
-          {next && <input type="hidden" name="next" value={next} />}
-          <button
-            type="submit"
-            className="w-full py-2 rounded-lg border border-outline-variant font-medium hover:bg-surface-container-low cursor-pointer"
-          >
-            Continue with Google
-          </button>
-        </form>
-
-        <div className="flex items-center gap-2">
-          <div className="flex-1 h-px bg-outline-variant" />
-          <span className="text-xs text-outline">OR</span>
-          <div className="flex-1 h-px bg-outline-variant" />
-        </div>
-        <div className="flex flex-col gap-sm">
+        <div className="flex flex-col gap-sm border-t border-outline-variant pt-margin">
           <p className="text-on-surface-variant">New to the community?</p>
           <Link href={next ? `/signup?next=${encodeURIComponent(next)}` : "/signup"}>
             <button className="w-full py-2 rounded-lg border border-outline-variant font-medium hover:bg-surface-container-low cursor-pointer">
