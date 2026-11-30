@@ -1,6 +1,7 @@
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import { ProHub } from "@/components/pro/ProHub";
+import { LaunchCounter } from "@/components/pro/LaunchCounter";
 
 export const metadata: Metadata = { title: "Pro hub (demo)", robots: { index: false } };
 
@@ -10,6 +11,7 @@ export default function ProHubDemoPage() {
   const iso = (days: number) => new Date(Date.UTC(2026, 10, 24) + days * 86_400_000).toISOString();
   return (
     <ProHub
+      campaign={<LaunchCounter initial={63} />}
       status={{ isPro: true, plan: "monthly", expiresAt: iso(30), badgeHidden: false }}
       usage={{ bro_message: 23, opus_escalation: 2, generated_question: 0 }}
       allowance={{ used: 2, cap: 6, remaining: 4, resetsAt: iso(7) }}

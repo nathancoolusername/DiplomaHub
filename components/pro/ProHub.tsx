@@ -30,9 +30,12 @@ export function ProHub({
   chats,
   trial = null,
   planCard = null,
+  campaign = null,
 }: {
   /** The launch campaign plan card (saved card, approve a payment, or manage the plan). */
   planCard?: React.ReactNode;
+  /** The launch campaign's live counter, while the campaign runs. */
+  campaign?: React.ReactNode;
   /** On a trial: card saved (first payment date), or a code/referral trial that can still join. */
   trial?: { kind: "card"; firstPayment: string } | { kind: "other"; canJoin: boolean } | null;
   status: ProStatus;
@@ -72,6 +75,8 @@ export function ProHub({
           </span>
         </Link>
       )}
+
+      {campaign}
 
       <div className="grid gap-md lg:grid-cols-2">
         {/* Bro */}
