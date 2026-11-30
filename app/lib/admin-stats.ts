@@ -244,3 +244,63 @@ export async function getSystemStats(days: number): Promise<Result<SystemStats>>
     },
   };
 }
+
+// ── DiplomaPro sign-ups (the launch campaign, pro_signups) ──────────────
+
+const ACTIVE_SIGNUP = ["card_saved", "action_needed", "charged"];
+
+export type ProSignupEntry = { userId: string; name: string; email: string | null; plan: string; status: string; createdAt: string };
+
+export type ProSignupStats = {
+  active: number;
+  new_1d: number;
+  new_7d: number;
+  cancelled: number;
+  monthly: number;
+  until_exams: number;
+  action_needed: number;
+  charged: number;
+  series: DayPoint[];
+  entries: ProSignupEntry[];
+};
+
+/** Everyone who saved a card in the launch campaign, with the numbers for Admin → Sign-ups and the Home band (admin only). */
+export async function getProSignupStats(days: number): Promise<Result<ProSignupStats>> {
+  if (!isAdmin(await getCurrentUserId())) return { ok: false, error: "Not authorized" };
+  const admin = createAdminClient();
+  const { data, error } = await admin.from("pro_signups").select("user_id, plan, status, created_at").order("created_at", { ascending: false });
+  if (error) return { ok: false, error: error.message };
+  const rows = data ?? [];
+  const ids = rows.map((r) => r.user_id as string);
+  const { data: users, error: e2 } = ids.length ? await admin.from("users").select("id, display_name, email").in("id", ids) : { data: [], error: null };
+  if (e2) return { ok: false, error: e2.message };
+  const byId = new Map((users ?? []).map((u) => [u.id as string, u]));
+
+  const now = Date.now();
+  const DAY = 86_400_000;
+  const active = rows.filter((r) => ACTIVE_SIGNUP.includes(r.status));
+  const since = (ms: number) => active.filter((r) => now - Date.parse(r.created_at) < ms).length;
+  const series: DayPoint[] = [];
+  for (let i = days - 1; i >= 0; i--) {
+    const date = new Date(now - i * DAY).toISOString().slice(0, 10);
+    series.push({ date, count: active.filter((r) => (r.created_at as string).slice(0, 10) === date).length });
+  }
+  return {
+    ok: true,
+    data: {
+      active: active.length,
+      new_1d: since(DAY),
+      new_7d: since(7 * DAY),
+      cancelled: rows.filter((r) => r.status === "cancelled").length,
+      monthly: active.filter((r) => r.plan !== "until_exams").length,
+      until_exams: active.filter((r) => r.plan === "until_exams").length,
+      action_needed: rows.filter((r) => r.status === "action_needed").length,
+      charged: rows.filter((r) => r.status === "charged").length,
+      series,
+      entries: rows.slice(0, 200).map((r) => {
+        const u = byId.get(r.user_id as string);
+        return { userId: r.user_id as string, name: (u?.display_name as string) || "Student", email: (u?.email as string) ?? null, plan: r.plan as string, status: r.status as string, createdAt: r.created_at as string };
+      }),
+    },
+  };
+}
