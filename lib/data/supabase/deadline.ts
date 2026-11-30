@@ -1,4 +1,5 @@
 import "server-only";
+import { proBadgeIds } from "@/lib/pro-badges";
 
 import type { RoomState } from "@/lib/deadline/types";
 import { rpc } from "./client";
@@ -54,15 +55,17 @@ export async function getMyDeadlineStanding(period: "week" | "all"): Promise<Dea
   }
 }
 
-export type DeadlineLeader = { rank: number; userId: string; displayName: string; avatarUrl: string | null; wins: number; games: number };
+export type DeadlineLeader = { rank: number; userId: string; displayName: string; avatarUrl: string | null; wins: number; games: number; isPro?: boolean };
 
 /** Most wins this week or all time. */
 export async function getDeadlineLeaderboard(period: "week" | "all", limit = 50): Promise<DeadlineLeader[]> {
   try {
     const rows = await rpc<{ rank: number; user_id: string; display_name: string | null; avatar_url: string | null; wins: number; games: number }[]>(
       "deadline_leaderboard", { p_period: period, p_limit: limit, p_offset: 0 });
+    const pro = await proBadgeIds((rows ?? []).map((r) => r.user_id));
     return (rows ?? []).map((r) => ({
       rank: Number(r.rank), userId: r.user_id, displayName: r.display_name ?? "Someone", avatarUrl: r.avatar_url, wins: Number(r.wins), games: Number(r.games),
+      isPro: pro.has(r.user_id),
     }));
   } catch {
     return [];

@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { ProTag } from "@/components/shared/ProTag";
 import { getCurrentUserId } from "@/app/lib/get-current-user";
 import { HideToggle } from "@/components/leaderboard/HideToggle";
 import { formatTime, gameDay } from "@/lib/forty-five/dates";
@@ -134,6 +135,7 @@ export async function FortyFiveBoard({ view, page, tabs, href }: { view: View; p
               </span>
               <span className="flex-1 min-w-0 truncate text-body-md font-semibold text-on-surface">
                 {r.name}
+                {r.isPro && <ProTag />}
                 {r.isMe && <span className="ml-xs text-label-sm font-normal text-on-surface-variant">(you)</span>}
               </span>
               {"score" in r ? (
