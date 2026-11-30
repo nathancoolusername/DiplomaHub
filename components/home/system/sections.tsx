@@ -3,6 +3,8 @@ import Link from "next/link";
 import { CalendarDays, Clock, Crosshair, Flag, Library, ListChecks, Sparkles, Timer, TrendingUp, Users } from "lucide-react";
 import { BroAvatar } from "@/components/shared/BroAvatar";
 import { WaitlistForm } from "@/components/pro/WaitlistForm";
+import { PRO_COMING_SOON } from "@/lib/plans";
+import { campaignEndLabel, campaignOpen } from "@/lib/campaign";
 import { getHomepageStats } from "@/app/lib/actions/site-stats";
 import { getFeaturedResources } from "@/app/lib/actions/resources";
 import { getQuickCheckSubjects } from "@/lib/marketing/quick-check";
@@ -304,8 +306,8 @@ export function ProSection() {
     <section className="px-md py-20 bg-surface-container-low">
       <div className="max-w-[1300px] mx-auto grid grid-cols-1 lg:grid-cols-2 gap-xl items-center">
         <div className="flex flex-col gap-md">
-          <p className={eyebrow}>DiplomaPro · coming soon</p>
-          <h2 className={h2}>The system is free. Pro will run it for you.</h2>
+          <p className={eyebrow}>{PRO_COMING_SOON ? "DiplomaPro · coming soon" : "DiplomaPro · now open"}</p>
+          <h2 className={h2}>{PRO_COMING_SOON ? "The system is free. Pro will run it for you." : "The system is free. Pro runs it for you."}</h2>
           <p className="text-body-lg text-on-surface-variant">
             DiplomaBro knows your subjects, your dates and every mark you&apos;ve lost. It plans your week, builds the sets, books the sessions
             and explains any question from its markscheme, so the time goes into studying, not organising it.
@@ -317,7 +319,13 @@ export function ProSection() {
             </div>
             <p className="flex-1 min-w-40 text-label-sm text-on-surface-variant">Estimate for a typical week with one test and a set most days.</p>
           </div>
-          <WaitlistForm source="homepage" />
+          {PRO_COMING_SOON ? (
+            <WaitlistForm source="homepage" />
+          ) : (
+            <Link href="/pro/join" className="self-start inline-flex items-center rounded-full bg-primary text-on-primary px-lg py-sm text-label-lg font-bold hover:opacity-90">
+              {campaignOpen() ? `Start free until ${campaignEndLabel}` : "Get DiplomaPro"}
+            </Link>
+          )}
           <Link href="/pro" className="self-start text-label-lg font-semibold text-primary hover:underline">
             See everything in DiplomaPro →
           </Link>
