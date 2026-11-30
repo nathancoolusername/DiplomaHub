@@ -216,11 +216,14 @@ export default async function ProPage({ searchParams }: { searchParams: Promise<
           : signedUp
             ? ({ kind: "card", firstPayment: campaignEndLabel } as const)
             : ({ kind: "other", canJoin: !PRO_COMING_SOON && campaignOpen() } as const);
-      const planCard = await planCardFor(uid, await joinedReady).catch((e) => {
+      const joined = await joinedReady;
+      const planCard = await planCardFor(uid, joined).catch((e) => {
         console.error("pro plan card", e);
         return null;
       });
-      return <ProHub status={status} usage={usage} allowance={allowance} projects={projects} chats={chats} trial={trial} planCard={planCard} />;
+      // Pro students see the counter too while the campaign runs: the price they'll pay depends on it.
+      const campaign = campaignOpen() ? <LaunchCounter initial={joined} /> : null;
+      return <ProHub status={status} usage={usage} allowance={allowance} projects={projects} chats={chats} trial={trial} planCard={planCard} campaign={campaign} />;
     }
   }
   const joined = await joinedReady;
