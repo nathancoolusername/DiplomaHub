@@ -14,7 +14,7 @@ import { FlagsResult } from "./FlagsResult";
 import { Confetti, playerColors, seatAvatarClass } from "./fx";
 
 /** The winner, everyone's place, the rarest answer, Play again and Save as squad. */
-export function EndScreen({ state, actions }: { state: RoomState; actions: Pick<RoomActions, "start" | "leave" | "saveSquad" | "listSubjects" | "setSubjects" | "kick" | "mute" | "flagsSummary"> }) {
+export function EndScreen({ state, actions }: { state: RoomState; actions: Pick<RoomActions, "start" | "leave" | "saveSquad" | "listSubjects" | "setSubjects" | "unseenPrompts" | "kick" | "mute" | "flagsSummary"> }) {
   const { room, players, me, end } = state;
   const byId = new Map(players.map((p) => [p.user_id, p]));
   const winner = end?.winner_id ? byId.get(end.winner_id) : null;
@@ -112,7 +112,7 @@ export function EndScreen({ state, actions }: { state: RoomState; actions: Pick<
         </ol>
       )}
 
-      <SubjectPicker chosen={room.settings.subjects ?? []} isHost={isHost} actions={actions} />
+      <SubjectPicker chosen={room.settings.subjects ?? []} isHost={isHost} actions={actions} gameNo={room.game_no} />
 
       <div className="flex flex-wrap justify-center gap-sm">
         {isHost ? (

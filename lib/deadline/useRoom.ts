@@ -254,6 +254,11 @@ export function useRoom(code: string, initial: RoomState) {
         const d = data as ({ ok: boolean } & FlagsSummary) | null;
         return error || !d?.ok ? null : { seconds: d.seconds, shown: d.shown, total: d.total, missed: d.missed ?? [] };
       },
+      unseenPrompts: async () => {
+        const { data, error } = await supabase.rpc("deadline_unseen_prompts", { p_room: room() });
+        const d = data as { ok: boolean; unseen: number; total: number } | null;
+        return error || !d?.ok ? null : { unseen: d.unseen, total: d.total };
+      },
       listSubjects: async () => {
         const { data } = await supabase.rpc("deadline_subjects");
         return Array.isArray(data) ? (data as { subject: string; prompts: number }[]) : [];
