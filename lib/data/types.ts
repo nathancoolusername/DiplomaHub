@@ -331,8 +331,10 @@ export type LeaderboardRow = {
   avatarUrl: string | null;
   points: number;
   isMe: boolean;
-  /** Set on the Contribution board, where each row links to the profile. */
+  /** Each row links to the profile (practice rows need migration 20261230). */
   userId?: string;
+  /** Shows the Pro tag (public_profiles.is_pro). */
+  isPro?: boolean;
 };
 export type LeaderboardPage = { total: number; rows: LeaderboardRow[] };
 export type LeaderboardStanding = { period: LeaderboardPeriod; points: number; rank: number | null; total: number; hidden: boolean };

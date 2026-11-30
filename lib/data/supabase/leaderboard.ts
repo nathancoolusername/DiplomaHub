@@ -10,7 +10,7 @@ import { check, db, requireUserId, rpc } from "./client";
 
 /** Public: one page of the leaderboard (works signed out). */
 export async function getLeaderboard(period: LeaderboardPeriod, page = 1, pageSize = 20): Promise<LeaderboardPage> {
-  type Row = { rank: number; display_name: string | null; avatar_url: string | null; points: number; is_me: boolean };
+  type Row = { rank: number; user_id?: string; display_name: string | null; avatar_url: string | null; points: number; is_me: boolean; is_pro?: boolean };
   const r = await rpc<{ total: number; rows: Row[] }>("leaderboard", {
     p_period: period,
     p_limit: pageSize,
@@ -24,6 +24,8 @@ export async function getLeaderboard(period: LeaderboardPeriod, page = 1, pageSi
       avatarUrl: x.avatar_url ?? null,
       points: x.points,
       isMe: !!x.is_me,
+      userId: x.user_id,
+      isPro: !!x.is_pro,
     })),
   };
 }
@@ -58,14 +60,14 @@ export async function getContributionBoard(page = 1, pageSize = 20): Promise<Lea
   const from = (Math.max(1, page) - 1) * pageSize;
   const { data, error, count } = await sb
     .from("public_profiles")
-    .select("id, display_name, avatar_url, points", { count: "exact" })
+    .select("id, display_name, avatar_url, points, is_pro", { count: "exact" })
     .gt("points", 0)
     .eq("hide_from_leaderboard", false)
     .order("points", { ascending: false })
     .order("created_at", { ascending: true })
     .range(from, from + pageSize - 1);
   check(error);
-  type Row = { id: string; display_name: string | null; avatar_url: string | null; points: number };
+  type Row = { id: string; display_name: string | null; avatar_url: string | null; points: number; is_pro: boolean | null };
   const rows = (data ?? []) as Row[];
   // Equal points share a rank (within the page; ties across a page break are rare and harmless).
   let rank = from;
@@ -73,7 +75,7 @@ export async function getContributionBoard(page = 1, pageSize = 20): Promise<Lea
     total: count ?? 0,
     rows: rows.map((r, i) => {
       if (i === 0 || r.points !== rows[i - 1].points) rank = from + i + 1;
-      return { rank, displayName: r.display_name || "Student", avatarUrl: r.avatar_url, points: r.points, isMe: r.id === me, userId: r.id };
+      return { rank, displayName: r.display_name || "Student", avatarUrl: r.avatar_url, points: r.points, isMe: r.id === me, userId: r.id, isPro: !!r.is_pro };
     }),
   };
 }

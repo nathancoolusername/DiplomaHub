@@ -33,8 +33,8 @@ export type GuessResponse =
   | { ok: true; result: "correct" | "one_away" | "wrong"; group?: PublicGroup; play: PlayView }
   | { ok: false; reason: "invalid" | "repeat" | "finished" | "stale" | "no_puzzle" | "rate_limited" | "error"; play?: PlayView };
 
-export type BoardRow = { rank: number; name: string; isMe: boolean; score: number; seconds: number };
-export type AllTimeRow = { rank: number; name: string; isMe: boolean; total: number; games: number; average: number };
+export type BoardRow = { rank: number; name: string; isMe: boolean; score: number; seconds: number; isPro?: boolean };
+export type AllTimeRow = { rank: number; name: string; isMe: boolean; total: number; games: number; average: number; isPro?: boolean };
 
 export type MyStats = {
   played: number;

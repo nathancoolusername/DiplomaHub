@@ -1,6 +1,7 @@
 import "server-only";
 
 import { createAdminClient } from "@/app/lib/supabase/admin";
+import { proBadgeIds } from "@/lib/pro-badges";
 import { ALL_CODES, HARD_CODES } from "./countries.ts";
 import { FLAGS, type FreeMode, type Mode } from "./config.ts";
 import { dailyCodes, gameDay, utcToday } from "./daily.ts";
@@ -141,9 +142,10 @@ function rankRows<T>(rows: T[], offset: number, same: (a: T, b: T) => boolean): 
 
 type ScoreRow = { user_id: string; display_name: string; correct: number; total: number; seconds: number };
 
-function toRows(rows: ScoreRow[], offset: number, meId: string | null): BoardRow[] {
+async function toRows(rows: ScoreRow[], offset: number, meId: string | null): Promise<BoardRow[]> {
   const ranks = rankRows(rows, offset, (a, b) => a.correct === b.correct && a.seconds === b.seconds);
-  return rows.map((r, i) => ({ rank: ranks[i], name: r.display_name, isMe: r.user_id === meId, correct: r.correct, total: r.total, seconds: r.seconds }));
+  const pro = await proBadgeIds(rows.map((r) => r.user_id));
+  return rows.map((r, i) => ({ rank: ranks[i], name: r.display_name, isMe: r.user_id === meId, correct: r.correct, total: r.total, seconds: r.seconds, isPro: pro.has(r.user_id) }));
 }
 
 export async function getDailyBoard(day: string, limit: number, offset: number, meId: string | null): Promise<{ total: number; rows: BoardRow[] }> {
@@ -156,7 +158,7 @@ export async function getDailyBoard(day: string, limit: number, offset: number, 
     .order("finished_at", { ascending: true })
     .range(offset, offset + limit - 1);
   if (error) throw new Error(error.message);
-  return { total: count ?? 0, rows: toRows((data ?? []) as ScoreRow[], offset, meId) };
+  return { total: count ?? 0, rows: await toRows((data ?? []) as ScoreRow[], offset, meId) };
 }
 
 /** Best run per student for a replayable mode (all flags, or hard). */
@@ -169,7 +171,7 @@ export async function getBestBoard(mode: FreeMode, limit: number, offset: number
     .order("finished_at", { ascending: true })
     .range(offset, offset + limit - 1);
   if (error) throw new Error(error.message);
-  return { total: count ?? 0, rows: toRows((data ?? []) as ScoreRow[], offset, meId) };
+  return { total: count ?? 0, rows: await toRows((data ?? []) as ScoreRow[], offset, meId) };
 }
 
 async function rankOf(userId: string, mode: Mode, day: string | null, correct: number, seconds: number): Promise<number | null> {

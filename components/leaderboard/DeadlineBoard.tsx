@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { ProTag } from "@/components/shared/ProTag";
 import { getCurrentUserId } from "@/app/lib/get-current-user";
 import { Avatar } from "@/components/avatar";
 import { HideToggle } from "@/components/leaderboard/HideToggle";
@@ -66,7 +67,7 @@ export async function DeadlineBoard({ view, tabs, href }: { view: "week" | "all"
               </span>
               <Avatar src={r.avatarUrl} name={r.displayName} size={32} />
               <Link href={`/profile/${r.userId}`} className="flex-1 min-w-0 truncate text-body-md font-semibold text-on-surface hover:text-primary">
-                {r.displayName}{r.userId === userId && <span className="ml-xs text-label-sm font-normal text-on-surface-variant">(you)</span>}
+                {r.displayName}{r.isPro && <ProTag />}{r.userId === userId && <span className="ml-xs text-label-sm font-normal text-on-surface-variant">(you)</span>}
               </Link>
               <span className="shrink-0 text-body-md font-semibold text-on-surface tabular-nums">🏆 {r.wins}</span>
               <span className="shrink-0 w-20 text-right text-label-md text-on-surface-variant tabular-nums">{r.games} game{r.games === 1 ? "" : "s"}</span>

@@ -1,5 +1,6 @@
 import "server-only";
 
+import { proBadgeIds } from "@/lib/pro-badges";
 import { cache } from "react";
 import { createAdminClient } from "@/app/lib/supabase/admin";
 import { gameDay, nextResetAt } from "./dates.ts";
@@ -236,7 +237,8 @@ export async function getDailyBoard(date: string, limit: number, offset: number,
   if (error) throw new Error(error.message);
   const rows = (data ?? []) as R[];
   const ranks = rankRows(rows, offset, (a, b) => a.score === b.score && a.seconds === b.seconds);
-  return { total: count ?? 0, rows: rows.map((r, i) => ({ rank: ranks[i], name: r.display_name, isMe: r.user_id === meId, score: r.score, seconds: r.seconds })) };
+  const pro = await proBadgeIds(rows.map((r) => r.user_id));
+  return { total: count ?? 0, rows: rows.map((r, i) => ({ rank: ranks[i], name: r.display_name, isMe: r.user_id === meId, score: r.score, seconds: r.seconds, isPro: pro.has(r.user_id) })) };
 }
 
 export async function getAllTimeBoard(limit: number, offset: number, meId: string | null): Promise<{ total: number; rows: AllTimeRow[] }> {
@@ -251,9 +253,10 @@ export async function getAllTimeBoard(limit: number, offset: number, meId: strin
   if (error) throw new Error(error.message);
   const rows = (data ?? []) as R[];
   const ranks = rankRows(rows, offset, (a, b) => a.total === b.total && Number(a.avg_score) === Number(b.avg_score) && a.reached_at === b.reached_at);
+  const pro = await proBadgeIds(rows.map((r) => r.user_id));
   return {
     total: count ?? 0,
-    rows: rows.map((r, i) => ({ rank: ranks[i], name: r.display_name, isMe: r.user_id === meId, total: r.total, games: r.games, average: Number(r.avg_score) })),
+    rows: rows.map((r, i) => ({ rank: ranks[i], name: r.display_name, isMe: r.user_id === meId, total: r.total, games: r.games, average: Number(r.avg_score), isPro: pro.has(r.user_id) })),
   };
 }
 

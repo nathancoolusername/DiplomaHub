@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { ProTag } from "@/components/shared/ProTag";
 import type { Metadata } from "next";
 import type { LeaderboardPage, LeaderboardPeriod, LeaderboardStanding } from "@/lib/data/types";
 import { getContributionBoard, getLeaderboard, getMyContribution, getMyStanding } from "@/lib/data";
@@ -188,6 +189,7 @@ function Rows({ rows }: { rows: LeaderboardPage["rows"] }) {
         const name = (
           <>
             {r.displayName}
+            {r.isPro && <ProTag />}
             {r.isMe && <span className="ml-xs text-label-sm font-normal text-on-surface-variant">(you)</span>}
           </>
         );
