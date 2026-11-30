@@ -16,10 +16,12 @@ import type { RoomActions } from "@/lib/deadline/types";
 let cachedList: { subject: string; prompts: number }[] | null = null;
 const sameSet = (a: string[], b: string[]) => a.length === b.length && a.every((x) => b.includes(x));
 
-export function SubjectPicker({ chosen: confirmed, isHost, actions }: {
+export function SubjectPicker({ chosen: confirmed, isHost, actions, gameNo = 0 }: {
   chosen: string[];
   isHost: boolean;
-  actions: Pick<RoomActions, "listSubjects" | "setSubjects">;
+  actions: Pick<RoomActions, "listSubjects" | "setSubjects" | "unseenPrompts">;
+  /** The room's game number: after each game, fewer prompts are new. */
+  gameNo?: number;
 }) {
   const [list, setList] = useState(cachedList);
   const [error, setError] = useState<string | null>(null);
@@ -29,6 +31,18 @@ export function SubjectPicker({ chosen: confirmed, isHost, actions }: {
     return () => { cancelled = true; };
     // eslint-disable-next-line react-hooks/exhaustive-deps -- once
   }, []);
+
+  // How many prompts in the chosen subjects nobody here has seen yet. Refreshed
+  // when the subjects change and after each game, so long sessions get warned
+  // before the repeats start.
+  const [unseen, setUnseen] = useState<{ key: string; unseen: number; total: number } | null>(null);
+  const unseenKey = `${[...confirmed].sort().join(",")}:${gameNo}`;
+  useEffect(() => {
+    let cancelled = false;
+    void actions.unseenPrompts().then((u) => { if (!cancelled && u) setUnseen({ key: unseenKey, ...u }); });
+    return () => { cancelled = true; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- per selection and game
+  }, [unseenKey]);
 
   // The host's taps show at once (draft) and go to the server one save at a
   // time, always with the latest choice, so quick taps never fight or flash.
@@ -43,6 +57,14 @@ export function SubjectPicker({ chosen: confirmed, isHost, actions }: {
     return () => clearTimeout(t);
   }, [draft, confirmed, settled]);
   const chosen = draft ?? confirmed;
+  // Only for the saved selection (a tap in flight would show the old count).
+  const fresh = !draft && unseen?.key === unseenKey ? unseen : null;
+  const runningOut = !!fresh && fresh.total > 0 && fresh.unseen < Math.min(FEW_PROMPTS, fresh.total) && !(chosen.length === 1 && chosen[0] === FLAGS_SUBJECT);
+  const outNote = runningOut && fresh
+    ? fresh.unseen === 0
+      ? "You've all seen every prompt here, so they'll repeat."
+      : `Only ${fresh.unseen} prompt${fresh.unseen === 1 ? "" : "s"} here ${fresh.unseen === 1 ? "is" : "are"} new to this table.`
+    : null;
 
   const mixed = chosen.length === 0;
   const flagsOnly = chosen.length === 1 && chosen[0] === FLAGS_SUBJECT;
@@ -87,6 +109,7 @@ export function SubjectPicker({ chosen: confirmed, isHost, actions }: {
         Prompts from:{" "}
         <strong className="text-on-surface">{mixed ? "Mixed (every subject)" : flagsOnly ? "Flags (name the country)" : chosen.map(subjectLabel).join(", ")}</strong>
         {mixed && <span className="ml-xs inline-flex items-center gap-0.5 rounded-full bg-error/10 text-error px-sm text-label-sm font-semibold align-middle"><Flame size={11} aria-hidden="true" />Harder</span>}
+        {outNote && <span className="block mt-xs text-label-md font-semibold text-error">{outNote}{mixed ? "" : " The host can add a subject for fresh ones."}</span>}
       </p>
     );
   }
@@ -122,10 +145,15 @@ export function SubjectPicker({ chosen: confirmed, isHost, actions }: {
           ? "Mixed draws from every IB subject: the hardest game. Tick subjects to play only those, or Flags for a flag each turn."
           : flagsOnly
             ? `Flags: a flag each turn, name the country before your deadline. ${total} flags, on their own.`
-          : total < FEW_PROMPTS
+          : total < FEW_PROMPTS && !outNote
             ? `Only ${total} prompt${total === 1 ? "" : "s"}: they'll repeat sooner. Tick more for a longer game.`
             : `${total} prompts. Tick or untick to change.`}
       </p>
+      {outNote && (
+        <p className="rounded-2xl border-2 border-error/60 bg-error/5 px-md py-xs text-label-md font-semibold text-error" role="status">
+          {outNote}{mixed ? "" : " Tick another subject or switch to Mixed for fresh ones."}
+        </p>
+      )}
       {error && <p className="text-label-md text-error">{error}</p>}
     </section>
   );

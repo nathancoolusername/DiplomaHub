@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { DeadlineRoom } from "@/components/deadline/DeadlineRoom";
 import { makeTypingStore } from "@/lib/deadline/useRoom";
-import { BONUS_EVERY, MAX_EXTENSIONS, OVERTIME_AFTER_MS, OVERTIME_STEP_MS, START_EXTENSIONS, turnMsAt } from "@/lib/deadline/config";
+import { BONUS_EVERY, FLAGS_SUBJECT, GRACE_MS, MAX_EXTENSIONS, OVERTIME_AFTER_MS, OVERTIME_STEP_MS, START_EXTENSIONS, turnMsAt } from "@/lib/deadline/config";
 import type { ChatMessage, Reaction, RoomActions, RoomPlayer, RoomRound, RoomState, SubmitResult } from "@/lib/deadline/types";
 
 // Dev-only: a small fake engine that follows the game's rules closely enough
@@ -131,7 +131,7 @@ function answer(e: Engine, who: string, text: string): { e: Engine; r: SubmitRes
   const s = e.state;
   const r = s.round!;
   if (r.holder_id !== who) return { e, r: { result: "not_your_turn" } };
-  if (Date.now() > Date.parse(r.turn_started_at) + r.turn_ms + 250) return { e: timeout(e), r: { result: "too_late" } };
+  if (Date.now() > Date.parse(r.turn_started_at) + r.turn_ms + GRACE_MS) return { e: timeout(e), r: { result: "too_late" } };
   const t = norm(text);
   const list = PROMPTS[e.promptIdx].answers;
   const hit = list.find(([a]) => norm(a) === t) ?? (t.length >= 4 ? list.find(([a]) => lev(norm(a), t) <= (t.length >= 6 ? 2 : 1)) : undefined);
@@ -172,7 +172,7 @@ export function DeadlinePreview() {
     const t = setInterval(() => {
       const e = engRef.current;
       const r = e.state.round;
-      if (e.state.room.status === "playing" && r && Date.now() > Date.parse(r.turn_started_at) + r.turn_ms + 250) setEng(timeout(e));
+      if (e.state.room.status === "playing" && r && Date.now() > Date.parse(r.turn_started_at) + r.turn_ms + GRACE_MS) setEng(timeout(e));
     }, 150);
     return () => clearInterval(t);
   }, []);
@@ -267,6 +267,13 @@ export function DeadlinePreview() {
       await new Promise((r) => setTimeout(r, 400));
       setEng((e) => ({ ...e, state: { ...e.state, room: { ...e.state.room, settings: { ...e.state.room.settings, subjects } } } }));
       return { ok: true, prompts: PROMPTS.filter((p) => !subjects.length || subjects.includes(p.subject)).length };
+    },
+    unseenPrompts: async () => {
+      // The fake room has no memory between games: "seen" is what this game used.
+      const e = engRef.current;
+      const subjects = e.state.room.settings.subjects ?? [];
+      const pool = PROMPTS.map((p, i) => ({ ...p, i })).filter((p) => (subjects.length ? subjects.includes(p.subject) : p.subject !== FLAGS_SUBJECT));
+      return { total: pool.length, unseen: pool.filter((p) => !e.used.includes(p.i)).length };
     },
     flagsSummary: async () => {
       const e = engRef.current;

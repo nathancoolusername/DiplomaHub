@@ -107,6 +107,8 @@ export type RoomActions = {
   setSubjects: (subjects: string[]) => Promise<{ ok: boolean; reason?: string; prompts?: number }>;
   /** Flags mode, end screen: the game's length, flags shown of total, and the flags nobody named (codes). */
   flagsSummary: () => Promise<FlagsSummary | null>;
+  /** The room's current subjects: how many prompts nobody here has seen yet, of how many. */
+  unseenPrompts: () => Promise<{ unseen: number; total: number } | null>;
 };
 
 export type FlagsSummary = { seconds: number; shown: number; total: number; missed: string[] };

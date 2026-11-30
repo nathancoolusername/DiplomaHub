@@ -11,7 +11,8 @@ export function turnMsAt(elapsedMs: number): { turn_ms: number; overtime: boolea
   if (elapsedMs < OVERTIME_AFTER_MS) return { turn_ms: TURN_MS, overtime: false };
   return { turn_ms: Math.max(MIN_TURN_MS, TURN_MS - 1000 - 1000 * Math.floor((elapsedMs - OVERTIME_AFTER_MS) / OVERTIME_STEP_MS)), overtime: true };
 }
-export const GRACE_MS = 250;
+// Server grace after the deadline (dl_deadline, migration 20261224): last-moment answers still count.
+export const GRACE_MS = 600;
 export const MAX_PLAYERS = 8;
 export const START_EXTENSIONS = 2;
 export const MAX_EXTENSIONS = 4;

@@ -10,7 +10,7 @@ import { SubjectPicker } from "./SubjectPicker";
 import { playerColors, seatAvatarClass } from "./fx";
 
 /** Waiting room: the code to share, who's in (with their wins), and Start for the host. */
-export function Lobby({ state, actions, onInvite }: { state: RoomState; actions: Pick<RoomActions, "start" | "leave" | "listSubjects" | "setSubjects" | "kick">; onInvite?: () => void }) {
+export function Lobby({ state, actions, onInvite }: { state: RoomState; actions: Pick<RoomActions, "start" | "leave" | "listSubjects" | "setSubjects" | "unseenPrompts" | "kick">; onInvite?: () => void }) {
   const { room, players, me } = state;
   const isHost = room.host_id === me;
   const [copied, setCopied] = useState(false);
@@ -84,7 +84,7 @@ export function Lobby({ state, actions, onInvite }: { state: RoomState; actions:
         </ul>
       </section>
 
-      <SubjectPicker chosen={room.settings.subjects ?? []} isHost={isHost} actions={actions} />
+      <SubjectPicker chosen={room.settings.subjects ?? []} isHost={isHost} actions={actions} gameNo={room.game_no} />
 
       <div className="flex flex-col items-center gap-xs">
         {isHost ? (

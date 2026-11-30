@@ -216,8 +216,10 @@ const SAY: Partial<Record<SubmitResult["result"], string>> = {
  * focused for a quick fix; a rejected answer can be flagged "That's right!".
  * While it's your turn, what you type is shared live (onTyping).
  */
-export function AnswerBar({ roundId, myTurn, canPlay, actions, holderName, onTyping }: {
+export function AnswerBar({ roundId, myTurn, upNext = false, canPlay, actions, holderName, onTyping }: {
   roundId: string; myTurn: boolean; canPlay: boolean; actions: Pick<RoomActions, "submit" | "appeal">; holderName: string;
+  /** The draft comes to you next (the following seat that's still in): get one ready. */
+  upNext?: boolean;
   onTyping?: (text: string) => void;
 }) {
   const input = useRef<HTMLInputElement>(null);
@@ -296,6 +298,10 @@ export function AnswerBar({ roundId, myTurn, canPlay, actions, holderName, onTyp
       <p className="text-center" aria-hidden="true">
         {myTurn ? (
           <span className="inline-block rounded-full bg-error text-on-error px-md py-0.5 text-body-md font-black uppercase tracking-wide animate-pulse">Your turn, answer now!</span>
+        ) : upNext ? (
+          <span className="inline-block rounded-full border-2 border-error text-error px-md py-0.5 text-body-md font-bold">
+            You&apos;re next, get one ready{text.trim() ? " · Enter sends it" : ""}
+          </span>
         ) : (
           <span className="text-label-md text-on-surface-variant">{holderName}&apos;s turn{text.trim() ? " · press Enter when it's yours" : ""}</span>
         )}
@@ -304,10 +310,10 @@ export function AnswerBar({ roundId, myTurn, canPlay, actions, holderName, onTyp
         <label className="flex-1">
           <span className="sr-only">Your answer</span>
           <input ref={input} value={text} onChange={(e) => { const v = e.target.value.slice(0, 120); setText(v); setMsg(null); if (myTurn) onTyping?.(v); }}
-            placeholder={myTurn ? "Type an answer…" : `Get one ready while ${holderName} thinks…`}
-            autoComplete="off" autoCorrect="off" autoCapitalize="none" spellCheck={false} enterKeyHint="send"
+            placeholder={myTurn ? "Type an answer…" : upNext ? "Type one now, you're next…" : `Get one ready while ${holderName} thinks…`}
+            autoComplete="off" autoCorrect="off" autoCapitalize="none" spellCheck={false} enterKeyHint="send" data-answer-input=""
             className={`w-full rounded-2xl border-2 bg-surface-container-lowest px-md py-sm text-body-lg text-on-surface outline-none transition-colors ${
-              myTurn ? "border-error focus:border-error" : "border-outline-variant focus:border-primary"}`} />
+              myTurn ? "border-error focus:border-error" : upNext ? "border-error/50 focus:border-error" : "border-outline-variant focus:border-primary"}`} />
         </label>
         {/* Pressing Go doesn't take focus from the box (the phone keyboard stays open). */}
         <button type="submit" disabled={!myTurn || !text.trim() || busy} onPointerDown={(e) => e.preventDefault()}

@@ -55,6 +55,12 @@ export function DeadlineRoom({ state, offset, messages, reactions, actions, onEv
   const playing = room.status === "playing" && !!round;
   const myTurn = playing && round!.holder_id === me;
   const holder = playing ? players.find((p) => p.user_id === round!.holder_id) : undefined;
+  // Whose turn comes next: the following seat that's still in (as dl_next_holder picks it).
+  const inPlay = players.filter((p) => p.seat !== null && !p.is_out).sort((a, b) => a.seat! - b.seat!);
+  const nextUp = playing && holder?.seat != null
+    ? (inPlay.find((p) => p.seat! > holder.seat!) ?? inPlay[0])?.user_id
+    : undefined;
+  const upNext = playing && !myTurn && nextUp === me;
   const vh = usePhoneViewportHeight();
 
   // A flash when the game starts, the prompt changes, and when the draft
@@ -142,9 +148,17 @@ export function DeadlineRoom({ state, offset, messages, reactions, actions, onEv
     // After the pass/miss sound that handed you the draft (and the new-prompt
     // chime, when there is one), so each is heard.
     const t = setTimeout(sfx.yourTurn, Date.now() - promptAt.current < 400 ? 620 : 250);
+    // In another tab, the title flashes so the turn is seen from the tab bar.
     const before = document.title;
-    document.title = `🔴 Your turn! · ${before}`;
-    return () => { clearTimeout(t); document.title = before; };
+    const shown = `🔴 Your turn! · ${before}`;
+    document.title = shown;
+    let on = true;
+    const blink = setInterval(() => {
+      if (!document.hidden) { document.title = shown; return; }
+      on = !on;
+      document.title = on ? "🔴 YOUR TURN!" : `⏰ Answer now · ${before}`;
+    }, 700);
+    return () => { clearTimeout(t); clearInterval(blink); document.title = before; };
   }, [myTurn, round?.turn_started_at]);
 
   const chat = (
@@ -250,7 +264,7 @@ export function DeadlineRoom({ state, offset, messages, reactions, actions, onEv
               </div>
             </div>
             <div className="flex flex-col gap-xs pt-sm pb-[max(0.5rem,env(safe-area-inset-bottom))] lg:pb-0">
-              <AnswerBar roundId={round.id} myTurn={myTurn} canPlay={!!meP && meP.seat !== null && !meP.is_out}
+              <AnswerBar roundId={round.id} myTurn={myTurn} upNext={upNext} canPlay={!!meP && meP.seat !== null && !meP.is_out}
                 actions={actions} holderName={nameOf(holder)} onTyping={onTyping} />
               <ReactionBar onReact={react} />
             </div>
@@ -274,7 +288,18 @@ export function DeadlineRoom({ state, offset, messages, reactions, actions, onEv
       </div>
 
       {/* ── Laptop: chat on the right, every phase ── */}
-      <aside className="hidden lg:flex flex-col sticky top-md h-[calc(100dvh-8rem)] min-h-[480px] rounded-2xl border border-outline-variant bg-surface-container-lowest overflow-hidden" aria-label="Room chat">
+      <aside data-myturn={myTurn || undefined}
+        className="hidden lg:flex flex-col sticky top-md h-[calc(100dvh-8rem)] min-h-[480px] rounded-2xl border border-outline-variant bg-surface-container-lowest overflow-hidden" aria-label="Room chat">
+        {/* Chatting when the draft arrives: the chat says so too, and one click goes back to the answer box. */}
+        {myTurn && (
+          <button type="button" onClick={() => document.querySelector<HTMLInputElement>("[data-answer-input]")?.focus()}
+            className="m-xs rounded-full bg-error text-on-error px-md py-xs text-body-md font-black animate-pulse cursor-pointer">
+            ← Your turn! Answer now
+          </button>
+        )}
+        {upNext && (
+          <p className="m-xs rounded-full border-2 border-error text-error px-md py-xs text-center text-label-md font-bold">You&apos;re next, get one ready</p>
+        )}
         <div className="flex items-center justify-between pl-md pr-xs pt-xs">
           <p className="font-semibold text-on-surface">Room chat</p>
           <SoundToggle />
