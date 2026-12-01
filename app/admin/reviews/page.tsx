@@ -35,7 +35,7 @@ export default async function AdminReviewsPage({ searchParams }: Props) {
       </>
     );
   }
-  const { window: w, month: m, total, byType, recent } = result.data;
+  const { window: w, moderation: mod, month: m, total, byType, recent } = result.data;
   const costWindow = estimateCost(w.tokens);
   const costMonth = estimateCost(m.tokens);
   const perReview = w.done ? costWindow / w.done : 0;
@@ -54,6 +54,17 @@ export default async function AdminReviewsPage({ searchParams }: Props) {
         <StatCard label="Projects" value={total.projects} hint="All time" />
         <StatCard label="This month" value={m.reviews} hint={`${m.students.toLocaleString()} students · ${m.refunded.toLocaleString()} refunded`} />
         <StatCard label={`Used all ${REVIEWS_PER_MONTH}`} value={m.capHits.length} hint="Students at this month's limit" />
+      </StatGrid>
+      <StatGrid>
+        <StatCard
+          label="Moderation changed a mark"
+          value={mod.compared ? percent(mod.changed, mod.compared) : "–"}
+          hint={
+            mod.compared
+              ? `${mod.changed} of ${mod.compared} reviews · ${mod.criteriaChanged} of ${mod.criteria} criteria`
+              : "Counts reviews from now on (after migration 20270101120000)"
+          }
+        />
       </StatGrid>
 
       <div className="grid gap-lg lg:grid-cols-2">
@@ -102,7 +113,7 @@ export default async function AdminReviewsPage({ searchParams }: Props) {
                     </td>
                     <td className={td}>{r.mark ?? "–"}</td>
                     <td className={td}>{mins(r.seconds)}</td>
-                    <td className={td}>{formatDollars(estimateCost([r.tokens]))}</td>
+                    <td className={td}>{formatDollars(estimateCost(r.tokens))}</td>
                   </tr>
                 ))}
               </tbody>
