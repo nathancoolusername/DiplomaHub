@@ -58,5 +58,6 @@ export async function markPdf(pdf: string, set: CriteriaSet, input: ReviewInput,
   const maxById = Object.fromEntries(set.criteria.map((c) => [c.id, c.max]));
   const report = sanitizeReport(final, maxById);
   if (report.criteria.length !== set.criteria.length) throw new Error("The review missed a criterion");
-  return { report, first };
+  // `first` is cleaned the same way, so its marks compare like-for-like with the final ones.
+  return { report, first: sanitizeReport(first, maxById) };
 }

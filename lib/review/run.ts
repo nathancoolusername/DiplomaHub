@@ -78,18 +78,19 @@ export async function precheckDraft(draftId: string): Promise<Precheck> {
 
   const tokens: Tokens = { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 };
   addUsage(tokens, msg.usage);
-  const { error } = await createAdminClient()
+  const base = { precheck, status: "checked", error: null };
+  // Haiku's tokens go in their own columns so the Opus columns price correctly
+  // (migration 20270101120000). Before that migration, fall back to the old ones.
+  let { error } = await createAdminClient()
     .from("review_drafts")
-    .update({
-      precheck,
-      status: "checked",
-      error: null,
-      input_tokens: tokens.input,
-      output_tokens: tokens.output,
-      cache_read_tokens: tokens.cacheRead,
-      cache_write_tokens: tokens.cacheWrite,
-    })
+    .update({ ...base, precheck_input_tokens: tokens.input + tokens.cacheRead + tokens.cacheWrite, precheck_output_tokens: tokens.output })
     .eq("id", draftId);
+  if (error) {
+    ({ error } = await createAdminClient()
+      .from("review_drafts")
+      .update({ ...base, input_tokens: tokens.input, output_tokens: tokens.output, cache_read_tokens: tokens.cacheRead, cache_write_tokens: tokens.cacheWrite })
+      .eq("id", draftId));
+  }
   if (error) throw new Error(error.message);
   return precheck;
 }
@@ -124,9 +125,13 @@ export async function markDraft(draftId: string): Promise<void> {
     const previous = (prevRow?.report as Report | null) ?? null;
 
     const level = set.criteria.some((c) => c.level) ? (ctx.level ?? "SL") : ctx.level;
-    const { report } = await markPdf(pdf, set, { kind: p.kind, level, subjectName: subjectName(p.subject_id), title: p.title, question: p.question, version: draft.version, previous }, tokens);
+    const { report, first } = await markPdf(pdf, set, { kind: p.kind, level, subjectName: subjectName(p.subject_id), title: p.title, question: p.question, version: draft.version, previous }, tokens);
 
     await save({ status: "done", report, error: null });
+    // The first marker's report, to measure what moderation changes. Admin only;
+    // a failure here (e.g. before migration 20270101120000) never fails the review.
+    const kept = await admin.from("review_moderation").upsert({ draft_id: draftId, first_report: first });
+    if (kept.error) console.warn("review_moderation not saved", draftId, kept.error.message);
   } catch (e) {
     console.error("review failed", draftId, e);
     await save({ status: "failed", error: e instanceof Error ? e.message.slice(0, 300) : "The review failed" });

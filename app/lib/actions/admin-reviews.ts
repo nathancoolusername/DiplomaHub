@@ -20,13 +20,15 @@ export type ReviewRow = {
   work: string;
   status: string;
   seconds: number | null;
-  tokens: TokenTotals;
+  tokens: TokenTotals[];
   mark: string | null;
   error: string | null;
 };
 
 export type ReviewAdminData = {
   window: { uploads: number; started: number; done: number; failed: number; students: number; tokens: TokenTotals[]; avgSeconds: number | null };
+  /** Finished reviews in the window whose first marker's report was kept, and how many moderation changed a mark on. */
+  moderation: { compared: number; changed: number; criteria: number; criteriaChanged: number };
   month: { reviews: number; refunded: number; students: number; capHits: { name: string; used: number }[]; tokens: TokenTotals[] };
   total: { projects: number; reviews: number };
   byType: { label: string; value: number }[];
@@ -46,18 +48,21 @@ type DraftRow = {
   output_tokens: number;
   cache_read_tokens: number;
   cache_write_tokens: number;
+  /** Haiku pre-check tokens; undefined before migration 20270101120000 (they were in the columns above). */
+  precheck_input_tokens?: number;
+  precheck_output_tokens?: number;
   report: { criteria?: { mark_low: number; mark_high: number; not_assessed?: boolean }[] } | null;
   review_projects: { kind: ReviewKind; subject_id: string | null } | null;
   user: { display_name: string | null } | null;
 };
 
-const tokensOf = (d: DraftRow): TokenTotals => ({
-  model: d.model ?? "claude-opus-5-5",
-  input: d.input_tokens,
-  output: d.output_tokens,
-  cache_read: d.cache_read_tokens,
-  cache_write: d.cache_write_tokens,
-});
+/** The Opus marking and the Haiku pre-check, priced at their own rates. */
+const tokensOf = (d: DraftRow): TokenTotals[] => [
+  { model: d.model ?? "claude-opus-5-5", input: d.input_tokens, output: d.output_tokens, cache_read: d.cache_read_tokens, cache_write: d.cache_write_tokens },
+  { model: "claude-haiku-5-5", input: d.precheck_input_tokens ?? 0, output: d.precheck_output_tokens ?? 0, cache_read: 0, cache_write: 0 },
+];
+
+type Marks = { criteria?: { id: string; mark_low: number; mark_high: number }[] } | null;
 
 const workLabel = (p: DraftRow["review_projects"]) => {
   if (!p) return "Coursework";
@@ -82,7 +87,7 @@ export async function getReviewAdminData(days: number): Promise<ActionResult<Rev
     admin
       .from("review_drafts")
       .select(
-        "id, user_id, status, created_at, claimed_at, finished_at, error, model, input_tokens, output_tokens, cache_read_tokens, cache_write_tokens, report, review_projects(kind, subject_id), user:users!review_drafts_user_id_fkey(display_name)",
+        "*, review_projects(kind, subject_id), user:users!review_drafts_user_id_fkey(display_name)", // * picks up the pre-check token columns once they exist
       )
       .gte("created_at", from)
       .order("created_at", { ascending: false })
@@ -109,6 +114,30 @@ export async function getReviewAdminData(days: number): Promise<ActionResult<Rev
     perUser.set(c.user_id, u);
   }
 
+  // What moderation changed: first marker's marks vs the final report. The table
+  // is missing before migration 20270101120000; then nothing is compared.
+  const moderation = { compared: 0, changed: 0, criteria: 0, criteriaChanged: 0 };
+  if (done.length) {
+    const { data: firsts } = await admin.from("review_moderation").select("draft_id, first_report").in("draft_id", done.slice(0, 500).map((d) => d.id));
+    const firstById = new Map((firsts ?? []).map((r) => [r.draft_id as string, r.first_report as Marks]));
+    for (const d of done) {
+      const first = firstById.get(d.id)?.criteria;
+      if (!first) continue;
+      moderation.compared++;
+      let any = false;
+      for (const c of (d.report as Marks)?.criteria ?? []) {
+        const f = first.find((x) => x.id === c.id);
+        if (!f) continue;
+        moderation.criteria++;
+        if (f.mark_low !== c.mark_low || f.mark_high !== c.mark_high) {
+          moderation.criteriaChanged++;
+          any = true;
+        }
+      }
+      if (any) moderation.changed++;
+    }
+  }
+
   const typeCounts = new Map<string, number>();
   for (const d of done) typeCounts.set(workLabel(d.review_projects), (typeCounts.get(workLabel(d.review_projects)) ?? 0) + 1);
 
@@ -121,15 +150,16 @@ export async function getReviewAdminData(days: number): Promise<ActionResult<Rev
         done: done.length,
         failed: reviewed.filter((d) => d.status === "failed").length,
         students: new Set(reviewed.map((d) => d.user_id)).size,
-        tokens: inWindow.map(tokensOf),
+        tokens: inWindow.flatMap(tokensOf),
         avgSeconds: durations.length ? durations.reduce((a, b) => a + b, 0) / durations.length : null,
       },
+      moderation,
       month: {
         reviews: counted.length,
         refunded: claims.length - counted.length,
         students: perUser.size,
         capHits: [...perUser.values()].filter((u) => u.used >= REVIEWS_PER_MONTH).sort((a, b) => b.used - a.used),
-        tokens: drafts.filter((d) => d.created_at >= monthStart).map(tokensOf),
+        tokens: drafts.filter((d) => d.created_at >= monthStart).flatMap(tokensOf),
       },
       total: { projects: projectsRes.count ?? 0, reviews: reviewsRes.count ?? 0 },
       byType: [...typeCounts.entries()].map(([label, value]) => ({ label, value })).sort((a, b) => b.value - a.value),
