@@ -59,7 +59,19 @@ export async function fulfilSetup(intentOrId: string | Stripe.SetupIntent, expec
   if (!customer) return { ok: false, reason: "not_complete" };
   const plan: SignupPlan = meta.plan === "until_exams" ? "until_exams" : "monthly";
 
-  const { data, error } = await createAdminClient().rpc("dp_stripe_card_saved", {
+  // This intent already gave a trial (page and webhook both ran, or Stripe
+  // retried a late event): nothing more to do. Without this, a retry of an
+  // old intent after the student cancelled and re-joined would count as a new
+  // sign-up (and fail on the unique stripe_ref, so Stripe kept retrying).
+  const admin = createAdminClient();
+  const { data: used, error: usedError } = await admin.from("entitlements").select("id").eq("stripe_ref", intent.id).limit(1);
+  if (usedError) throw new Error(usedError.message);
+  if (used && used.length > 0) return { ok: true, created: false };
+  // Cancelling detaches the card: a late event for a card that's gone must not restart a plan.
+  const pm = await stripe().paymentMethods.retrieve(paymentMethod);
+  if (!pm.customer) return { ok: false, reason: "not_complete" };
+
+  const { data, error } = await admin.rpc("dp_stripe_card_saved", {
     p_user: userId,
     p_customer: customer,
     p_setup_intent: intent.id,
