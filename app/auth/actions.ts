@@ -11,6 +11,7 @@ import { checkRateLimit, getClientIp } from "../lib/ratelimit";
 import { isSafeNext } from "../lib/isSafeNext";
 import type { ActionResult } from "../lib/types";
 import { cancelSignup } from "@/lib/stripe/signup";
+import { BLOCKED_NAME_MESSAGE, isBlockedName } from "@/lib/names";
 
 const IB_YEAR_OPTIONS = ["Pre-IB", "DP1", "DP2", "Alumni", "Educator"];
 
@@ -28,6 +29,7 @@ export async function signUp(
     100,
   );
   if ("error" in displayName) return { success: false, error: displayName.error };
+  if (isBlockedName(displayName.value)) return { success: false, error: BLOCKED_NAME_MESSAGE };
 
   const ibYear = requireOneOf(
     formData.get("ib_year"),
@@ -227,6 +229,7 @@ export async function updateProfile(
     100,
   );
   if ("error" in displayName) return { success: false, error: displayName.error };
+  if (isBlockedName(displayName.value)) return { success: false, error: BLOCKED_NAME_MESSAGE };
 
   const ibYear = requireOneOf(
     formData.get("ib_year"),
