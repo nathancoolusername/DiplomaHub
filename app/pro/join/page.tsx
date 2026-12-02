@@ -9,6 +9,7 @@ import { hasSignedUp } from "@/lib/stripe/signup";
 import { TIERS, campaignEndLabel, campaignOpen, currentTier, euros, monthsUntilExams, nextTier, untilExamsEndsAt } from "@/lib/campaign";
 import { DAILY_CAPS, PRO_COMING_SOON, REVIEW_CAPS } from "@/lib/plans";
 import { JoinCheckout, type ExamOption } from "@/components/pro/JoinCheckout";
+import { ParentPitch } from "@/components/pro/ParentPitch";
 import { getExamSessions, getViewer } from "@/lib/data/supabase/viewer";
 import { getCurrentUser } from "@/app/lib/get-current-user";
 
@@ -117,6 +118,14 @@ export default async function JoinProPage() {
           </p>
         </section>
       </div>
+
+      <ParentPitch
+        price={euros(tier.price)}
+        lowestPrice={euros(Math.min(...TIERS.map((t) => t.price)))}
+        endDate={campaignEndLabel}
+        reviewsPerMonth={REVIEW_CAPS.pro}
+        checkoutOpen
+      />
     </div>
   );
 }
