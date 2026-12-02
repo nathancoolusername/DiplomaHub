@@ -76,6 +76,39 @@ export async function getBroHistory(conversationId: string | null, limit = 40): 
   return { conversationId: id, messages: rows };
 }
 
+/**
+ * The end of their most recent chat, if it was in the last few hours: a practice set gets a
+ * chat of its own, so without this Bro forgets what it said a minute earlier in the chat
+ * that built the set ("I can't see that earlier working"). excludeId: the chat they're in now.
+ * Null when there's nothing recent.
+ */
+export async function getRecentBroTurns(excludeId: string | null, withinMs = 3 * 3_600_000, limit = 6): Promise<{ minutesAgo: number; messages: BroMessage[] } | null> {
+  const uid = await requireUserId();
+  const sb = await db();
+  const since = new Date(Date.now() - withinMs).toISOString();
+  const { data, error } = await sb
+    .from("bro_conversations")
+    .select("id, updated_at")
+    .eq("user_id", uid)
+    .gte("updated_at", since)
+    .order("updated_at", { ascending: false })
+    .limit(2);
+  check(error);
+  const conv = (data ?? []).find((c) => c.id !== excludeId);
+  if (!conv) return null;
+  const { data: rows, error: e2 } = await sb
+    .from("bro_messages")
+    .select("id, role, content")
+    .eq("user_id", uid)
+    .eq("conversation_id", conv.id as string)
+    .order("id", { ascending: false })
+    .limit(limit);
+  check(e2);
+  const messages = ((rows ?? []) as BroMessage[]).reverse();
+  if (!messages.length) return null;
+  return { minutesAgo: Math.max(0, Math.round((Date.now() - Date.parse(conv.updated_at as string)) / 60_000)), messages };
+}
+
 /** "This is wrong": flags one of Bro's replies to the student (flag_bro_message, migration 38). */
 export async function flagBroMessage(messageId: number, reason: BroFlagReason, note: string | null): Promise<void> {
   const { error } = await (await db()).rpc("flag_bro_message", { p_message_id: messageId, p_reason: reason, p_note: note });

@@ -3,7 +3,7 @@ import { NextResponse } from "next/server";
 import { getCurrentUserId } from "@/app/lib/get-current-user";
 import { buildBroContext } from "@/lib/bro/context";
 import { BRO_CHAT_MODEL, BRO_SYSTEM_PROMPT } from "@/lib/bro/prompt";
-import { consumeUsage, deleteBroConversation, getAttemptConversationId, getBroConversations, getBroHistory, getConversationAttempt, getProStatus } from "@/lib/data";
+import { consumeUsage, deleteBroConversation, getAttemptConversationId, getBroConversations, getBroHistory, getConversationAttempt, getProStatus, getRecentBroTurns } from "@/lib/data";
 import { saveBroExchange } from "@/lib/data/supabase/bro";
 import { addBroMemory, forgetBroMemory } from "@/lib/data/supabase/bro-memory";
 import { MEMORY_KINDS } from "@/lib/bro/memory-rules";
@@ -495,10 +495,22 @@ export async function POST(req: Request) {
   // With a question, only a chat about that same attempt: never a general chat or another set's.
   let asked = chatId(body.conversationId);
   if (asked && loaded && qref && (await getConversationAttempt(asked)) !== qref.attemptId) asked = null;
-  const [context, chat] = await Promise.all([contextReady, asked ? getBroHistory(asked, HISTORY_TURNS * 2) : Promise.resolve({ conversationId: null, messages: [] })]);
+  // With a set open, the end of the chat they were in before it (see recentBlock below), read alongside.
+  const [context, chat, recent] = await Promise.all([
+    contextReady,
+    asked ? getBroHistory(asked, HISTORY_TURNS * 2) : Promise.resolve({ conversationId: null, messages: [] }),
+    loaded ? getRecentBroTurns(asked).catch(() => null) : Promise.resolve(null),
+  ]);
   const tContext = Date.now();
   const conversationId = chat.conversationId;
   const history = chat.messages;
+  // A chat about a practice set: bring along the end of the chat they were in before it (often the
+  // one where Bro built this set), so Bro remembers what it explained a few minutes ago. Only the
+  // student's own words are saved, so this goes with every message in the set's chat.
+  const recentBlock = recent
+    ? `The end of the student's previous chat with you, ${recent.minutesAgo < 2 ? "just now" : `${recent.minutesAgo} minutes ago`}, before this set (for continuity; it isn't shown in this chat):\n` +
+      recent.messages.map((m) => `${m.role === "user" ? "Student" : "You"}: ${m.content.replace(/\s+/g, " ").slice(0, 700)}`).join("\n")
+    : null;
   // The time goes with the message, not in the system prompt, so the cached prefix stays the same all day.
   const sentAt = new Date().toLocaleString("en-GB", { timeZone, weekday: "long", hour: "2-digit", minute: "2-digit" });
   // The API wants a user turn first; an older half-exchange at the cut is dropped.
@@ -512,6 +524,7 @@ export async function POST(req: Request) {
         { type: "text", text: `(Sent ${sentAt}, the student's time.)` },
         ...(questionBlock ? [{ type: "text" as const, text: `[From DiplomaHub, not written by the student]\n${questionBlock}` }] : []),
         ...(reviewBlock ? [{ type: "text" as const, text: `[From DiplomaHub, not written by the student]\n${reviewBlock}` }] : []),
+        ...(recentBlock ? [{ type: "text" as const, text: `[From DiplomaHub, not written by the student]\n${recentBlock}` }] : []),
       ],
     },
   ];

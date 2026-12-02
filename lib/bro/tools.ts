@@ -30,7 +30,8 @@ export async function runBuildSet(input: Record<string, unknown>): Promise<Resul
   const ids = new Set<string>();
   for (const code of codes.slice(0, 8)) {
     const topic = topicTree(subjectId).find((t) => t.code === code);
-    if (topic) topic.subtopics.forEach((s) => ids.add(s.id));
+    // A whole topic for an SL student means their SL subtopics only; an HL-only code they ask for by name still works.
+    if (topic) topic.subtopics.filter((s) => !(us.levelSet && us.level !== "HL" && s.hlOnly)).forEach((s) => ids.add(s.id));
     else if (findSubtopic(subjectId, code)) ids.add(code);
   }
   if (ids.size === 0) return { ok: false, reason: `None of those subtopics exist in ${us.subject.shortName}. Use codes from the syllabus, e.g. "${topicTree(subjectId)[0]?.subtopics[0]?.id ?? "1.1"}".` };
