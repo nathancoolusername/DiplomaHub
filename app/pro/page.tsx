@@ -5,7 +5,8 @@ import { BookOpenCheck, Brain, CalendarClock, Camera, FileText, ListChecks, Mic,
 import { DiplomaBroMark } from "@/components/shared/bro/DiplomaBroIcon";
 import { BroAvatar } from "@/components/shared/BroAvatar";
 import { WaitlistForm } from "@/components/pro/WaitlistForm";
-import { campaignEndLabel, campaignOpen, currentTier, euros, monthsUntilExams, payOnceTotal, trialEndsAt, untilExamsEndsAt } from "@/lib/campaign";
+import { ParentPitch } from "@/components/pro/ParentPitch";
+import { TIERS, campaignEndLabel, campaignOpen, currentTier, euros, monthsUntilExams, payOnceTotal, trialEndsAt, untilExamsEndsAt } from "@/lib/campaign";
 import { describePaymentMethod, fulfilSetup, getSignup, hasSignedUp } from "@/lib/stripe/signup";
 import { fulfilPayment } from "@/lib/stripe/charge";
 import { stripe } from "@/lib/stripe/server";
@@ -352,6 +353,14 @@ export default async function ProPage({ searchParams }: { searchParams: Promise<
           <Limit value={`${REVIEWS_PER_MONTH}`} unit="coursework reviews a month (any mix of IA, EE and TOK)" />
         </ul>
       </section>
+
+      <ParentPitch
+        price={euros(currentTier(joined).price)}
+        lowestPrice={euros(Math.min(...TIERS.map((t) => t.price)))}
+        endDate={endDate}
+        reviewsPerMonth={REVIEWS_PER_MONTH}
+        checkoutOpen={checkoutOpen}
+      />
 
       <section className="flex flex-col gap-md" aria-labelledby="later-heading">
         <div className="flex flex-col gap-xs">
