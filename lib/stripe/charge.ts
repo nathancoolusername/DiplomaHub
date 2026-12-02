@@ -3,6 +3,7 @@ import "server-only";
 import type Stripe from "stripe";
 import { createAdminClient } from "@/app/lib/supabase/admin";
 import { CAMPAIGN_ENDS_AT, campaignOpen, currentTier, monthsUntilExams, payOnceTotal, trialEndsAt, untilExamsEndsAt, type SignupPlan } from "@/lib/campaign";
+import { countActiveJoins } from "@/lib/data/supabase/campaign";
 import { stripe } from "./server";
 
 // The launch campaign's charge (migration 20261228120000).
@@ -29,8 +30,6 @@ function addMonths(iso: string, n: number): Date {
   return d;
 }
 
-const ACTIVE = ["card_saved", "action_needed", "charged"];
-
 /**
  * The campaign's final monthly price in cents. The first real run (after the
  * campaign ends) stores it in pro_campaign and every later call reads that.
@@ -42,8 +41,7 @@ export async function finalPriceCents({ persist }: { persist: boolean }): Promis
   if (error) throw new Error(error.message);
   if (fixed) return fixed.final_price_cents as number;
 
-  const { count, error: e2 } = await admin.from("pro_signups").select("id", { count: "exact", head: true }).in("status", ACTIVE);
-  if (e2) throw new Error(e2.message);
+  const count = await countActiveJoins();
   const cents = Math.round(currentTier(count ?? 0).price * 100);
   if (!persist) return cents;
 
