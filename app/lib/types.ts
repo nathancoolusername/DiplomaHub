@@ -18,7 +18,7 @@ export type Resource = {
   author: {
     display_name: string;
     is_pro: boolean;
-    ib_year: "Pre-IB" | "DP1" | "DP2" | "Alumni" | "Educator" | null;
+    ib_year: "MYP" | "Pre-IB" | "DP1" | "DP2" | "Alumni" | "Educator" | null;
     avatar_url: string | null;
   };
 };
@@ -40,7 +40,7 @@ export type Article = {
   author?: {
     display_name: string;
     is_pro: boolean;
-    ib_year?: "Pre-IB" | "DP1" | "DP2" | "Alumni" | "Educator" | null;
+    ib_year?: "MYP" | "Pre-IB" | "DP1" | "DP2" | "Alumni" | "Educator" | null;
     avatar_url?: string | null;
   };
 };
@@ -55,7 +55,7 @@ export type Comment = {
   author: {
     display_name: string;
     is_pro: boolean;
-    ib_year: "Pre-IB" | "DP1" | "DP2" | "Alumni" | "Educator" | null;
+    ib_year: "MYP" | "Pre-IB" | "DP1" | "DP2" | "Alumni" | "Educator" | null;
     avatar_url: string | null;
   };
 };
@@ -89,7 +89,7 @@ export type PublicProfile = {
   display_name: string;
   avatar_url: string;
   bio: string | null;
-  ib_year: "Pre-IB" | "DP1" | "DP2" | "Alumni" | "Educator" | null;
+  ib_year: "MYP" | "Pre-IB" | "DP1" | "DP2" | "Alumni" | "Educator" | null;
   points: number;
   is_pro: boolean;
   author_trust_score: number;
@@ -107,7 +107,7 @@ export type UserProfile = {
   pro_expires_at: string | null;
   hide_pro_badge: boolean;
   author_trust_score: number;
-  ib_year: "Pre-IB" | "DP1" | "DP2" | "Alumni" | "Educator" | null;
+  ib_year: "MYP" | "Pre-IB" | "DP1" | "DP2" | "Alumni" | "Educator" | null;
   avatar_url: string;
   bio: string | null;
   created_at: string;

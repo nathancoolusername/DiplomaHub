@@ -141,6 +141,7 @@ export default function SignupPage({ searchParams }: { searchParams: Promise<{ n
               className="w-full border rounded-lg px-3 py-2"
             >
               <option value="">Select one</option>
+              <option value="MYP">MYP student</option>
               <option value="Pre-IB">Pre-IB</option>
               <option value="DP1">DP1</option>
               <option value="DP2">DP2</option>

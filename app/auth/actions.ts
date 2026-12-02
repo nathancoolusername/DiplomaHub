@@ -13,7 +13,7 @@ import type { ActionResult } from "../lib/types";
 import { cancelSignup } from "@/lib/stripe/signup";
 import { BLOCKED_NAME_MESSAGE, isBlockedName } from "@/lib/names";
 
-const IB_YEAR_OPTIONS = ["Pre-IB", "DP1", "DP2", "Alumni", "Educator"];
+const IB_YEAR_OPTIONS = ["MYP", "Pre-IB", "DP1", "DP2", "Alumni", "Educator"];
 
 export async function signUp(
   formData: FormData,
