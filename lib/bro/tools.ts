@@ -30,9 +30,16 @@ export async function runBuildSet(input: Record<string, unknown>): Promise<Resul
   const ids = new Set<string>();
   for (const code of codes.slice(0, 8)) {
     const topic = topicTree(subjectId).find((t) => t.code === code);
-    // A whole topic for an SL student means their SL subtopics only; an HL-only code they ask for by name still works.
-    if (topic) topic.subtopics.filter((s) => !(us.levelSet && us.level !== "HL" && s.hlOnly)).forEach((s) => ids.add(s.id));
+    if (topic) topic.subtopics.forEach((s) => ids.add(s.id));
     else if (findSubtopic(subjectId, code)) ids.add(code);
+  }
+  // The set builder never gives an SL student HL-only questions (the database checks their level),
+  // so drop those subtopics here and say why when nothing's left, instead of "no questions".
+  if (us.levelSet && us.level !== "HL") {
+    const hl = [...ids].filter((id) => findSubtopic(subjectId, id)?.hlOnly);
+    hl.forEach((id) => ids.delete(id));
+    if (ids.size === 0 && hl.length)
+      return { ok: false, reason: `${hl.join(", ")} ${hl.length > 1 ? "are" : "is"} HL only, and sets for an SL student can't include HL questions. Tell them it's not in their SL course, and offer to write a few questions on it here in the chat instead.` };
   }
   if (ids.size === 0) return { ok: false, reason: `None of those subtopics exist in ${us.subject.shortName}. Use codes from the syllabus, e.g. "${topicTree(subjectId)[0]?.subtopics[0]?.id ?? "1.1"}".` };
   const count = Math.min(20, Math.max(3, Math.round(Number(input.count) || 8)));
