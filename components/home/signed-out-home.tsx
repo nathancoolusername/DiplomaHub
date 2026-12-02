@@ -11,11 +11,11 @@ export default function SignedOutHome() {
       <Hero />
       <Stats />
       <TryIt />
+      <ProSection />
       <Loop />
       <LibrarySection />
       <StayOnTrack />
       <DeadlineTeaser />
-      <ProSection />
       <FinalCta />
     </div>
   );

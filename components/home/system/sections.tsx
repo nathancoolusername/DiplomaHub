@@ -1,10 +1,11 @@
-import { Fragment, type ReactNode } from "react";
+import { type ReactNode } from "react";
 import Link from "next/link";
-import { CalendarDays, Clock, Crosshair, Flag, Library, ListChecks, Sparkles, Timer, TrendingUp, Users } from "lucide-react";
-import { BroAvatar } from "@/components/shared/BroAvatar";
+import { CalendarDays, Camera, Crosshair, FileText, Flag, Library, Lightbulb, ListChecks, Sparkles, Timer, TrendingUp, Users } from "lucide-react";
 import { WaitlistForm } from "@/components/pro/WaitlistForm";
 import { PRO_COMING_SOON } from "@/lib/plans";
-import { campaignEndLabel, campaignOpen } from "@/lib/campaign";
+import { LIST_PRICE, TIERS, campaignEndLabel, campaignOpen, currentTier, euros, nextTier } from "@/lib/campaign";
+import { getCampaignJoined } from "@/lib/data/supabase/campaign";
+import { CRITERIA, KIND, MAX, PRIORITIES, TOTAL } from "@/components/pro/sample-review-data";
 import { getHomepageStats } from "@/app/lib/actions/site-stats";
 import { getFeaturedResources } from "@/app/lib/actions/resources";
 import { getQuickCheckSubjects } from "@/lib/marketing/quick-check";
@@ -23,7 +24,6 @@ import { FortyFiveMark } from "@/components/forty-five/FortyFiveMark";
 export const eyebrow = "text-label-md font-bold uppercase tracking-[0.15em] text-primary";
 export const h2 = "font-serif font-bold text-headline-lg text-on-surface";
 export const card = "rounded-3xl bg-surface-container-lowest border border-outline-variant";
-const sample = "rounded-full bg-surface-container px-sm py-px text-label-sm text-on-surface-variant";
 
 export function Hero() {
   const subjects = allSubjects()
@@ -50,7 +50,7 @@ export function Hero() {
               or try 3 questions ↓
             </a>
           </div>
-          {/* The two daily games. */}
+          {/* The two daily games, and DiplomaPro. */}
           <div className="flex flex-wrap justify-center lg:justify-start gap-sm">
             <Link
               href="/forty-five"
@@ -62,6 +62,15 @@ export function Hero() {
                 <span className="font-semibold">Forty-Five</span>{" "}· today&apos;s free IB puzzle →
               </span>
             </Link>
+            <a
+              href="#pro"
+              className="inline-flex items-center gap-sm rounded-full border border-outline-variant bg-surface-container-lowest px-md py-xs text-label-md text-on-surface hover:border-primary"
+            >
+              <Sparkles size={14} className="text-primary" aria-hidden="true" />
+              <span>
+                <span className="font-semibold">DiplomaPro</span>{" "}· {PRO_COMING_SOON || !campaignOpen() ? "IA, EE and TOK reviews" : `free until ${campaignEndLabel}`} ↓
+              </span>
+            </a>
             <Link
               href="/flags"
               prefetch={false}
@@ -120,7 +129,7 @@ export function Loop() {
     },
   ];
   return (
-    <section className="px-md py-20 bg-surface-container-low">
+    <section className="px-md py-20">
       <div className="max-w-[1300px] mx-auto flex flex-col gap-xl">
         <div className="text-center flex flex-col gap-sm">
           <p className={eyebrow}>How it works</p>
@@ -177,7 +186,7 @@ export async function LibrarySection() {
   const stats = statsResult.success ? statsResult.data : null;
   const featured = featuredResult.success ? featuredResult.data : [];
   return (
-    <section className="px-md py-20">
+    <section className="px-md py-20 bg-surface-container-low">
       <div className="max-w-[1300px] mx-auto grid grid-cols-1 lg:grid-cols-[1fr_1.1fr] gap-xl items-center">
         <div className="flex flex-col gap-md">
           <p className={eyebrow}>The library</p>
@@ -269,7 +278,7 @@ export function StayOnTrack() {
     },
   ];
   return (
-    <section className="px-md py-20 bg-surface-container-low">
+    <section className="px-md py-20">
       <div className="max-w-[1300px] mx-auto flex flex-col gap-xl">
         <div className="text-center flex flex-col gap-sm">
           <p className={eyebrow}>Stay on track</p>
@@ -294,64 +303,137 @@ export function StayOnTrack() {
   );
 }
 
-export function ProSection() {
-  // Estimates, not measurements: keep them modest and labelled.
-  const rows = [
-    { task: "Planning your week", by: "30 min", pro: "1 tap" },
-    { task: "Building a set on your weak topics", by: "10 min", pro: "20 sec" },
-    { task: "Working out why you lost marks", by: "15 min", pro: "instant" },
-    { task: "A full mocks timetable", by: "2 hours", pro: "2 min" },
+/**
+ * DiplomaPro, sold on what it marks: coursework reviews first (the perk nobody else
+ * has), then hints mid-question and photo marking, then the launch offer. Sits right
+ * after "Try 3 questions" so it follows a question being marked. The joined count is
+ * cached with the page (ISR, hourly), which is fine for a price strip.
+ */
+export async function ProSection() {
+  const checkoutOpen = !PRO_COMING_SOON && campaignOpen();
+  const joined = campaignOpen() ? await getCampaignJoined().catch(() => null) : null;
+  const tier = joined === null ? null : currentTier(joined);
+  const next = joined === null ? null : nextTier(joined);
+  const lowest = Math.min(...TIERS.map((t) => t.price));
+  const fix = CRITERIA.flatMap((c) => c.comments.map((m) => ({ ...m, criterion: c.id }))).find((m) => m.kind === "issue" && m.criterion === "E");
+  const perks = [
+    { icon: FileText, title: "6 coursework reviews a month", body: "IA, EE or TOK drafts marked against the official IB criteria, with comments pinned to your pages." },
+    { icon: Lightbulb, title: "Ask Bro mid-question", body: "Hints instead of answers, and which marks your working has already earned." },
+    { icon: Camera, title: "Photo marking", body: "Snap your handwritten answer and get it marked like the markscheme." },
   ];
   return (
-    <section className="px-md py-20 bg-surface-container-low">
-      <div className="max-w-[1300px] mx-auto grid grid-cols-1 lg:grid-cols-2 gap-xl items-center">
-        <div className="flex flex-col gap-md">
-          <p className={eyebrow}>{PRO_COMING_SOON ? "DiplomaPro · coming soon" : "DiplomaPro · now open"}</p>
-          <h2 className={h2}>{PRO_COMING_SOON ? "The system is free. Pro will run it for you." : "The system is free. Pro runs it for you."}</h2>
-          <p className="text-body-lg text-on-surface-variant">
-            DiplomaBro knows your subjects, your dates and every mark you&apos;ve lost. It plans your week, builds the sets, books the sessions
-            and explains any question from its markscheme, so the time goes into studying, not organising it.
-          </p>
-          <div className="flex flex-wrap items-center gap-md">
-            <div className="shrink-0 rounded-3xl bg-primary text-on-primary px-lg py-md">
-              <p className="font-serif font-bold text-[3rem] leading-none tabular-nums whitespace-nowrap">~3&nbsp;h</p>
-              <p className="text-label-md opacity-90 whitespace-nowrap">back every week</p>
-            </div>
-            <p className="flex-1 min-w-40 text-label-sm text-on-surface-variant">Estimate for a typical week with one test and a set most days.</p>
+    <section id="pro" className="px-md py-20 bg-surface-container-low">
+      <div className="max-w-[1300px] mx-auto flex flex-col gap-xl">
+        <div className="grid grid-cols-1 lg:grid-cols-[1fr_1.05fr] gap-xl items-center">
+          <div className="flex flex-col gap-md">
+            <p className={eyebrow}>{PRO_COMING_SOON ? "DiplomaPro · coming soon" : "DiplomaPro"}</p>
+            <h2 className={h2}>
+              Practice stays free.
+              <br />
+              <span className="text-primary">Pro marks your IA like a moderator would.</span>
+            </h2>
+            <p className="text-body-lg text-on-surface-variant">
+              Upload a draft of your IA, EE or TOK and get a mark for every criterion with the reasons, comments on the exact lines that cost you marks, and the three
+              changes most likely to win them back. Feedback, never a rewrite: the work stays yours.
+            </p>
+            <Link href="/pro" className="self-start text-label-lg font-semibold text-primary hover:underline">
+              See a full sample review →
+            </Link>
           </div>
-          {PRO_COMING_SOON ? (
-            <WaitlistForm source="homepage" />
+
+          <div className={`${card} p-lg flex flex-col gap-md shadow-xl`}>
+            <div className="flex items-start justify-between gap-md">
+              <div className="flex flex-col gap-px min-w-0">
+                <p className="text-label-sm font-semibold text-on-surface-variant">Maths AA HL IA · Draft 1</p>
+                <p className="text-body-md font-semibold text-on-surface">A real review, shared by its author</p>
+              </div>
+              <p className="shrink-0 font-serif font-bold text-[2.5rem] leading-none text-primary tabular-nums">
+                {TOTAL}
+                <span className="text-body-lg text-on-surface-variant"> / {MAX}</span>
+              </p>
+            </div>
+            <ul className="grid grid-cols-5 gap-xs" aria-label="Marks by criterion">
+              {CRITERIA.map((c) => (
+                <li key={c.id} className="flex flex-col items-center gap-px rounded-xl bg-surface-container px-xs py-sm" title={c.name}>
+                  <span className="text-label-sm font-bold text-on-surface-variant">{c.id}</span>
+                  <span className="text-body-md font-bold text-on-surface tabular-nums">
+                    {c.mark}/{c.max}
+                  </span>
+                </li>
+              ))}
+            </ul>
+            {fix && (
+              <div className="flex flex-col gap-xs rounded-2xl border border-outline-variant p-md">
+                <div className="flex items-center gap-sm">
+                  <span className={`rounded-full px-sm py-px text-label-sm font-bold ${KIND[fix.kind].className}`}>{KIND[fix.kind].label}</span>
+                  <span className="text-label-sm text-on-surface-variant">
+                    Criterion {fix.criterion} · page {fix.page}
+                  </span>
+                </div>
+                <p className="text-body-md text-on-surface">
+                  <mark className="bg-tertiary-container text-on-tertiary-container rounded px-xs">&ldquo;{fix.quote}&rdquo;</mark>
+                </p>
+                <p className="text-body-md text-on-surface-variant">{fix.comment}</p>
+              </div>
+            )}
+            <div className="flex flex-col gap-xs">
+              <p className="text-label-sm font-semibold text-on-surface-variant">Top changes to gain marks</p>
+              <ol className="flex flex-col gap-xs">
+                {PRIORITIES.map((p, i) => (
+                  <li key={p.title} className="flex items-start gap-sm text-body-md text-on-surface">
+                    <span className="shrink-0 inline-flex size-6 items-center justify-center rounded-full bg-primary text-on-primary text-label-sm font-bold">{i + 1}</span>
+                    {p.title}
+                  </li>
+                ))}
+              </ol>
+            </div>
+          </div>
+        </div>
+
+        <ul className="grid grid-cols-1 md:grid-cols-3 gap-md">
+          {perks.map(({ icon: Icon, title, body }) => (
+            <li key={title} className={`${card} p-lg flex flex-col gap-sm`}>
+              <Icon size={22} className="text-primary" aria-hidden="true" />
+              <p className="text-body-lg font-semibold text-on-surface">{title}</p>
+              <p className="text-body-md text-on-surface-variant">{body}</p>
+            </li>
+          ))}
+        </ul>
+
+        <div className="rounded-3xl bg-primary text-on-primary p-lg md:p-xl grid grid-cols-1 md:grid-cols-[1fr_auto] gap-lg items-center">
+          {checkoutOpen ? (
+            <div className="flex flex-col gap-xs">
+              <p className="text-label-md font-bold uppercase tracking-[0.15em] opacity-90">Launch price · free until {campaignEndLabel}</p>
+              <p className="font-serif font-bold text-headline-md">
+                {tier ? `${euros(tier.price)} a month now` : `From ${euros(lowest)} a month`}
+                {next ? `, ${euros(next.price)} at ${next.at} students` : ""}
+              </p>
+              <p className="text-body-md opacity-90">
+                Every student who joins brings the price down for everyone, to {euros(lowest)} at most.{" "}
+                {/* A tiny number reads as nobody joining, so it only shows once it's worth showing. */}
+                {joined !== null && joined >= 20 ?`${joined} joined so far. ` : ""}Cancel before {campaignEndLabel} and you pay nothing.
+              </p>
+            </div>
           ) : (
-            <Link href="/pro/join" className="self-start inline-flex items-center rounded-full bg-primary text-on-primary px-lg py-sm text-label-lg font-bold hover:opacity-90">
-              {campaignOpen() ? `Start free until ${campaignEndLabel}` : "Get DiplomaPro"}
+            <div className="flex flex-col gap-xs">
+              <p className="font-serif font-bold text-headline-md">{PRO_COMING_SOON ? "Be first in on launch day" : `${euros(LIST_PRICE)} a month`}</p>
+              <p className="text-body-md opacity-90">
+                {PRO_COMING_SOON ? "Join the list and help bring the launch price down for everyone." : "Practice, the Hub and the games stay free."}
+              </p>
+            </div>
+          )}
+          {PRO_COMING_SOON ? (
+            <div className="rounded-2xl bg-surface-container-lowest p-md text-on-surface">
+              <WaitlistForm source="homepage" />
+            </div>
+          ) : (
+            <Link
+              href="/pro/join"
+              className="justify-self-start md:justify-self-end inline-flex items-center rounded-full bg-on-primary text-primary px-xl py-sm text-body-lg font-bold hover:opacity-90"
+            >
+              {checkoutOpen ? "Start free" : "Get DiplomaPro"}
             </Link>
           )}
-          <Link href="/pro" className="self-start text-label-lg font-semibold text-primary hover:underline">
-            See everything in DiplomaPro →
-          </Link>
-        </div>
-        <div className={`${card} p-lg flex flex-col gap-sm shadow-xl`}>
-          <div className="flex items-center gap-sm pb-sm border-b border-outline-variant">
-            <BroAvatar size={32} />
-            <p className="flex-1 text-body-md font-semibold text-on-surface">What Bro takes off your plate</p>
-            <span className={sample}>Estimates</span>
-          </div>
-          <div className="grid grid-cols-[1fr_auto_auto] gap-x-lg gap-y-sm items-center">
-            <span />
-            <span className="text-label-sm text-on-surface-variant flex items-center gap-xs">
-              <Clock size={12} aria-hidden="true" /> By hand
-            </span>
-            <span className="text-label-sm font-bold text-primary flex items-center gap-xs">
-              <Sparkles size={12} aria-hidden="true" /> With Bro
-            </span>
-            {rows.map((r) => (
-              <Fragment key={r.task}>
-                <span className="text-body-md text-on-surface">{r.task}</span>
-                <span className="text-body-md text-on-surface-variant line-through tabular-nums">{r.by}</span>
-                <span className="text-body-md font-bold text-primary tabular-nums">{r.pro}</span>
-              </Fragment>
-            ))}
-          </div>
         </div>
       </div>
     </section>
