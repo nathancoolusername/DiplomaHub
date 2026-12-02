@@ -13,11 +13,28 @@ import { PRO_COMING_SOON } from "@/lib/plans";
  * the API route don't need to change.
  */
 export async function getCampaignJoined(): Promise<number> {
-  // Once sign-up is open: students who saved a card (and haven't cancelled).
-  const query = PRO_COMING_SOON
-    ? createAdminClient().from("pro_waitlist").select("*", { count: "exact", head: true })
-    : createAdminClient().from("pro_signups").select("*", { count: "exact", head: true }).in("status", ["card_saved", "action_needed", "charged"]);
-  const { count, error } = await query;
+  if (!PRO_COMING_SOON) return countActiveJoins();
+  const { count, error } = await createAdminClient().from("pro_waitlist").select("*", { count: "exact", head: true });
   if (error) throw new Error(error.message);
   return count ?? 0;
+}
+
+/**
+ * Students who paid the admin in cash instead of saving a card (decided
+ * 2026-12-02: one friend whose bank card can't pay online). Their Pro is an
+ * admin grant (Admin → Pro); they only need counting here.
+ */
+const CASH_JOINS = 1;
+
+/**
+ * Everyone who joined the campaign and hasn't cancelled: saved cards
+ * (pro_signups) plus CASH_JOINS. The counter and the final price both use this.
+ */
+export async function countActiveJoins(): Promise<number> {
+  const { count, error } = await createAdminClient()
+    .from("pro_signups")
+    .select("*", { count: "exact", head: true })
+    .in("status", ["card_saved", "action_needed", "charged"]);
+  if (error) throw new Error(error.message);
+  return (count ?? 0) + CASH_JOINS;
 }
