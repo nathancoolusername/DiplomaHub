@@ -47,6 +47,16 @@ export type ReviewContext = { level: ReviewLevel | null; examYear: number | null
 
 const ANON = "No student name, candidate number or school name anywhere in the work.";
 
+// TOK prescribed titles for the May 2027 session. Replace with the November 2027 / May 2028 list when the IB releases it.
+const TOK_M27_TITLES = [
+  "Do we gain a better appreciation of the human experience from the artist or the historian? Discuss with reference to the arts and history.",
+  "If values change over time, how can they, nevertheless, continue to guide the pursuit of knowledge? Discuss with reference to two areas of knowledge.",
+  "In the production of knowledge, how can knowledge be reliable if it is built on assumptions? Discuss with reference to the human sciences and one other area of knowledge.",
+  "To what extent do you agree with the claim that “any coincidence is worth noticing; you can throw it away later if it is only a coincidence” (Agatha Christie)? Answer with reference to mathematics and one other area of knowledge.",
+  "In the production of knowledge, when choosing one explanation over another, to what extent should simplicity be prioritized? Discuss with reference to two areas of knowledge.",
+  "In the pursuit of knowledge, what value is there in exploring the paradoxical or the counterintuitive? Discuss with reference to the natural sciences and one other area of knowledge.",
+];
+
 const SETS: CriteriaSet[] = [
   {
     id: "ee",
@@ -82,7 +92,7 @@ const SETS: CriteriaSet[] = [
       { id: "essay", name: "Exploration of the title", max: 10, summary: "A clear, coherent and critical exploration of the prescribed title, linked to areas of knowledge, with specific examples and other points of view weighed." },
     ],
     limits: { words: 1600, note: "1,600 words, on one of this session's six prescribed titles, word for word." },
-    rules: [ANON, "The title must be one of the prescribed titles for the session, exactly as given.", "Word limit 1,600."],
+    rules: [ANON, `The title must be one of the six prescribed titles for the May 2027 session, word for word (small differences in punctuation or capitalisation are fine; a reworded or shortened title is not, and a missing "Discuss with reference to…" part is):\n${TOK_M27_TITLES.map((t, i) => `    ${i + 1}. ${t}`).join("\n")}`, "Word limit 1,600."],
     source: "Theory of knowledge guide, first assessment 2022",
     markscheme: "tok_essay",
     guidance:
