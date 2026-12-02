@@ -10,6 +10,7 @@ import { createHubSetCode, createShareCode, getExamSession, getExamSessions, get
 import { toCatalogSubjectId, toHubSubjectId } from "@/lib/hub-subjects";
 import { REDEEM_MESSAGES } from "@/lib/codes";
 import { normaliseCode, redeemedText } from "./redeem";
+import { buildFocusSet } from "./focus-set";
 import { db, requireUserId } from "@/lib/data/supabase/client";
 import { createPublicClient } from "@/app/lib/supabase/public";
 
@@ -19,7 +20,10 @@ import { createPublicClient } from "@/app/lib/supabase/public";
 
 type Result<T> = { ok: true; card: T; note: string } | { ok: false; reason: string };
 
-/** build_set: makes a practice set (same database function as Build your set's Go). */
+/**
+ * build_set: makes a practice set (same database function as Build your set's Go), or, with a
+ * skill focus or HL questions for an SL student, one picked in ./focus-set.
+ */
 export async function runBuildSet(input: Record<string, unknown>): Promise<Result<SetCard>> {
   const subjects = await getUserSubjects();
   const us = subjects.find((s) => s.subject.id === input.subject_id);
@@ -33,19 +37,25 @@ export async function runBuildSet(input: Record<string, unknown>): Promise<Resul
     if (topic) topic.subtopics.forEach((s) => ids.add(s.id));
     else if (findSubtopic(subjectId, code)) ids.add(code);
   }
-  // The set builder never gives an SL student HL-only questions (the database checks their level),
-  // so drop those subtopics here and say why when nothing's left, instead of "no questions".
-  if (us.levelSet && us.level !== "HL") {
+  // An SL student gets SL questions unless they asked for HL by name (include_hl). Then HL-only
+  // subtopics are dropped, and when nothing's left Bro is told why instead of "no questions".
+  const sl = us.levelSet && us.level !== "HL";
+  const wantsHl = sl && input.include_hl === true;
+  if (sl && !wantsHl) {
     const hl = [...ids].filter((id) => findSubtopic(subjectId, id)?.hlOnly);
     hl.forEach((id) => ids.delete(id));
     if (ids.size === 0 && hl.length)
-      return { ok: false, reason: `${hl.join(", ")} ${hl.length > 1 ? "are" : "is"} HL only, and sets for an SL student can't include HL questions. Tell them it's not in their SL course, and offer to write a few questions on it here in the chat instead.` };
+      return {
+        ok: false,
+        reason: `${hl.join(", ")} ${hl.length > 1 ? "are" : "is"} HL only and not in their SL course, so there are no SL questions on it. Tell them that. Build it with include_hl true only if they then say they want HL questions anyway.`,
+      };
   }
   if (ids.size === 0) return { ok: false, reason: `None of those subtopics exist in ${us.subject.shortName}. Use codes from the syllabus, e.g. "${topicTree(subjectId)[0]?.subtopics[0]?.id ?? "1.1"}".` };
   const count = Math.min(20, Math.max(3, Math.round(Number(input.count) || 8)));
   const qt = input.question_type === "mcq" || input.question_type === "short" ? input.question_type : "mix";
   const difficulty = (["easier", "exam", "harder", "mixed"] as const).includes(input.difficulty as never) ? (input.difficulty as BuildSettings["difficulty"]) : "mixed";
   const timed = input.timed === true;
+  const includeHl = us.level === "HL" || wantsHl;
   const settings: BuildSettings = {
     subtopicIds: [...ids],
     questionType: qt,
@@ -53,20 +63,53 @@ export async function runBuildSet(input: Record<string, unknown>): Promise<Resul
     difficulty,
     paper: null,
     calculator: true,
-    includeHl: us.level === "HL",
+    includeHl,
     timer: timed ? "exam_pace" : "off",
     mcqFeedback: timed ? "end" : "each",
     answerOn: "screen",
   };
-  let set;
-  try {
-    set = await buildSet(subjectId, "mcq_short", us.level, settings, { writtenCap: null, save: true });
-  } catch (e) {
-    return { ok: false, reason: e instanceof Error && /no questions|not enough/i.test(e.message) ? "There aren't questions for those subtopics yet." : "Couldn't build that set." };
-  }
-  if (set.questionIds.length === 0) return { ok: false, reason: "There aren't questions for those subtopics yet." };
+  const focus = (Array.isArray(input.focus) ? input.focus : [])
+    .filter((f): f is string => typeof f === "string" && f.trim().length > 1)
+    .map((f) => f.trim().slice(0, 60))
+    .slice(0, 5);
   const title = typeof input.title === "string" && input.title.trim() ? input.title.trim().slice(0, 60) : null;
-  if (title) await renameSet(set.id, title).catch(() => undefined);
+  const where = [...ids].join(", ");
+
+  // A skill focus, or HL questions for an SL student: picked here (the database function can do neither).
+  let setId: string;
+  let questionCount: number;
+  let setTitle: string;
+  let hlCount = 0;
+  if (focus.length || wantsHl) {
+    setTitle = title ?? `${us.subject.shortName} · Practice${focus.length ? ` · ${focus[0]}` : ""}`;
+    try {
+      const picked = await buildFocusSet({ userId: await requireUserId(), subjectId, level: us.level, includeHl, settings, focus, title: setTitle });
+      if (!picked.ok) {
+        return {
+          ok: false,
+          reason:
+            `Only ${picked.matching} ${sl && !wantsHl ? "SL " : ""}question${picked.matching === 1 ? "" : "s"} in ${where} match ${focus.map((f) => `"${f}"`).join(", ") || "those settings"}. ` +
+            (picked.skills.length ? `Skills these subtopics do have: ${picked.skills.join("; ")}. Try again with one of those as the focus, other subtopics, or no focus. ` : "") +
+            (sl && !wantsHl ? "If the skill is HL only, tell them it isn't in their SL course rather than building something else." : ""),
+        };
+      }
+      ({ setId, count: questionCount, hlCount } = picked);
+    } catch {
+      return { ok: false, reason: "Couldn't build that set." };
+    }
+  } else {
+    let set;
+    try {
+      set = await buildSet(subjectId, "mcq_short", us.level, settings, { writtenCap: null, save: true });
+    } catch (e) {
+      return { ok: false, reason: e instanceof Error && /no questions|not enough/i.test(e.message) ? "There aren't questions for those subtopics yet." : "Couldn't build that set." };
+    }
+    if (set.questionIds.length === 0) return { ok: false, reason: "There aren't questions for those subtopics yet." };
+    if (title) await renameSet(set.id, title).catch(() => undefined);
+    setId = set.id;
+    questionCount = set.questionIds.length;
+    setTitle = title ?? set.title;
+  }
   const topics = [...ids].slice(0, 6).map((id) => {
     const s = findSubtopic(subjectId, id);
     return s ? `${s.code} ${s.shortName}` : id;
@@ -75,15 +118,18 @@ export async function runBuildSet(input: Record<string, unknown>): Promise<Resul
     ok: true,
     card: {
       type: "set",
-      setId: set.id,
-      title: title ?? set.title,
+      setId,
+      title: setTitle,
       subjectId,
       subjectName: us.subject.shortName,
-      questionCount: set.questionIds.length,
+      questionCount,
       topics: ids.size > 6 ? [...topics, `+${ids.size - 6} more`] : topics,
       timed,
     },
-    note: `Built "${title ?? set.title}" (practice_set_id ${set.id}): ${set.questionIds.length} questions. The student sees it as a card with Start and Edit buttons, so don't paste a link to it. To schedule it, give its study session this practice_set_id in propose_hub_items.`,
+    note:
+      `Built "${setTitle}" (practice_set_id ${setId}): ${questionCount} questions${focus.length ? `, all on ${focus.join(" / ")}` : ""}` +
+      `${sl && hlCount ? `, ${hlCount} of them HL only (they asked for HL), so say so` : ""}. ` +
+      "The student sees it as a card with Start and Edit buttons, so don't paste a link to it. To schedule it, give its study session this practice_set_id in propose_hub_items.",
   };
 }
 

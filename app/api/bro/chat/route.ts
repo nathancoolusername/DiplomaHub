@@ -91,7 +91,7 @@ const TOOLS: Anthropic.Beta.BetaTool[] = [
   {
     name: "build_set",
     description:
-      'Build a practice set for the student right now (it\'s saved to their sets and shown as a card with Start and Edit buttons). Use it when they want to practise something or agree to your offer. Use the exact subtopic codes from the syllabus in the student context, the narrowest that match what they asked for (integration → only the integration subtopics, not differentiation); a topic code like "5" means the whole topic, only when they want all of it. Usually 1 to 4 codes. 8 questions is a good default; 5 for a quick warm-up, 12 to 15 for a proper session.',
+      'Build a practice set for the student right now (it\'s saved to their sets and shown as a card with Start and Edit buttons). Use it when they want to practise something or agree to your offer. Use the exact subtopic codes from the syllabus in the student context, the narrowest that match what they asked for (integration → only the integration subtopics, not differentiation); a topic code like "5" means the whole topic, only when they want all of it. Usually 1 to 4 codes. When they want one skill inside a subtopic ("long division", "completing the square", "titration calculations"), also give it as focus so every question is on that skill. For an SL subject, questions are SL unless they explicitly ask for HL. 8 questions is a good default; 5 for a quick warm-up, 12 to 15 for a proper session.',
     input_schema: {
       type: "object",
       properties: {
@@ -102,8 +102,15 @@ const TOOLS: Anthropic.Beta.BetaTool[] = [
         difficulty: { type: "string", enum: ["easier", "exam", "harder", "mixed"] },
         timed: { type: "boolean", description: "Exam-pace timer; only if they ask for exam conditions" },
         title: { type: ["string", "null"], description: 'Short name, e.g. "Redox warm-up", or null' },
+        focus: {
+          type: "array",
+          items: { type: "string" },
+          description:
+            'A skill inside those subtopics when they ask for something narrower than a subtopic, e.g. ["polynomial division", "long division", "factor theorem"]: give the skill plus 1 to 3 other names for it. [] for the whole subtopics.',
+        },
+        include_hl: { type: "boolean", description: "Only for an SL subject when the student explicitly asks for HL questions. Otherwise false: SL students get SL questions." },
       },
-      required: ["subject_id", "subtopic_codes", "question_type", "count", "difficulty", "timed", "title"],
+      required: ["subject_id", "subtopic_codes", "question_type", "count", "difficulty", "timed", "title", "focus", "include_hl"],
       additionalProperties: false,
     },
     strict: true,
