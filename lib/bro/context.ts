@@ -183,12 +183,15 @@ export async function buildBroContext(timeZone = "UTC"): Promise<string> {
     const tree = topicTree(us.subject.id);
     if (!tree.length) continue;
     syllabus.push(`${us.subject.shortName} [${us.subject.id}]:`);
+    // SL students still see the HL-only subtopics, marked as outside their course, so Bro can
+    // answer "is this in SL?" from the list instead of guessing (it once said yes, then no).
+    const sl = us.levelSet && us.level !== "HL";
     for (const t of tree) {
-      const subs = t.subtopics
-        .filter((st) => us.level === "HL" || !us.levelSet || !st.hlOnly)
-        .map((st) => `${st.code} ${st.shortName}${st.hlOnly ? " (HL)" : ""}`)
-        .join("; ");
-      syllabus.push(`  ${t.code} ${t.name}: ${subs}`);
+      const inCourse = t.subtopics.filter((st) => !sl || !st.hlOnly);
+      const subs = inCourse.map((st) => `${st.code} ${st.shortName}${st.hlOnly ? " (HL)" : ""}`).join("; ");
+      syllabus.push(`  ${t.code} ${t.name}: ${subs || "(HL only)"}`);
+      const hlOnly = sl ? t.subtopics.filter((st) => st.hlOnly) : [];
+      if (hlOnly.length) syllabus.push(`    HL only, NOT in their SL course: ${hlOnly.map((st) => `${st.code} ${st.shortName}`).join("; ")}`);
     }
   }
   if (syllabus.length) {
