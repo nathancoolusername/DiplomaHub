@@ -11,7 +11,7 @@ import { checkRateLimit, getClientIp } from "../lib/ratelimit";
 import { isSafeNext } from "../lib/isSafeNext";
 import type { ActionResult } from "../lib/types";
 import { cancelSignup } from "@/lib/stripe/signup";
-import { BLOCKED_NAME_MESSAGE, isBlockedName } from "@/lib/names";
+import { nameProblem } from "@/lib/names";
 
 const IB_YEAR_OPTIONS = ["MYP", "Pre-IB", "DP1", "DP2", "Alumni", "Educator"];
 
@@ -29,7 +29,8 @@ export async function signUp(
     100,
   );
   if ("error" in displayName) return { success: false, error: displayName.error };
-  if (isBlockedName(displayName.value)) return { success: false, error: BLOCKED_NAME_MESSAGE };
+  const nameIssue = nameProblem(displayName.value);
+  if (nameIssue) return { success: false, error: nameIssue };
 
   const ibYear = requireOneOf(
     formData.get("ib_year"),
@@ -229,7 +230,13 @@ export async function updateProfile(
     100,
   );
   if ("error" in displayName) return { success: false, error: displayName.error };
-  if (isBlockedName(displayName.value)) return { success: false, error: BLOCKED_NAME_MESSAGE };
+  // Only a new name is checked: an old email-style name (kehaoren2010) can
+  // stay while the student edits something else. The database enforces the same.
+  const { data: current } = await supabase.from("users").select("display_name").eq("id", user.id).maybeSingle();
+  if (displayName.value !== current?.display_name) {
+    const nameIssue = nameProblem(displayName.value);
+    if (nameIssue) return { success: false, error: nameIssue };
+  }
 
   const ibYear = requireOneOf(
     formData.get("ib_year"),

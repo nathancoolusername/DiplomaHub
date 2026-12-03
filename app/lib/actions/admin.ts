@@ -342,12 +342,21 @@ export type AdminUserRow = {
   ib_year: string | null;
   avatar_url: string | null;
   created_at: string;
+  is_guest?: boolean;
+  /** Set by Admin → Users (migration 20270104120000_moderation.sql); null when unrestricted. */
+  restriction: UserRestriction | null;
 };
+
+export type UserRestriction = { muted: boolean; leaderboard_banned: boolean; banned: boolean; reason: string | null };
 
 export async function getUsersPage(filters: {
   search?: string;
   page?: number;
   pageSize?: number;
+  /** Guests aren't members, but they have names (and chat) too. */
+  guests?: boolean;
+  /** Only users with a mute or ban. */
+  restricted?: boolean;
 }): Promise<ActionResult<{ items: AdminUserRow[]; totalCount: number }>> {
   const ctx = await requireAdmin();
   if (!ctx) return { success: false, error: "Not authorized" };
@@ -359,23 +368,39 @@ export async function getUsersPage(filters: {
   const to = from + pageSize - 1;
   const search = filters.search?.trim();
 
+  let restrictedIds: string[] | null = null;
+  if (filters.restricted) {
+    const { data, error } = await ctx.admin.from("user_restrictions").select("user_id").limit(1000);
+    if (error) return { success: false, error: error.message };
+    restrictedIds = (data ?? []).map((r) => r.user_id as string);
+    if (!restrictedIds.length) return { success: true, data: { items: [], totalCount: 0 } };
+  }
+
   let query = ctx.admin
-    .from("dp_members")
+    .from(filters.guests || filters.restricted ? "users" : "dp_members")
     .select(
-      "id, display_name, email, points, is_pro, pro_expires_at, author_trust_score, ib_year, avatar_url, created_at",
+      "id, display_name, email, points, is_pro, pro_expires_at, author_trust_score, ib_year, avatar_url, created_at, is_guest",
       { count: "exact" },
     )
     .order("created_at", { ascending: false });
 
+  if (filters.guests && !filters.restricted) query = query.eq("is_guest", true);
+  if (restrictedIds) query = query.in("id", restrictedIds);
   if (search) {
-    query = query.or(`display_name.ilike.%${search}%,email.ilike.%${search}%`);
+    const s = search.replace(/[%,()]/g, " ");
+    query = query.or(`display_name.ilike.%${s}%,email.ilike.%${s}%`);
   }
 
   const { data, error, count } = await query.range(from, to);
   if (error) return { success: false, error: error.message };
+  const rows = data ?? [];
+  const { data: rs } = rows.length
+    ? await ctx.admin.from("user_restrictions").select("user_id, muted, leaderboard_banned, banned, reason").in("user_id", rows.map((r) => r.id))
+    : { data: [] };
+  const byId = new Map((rs ?? []).map((r) => [r.user_id as string, r as UserRestriction]));
   return {
     success: true,
-    data: { items: data ?? [], totalCount: count ?? 0 },
+    data: { items: rows.map((r) => ({ ...r, restriction: byId.get(r.id) ?? null })), totalCount: count ?? 0 },
   };
 }
 

@@ -198,3 +198,66 @@ export async function getModerationCounts(): Promise<ActionResult<ModerationCoun
   const [resources, articles, comments, discussions] = await Promise.all([count("resources"), count("articles"), count("comments"), count("discussions")]);
   return { success: true, data: { resources, articles, comments, discussions } };
 }
+
+// ── Users: names, mutes, bans ──────────────────────────────────────────
+// public.user_restrictions (migration 20270104120000_moderation.sql) is
+// service-role only to write. muted: no chat, posts, squads or renames.
+// leaderboard_banned: hide_from_leaderboard forced on (every board reads it).
+// banned: muted plus a Supabase auth ban, so they can't sign in again
+// (a session they already have runs out within the hour).
+
+export type RestrictionChange = { muted?: boolean; leaderboard_banned?: boolean; banned?: boolean; reason?: string | null };
+
+const BAN_FOREVER = "876000h"; // 100 years: Supabase's ban has no "forever"
+
+/** Sets a user's name to "Player"; they can pick a new one (unless muted). */
+export async function adminResetName(userId: string): Promise<ActionResult<null>> {
+  const adminId = await requireAdminId();
+  if (!adminId) return NOT_AUTHORIZED;
+  if (isAdmin(userId)) return { success: false, error: "That's an admin account" };
+  const { error } = await createAdminClient().from("users").update({ display_name: "Player" }).eq("id", userId);
+  if (error) return { success: false, error: error.message };
+  revalidatePath(`/profile/${userId}`);
+  return { success: true, data: null };
+}
+
+export async function adminSetRestriction(userId: string, change: RestrictionChange): Promise<ActionResult<null>> {
+  const adminId = await requireAdminId();
+  if (!adminId) return NOT_AUTHORIZED;
+  if (isAdmin(userId)) return { success: false, error: "That's an admin account" };
+  const admin = createAdminClient();
+
+  const { data: before, error: readError } = await admin
+    .from("user_restrictions")
+    .select("muted, leaderboard_banned, banned, reason")
+    .eq("user_id", userId)
+    .maybeSingle();
+  if (readError) return { success: false, error: /user_restrictions/.test(readError.message) ? "Run migration 20270104120000_moderation.sql first" : readError.message };
+  const next = {
+    muted: change.muted ?? before?.muted ?? false,
+    leaderboard_banned: change.leaderboard_banned ?? before?.leaderboard_banned ?? false,
+    banned: change.banned ?? before?.banned ?? false,
+    reason: change.reason !== undefined ? change.reason?.trim().slice(0, 500) || null : before?.reason ?? null,
+  };
+
+  // Auth ban first: if it fails, nothing else changes.
+  if (next.banned !== (before?.banned ?? false)) {
+    const { error } = await admin.auth.admin.updateUserById(userId, { ban_duration: next.banned ? BAN_FOREVER : "none" });
+    if (error) return { success: false, error: error.message };
+  }
+
+  const write = next.muted || next.leaderboard_banned || next.banned
+    ? await admin.from("user_restrictions").upsert({ user_id: userId, ...next, updated_at: new Date().toISOString(), updated_by: adminId })
+    : await admin.from("user_restrictions").delete().eq("user_id", userId);
+  if (write.error) return { success: false, error: write.error.message };
+
+  // Off the boards now; back on only when the ban is lifted (their own
+  // "hide me" choice isn't kept through a ban).
+  if (next.leaderboard_banned !== (before?.leaderboard_banned ?? false)) {
+    const { error } = await admin.from("users").update({ hide_from_leaderboard: next.leaderboard_banned }).eq("id", userId);
+    if (error) return { success: false, error: error.message };
+  }
+
+  revalidatePath("/admin/users");
+  return { success: true, data: null };
+}

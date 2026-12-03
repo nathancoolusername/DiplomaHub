@@ -8,13 +8,17 @@ import {
   getUsersPage,
   type AdminUserRow,
 } from "@/app/lib/actions/admin";
-import { adminClearProfile } from "@/app/lib/actions/admin-moderation";
+import { adminClearProfile, adminResetName, adminSetRestriction, type RestrictionChange } from "@/app/lib/actions/admin-moderation";
+import { isBlockedName, isJunkName } from "@/lib/names";
 import { isAdmin } from "@/app/lib/admin";
 import { Avatar } from "@/components/avatar";
 import { Spinner } from "@/components/spinner";
 import { Pagination } from "@/components/Pagination";
 
 const PAGE_SIZE = 10;
+
+type View = "members" | "guests" | "restricted";
+const VIEWS: [View, string][] = [["members", "Members"], ["guests", "Guests"], ["restricted", "Muted or banned"]];
 
 export function UsersTable({
   initialItems,
@@ -27,6 +31,7 @@ export function UsersTable({
   const [totalCount, setTotalCount] = useState(initialTotalCount);
   const [search, setSearch] = useState("");
   const [page, setPage] = useState(1);
+  const [view, setView] = useState<View>("members");
   const [loading, setLoading] = useState(false);
 
   function handleSearchChange(value: string) {
@@ -53,7 +58,7 @@ export function UsersTable({
     const timeoutId = setTimeout(() => {
       async function fetchPage() {
         setLoading(true);
-        const result = await getUsersPage({ search, page, pageSize: PAGE_SIZE });
+        const result = await getUsersPage({ search, page, pageSize: PAGE_SIZE, guests: view === "guests", restricted: view === "restricted" });
         if (cancelled) return;
         if (result.success) {
           setItems(result.data.items);
@@ -68,10 +73,25 @@ export function UsersTable({
       cancelled = true;
       clearTimeout(timeoutId);
     };
-  }, [search, page]);
+  }, [search, page, view]);
 
   return (
     <div className="flex flex-col gap-md">
+      <div className="flex flex-row flex-wrap gap-xs" role="group" aria-label="Which users">
+        {VIEWS.map(([v, label]) => (
+          <button
+            key={v}
+            type="button"
+            aria-pressed={view === v}
+            onClick={() => { setView(v); setPage(1); }}
+            className={`px-md py-1 rounded-full text-label-md font-semibold cursor-pointer transition ${
+              view === v ? "bg-primary-container text-on-primary" : "bg-surface-container text-on-surface-variant hover:opacity-80"
+            }`}
+          >
+            {label}
+          </button>
+        ))}
+      </div>
       <input
         value={search}
         onChange={(e) => handleSearchChange(e.target.value)}
@@ -132,6 +152,35 @@ function UserRow({
   const [clearing, setClearing] = useState(false);
   const [cleared, setCleared] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [name, setName] = useState(user.display_name);
+  const [r, setR] = useState(user.restriction ?? { muted: false, leaderboard_banned: false, banned: false, reason: null });
+  const [busy, setBusy] = useState<string | null>(null);
+  const nameFlag = isBlockedName(name) ? "Blocked words" : isJunkName(name) ? "Looks like junk" : null;
+
+  async function handleResetName() {
+    if (!confirm(`Reset ${name}'s name to "Player"? They can pick a new one.`)) return;
+    setBusy("name");
+    setError(null);
+    const result = await adminResetName(user.id);
+    if (result.success) setName("Player");
+    else setError(result.error);
+    setBusy(null);
+  }
+
+  async function handleRestrict(key: keyof Omit<RestrictionChange, "reason">, on: boolean, what: string) {
+    let reason: string | null | undefined;
+    if (on) {
+      const typed = prompt(`${what} ${name}? Optional note for yourself (why):`, r.reason ?? "");
+      if (typed === null) return;
+      reason = typed;
+    }
+    setBusy(key);
+    setError(null);
+    const result = await adminSetRestriction(user.id, { [key]: on, ...(reason !== undefined ? { reason } : {}) });
+    if (result.success) setR((prev) => ({ ...prev, [key]: on, ...(reason !== undefined ? { reason } : {}) }));
+    else setError(result.error);
+    setBusy(null);
+  }
 
   async function handleSaveScore() {
     setSavingScore(true);
@@ -176,16 +225,25 @@ function UserRow({
           href={`/profile/${user.id}`}
           className="flex flex-row items-center gap-sm hover:underline w-fit"
         >
-          <Avatar src={user.avatar_url} name={user.display_name} size={32} />
+          <Avatar src={user.avatar_url} name={name} size={32} />
           <div className="flex flex-col">
             <p className="font-bold text-body-md text-primary">
-              {user.display_name}
+              {name}
             </p>
             <p className="text-on-surface-variant text-label-sm">
-              {user.email}
+              {user.is_guest ? "Guest" : user.email}
             </p>
           </div>
         </Link>
+        {(nameFlag || r.muted || r.leaderboard_banned || r.banned) && (
+          <div className="flex flex-row flex-wrap gap-xs mt-xs">
+            {nameFlag && <Chip tone="warn">{nameFlag}</Chip>}
+            {r.banned && <Chip tone="error">Banned</Chip>}
+            {r.muted && !r.banned && <Chip tone="error">Muted</Chip>}
+            {r.leaderboard_banned && <Chip tone="warn">Off leaderboards</Chip>}
+          </div>
+        )}
+        {r.reason && <p className="text-on-surface-variant text-label-sm mt-xs max-w-60">Note: {r.reason}</p>}
       </td>
       <td className="p-md">
         <Link href="/leaderboard" className="hover:underline">
@@ -234,6 +292,41 @@ function UserRow({
         ) : (
           <div className="flex flex-col items-start gap-xs">
             <button
+              onClick={handleResetName}
+              disabled={busy !== null || name === "Player"}
+              className="text-primary font-semibold cursor-pointer hover:underline disabled:opacity-50 disabled:no-underline inline-flex items-center gap-xs"
+            >
+              {busy === "name" && <Spinner size={14} />}
+              Reset name
+            </button>
+            <button
+              onClick={() => handleRestrict("muted", !r.muted, "Mute")}
+              disabled={busy !== null}
+              title="Muted: no chat, comments, posts, squads or renames. Practice and games still work."
+              className="text-primary font-semibold cursor-pointer hover:underline disabled:opacity-50 disabled:no-underline inline-flex items-center gap-xs"
+            >
+              {busy === "muted" && <Spinner size={14} />}
+              {r.muted ? "Unmute" : "Mute"}
+            </button>
+            <button
+              onClick={() => handleRestrict("leaderboard_banned", !r.leaderboard_banned, "Take off every leaderboard:")}
+              disabled={busy !== null}
+              title="Hidden from Flags, Deadline, Forty-Five and points boards, and can't unhide."
+              className="text-primary font-semibold cursor-pointer hover:underline disabled:opacity-50 disabled:no-underline inline-flex items-center gap-xs"
+            >
+              {busy === "leaderboard_banned" && <Spinner size={14} />}
+              {r.leaderboard_banned ? "Back on leaderboards" : "Off leaderboards"}
+            </button>
+            <button
+              onClick={() => handleRestrict("banned", !r.banned, "Ban (can't sign in, can't post)")}
+              disabled={busy !== null}
+              title="Can't sign in again; a session they already have ends within the hour. Their content stays."
+              className="text-error font-semibold cursor-pointer hover:underline disabled:opacity-50 disabled:no-underline inline-flex items-center gap-xs"
+            >
+              {busy === "banned" && <Spinner size={14} />}
+              {r.banned ? "Unban" : "Ban"}
+            </button>
+            <button
               onClick={handleClearProfile}
               disabled={clearing || cleared}
               className="text-primary font-semibold cursor-pointer hover:underline disabled:opacity-50 disabled:no-underline inline-flex items-center gap-xs"
@@ -253,5 +346,17 @@ function UserRow({
         )}
       </td>
     </tr>
+  );
+}
+
+function Chip({ tone, children }: { tone: "warn" | "error"; children: React.ReactNode }) {
+  return (
+    <span
+      className={`inline-block px-sm py-0.5 rounded-full text-label-sm font-semibold ${
+        tone === "error" ? "bg-error-container text-on-error-container" : "bg-surface-container text-on-surface-variant border-1 border-outline-variant"
+      }`}
+    >
+      {children}
+    </span>
   );
 }
