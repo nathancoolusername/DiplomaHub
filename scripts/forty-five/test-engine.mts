@@ -1,7 +1,7 @@
 // Unit tests for the Forty-Five engine, scoring and stats.
 //   node --experimental-strip-types scripts/forty-five/test-engine.mts
 
-import { apply, emptyState, evaluate, replay, shareGrid, shuffledWords, type Group } from "../../lib/forty-five/engine.ts";
+import { apply, applyHint, emptyState, evaluate, fromMoves, hintFor, replay, shareGrid, shuffledWords, type Group } from "../../lib/forty-five/engine.ts";
 import { scoreFor, FORTY_FIVE } from "../../lib/forty-five/config.ts";
 import { statsFrom } from "../../lib/forty-five/stats.ts";
 import { nextResetAt, puzzleNumber, utcToday } from "../../lib/forty-five/dates.ts";
@@ -34,6 +34,29 @@ const rep = evaluate(groups, s, ["b2", "b1", "a2", "a1"]);
 ok(!rep.ok && rep.reason === "repeat", "repeat guess (any order) isn't counted");
 s = apply(s, ["a1", "a2", "a3", "a4"], e1 as never);
 ok(!evaluate(groups, s, ["a1", "b1", "c1", "d1"]).ok, "solved words can't be guessed again");
+
+// Hints: the easiest group not found, −5 each, at most 3, never the last group.
+{
+  ok(hintFor(groups, emptyState())?.difficulty === 1, "first hint is the easiest group");
+  const afterA = replay(groups, [["a1", "a2", "a3", "a4"]]);
+  ok(hintFor(groups, afterA)?.difficulty === 2, "hint skips found groups");
+  const h2 = replay(groups, [[], []]);
+  ok(h2.hints.join() === "1,2" && hintFor(groups, h2)?.difficulty === 3, "hints go in tier order");
+  ok(hintFor(groups, replay(groups, [[], [], []])) === null, "no hint for the last unhinted group");
+  const twoSolved = replay(groups, [["a1", "a2", "a3", "a4"], ["b1", "b2", "b3", "b4"], []]);
+  ok(twoSolved.hints.join() === "3" && hintFor(groups, twoSolved) === null, "two found + one hint: no more hints");
+  const wonHint = replay(groups, [[], ["a1", "a2", "a3", "a4"], ["b1", "b2", "b3", "b4"], ["c1", "c2", "c3", "c4"], ["d1", "d2", "d3", "d4"]]);
+  ok(wonHint.won && wonHint.score === 40, "win with one hint scores 40");
+  const wonBoth = replay(groups, [[], ["a1", "a2", "b1", "b2"], [], ["a1", "a2", "a3", "a4"], ["b1", "b2", "b3", "b4"], ["c1", "c2", "c3", "c4"], ["d1", "d2", "d3", "d4"]]);
+  ok(wonBoth.won && wonBoth.score === 31 && wonBoth.hints.length === 2, "one mistake + two hints scores 31");
+  const lost = replay(groups, [[], ["a1", "a2", "a3", "a4"], ["b1", "c1", "d1", "b2"], ["b1", "c1", "d1", "c2"], ["b1", "c1", "d1", "d2"], ["b1", "c2", "d1", "d2"]]);
+  ok(lost.finished && !lost.won && lost.score === 0, "loss with one group and one hint scores 5 − 5 = 0");
+  ok(scoreFor(true, 4, 4, 3) === 14 && scoreFor(false, 4, 0, 2) === 0, "score floors at 0");
+  ok(evaluate(groups, applyHint(emptyState(), groups[0]), ["a1", "a2", "a3", "a4"]).ok, "a hinted group can still be guessed");
+  const split = fromMoves([{ words: ["a1", "a2", "a3", "a4"], result: "correct", difficulty: 1 }, { words: [], result: "hint", difficulty: 2 }]);
+  ok(split.guesses.length === 1 && split.hints.join() === "2", "stored moves split into guesses and hints");
+  ok(replay(groups, [["a1", "a2", "a3", "a4"], ["b1", "b2", "b3", "b4"], ["c1", "c2", "c3", "c4"], []]).hints.length === 0, "hint after the end is ignored");
+}
 
 // Win with 1 mistake → 41
 const won = replay(groups, [["a1", "a2", "b1", "b2"], ["a1", "a2", "a3", "a4"], ["b1", "b2", "b3", "b4"], ["c1", "c2", "c3", "c4"], ["d1", "d2", "d3", "d4"]]);

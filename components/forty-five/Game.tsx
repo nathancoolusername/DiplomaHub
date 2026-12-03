@@ -2,10 +2,10 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Check, Copy, Play, Shuffle, ThumbsDown, ThumbsUp, Timer, Trophy, X } from "lucide-react";
+import { Check, Copy, Lightbulb, Play, Shuffle, ThumbsDown, ThumbsUp, Timer, Trophy, X } from "lucide-react";
 import { FORTY_FIVE } from "@/lib/forty-five/config";
 import { TIERS, type Tier } from "@/lib/forty-five/tiers";
-import type { BoardRow, GuessResponse, MyStats, PlayView, PublicGroup, TodayPuzzle } from "@/lib/forty-five/types";
+import type { BoardRow, GuessResponse, HintResponse, MyStats, PlayView, PublicGroup, PublicHint, TodayPuzzle } from "@/lib/forty-five/types";
 import type { GuessRecord } from "@/lib/forty-five/engine";
 import { dayLabel, formatTime } from "@/lib/forty-five/dates";
 
@@ -73,8 +73,18 @@ function softHyphens(word: string): string {
     .join(" ");
 }
 
+const hintsOf = (play: PlayView): PublicHint[] => play.hints ?? [];
+
 function liveScore(play: PlayView): number {
-  return play.finished && play.score != null ? play.score : Math.max(0, FORTY_FIVE.startScore - FORTY_FIVE.mistakePenalty * play.mistakes);
+  if (play.finished && play.score != null) return play.score;
+  return Math.max(0, FORTY_FIVE.startScore - FORTY_FIVE.mistakePenalty * play.mistakes - FORTY_FIVE.hintPenalty * hintsOf(play).length);
+}
+
+/** Same rule as hintFor on the server: under the limit, and at least two groups neither found nor hinted. */
+function hintAvailable(play: PlayView): boolean {
+  if (play.finished || hintsOf(play).length >= FORTY_FIVE.maxHints) return false;
+  const done = new Set([...play.solved.map((g) => g.difficulty), ...hintsOf(play).map((h) => h.difficulty)]);
+  return 4 - done.size >= 2;
 }
 
 function shuffle<T>(xs: T[]): T[] {
@@ -89,7 +99,8 @@ function shuffle<T>(xs: T[]): T[] {
 export function shareText(number: number, play: PlayView, seconds: number | null, url: string): string {
   const tier = new Map((play.reveal ?? []).flatMap((g) => g.words.map((w) => [norm(w), g.difficulty as Tier] as const)));
   const rows = play.guesses.map((g: GuessRecord) => g.words.map((w) => TIERS[tier.get(norm(w)) ?? 1].square).join("")).join("\n");
-  return `Forty-Five #${number} — ${play.score ?? 0}/${FORTY_FIVE.startScore} in ${formatTime(seconds)}\n${rows}\n${url}`;
+  const hints = hintsOf(play).length;
+  return `Forty-Five #${number} — ${play.score ?? 0}/${FORTY_FIVE.startScore} in ${formatTime(seconds)}${hints ? ` · ${"💡".repeat(hints)}` : ""}\n${rows}\n${url}`;
 }
 
 export function Game({ puzzle, signedIn, api = "/api/forty-five" }: { puzzle: TodayPuzzle; signedIn: boolean; api?: string }) {
@@ -111,6 +122,9 @@ export function Game({ puzzle, signedIn, api = "/api/forty-five" }: { puzzle: To
   const [starting, setStarting] = useState(false);
   /** Server time minus device time (signed in), so the live timer matches the recorded one. */
   const [clockOffset, setClockOffset] = useState(0);
+  /** First tap on Hint arms it; a second tap within a few seconds spends the points. */
+  const [hintArmed, setHintArmed] = useState(false);
+  const hintTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const toastTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const flash = useCallback((msg: string) => {
@@ -215,7 +229,7 @@ export function Game({ puzzle, signedIn, api = "/api/forty-five" }: { puzzle: To
       } catch {}
     }
     const body = signedIn
-      ? { puzzleId: puzzle.puzzleId, words: selected, expected: play.guesses.length }
+      ? { puzzleId: puzzle.puzzleId, words: selected, expected: play.moves ?? play.guesses.length }
       : { puzzleId: puzzle.puzzleId, words: selected, log: save?.log ?? play.guesses.map((g) => g.words), guestId: guestId() };
     try {
       const res = await fetch(`${api}/guess`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
@@ -256,6 +270,54 @@ export function Game({ puzzle, signedIn, api = "/api/forty-five" }: { puzzle: To
           localStorage.setItem(storageKey, JSON.stringify(next));
         } catch {}
         setGuestTimes({ startedAt: next.startedAt, finishedAt });
+      }
+    } catch {
+      flash("Couldn't reach DiplomaHub. Check your connection.");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const takeHint = async () => {
+    if (busy || !hintAvailable(play)) return;
+    if (!hintArmed) {
+      setHintArmed(true);
+      if (hintTimer.current) clearTimeout(hintTimer.current);
+      hintTimer.current = setTimeout(() => setHintArmed(false), 4000);
+      return;
+    }
+    setHintArmed(false);
+    setBusy(true);
+    let save: GuestSave | null = null;
+    if (!signedIn) {
+      try {
+        save = JSON.parse(localStorage.getItem(storageKey) ?? "null");
+      } catch {}
+    }
+    const body = signedIn ? { puzzleId: puzzle.puzzleId, expected: play.moves ?? play.guesses.length } : { puzzleId: puzzle.puzzleId, log: save?.log ?? [] };
+    try {
+      const res = await fetch(`${api}/hint`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+      const r = (await res.json()) as HintResponse;
+      if (!r.ok) {
+        if (r.play) setPlay(r.play);
+        const msg: Record<string, string> = {
+          no_hint: "No more hints for this one.",
+          stale: "Your game was updated in another tab. Synced.",
+          finished: "This game is already over.",
+          no_puzzle: archive ? "This puzzle isn't available." : "A new puzzle is out. Refresh to play it.",
+          rate_limited: "Slow down a little and try again.",
+          error: "Something went wrong. Try again.",
+        };
+        flash(msg[r.reason] ?? msg.error);
+        return;
+      }
+      setPlay(r.play);
+      flash(`Hint: one group is ${r.hint.subject}. −${FORTY_FIVE.hintPenalty} points`);
+      if (!signedIn) {
+        const next: GuestSave = { log: [...(save?.log ?? []), []], play: r.play, startedAt: save?.startedAt ?? guestTimes?.startedAt ?? Date.now(), finishedAt: null };
+        try {
+          localStorage.setItem(storageKey, JSON.stringify(next));
+        } catch {}
       }
     } catch {
       flash("Couldn't reach DiplomaHub. Check your connection.");
@@ -309,6 +371,8 @@ export function Game({ puzzle, signedIn, api = "/api/forty-five" }: { puzzle: To
             ))}
           </div>
 
+          {!play.finished && <HintRows hints={hintsOf(play).filter((h) => !play.solved.some((g) => g.difficulty === h.difficulty))} />}
+
           {!play.finished && (
             <>
               <div className={`grid grid-cols-4 gap-1.5 sm:gap-sm ${shake ? "ff-shake" : ""}`} role="group" aria-label="Words">
@@ -339,6 +403,17 @@ export function Game({ puzzle, signedIn, api = "/api/forty-five" }: { puzzle: To
                 </button>
                 <button type="button" onClick={() => setSelected([])} disabled={!selected.length} className="inline-flex items-center gap-xs rounded-full border border-outline-variant px-md py-sm text-label-md font-semibold text-on-surface cursor-pointer disabled:opacity-50">
                   <X size={16} aria-hidden="true" /> Clear
+                </button>
+                <button
+                  type="button"
+                  onClick={takeHint}
+                  disabled={!ready || busy || !hintAvailable(play)}
+                  aria-label={hintArmed ? `Use a hint for ${FORTY_FIVE.hintPenalty} points` : `Hint, costs ${FORTY_FIVE.hintPenalty} points`}
+                  className={`inline-flex items-center gap-xs rounded-full border px-md py-sm text-label-md font-semibold cursor-pointer disabled:opacity-50 ${
+                    hintArmed ? "border-primary bg-primary-fixed text-on-surface" : "border-outline-variant text-on-surface"
+                  }`}
+                >
+                  <Lightbulb size={16} aria-hidden="true" /> {hintArmed ? `Use hint? −${FORTY_FIVE.hintPenalty}` : `Hint (−${FORTY_FIVE.hintPenalty})`}
                 </button>
                 <button type="button" onClick={submit} disabled={selected.length !== 4 || busy || !ready} className="inline-flex items-center gap-xs rounded-full bg-primary text-on-primary px-lg py-sm text-label-md font-semibold cursor-pointer disabled:opacity-50">
                   <Check size={16} aria-hidden="true" /> {busy ? "Checking…" : "Check"}
@@ -382,6 +457,7 @@ function Intro({ number, date, returning, signedIn, starting, onStart }: { numbe
             <li>
               You start on {FORTY_FIVE.startScore} points. A wrong guess costs {FORTY_FIVE.mistakePenalty} points and one of your {FORTY_FIVE.maxMistakes} lives. Three right out of four shows “One away…”.
             </li>
+            <li>Stuck? A hint tells you which subject one group comes from, for {FORTY_FIVE.hintPenalty} points (up to {FORTY_FIVE.maxHints} a game).</li>
             <li>
               <span className="font-semibold text-on-surface">It&apos;s timed.</span> The clock starts when you press Start and stops when you finish.{" "}
               {signedIn && !date ? "On the leaderboard, equal scores are ranked by time." : "Your time shows on your result."}
@@ -437,6 +513,25 @@ function SolvedRow({ group, animate, missed = false }: { group: PublicGroup; ani
   );
 }
 
+/** Group subjects given as hints, in their tier colour, until the group is found. */
+function HintRows({ hints }: { hints: PublicHint[] }) {
+  if (!hints.length) return null;
+  return (
+    <ul className="flex flex-col gap-xs" aria-label="Hints">
+      {hints.map((h) => {
+        const t = TIERS[h.difficulty];
+        return (
+          <li key={h.difficulty} className="flex items-center gap-sm rounded-xl border border-outline-variant bg-surface-container-lowest px-md py-xs ff-solve">
+            <span aria-hidden="true" className={`h-3 w-3 shrink-0 rounded-full ${t.bg}`} />
+            <span className="text-label-sm font-semibold uppercase tracking-wide text-on-surface-variant">Hint · {t.name}</span>
+            <span className="font-serif font-bold text-body-md text-on-surface">{h.subject}</span>
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
+
 function Countdown({ to }: { to: string }) {
   const [now, setNow] = useState<number | null>(null);
   useEffect(() => {
@@ -485,13 +580,14 @@ function EndScreen({ puzzle, play, seconds, signedIn, api, here }: { puzzle: Tod
   return (
     <section aria-label="Result" className="flex flex-col gap-md rounded-2xl border border-outline-variant bg-surface-container-lowest p-lg ff-solve">
       <div className="text-center flex flex-col gap-xs">
-        <p className="text-label-md font-semibold text-on-surface-variant uppercase tracking-wide">{play.won ? (play.mistakes === 0 ? "Flawless" : "Solved") : "Out of lives"}</p>
+        <p className="text-label-md font-semibold text-on-surface-variant uppercase tracking-wide">{play.won ? (play.mistakes === 0 && !hintsOf(play).length ? "Flawless" : "Solved") : "Out of lives"}</p>
         <p className="font-serif font-bold text-display-lg text-on-surface tabular-nums">
           {play.score}
           <span className="text-headline-md text-on-surface-variant">/{FORTY_FIVE.startScore}</span>
         </p>
         <p className="text-body-md text-on-surface-variant tabular-nums">
           {seconds != null ? `in ${formatTime(seconds)}` : ""}
+          {hintsOf(play).length ? ` · ${hintsOf(play).length} ${hintsOf(play).length === 1 ? "hint" : "hints"}` : ""}
           {signedIn && summary?.standing?.rank ? ` · #${summary.standing.rank} ${archive ? "on the day" : "today"}` : ""}
         </p>
       </div>

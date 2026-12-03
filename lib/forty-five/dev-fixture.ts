@@ -12,7 +12,7 @@ export function devPuzzle(slug: string): { slug: string; groups: Group[] } | nul
   if (!fs.existsSync(dir)) return null;
   for (const f of fs.readdirSync(dir).filter((x) => x.endsWith(".json"))) {
     const p = (JSON.parse(fs.readFileSync(path.join(dir, f), "utf8")) as SourcePuzzle[]).find((x) => x.slug === slug);
-    if (p) return { slug, groups: p.groups.map((g) => ({ difficulty: g.difficulty, label: g.label, words: [...g.words], explanation: g.explanation })) };
+    if (p) return { slug, groups: p.groups.map((g) => ({ difficulty: g.difficulty, label: g.label, words: [...g.words], explanation: g.explanation, subject: g.subject })) };
   }
   return null;
 }

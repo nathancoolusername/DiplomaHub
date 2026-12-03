@@ -5,12 +5,18 @@
 import { FORTY_FIVE, scoreFor } from "./config.ts";
 import { normWord } from "./checks.ts";
 
-export type Group = { difficulty: 1 | 2 | 3 | 4; label: string; words: string[]; explanation: string };
+export type Group = { difficulty: 1 | 2 | 3 | 4; label: string; words: string[]; explanation: string; /** IB subject, or "Mixed"; what a hint shows. */ subject?: string };
 export type GuessResult = "correct" | "one_away" | "wrong";
 export type GuessRecord = { words: string[]; result: GuessResult; difficulty?: number };
+/** How a hint is kept in a play's move log (forty_five_plays.guesses), between the guesses. */
+export type HintRecord = { words: []; result: "hint"; difficulty: number };
+export type MoveRecord = GuessRecord | HintRecord;
+export const isHintRecord = (m: MoveRecord): m is HintRecord => m.result === "hint";
 
 export type GameState = {
   guesses: GuessRecord[];
+  /** Difficulties whose group name was given as a hint, in order. */
+  hints: number[];
   mistakes: number;
   solved: number[]; // difficulties, in the order found
   finished: boolean;
@@ -18,7 +24,7 @@ export type GameState = {
   score: number | null;
 };
 
-export const emptyState = (): GameState => ({ guesses: [], mistakes: 0, solved: [], finished: false, won: false, score: null });
+export const emptyState = (): GameState => ({ guesses: [], hints: [], mistakes: 0, solved: [], finished: false, won: false, score: null });
 
 const key = (words: string[]) => words.map(normWord).sort().join("|");
 
@@ -49,13 +55,40 @@ export function apply(state: GameState, words: string[], ev: Extract<Evaluation,
   const mistakes = state.mistakes + (ev.result === "correct" ? 0 : 1);
   const won = solved.length === 4;
   const finished = won || mistakes >= FORTY_FIVE.maxMistakes;
-  return { guesses, mistakes, solved, finished, won, score: finished ? scoreFor(won, mistakes, solved.length) : null };
+  return { ...state, guesses, mistakes, solved, finished, won, score: finished ? scoreFor(won, mistakes, solved.length, state.hints.length) : null };
 }
 
-/** Replays a guess log (guests send theirs to get the reveal). Stops at the first invalid guess. */
+/**
+ * The group the next hint names: the easiest one not found and not already
+ * hinted. None once the game is over, after the last allowed hint, or when
+ * only one such group is left (it would give the game away).
+ */
+export function hintFor(groups: Group[], state: GameState): Group | null {
+  if (state.finished || state.hints.length >= FORTY_FIVE.maxHints) return null;
+  const open = groups.filter((g) => !state.solved.includes(g.difficulty) && !state.hints.includes(g.difficulty)).sort((a, b) => a.difficulty - b.difficulty);
+  return open.length >= 2 ? open[0] : null;
+}
+
+/** The state after taking a hint (the cost lands in the final score). */
+export function applyHint(state: GameState, group: Group): GameState {
+  return { ...state, hints: [...state.hints, group.difficulty] };
+}
+
+/** Splits a stored move log into guesses and hints. */
+export function fromMoves(moves: MoveRecord[]): { guesses: GuessRecord[]; hints: number[] } {
+  return { guesses: moves.filter((m): m is GuessRecord => !isHintRecord(m)), hints: moves.filter(isHintRecord).map((m) => m.difficulty) };
+}
+
+/** Replays a guess log (guests send theirs to get the reveal); an empty entry is a hint. Stops at the first invalid move. */
 export function replay(groups: Group[], log: string[][]): GameState {
   let s = emptyState();
   for (const words of log.slice(0, 20)) {
+    if (words.length === 0) {
+      const h = hintFor(groups, s);
+      if (!h) break;
+      s = applyHint(s, h);
+      continue;
+    }
     const ev = evaluate(groups, s, words);
     if (!ev.ok) break;
     s = apply(s, words, ev);
