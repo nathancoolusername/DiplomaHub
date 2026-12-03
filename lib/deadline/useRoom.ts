@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { isBlockedText } from "@/lib/moderation";
 import { useRouter } from "next/navigation";
 import type { RealtimeChannel } from "@supabase/supabase-js";
 import { createClient } from "@/app/lib/supabase/client";
@@ -141,13 +142,16 @@ export function useRoom(code: string, initial: RoomState) {
           if (up) { void refetch(); void loadMessages(); }
         });
       channelRef.current = channel;
-      // Typing: shown only for players in the room who aren't muted, capped in length.
+      // Typing: shown only for players in the room who aren't muted, capped in
+      // length. It goes browser to browser, so words that chat would block are
+      // hidden here, on the way in.
       typing = supabase.channel(`dl-typing:${roomId}`, { config: { private: true } })
         .on("broadcast", { event: "typing" }, ({ payload }) => {
           const { u, t } = (payload ?? {}) as { u?: string; t?: string };
           const p = stateRef.current.players.find((x) => x.user_id === u);
           if (!u || typeof t !== "string" || !p || p.muted) return;
-          typingStore.set({ ...typingStore.get(), [u]: t.slice(0, TYPING_MAX) });
+          const shown = t.slice(0, TYPING_MAX);
+          typingStore.set({ ...typingStore.get(), [u]: isBlockedText(shown, "chat") ? "•".repeat(Math.min(shown.length, 8)) : shown });
         })
         .subscribe();
       typingRef.current = typing;

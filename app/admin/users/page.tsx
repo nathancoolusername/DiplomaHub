@@ -13,7 +13,7 @@ export default async function AdminUsersPage() {
     <>
       <PageHeader
         title="Users"
-        description="Search accounts, set trust scores, clear a profile, or delete an account. Pro is given and ended on the Pro tab; the totals and graphs are on Overview."
+        description="Search accounts and guests, reset a bad name, mute, take someone off the leaderboards, ban, set trust scores, clear a profile, or delete an account. Names with blocked words or junk are tagged. Pro is given and ended on the Pro tab; the totals and graphs are on Overview."
       />
       <UsersTable initialItems={result.data.items} initialTotalCount={result.data.totalCount} />
     </>

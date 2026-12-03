@@ -16,8 +16,12 @@ export const FLAGS = {
   graceMs: 5_000,
   /** Wait before accepting a name that's the start of another one ("Niger"…"ia"), ms. */
   prefixWaitMs: 700,
-  /** Runs faster than this per flag (with at least `minFlagsForPace` named) don't make the board. */
-  minMsPerFlag: 600,
+  /**
+   * Runs faster than this per flag (with at least `minFlagsForPace` named)
+   * don't make the board. 1000: the fastest real runs average 1.14 s a flag
+   * (2026-12-03); a script did 255 flags at 0.94 s.
+   */
+  minMsPerFlag: 1_000,
   minFlagsForPace: 10,
   /** Three answers inside this window don't make the board either (nobody types three names that fast). */
   burstWindowMs: 900,

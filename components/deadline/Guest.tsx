@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ArrowRight, Save } from "lucide-react";
 import { createClient } from "@/app/lib/supabase/client";
-import { BLOCKED_NAME_MESSAGE, isBlockedName } from "@/lib/names";
+import { nameProblem } from "@/lib/names";
 
 const NAME_MAX = 24;
 
@@ -24,7 +24,8 @@ export function GuestJoin({ className = "" }: { className?: string }) {
     e.preventDefault();
     const n = name.trim().replace(/\s+/g, " ");
     if (n.length < 2) return setError("Pick a name (2+ characters).");
-    if (isBlockedName(n)) return setError(BLOCKED_NAME_MESSAGE);
+    const issue = nameProblem(n);
+    if (issue) return setError(issue);
     setBusy(true);
     setError(null);
     const supabase = createClient();

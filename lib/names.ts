@@ -1,43 +1,48 @@
-// Display names: slurs are blocked. Shared by the signup, profile and guest
-// forms (for a clear message) and mirrored in SQL by public.is_blocked_name
-// (migration 20261231120000), which the users trigger enforces for every
-// write path. Keep the two lists in step.
+// Display names (accounts and guests). Shared by the signup, profile and guest
+// forms (for a clear message) and mirrored in SQL: public.is_blocked_name and
+// public.name_problem (migration 20270104120000_moderation.sql), which the
+// users trigger enforces for every write path.
 //
-// Names are folded first: accents dropped, look-alike digits and symbols
-// read as letters (n1gg3r), Cyrillic look-alikes read as Latin. Each letter
-// may repeat (niiigger), but a double letter must stay double, so "Niger"
-// (the country) is fine.
+// Two checks:
+//   · words: lib/moderation.ts at the "name" level (slurs, sexual words,
+//     swearing). Enforced on every write, signup included.
+//   · junk: keyboard mash, mostly numbers, too long. Enforced only when a
+//     person picks or changes a name, never on account creation, because
+//     Google sign-ups get their email prefix (kehaoren2010) as a name.
 
-/** Blocked anywhere in the name, even run together with other letters. */
-const ANYWHERE = [
-  "nigger", "nigga", "nigguh", "niglet", "faggot", "kyke", "wetback", "raghead",
-  "towelhead", "beaner", "tranny", "retard", "golliwog", "junglebunny", "porchmonkey",
-];
-/** Blocked as a whole word only (they hide inside normal words: spicy, raccoon, Pakistan). */
-const WORD = [
-  "nig", "niga", "negro", "spic", "spick", "coon", "gook", "kike", "chink", "paki",
-  "dyke", "fag", "fagot", "wop", "jap", "tard",
-];
+import { foldText, isBlockedText } from "./moderation.ts";
 
-const FROM = "0134578@$!|аеорсіхуё";
-const TO = "oieastbasiiaeopcixye";
+export const NAME_MAX = 32;
 
-const letters = (root: string) => root.split("").map((c) => `${c}+`).join("");
-const anywhereRe = new RegExp(`(${ANYWHERE.map(letters).join("|")})`);
-const wordRe = new RegExp(`(^|[^a-z])(${WORD.map(letters).join("|")})s?($|[^a-z])`);
-
-export function foldName(name: string): string {
-  let t = name.normalize("NFKD").replace(/[̀-ͯ]/g, "").toLowerCase();
-  t = t.replace(/./g, (c) => { const i = FROM.indexOf(c); return i < 0 ? c : TO[i]; });
-  return t;
-}
+export { foldText as foldName };
 
 export function isBlockedName(name: string): boolean {
-  const t = foldName(name);
-  return anywhereRe.test(t.replace(/[^a-z]/g, "")) || wordRe.test(t);
+  return isBlockedText(name, "name");
+}
+
+/** Why a typed name can't be used as is, or null when it's fine. Words first. */
+export function nameProblem(name: string): string | null {
+  const n = name.trim();
+  if (isBlockedName(n)) return BLOCKED_NAME_MESSAGE;
+  if (n.length > NAME_MAX) return `Keep your name under ${NAME_MAX + 1} characters.`;
+  if (isJunkName(n)) return JUNK_NAME_MESSAGE;
+  return null;
+}
+
+// Mirrored in SQL by public.is_junk_name. ASCII only on purpose (Postgres
+// character classes depend on the server locale): names in other scripts
+// (엥, 李) are never junk.
+const SYMBOLS = /[\s!-/:-@[-`{-~]/g;
+export function isJunkName(name: string): boolean {
+  const n = name.trim().toLowerCase();
+  const digits = (n.match(/[0-9]/g) ?? []).length;
+  const rest = n.replace(SYMBOLS, "").replace(/[0-9]/g, "").length; // letters, any script
+  if (rest < 1) return true; // "6387", "!!"
+  if (digits > 4 && digits >= rest) return true; // "8723h8ryb87hrg7h3"
+  if (/(.)\1{4}/.test(n.replace(/\s/g, ""))) return true; // "zzzzz"
+  if (/[bcdfghjklmnpqrstvwxz]{7}/.test(n.replace(/[^a-z]/g, ""))) return true; // "sdfghjkl"
+  return false;
 }
 
 export const BLOCKED_NAME_MESSAGE = "That name isn't allowed. Pick a different one.";
-
-/** For the SQL mirror: the two patterns exactly as the database uses them. */
-export const NAME_PATTERNS = { anywhere: anywhereRe.source, word: wordRe.source, from: FROM, to: TO };
+export const JUNK_NAME_MESSAGE = "Pick a name people can read: not a keyboard mash or mostly numbers.";

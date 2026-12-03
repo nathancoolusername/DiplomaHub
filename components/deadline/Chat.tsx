@@ -11,6 +11,9 @@ const REASONS: Record<string, string> = {
   muted: "The host muted you in this room.",
   too_long: `Keep it under ${LIMIT} characters.`,
   not_member: "You're not in this room any more.",
+  blocked: "That has words that aren't allowed here.",
+  repeat: "You just sent that.",
+  restricted: "Your account can't chat right now.",
 };
 
 /**
