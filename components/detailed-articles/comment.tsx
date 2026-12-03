@@ -8,7 +8,7 @@ import { formatRelativeTime } from "@/app/lib/relativeTime";
 type Author = {
   display_name: string;
   is_pro: boolean;
-  ib_year?: "Pre-IB" | "DP1" | "DP2" | "Alumni" | "Educator" | null;
+  ib_year?: "MYP" | "Pre-IB" | "DP1" | "DP2" | "Alumni" | "Educator" | null;
   avatar_url?: string | null;
 } | null;
 

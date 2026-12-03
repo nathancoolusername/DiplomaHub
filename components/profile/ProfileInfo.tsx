@@ -49,7 +49,7 @@ export default function ProfileInfo({
   author: {
     display_name: string;
     is_pro: boolean;
-    ib_year: "Pre-IB" | "DP1" | "DP2" | "Alumni" | "Educator" | null;
+    ib_year: "MYP" | "Pre-IB" | "DP1" | "DP2" | "Alumni" | "Educator" | null;
   };
   profileUserId: string;
 }) {

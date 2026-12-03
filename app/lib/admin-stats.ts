@@ -3,6 +3,7 @@ import "server-only";
 import { createAdminClient } from "@/app/lib/supabase/admin";
 import { getCurrentUserId } from "@/app/lib/get-current-user";
 import { isAdmin } from "@/app/lib/admin";
+import { MYP_WANTS, MYP_WANT_LABELS } from "@/components/hub/myp-wants";
 
 // Read-only numbers for the admin pages. They come from the dp_admin_*
 // database functions (migration 19), which only the service role can call,
@@ -143,6 +144,37 @@ export async function getWaitlistEntries(limit = 100): Promise<Result<WaitlistEn
   return {
     ok: true,
     data: (data ?? []).map((r) => ({ id: r.id, email: r.email, source: r.source, signedIn: r.user_id !== null, createdAt: r.created_at })),
+  };
+}
+
+// ── MYP interest (migration 20270102120000) ──
+
+export type MypInterestStats = {
+  mypUsers: number;
+  responses: number;
+  byWant: Labelled[];
+  notes: { note: string; createdAt: string }[];
+};
+
+/** How many students picked MYP, and which MYP tools they asked for. */
+export async function getMypInterestStats(): Promise<Result<MypInterestStats>> {
+  if (!isAdmin(await getCurrentUserId())) return { ok: false, error: "Not authorized" };
+  const sb = createAdminClient();
+  const [users, rows] = await Promise.all([
+    sb.from("users").select("id", { count: "exact", head: true }).eq("ib_year", "MYP"),
+    sb.from("myp_interest").select("wants, note, updated_at").order("updated_at", { ascending: false }).limit(5000),
+  ]);
+  if (rows.error) return { ok: false, error: rows.error.message };
+  const counts = new Map<string, number>();
+  for (const r of rows.data ?? []) for (const w of (r.wants ?? []) as string[]) counts.set(w, (counts.get(w) ?? 0) + 1);
+  return {
+    ok: true,
+    data: {
+      mypUsers: users.count ?? 0,
+      responses: rows.data?.length ?? 0,
+      byWant: [...MYP_WANTS].map((w) => ({ label: MYP_WANT_LABELS[w], count: counts.get(w) ?? 0 })).sort((a, b) => b.count - a.count),
+      notes: (rows.data ?? []).filter((r) => r.note).slice(0, 50).map((r) => ({ note: r.note as string, createdAt: r.updated_at })),
+    },
   };
 }
 

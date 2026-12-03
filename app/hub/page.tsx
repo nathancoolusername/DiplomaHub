@@ -14,6 +14,8 @@ import { PickUpCard } from "@/components/shared/PickUpCard";
 import { BroBriefCard } from "@/components/hub/pro/BroBriefCard";
 import { PracticeStatsCard } from "@/components/hub/pro/PracticeStatsCard";
 import { BroButton } from "@/components/shared/bro/BroButton";
+import { MypInterestCard } from "@/components/hub/MypInterestCard";
+import { getMyMypInterest } from "@/app/lib/actions/myp";
 
 export const metadata: Metadata = {
   title: "Hub",
@@ -43,6 +45,9 @@ export default async function HubPage({ searchParams }: { searchParams: Promise<
   ]);
 
   const firstName = profile?.display_name?.split(" ")[0] ?? null;
+  // MYP students: ask which MYP tools to build (only they pay for the extra read).
+  const isMyp = userId !== null && profile?.ib_year === "MYP";
+  const mypInterest = isMyp ? await getMyMypInterest() : null;
 
 
   return (
@@ -62,6 +67,7 @@ export default async function HubPage({ searchParams }: { searchParams: Promise<
           pro && (
             <>
               {/* Keys: a server fragment passed to a client component arrives as an array of children. */}
+              {isMyp && <MypInterestCard key="myp" initial={mypInterest} />}
               <ResetBanner key="reset" doneWeeks={pro.doneWeeks} />
               <NextStepsRow key="next-steps" suggestions={pro.nextSteps} />
               <div key="pick-up-and-brief" className="grid md:grid-cols-2 gap-lg items-stretch">

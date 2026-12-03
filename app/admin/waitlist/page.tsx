@@ -1,4 +1,4 @@
-import { getWaitlistEntries, getWaitlistStats, parseRange } from "@/app/lib/admin-stats";
+import { getMypInterestStats, getWaitlistEntries, getWaitlistStats, parseRange } from "@/app/lib/admin-stats";
 import { LineChart } from "@/components/admin/charts/LineChart";
 import { BarChart } from "@/components/admin/charts/BarChart";
 import { WaitlistTable } from "@/components/admin/WaitlistTable";
@@ -9,7 +9,7 @@ type Props = { searchParams: Promise<{ range?: string }> };
 
 export default async function AdminWaitlistPage({ searchParams }: Props) {
   const range = parseRange((await searchParams).range);
-  const [result, entries] = await Promise.all([getWaitlistStats(range), getWaitlistEntries(100)]);
+  const [result, entries, myp] = await Promise.all([getWaitlistStats(range), getWaitlistEntries(100), getMypInterestStats()]);
   const header = <PageHeader title="Waitlist" description="People who want DiplomaPro when it opens." right={<div className="flex flex-wrap items-center gap-sm"><NotifyWaitlist /><RangeSelect basePath="/admin/waitlist" range={range} /></div>} />;
   if (!result.ok) {
     return (
@@ -43,6 +43,27 @@ export default async function AdminWaitlistPage({ searchParams }: Props) {
           {w.subjects.length ? <BarChart color={CHART_2} data={w.subjects.map((r) => ({ label: r.label, value: r.count }))} /> : <Empty>No signed-in members yet.</Empty>}
         </Panel>
       </div>
+
+      <Panel title="MYP interest" description="Students who picked MYP, and the MYP tools they asked for on the Hub">
+        {!myp.ok ? (
+          <StatsError error={myp.error} />
+        ) : (
+          <div className="flex flex-col gap-md">
+            <StatGrid>
+              <StatCard accent label="MYP students" value={myp.data.mypUsers} />
+              <StatCard label="Sent a wishlist" value={myp.data.responses} hint={`${percent(myp.data.responses, myp.data.mypUsers)} of MYP students`} />
+            </StatGrid>
+            {myp.data.responses ? <BarChart color={CHART_2} data={myp.data.byWant.map((r) => ({ label: r.label, value: r.count }))} /> : <Empty>No wishlists yet.</Empty>}
+            {myp.data.notes.length > 0 && (
+              <ul className="flex flex-col gap-xs text-body-md text-on-surface">
+                {myp.data.notes.map((n, i) => (
+                  <li key={i} className="border-l-2 border-outline-variant pl-sm">{n.note}</li>
+                ))}
+              </ul>
+            )}
+          </div>
+        )}
+      </Panel>
 
       <Panel title="Emails">
         {entries.ok ? <WaitlistTable initial={entries.data} total={w.total} /> : <StatsError error={entries.error} />}
