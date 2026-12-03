@@ -5,9 +5,9 @@ import { cache } from "react";
 import { createAdminClient } from "@/app/lib/supabase/admin";
 import { gameDay, nextResetAt } from "./dates.ts";
 import { statsFrom } from "./stats.ts";
-import { apply, evaluate, replay, shuffledWords, type GameState, type Group, type GuessRecord } from "./engine.ts";
-import type { AllTimeRow, BoardRow, GuessResponse, MyStats, PlayView, TodayPuzzle } from "./types.ts";
-import { guestGuess, toPublic, view } from "./view.ts";
+import { apply, applyHint, evaluate, fromMoves, hintFor, replay, shuffledWords, type GameState, type Group, type MoveRecord } from "./engine.ts";
+import type { AllTimeRow, BoardRow, GuessResponse, HintResponse, MyStats, PlayView, TodayPuzzle } from "./types.ts";
+import { guestGuess, guestHint, hintOf, toPublic, view } from "./view.ts";
 
 // Forty-Five on the server. The puzzle tables, plays and leaderboard views
 // are service-role only (migrations 34–35); everything goes through here, and
@@ -17,7 +17,7 @@ type Puzzle = { id: string; number: number; date: string; groups: Group[] };
 
 const admin = () => createAdminClient();
 
-const PUZZLE_COLS = "id, number, scheduled_for, forty_five_groups (difficulty, label, words, explanation)";
+const PUZZLE_COLS = "id, number, scheduled_for, forty_five_groups (difficulty, label, words, explanation, subject)";
 type PuzzleRow = { id: string; number: number; scheduled_for: string; forty_five_groups: Group[] };
 
 function toPuzzle(data: PuzzleRow | null): Puzzle | null {
@@ -113,7 +113,8 @@ export function publicPuzzle(p: Puzzle): TodayPuzzle {
 type PlayRow = {
   id: string;
   guess_count: number;
-  guesses: GuessRecord[];
+  /** Every move in order: guesses, and hints as { words: [], result: "hint" }. guess_count counts both. */
+  guesses: MoveRecord[];
   mistakes: number;
   groups_found: number;
   score: number | null;
@@ -122,9 +123,9 @@ type PlayRow = {
 };
 
 function stateOf(row: PlayRow): GameState {
-  const guesses = row.guesses ?? [];
+  const { guesses, hints } = fromMoves(row.guesses ?? []);
   const solved = guesses.filter((g) => g.result === "correct" && g.difficulty).map((g) => g.difficulty!);
-  return { guesses, mistakes: row.mistakes, solved, finished: !!row.finished_at, won: solved.length === 4, score: row.score };
+  return { guesses, hints, mistakes: row.mistakes, solved, finished: !!row.finished_at, won: solved.length === 4, score: row.score };
 }
 
 const secondsOf = (row: PlayRow) => (row.finished_at ? Math.max(0, Math.round((Date.parse(row.finished_at) - Date.parse(row.started_at)) / 1000)) : null);
@@ -192,7 +193,7 @@ export async function guessSigned(userId: string, puzzleId: string, words: strin
     .from("forty_five_plays")
     .update({
       guess_count: row.guess_count + 1,
-      guesses: next.guesses,
+      guesses: [...(row.guesses ?? []), next.guesses[next.guesses.length - 1]],
       mistakes: next.mistakes,
       groups_found: next.solved.length,
       score: next.score,
@@ -207,6 +208,41 @@ export async function guessSigned(userId: string, puzzleId: string, words: strin
   if (!up.data) return { ok: false, reason: "stale", play: current };
   const saved = up.data as PlayRow;
   return { ok: true, result: ev.result, ...(ev.group ? { group: toPublic(ev.group) } : {}), play: view(p.groups, next, secondsOf(saved), saved.started_at) };
+}
+
+/** A signed-in hint: the subject of the easiest group not found yet; its cost lands in the final score. Same `expected` check as a guess. */
+export async function hintSigned(userId: string, puzzleId: string, expected: number): Promise<HintResponse> {
+  const p = await getPlayablePuzzle(puzzleId);
+  if (!p) return { ok: false, reason: "no_puzzle" };
+  const sb = admin();
+  const { data, error } = await sb.from("forty_five_plays").select(PLAY_COLS).eq("user_id", userId).eq("puzzle_id", p.id).maybeSingle();
+  if (error) throw new Error(error.message);
+  if (!data) return { ok: false, reason: "stale" };
+  const row = data as PlayRow;
+  const state = stateOf(row);
+  const current = view(p.groups, state, secondsOf(row), row.started_at);
+  if (row.finished_at) return { ok: false, reason: "finished", play: current };
+  if (row.guess_count !== expected) return { ok: false, reason: "stale", play: current };
+  const h = hintFor(p.groups, state);
+  if (!h) return { ok: false, reason: "no_hint", play: current };
+  const up = await sb
+    .from("forty_five_plays")
+    .update({ guess_count: row.guess_count + 1, guesses: [...(row.guesses ?? []), { words: [], result: "hint", difficulty: h.difficulty }] })
+    .eq("id", row.id)
+    .eq("guess_count", row.guess_count)
+    .is("finished_at", null)
+    .select(PLAY_COLS)
+    .maybeSingle();
+  if (up.error) throw new Error(up.error.message);
+  if (!up.data) return { ok: false, reason: "stale", play: current };
+  return { ok: true, hint: hintOf(h), play: view(p.groups, applyHint(state, h), null, row.started_at) };
+}
+
+/** A guest hint (nothing stored; the browser adds [] to its log). */
+export async function hintGuest(puzzleId: string, log: string[][]): Promise<HintResponse> {
+  const p = await getPlayablePuzzle(puzzleId);
+  if (!p) return { ok: false, reason: "no_puzzle" };
+  return guestHint(p.groups, log);
 }
 
 /** A guest guess. Guests keep their own log in localStorage and send it each time; nothing is stored. */

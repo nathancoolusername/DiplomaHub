@@ -13,4 +13,5 @@ export function sameOriginJson(req: Request): boolean {
 
 const isWord = (w: unknown): w is string => typeof w === "string" && w.length > 0 && w.length <= 60;
 export const isGuess = (x: unknown): x is string[] => Array.isArray(x) && x.length === 4 && x.every(isWord);
-export const isLog = (x: unknown): x is string[][] => Array.isArray(x) && x.length <= 20 && x.every(isGuess);
+/** A guest's move log: 4-word guesses, with [] for each hint taken. */
+export const isLog = (x: unknown): x is string[][] => Array.isArray(x) && x.length <= 20 && x.every((m) => isGuess(m) || (Array.isArray(m) && m.length === 0));

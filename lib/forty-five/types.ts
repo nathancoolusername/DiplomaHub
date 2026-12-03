@@ -15,8 +15,15 @@ export type TodayPuzzle = {
   archive?: boolean;
 };
 
+/** A hint: only the group's IB subject, never its name or words. */
+export type PublicHint = { difficulty: 1 | 2 | 3 | 4; subject: string };
+
 export type PlayView = {
   guesses: GuessRecord[];
+  /** Group subjects given as hints, in order (missing in games saved before hints existed). */
+  hints?: PublicHint[];
+  /** Guesses + hints recorded so far; the browser sends it back as `expected`. */
+  moves?: number;
   mistakes: number;
   solved: PublicGroup[]; // in the order found
   finished: boolean;
@@ -32,6 +39,10 @@ export type PlayView = {
 export type GuessResponse =
   | { ok: true; result: "correct" | "one_away" | "wrong"; group?: PublicGroup; play: PlayView }
   | { ok: false; reason: "invalid" | "repeat" | "finished" | "stale" | "no_puzzle" | "rate_limited" | "error"; play?: PlayView };
+
+export type HintResponse =
+  | { ok: true; hint: PublicHint; play: PlayView }
+  | { ok: false; reason: "no_hint" | "finished" | "stale" | "no_puzzle" | "rate_limited" | "invalid" | "error"; play?: PlayView };
 
 export type BoardRow = { rank: number; name: string; isMe: boolean; score: number; seconds: number; isPro?: boolean };
 export type AllTimeRow = { rank: number; name: string; isMe: boolean; total: number; games: number; average: number; isPro?: boolean };

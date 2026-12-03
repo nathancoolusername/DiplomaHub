@@ -10,10 +10,15 @@ export const FORTY_FIVE = {
   maxMistakes: 4,
   /** On a loss the score is this × groups found. */
   lossPointsPerGroup: 5,
+  /** Points lost per hint (a hint shows the subject of the easiest group not found yet). */
+  hintPenalty: 5,
+  /** Hints allowed per game; never for the last group left. */
+  maxHints: 3,
   /** Does a lost game keep your streak going? false = only wins count. */
   streakCountsLosses: false,
 } as const;
 
-export function scoreFor(won: boolean, mistakes: number, groupsFound: number): number {
-  return won ? Math.max(0, FORTY_FIVE.startScore - FORTY_FIVE.mistakePenalty * mistakes) : FORTY_FIVE.lossPointsPerGroup * groupsFound;
+export function scoreFor(won: boolean, mistakes: number, groupsFound: number, hints = 0): number {
+  const base = won ? FORTY_FIVE.startScore - FORTY_FIVE.mistakePenalty * mistakes : FORTY_FIVE.lossPointsPerGroup * groupsFound;
+  return Math.max(0, base - FORTY_FIVE.hintPenalty * hints);
 }
