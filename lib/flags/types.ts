@@ -16,6 +16,8 @@ export type RunResult = {
   named: string[];
   rank: number | null;
   top: BoardRow[];
+  /** All flags / hard: finished runs in this mode so far, this one included. Null for the sprint. */
+  attempts?: number | null;
 };
 
 /** A signed-in run as the server has it. */

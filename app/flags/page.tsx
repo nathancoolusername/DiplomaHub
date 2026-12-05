@@ -4,6 +4,7 @@ import { getCurrentUserId } from "@/app/lib/get-current-user";
 import { ALL_CODES, COUNTRIES, HARD_CODES, TERRITORIES } from "@/lib/flags/countries";
 import { dailyCodes, gameDay, nextResetAt, sprintNumber } from "@/lib/flags/daily";
 import { FLAGS } from "@/lib/flags/config";
+import { countRuns } from "@/lib/flags/server";
 import type { FlagBoard } from "@/lib/flags/types";
 import { Game } from "@/components/flags/Game";
 
@@ -30,6 +31,8 @@ export default async function FlagsPage({ searchParams }: Props) {
     mode === "daily"
       ? { mode, codes: dailyCodes(day), day, number: sprintNumber(day), nextResetAt: nextResetAt().toISOString() }
       : { mode, codes: mode === "hard" ? HARD_CODES : ALL_CODES, day: null, number: null, nextResetAt: null };
+  // Signed in on a replayable mode: how many runs they've finished, for the intro.
+  const attempts = userId && mode !== "daily" ? await countRuns(userId, mode).catch(() => null) : null;
 
   return (
     <div className="max-w-[1040px] mx-auto px-sm sm:px-md py-lg md:py-xl flex flex-col gap-lg">
@@ -56,7 +59,7 @@ export default async function FlagsPage({ searchParams }: Props) {
         </nav>
       </header>
 
-      <Game key={`${mode}:${day}`} board={board} userId={userId} />
+      <Game key={`${mode}:${day}`} board={board} userId={userId} attempts={attempts} />
 
       <details className="rounded-2xl border border-outline-variant bg-surface-container-lowest p-md text-body-md text-on-surface">
         <summary className="cursor-pointer font-semibold">How to play</summary>

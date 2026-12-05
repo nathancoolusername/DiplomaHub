@@ -88,7 +88,10 @@ function untilReset(iso: string | null): string {
   return h ? `${h}h ${m}m` : `${m}m`;
 }
 
-export function Game({ board, userId }: { board: FlagBoard; userId: string | null }) {
+/** "1 go", "3 goes". */
+const goes = (n: number) => `${n} ${n === 1 ? "go" : "goes"}`;
+
+export function Game({ board, userId, attempts = null }: { board: FlagBoard; userId: string | null; attempts?: number | null }) {
   const signedIn = !!userId;
   const mode: Mode = board.mode;
   const capMs = FLAGS.capSeconds[mode] * 1000;
@@ -109,6 +112,20 @@ export function Game({ board, userId }: { board: FlagBoard; userId: string | nul
   // Per account, so two people sharing a browser never see each other's run.
   const who = userId ?? "guest";
   const key = mode === "daily" ? `flags:daily:${board.day}:${who}` : `flags:${mode}:${who}`;
+  // How many runs of all flags / hard they've finished: the server's count when
+  // signed in, this browser's own tally for a guest.
+  const triesKey = `flags:tries:${mode}:guest`;
+  const [tries, setTries] = useState<number | null>(attempts);
+  useEffect(() => {
+    if (signedIn || mode === "daily") return;
+    const t = setTimeout(() => {
+      try {
+        const n = Number(localStorage.getItem(triesKey));
+        if (n > 0) setTries(n);
+      } catch {}
+    }, 0);
+    return () => clearTimeout(t);
+  }, [signedIn, mode, triesKey]);
 
   const [phase, setPhase] = useState<Phase>("intro");
   const [answers, setAnswers] = useState<Answer[]>([]);
@@ -156,6 +173,7 @@ export function Game({ board, userId }: { board: FlagBoard; userId: string | nul
       try {
         const res = await post<RunResult>("/api/flags/finish", { runId: r.runId, answers: r.answers });
         setResult(res);
+        if (typeof res.attempts === "number") setTries(res.attempts);
         setTop(res.top);
         setLocal({ correct: res.correct, total: res.total, seconds: res.seconds });
         if (mode !== "daily") write(key, null);
@@ -189,8 +207,15 @@ export function Game({ board, userId }: { board: FlagBoard; userId: string | nul
     setConfirmGiveUp(false);
     // A guest all-flags run isn't kept once it's over; a sprint is (one a day).
     write(key, mode !== "daily" && !signedIn ? null : { ...r, done });
+    if (mode !== "daily" && !signedIn) {
+      try {
+        const n = (Number(localStorage.getItem(triesKey)) || 0) + 1;
+        localStorage.setItem(triesKey, String(n));
+        setTries(n);
+      } catch {}
+    }
     void saveResult(r);
-  }, [elapsed, key, mode, saveResult, signedIn, total]);
+  }, [elapsed, key, mode, saveResult, signedIn, total, triesKey]);
 
   // ── Starting / resuming ───────────────────────────────────────────────
   const begin = useCallback(
@@ -382,6 +407,11 @@ export function Game({ board, userId }: { board: FlagBoard; userId: string | nul
               : "Most flags wins; the faster run breaks a tie."}
         </p>
         {mode === "daily" && <p className="text-label-md text-on-surface-variant">One go a day. The clock starts when you press Start.</p>}
+        {mode !== "daily" && !!tries && (
+          <p className="text-label-md text-on-surface-variant">
+            You&apos;ve had <span className="font-semibold text-on-surface tabular-nums">{goes(tries)}</span> at this{signedIn ? "" : " on this browser"}.
+          </p>
+        )}
         <button
           type="button"
           onClick={start}
@@ -419,6 +449,12 @@ export function Game({ board, userId }: { board: FlagBoard; userId: string | nul
           {result?.rank && (
             <p className="inline-flex items-center gap-xs text-body-md font-semibold text-on-surface">
               <Trophy size={16} className="text-tertiary" aria-hidden="true" /> #{result.rank} {mode === "daily" ? "today" : "all time"}
+            </p>
+          )}
+          {mode !== "daily" && !!(signedIn ? result?.attempts : tries) && (
+            <p className="text-label-md text-on-surface-variant tabular-nums">
+              Go #{signedIn ? result?.attempts : tries}
+              {signedIn ? "" : " on this browser"}
             </p>
           )}
           {result && !result.counted && result.correct > 0 && <p className="text-label-md text-on-surface-variant">This run doesn&apos;t count for the leaderboard: it was faster than anyone can type.</p>}
