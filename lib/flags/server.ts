@@ -130,7 +130,23 @@ async function resultOf(row: RunRow): Promise<RunResult> {
     row.mode === "daily" ? getDailyBoard(row.day!, 10, 0, row.user_id).then((b) => b.rows) : getBestBoard(row.mode, 10, 0, row.user_id).then((b) => b.rows),
     row.counts_for_leaderboard ? rankOf(row.user_id, row.mode, row.day, correct, seconds) : Promise.resolve(null),
   ]);
-  return { correct, total: row.total, seconds, counted: row.counts_for_leaderboard, named: (row.answers ?? []).map((a) => a.code), rank, top };
+  const attempts = row.mode === "daily" ? null : await countRuns(row.user_id, row.mode);
+  return { correct, total: row.total, seconds, counted: row.counts_for_leaderboard, named: (row.answers ?? []).map((a) => a.code), rank, top, attempts };
+}
+
+/**
+ * How many all-flags (or hard) runs a student has finished. Abandoned runs are
+ * deleted by startRun, so every row left with a finish time is one real try.
+ */
+export async function countRuns(userId: string, mode: FreeMode): Promise<number> {
+  const { count, error } = await admin()
+    .from("flag_runs")
+    .select("id", { count: "exact", head: true })
+    .eq("user_id", userId)
+    .eq("mode", mode)
+    .not("finished_at", "is", null);
+  if (error) throw new Error(error.message);
+  return count ?? 0;
 }
 
 // ── Leaderboards ─────────────────────────────────────────────────────────
