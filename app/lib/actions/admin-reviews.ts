@@ -6,6 +6,7 @@ import { isAdmin } from "../admin";
 import type { TokenTotals } from "@/lib/bro/pricing";
 import { KIND_LABELS, REVIEWS_PER_MONTH, type ReviewKind } from "@/lib/review/labels";
 import { subjectById } from "@/lib/catalog";
+import { BUDGET_EUR, RUNNING_ESTIMATE_USD, USD_PER_EUR, freeBudgetUsd } from "@/lib/review/free";
 import type { ActionResult } from "../types";
 
 // Admin → Reviews: how coursework reviews are used, what they cost, how long
@@ -33,7 +34,76 @@ export type ReviewAdminData = {
   total: { projects: number; reviews: number };
   byType: { label: string; value: number }[];
   recent: ReviewRow[];
+  /** Free reviews (welcome + invites) against their budget, and who went on to join Pro. Null before migration 20270105120000. */
+  free: FreeReviewStats | null;
 };
+
+export type FreeReviewStats = {
+  budgetEur: number;
+  spentEur: number;
+  /** Still being given out (spent under the budget, budget not switched off). */
+  open: boolean;
+  given: number;
+  welcome: number;
+  invite: number;
+  running: number;
+  refunded: number;
+  students: number;
+  /** Friends who signed up through someone's invite link, and how many students invited them. */
+  invites: number;
+  inviters: number;
+  /** Free-review students who saved a card for Pro after their first free review. */
+  joinedPro: number;
+  /** ...and the ones who had already joined before it. */
+  alreadyPro: number;
+};
+
+/** Free reviews: spend against the budget, and whether they bring students into Pro. */
+async function freeReviewStats(admin: ReturnType<typeof createAdminClient>): Promise<FreeReviewStats | null> {
+  const { data: claims, error } = await admin
+    .from("review_claims")
+    .select("user_id, source, cost_usd, refunded, claimed_at")
+    .neq("source", "monthly")
+    .order("claimed_at", { ascending: true })
+    .limit(10000);
+  if (error) return null; // before the migration
+  const rows = (claims ?? []) as { user_id: string; source: string; cost_usd: number | null; refunded: boolean; claimed_at: string }[];
+  const spentUsd = rows.reduce((n, c) => n + (c.cost_usd !== null ? Number(c.cost_usd) : c.refunded ? 0 : RUNNING_ESTIMATE_USD), 0);
+  const kept = rows.filter((c) => !c.refunded);
+  const firstFree = new Map<string, string>();
+  for (const c of kept) if (!firstFree.has(c.user_id)) firstFree.set(c.user_id, c.claimed_at);
+
+  const [invitesRes, signupsRes] = await Promise.all([
+    admin.from("invites").select("inviter_id").limit(20000),
+    firstFree.size
+      ? admin.from("pro_signups").select("user_id, created_at, status").in("user_id", [...firstFree.keys()].slice(0, 1000))
+      : Promise.resolve({ data: [] as { user_id: string; created_at: string; status: string }[] }),
+  ]);
+  const inviteRows = (invitesRes.data ?? []) as { inviter_id: string }[];
+  let joinedPro = 0;
+  let alreadyPro = 0;
+  for (const s of (signupsRes.data ?? []) as { user_id: string; created_at: string; status: string }[]) {
+    if (!["card_saved", "action_needed", "charged"].includes(s.status)) continue;
+    if (s.created_at > firstFree.get(s.user_id)!) joinedPro++;
+    else alreadyPro++;
+  }
+
+  return {
+    budgetEur: Number.isFinite(BUDGET_EUR) ? BUDGET_EUR : 0,
+    spentEur: spentUsd / USD_PER_EUR,
+    open: freeBudgetUsd() !== null && spentUsd < freeBudgetUsd()!,
+    given: kept.length,
+    welcome: kept.filter((c) => c.source === "welcome").length,
+    invite: kept.filter((c) => c.source === "invite").length,
+    running: kept.filter((c) => c.cost_usd === null).length,
+    refunded: rows.length - kept.length,
+    students: firstFree.size,
+    invites: inviteRows.length,
+    inviters: new Set(inviteRows.map((r) => r.inviter_id)).size,
+    joinedPro,
+    alreadyPro,
+  };
+}
 
 type DraftRow = {
   id: string;
@@ -105,6 +175,7 @@ export async function getReviewAdminData(days: number): Promise<ActionResult<Rev
   const done = reviewed.filter((d) => d.status === "done");
   const durations = done.filter((d) => d.finished_at && d.claimed_at).map((d) => (Date.parse(d.finished_at!) - Date.parse(d.claimed_at!)) / 1000);
 
+  const free = await freeReviewStats(admin);
   const claims = (claimsRes.data ?? []) as unknown as { user_id: string; refunded: boolean; user: { display_name: string | null } | null }[];
   const counted = claims.filter((c) => !c.refunded);
   const perUser = new Map<string, { name: string; used: number }>();
@@ -179,6 +250,7 @@ export async function getReviewAdminData(days: number): Promise<ActionResult<Rev
           error: d.error,
         };
       }),
+      free,
     },
   };
 }

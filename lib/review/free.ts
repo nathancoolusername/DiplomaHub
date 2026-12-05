@@ -14,9 +14,11 @@ import { createAdminClient } from "@/app/lib/supabase/admin";
  * The site-wide budget for free reviews, in euros. FREE_REVIEW_BUDGET_EUR
  * overrides it; "0" switches free reviews off.
  */
-const BUDGET_EUR = Number(process.env.FREE_REVIEW_BUDGET_EUR ?? 100);
+export const BUDGET_EUR = Number(process.env.FREE_REVIEW_BUDGET_EUR ?? 100);
 /** Review costs are recorded in dollars (list prices). Rough rate; check now and then. */
-const USD_PER_EUR = 1.17;
+export const USD_PER_EUR = 1.17;
+/** What a free review still running counts for until it's priced (same as dp_free_review_status). */
+export const RUNNING_ESTIMATE_USD = 0.7;
 
 /** The budget in dollars for dp_claim_review / dp_free_review_status; null = off. */
 export function freeBudgetUsd(): number | null {

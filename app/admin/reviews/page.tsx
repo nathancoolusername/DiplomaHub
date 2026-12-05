@@ -1,4 +1,4 @@
-import { getReviewAdminData } from "@/app/lib/actions/admin-reviews";
+import { getReviewAdminData, type FreeReviewStats } from "@/app/lib/actions/admin-reviews";
 import { parseRange } from "@/app/lib/admin-stats";
 import { estimateCost, formatDollars } from "@/lib/bro/pricing";
 import { REVIEWS_PER_MONTH } from "@/lib/review/labels";
@@ -35,7 +35,7 @@ export default async function AdminReviewsPage({ searchParams }: Props) {
       </>
     );
   }
-  const { window: w, moderation: mod, month: m, total, byType, recent } = result.data;
+  const { window: w, moderation: mod, month: m, total, byType, recent, free } = result.data;
   const costWindow = estimateCost(w.tokens);
   const costMonth = estimateCost(m.tokens);
   const perReview = w.done ? costWindow / w.done : 0;
@@ -43,6 +43,7 @@ export default async function AdminReviewsPage({ searchParams }: Props) {
   return (
     <>
       {header}
+      {free && <FreeReviewsPanel free={free} />}
       <StatGrid>
         <StatCard accent label={`Reviews (${range} days)`} value={w.done} hint={`${w.students.toLocaleString()} students · ${total.reviews.toLocaleString()} ever`} />
         <StatCard label="Cost this month (estimate)" value={formatDollars(costMonth)} hint={`${formatDollars(costWindow)} in ${range} days · ${formatDollars(perReview)} a review`} />
@@ -124,5 +125,56 @@ export default async function AdminReviewsPage({ searchParams }: Props) {
         )}
       </Panel>
     </>
+  );
+}
+
+const euro = (n: number) => `€${n < 10 ? n.toFixed(2) : Math.round(n)}`;
+
+/** Free reviews: the budget, what it's bought, and whether it brings students into Pro. */
+function FreeReviewsPanel({ free: f }: { free: FreeReviewStats }) {
+  const pct = f.budgetEur > 0 ? Math.min(100, Math.round((f.spentEur / f.budgetEur) * 100)) : 100;
+  return (
+    <Panel
+      title="Free reviews"
+      description="One free review for every student, plus one per friend they invite (up to 3), out of one budget. To give more, raise FREE_REVIEW_BUDGET_EUR in Vercel and redeploy; 0 switches them off."
+    >
+      <div className="flex flex-col gap-md">
+        <div className="flex flex-col gap-xs">
+          <div className="flex flex-wrap items-baseline justify-between gap-sm">
+            <p className="text-body-md text-on-surface">
+              <span className="font-semibold tabular-nums">{euro(f.spentEur)}</span> of {euro(f.budgetEur)} spent
+            </p>
+            <p className={`text-label-md font-semibold ${f.open ? "text-primary" : "text-error"}`}>{f.open ? "Still giving them out" : "All given out: ads are hidden"}</p>
+          </div>
+          <div className="h-2 rounded-full bg-surface-container overflow-hidden" role="img" aria-label={`${pct}% of the budget spent`}>
+            <div className={`h-full rounded-full ${pct >= 90 ? "bg-error" : "bg-primary"}`} style={{ width: `${pct}%` }} />
+          </div>
+        </div>
+        <StatGrid>
+          <StatCard
+            accent
+            label="Free reviews given"
+            value={f.given}
+            hint={`${f.welcome} welcome · ${f.invite} from invites${f.running ? ` · ${f.running} running` : ""}${f.refunded ? ` · ${f.refunded} failed (refunded)` : ""}`}
+          />
+          <StatCard label="Average cost" value={f.given ? euro(f.spentEur / f.given) : "–"} hint="A free review, in euros (list prices)" />
+          <StatCard label="Friends invited" value={f.invites} hint={f.inviters ? `by ${f.inviters} student${f.inviters === 1 ? "" : "s"}` : "Nobody's link used yet"} />
+          <StatCard
+            label="Went on to Pro"
+            value={f.joinedPro}
+            hint={
+              f.students
+                ? `${percent(f.joinedPro, f.students)} of ${f.students} free-review students saved a card after${f.alreadyPro ? ` · ${f.alreadyPro} had already` : ""}`
+                : "No free reviews yet"
+            }
+          />
+        </StatGrid>
+        {f.joinedPro > 0 && (
+          <p className="text-label-md text-on-surface-variant">
+            Each Pro join so far cost {euro(f.spentEur / f.joinedPro)} of free reviews.
+          </p>
+        )}
+      </div>
+    </Panel>
   );
 }
