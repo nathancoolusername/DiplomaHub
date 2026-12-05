@@ -8,6 +8,7 @@ import { reviewContext } from "./context";
 import { PRECHECK_MODEL, REVIEW_MODEL, precheckTask } from "./prompt";
 import { addUsage, anthropic, markPdf, type Tokens } from "./mark";
 import { PRECHECK_SCHEMA, type Precheck, type Report } from "./report";
+import { estimateCost } from "@/lib/bro/pricing";
 
 // The two model steps of a coursework review, run on the server with the
 // service-role client (the student's session is checked by the caller):
@@ -128,6 +129,7 @@ export async function markDraft(draftId: string): Promise<void> {
     const { report, first } = await markPdf(pdf, set, { kind: p.kind, level, subjectName: subjectName(p.subject_id), title: p.title, question: p.question, version: draft.version, previous }, tokens);
 
     await save({ status: "done", report, error: null });
+    await priceClaim();
     // The first marker's report, to measure what moderation changes. Admin only;
     // a failure here (e.g. before migration 20270101120000) never fails the review.
     const kept = await admin.from("review_moderation").upsert({ draft_id: draftId, first_report: first });
@@ -135,7 +137,21 @@ export async function markDraft(draftId: string): Promise<void> {
   } catch (e) {
     console.error("review failed", draftId, e);
     await save({ status: "failed", error: e instanceof Error ? e.message.slice(0, 300) : "The review failed" });
+    await priceClaim();
     await admin.from("review_claims").update({ refunded: true }).eq("draft_id", draftId).eq("refunded", false);
+  }
+
+  // What this run cost, on its claim: free reviews come out of one budget
+  // (lib/review/free.ts). Before migration 20270105120000 there's no column; skip.
+  async function priceClaim() {
+    const cost = estimateCost([{ model: REVIEW_MODEL, input: tokens.input, output: tokens.output, cache_read: tokens.cacheRead, cache_write: tokens.cacheWrite }]);
+    const { error } = await admin
+      .from("review_claims")
+      .update({ cost_usd: Math.round(cost * 10000) / 10000 })
+      .eq("draft_id", draftId)
+      .eq("refunded", false)
+      .is("cost_usd", null);
+    if (error && error.code !== "42703" && error.code !== "PGRST204") console.warn("review cost not saved", draftId, error.message);
   }
 
   async function save(fields: Record<string, unknown>) {

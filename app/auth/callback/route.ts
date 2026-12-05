@@ -4,6 +4,7 @@ import { NextResponse } from "next/server";
 import { cookies } from "next/headers";
 import { resolveOrigin } from "@/app/lib/resolveOrigin";
 import { isSafeNext } from "@/app/lib/isSafeNext";
+import { INVITE_COOKIE, recordInvite } from "@/lib/review/free";
 
 export async function GET(request: Request) {
   const { searchParams } = new URL(request.url);
@@ -35,6 +36,14 @@ export async function GET(request: Request) {
     const { data, error } = await supabase.auth.exchangeCodeForSession(code);
     if (error || !data.user) {
       return NextResponse.redirect(`${origin}/login?error=oauth_failed`);
+    }
+
+    // A brand-new Google account that came through a friend's invite link:
+    // the friend gets a free review. (Only for an account made just now.)
+    const invite = cookieStore.get(INVITE_COOKIE)?.value;
+    if (invite) {
+      if (Date.now() - new Date(data.user.created_at).getTime() < 10 * 60_000) await recordInvite(data.user.id, invite);
+      response.cookies.delete(INVITE_COOKIE);
     }
 
     // check if this user still needs to finish their profile

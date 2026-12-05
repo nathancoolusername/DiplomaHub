@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { getCurrentUserId } from "@/app/lib/get-current-user";
-import { getUserSubjects, getViewer } from "@/lib/data";
+import { getUserSubjects } from "@/lib/data";
+import { getReviewAccess } from "@/lib/data/supabase/reviews";
 import { allSubjects } from "@/lib/catalog";
 import { IA_SUBJECTS } from "@/lib/review/labels";
 import { links } from "@/lib/practice/links";
@@ -11,7 +12,7 @@ export const metadata: Metadata = { title: "New coursework project", robots: { i
 
 export default async function NewReviewProjectPage() {
   if (!(await getCurrentUserId())) redirect("/login?next=/review/new");
-  if (!(await getViewer()).isPro) redirect(links.plans());
+  if (!(await getReviewAccess().catch(() => null))?.canStart) redirect(links.plans()); // Pro, or a free review left
   const userSubjects = await getUserSubjects();
   const mine = userSubjects.map((s) => s.subject.id as string);
   const levels = Object.fromEntries(userSubjects.filter((s) => s.levelSet).map((s) => [s.subject.id as string, s.level]));

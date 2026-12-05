@@ -1,6 +1,8 @@
 // Client-safe names and constants for coursework reviews. The criteria
 // themselves (lib/review/criteria.ts, markschemes.ts) are server-only.
 
+import type { ReviewAllowance } from "@/lib/data/supabase/reviews";
+
 export type ReviewKind = "ia" | "ee" | "tok_essay" | "tok_exhibition";
 export type ReviewLevel = "SL" | "HL";
 
@@ -36,3 +38,18 @@ export const IA_SUBJECTS: Record<string, string> = {
   geography: "Fieldwork written report",
   ess: "ESS investigation",
 };
+
+/** Why a student without Pro can't start a review. budgetGone: free reviews are all given out site-wide. */
+export function noReviewsLeft(budgetGone: boolean): string {
+  return budgetGone
+    ? "Free reviews have all been given out for now. DiplomaPro has 6 a month."
+    : "You've used your free review. Invite a friend for another, or join DiplomaPro for 6 a month.";
+}
+
+/** Free reviews usable right now (0 once the site-wide budget is spent). */
+export const freeLeft = (a: ReviewAllowance): number => (a.free?.open ? a.free.left : 0);
+
+/** Reviews that can start now: this month's, then free ones. null = no cap. */
+export function reviewsAvailable(a: ReviewAllowance): number | null {
+  return a.remaining === null ? null : a.remaining + freeLeft(a);
+}

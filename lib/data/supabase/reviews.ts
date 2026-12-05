@@ -7,6 +7,7 @@ import type { Precheck, Report } from "@/lib/review/report";
 import { BUCKET } from "@/lib/review/run";
 import { check, db, requireUserId } from "./client";
 import { getProStatus } from "./pro";
+import { canUseFree, freeBudgetUsd, getFreeReviews, type FreeReviews } from "@/lib/review/free";
 
 // Coursework reviews (migration 65). Projects and drafts are read as the
 // student (RLS: own rows only). Creating drafts, the monthly allowance and the
@@ -41,7 +42,36 @@ export type ReviewProject = {
   drafts: ReviewDraft[];
 };
 
-export type ReviewAllowance = { used: number; cap: number | null; remaining: number | null; resetsAt: string };
+export type ReviewAllowance = {
+  used: number;
+  cap: number | null;
+  remaining: number | null;
+  resetsAt: string;
+  /** Free reviews (welcome + invites); null before migration 20270105120000. */
+  free: FreeReviews | null;
+};
+
+
+/** How many review projects the signed-in student has (0 before the reviews migration). */
+export async function countMyReviewProjects(): Promise<number> {
+  const { count, error } = await (await db()).from("review_projects").select("id", { count: "exact", head: true });
+  return error ? 0 : (count ?? 0);
+}
+
+/** The signed-in student's free reviews (null before the migration). */
+export async function getMyFreeReviews(): Promise<FreeReviews | null> {
+  return getFreeReviews(await requireUserId());
+}
+
+/**
+ * Who can start new coursework work: Pro, or anyone with a free review they
+ * can use right now. (Reading your own projects never needs either.)
+ */
+export async function getReviewAccess(): Promise<{ isPro: boolean; free: FreeReviews | null; canStart: boolean }> {
+  const [uid, pro] = await Promise.all([requireUserId(), getProStatus()]);
+  const free = await getFreeReviews(uid);
+  return { isPro: pro.isPro, free, canStart: pro.isPro || canUseFree(free) };
+}
 
 /** Migration 65 hasn't run yet (PostgREST can't find the tables). */
 export class ReviewsNotReadyError extends Error {
@@ -139,16 +169,19 @@ export async function getReviewAllowance(): Promise<ReviewAllowance> {
   const now = new Date();
   const monthStart = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1));
   const resetsAt = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() + 1, 1)).toISOString();
-  const { count, error } = await createAdminClient()
+  const free = await getFreeReviews(uid);
+  let q = createAdminClient()
     .from("review_claims")
     .select("id", { count: "exact", head: true })
     .eq("user_id", uid)
     .eq("refunded", false)
     .gte("claimed_at", monthStart.toISOString());
+  if (free) q = q.eq("source", "monthly"); // the column exists once free reviews do
+  const { count, error } = await q;
   checkReview(error);
   const cap = reviewCap(limitTier(pro));
   const used = count ?? 0;
-  return { used, cap, remaining: cap === null ? null : Math.max(0, cap - used), resetsAt };
+  return { used, cap, remaining: cap === null ? null : Math.max(0, cap - used), resetsAt, free };
 }
 
 /** The monthly cap: 6 for Pro, none for the admin's unlimited plan. */
@@ -247,16 +280,27 @@ export async function getOwnDraft(id: string): Promise<(ReviewDraft & { projectI
   return { ...toDraft(data as unknown as DraftDb), projectId: (data as { project_id: string }).project_id };
 }
 
-export async function claimReview(draftId: string): Promise<{ allowed: boolean; remaining: number | null }> {
+export type ClaimResult = {
+  allowed: boolean;
+  remaining: number | null;
+  /** Why not: 'used' (none left) or 'budget' (free reviews all given out). */
+  reason?: "used" | "budget";
+  source?: "monthly" | "welcome" | "invite";
+};
+
+/** Starts a review: this month's first, then a free one (migration 20270105120000). */
+export async function claimReview(draftId: string): Promise<ClaimResult> {
   const [uid, pro] = await Promise.all([requireUserId(), getProStatus()]);
-  const { data, error } = await createAdminClient().rpc("dp_claim_review", {
-    p_user: uid,
-    p_draft: draftId,
-    p_cap: reviewCap(limitTier(pro)),
-  });
+  const cap = reviewCap(limitTier(pro));
+  const admin = createAdminClient();
+  let { data, error } = await admin.rpc("dp_claim_review", { p_user: uid, p_draft: draftId, p_cap: cap, p_free_budget_usd: freeBudgetUsd() });
+  if (error?.code === "PGRST202") {
+    // The migration hasn't run: the monthly-only version.
+    ({ data, error } = await admin.rpc("dp_claim_review", { p_user: uid, p_draft: draftId, p_cap: cap }));
+  }
   check(error);
-  const r = data as { allowed: boolean; remaining: number | null };
-  return { allowed: r.allowed, remaining: r.remaining };
+  const r = data as ClaimResult;
+  return { allowed: r.allowed, remaining: r.remaining, reason: r.reason ?? (r.allowed ? undefined : "used"), source: r.source };
 }
 
 export async function setPrioritiesDone(draftId: string, done: number[]): Promise<void> {
