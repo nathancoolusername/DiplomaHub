@@ -1,7 +1,8 @@
 "use client";
 
-import { useMemo, useState, useTransition } from "react";
-import { CheckCircle2, Circle, ExternalLink, Info, MessageCircle, Printer, TrendingUp } from "lucide-react";
+import { useEffect, useMemo, useState, useTransition } from "react";
+import Link from "next/link";
+import { CheckCircle2, Circle, ExternalLink, Info, MessageCircle, Printer, TrendingUp, X } from "lucide-react";
 import { draftFileUrlAction, setPrioritiesDoneAction } from "@/app/review/actions";
 import type { ReviewDraft } from "@/lib/data/supabase/reviews";
 import { reportTotal, type CommentKind, type Report } from "@/lib/review/report";
@@ -24,12 +25,15 @@ export function ReportView({
   previousVersion,
   criteria,
   fileUrl,
+  isPro,
 }: {
   draft: ReviewDraft;
   previousVersion: number | null;
   criteria: CriteriaView;
   /** A signed link to the PDF, to show it with the comments on it. */
   fileUrl: string | null;
+  /** Ask Bro is Pro only; without Pro the button says so instead (free reviews). */
+  isPro: boolean;
 }) {
   const report = draft.report as Report;
   const byId = useMemo(() => Object.fromEntries(criteria.criteria.map((c) => [c.id, c])), [criteria]);
@@ -71,7 +75,7 @@ export function ReportView({
 
       <Priorities draft={draft} report={report} byId={byId} />
 
-      <Comments draftId={draft.id} report={report} byId={byId} fileUrl={fileUrl} />
+      <Comments draftId={draft.id} report={report} byId={byId} fileUrl={fileUrl} isPro={isPro} />
 
       <section aria-label="Criteria" className="grid gap-md md:grid-cols-2">
         {report.criteria.map((c) => {
@@ -173,8 +177,26 @@ function Priorities({ draft, report, byId }: { draft: ReviewDraft; report: Repor
   );
 }
 
-function Comments({ draftId, report, byId, fileUrl }: { draftId: string; report: Report; byId: Record<string, { name: string }>; fileUrl: string | null }) {
+function Comments({
+  draftId,
+  report,
+  byId,
+  fileUrl,
+  isPro,
+}: {
+  draftId: string;
+  report: Report;
+  byId: Record<string, { name: string }>;
+  fileUrl: string | null;
+  isPro: boolean;
+}) {
   const [filter, setFilter] = useState<string>("all");
+  const [proOnly, setProOnly] = useState(0); // >0: the "Ask Bro is Pro" note is showing (bumped on each click)
+  useEffect(() => {
+    if (!proOnly) return;
+    const t = setTimeout(() => setProOnly(0), 6000);
+    return () => clearTimeout(t);
+  }, [proOnly]);
   const [mode, setMode] = useState<"page" | "list">(fileUrl ? "page" : "list");
   const [opening, setOpening] = useState(false);
   const shown = useMemo(
@@ -187,7 +209,7 @@ function Comments({ draftId, report, byId, fileUrl }: { draftId: string; report:
   );
   // Opens Bro with this comment; the server loads it (and the review's reasoning) from the student's own draft.
   const ask = (c: IndexedComment) =>
-    openBro({
+    !isPro ? setProOnly((n) => n + 1) : openBro({
       newChat: true,
       review: { draftId, comment: c.idx },
       prompt: `Can you help me with this comment on page ${c.page} of my draft (${name(c.criterion_id)})? "${c.comment}"`,
@@ -258,6 +280,23 @@ function Comments({ draftId, report, byId, fileUrl }: { draftId: string; report:
           </li>
         ))}
       </ul>
+      {proOnly > 0 && (
+        <div
+          role="status"
+          className="print:hidden fixed bottom-md left-1/2 -translate-x-1/2 z-50 w-[calc(100%-2rem)] max-w-[480px] rounded-2xl bg-inverse-surface text-inverse-on-surface shadow-xl px-md py-sm flex items-center gap-sm"
+        >
+          <MessageCircle size={18} className="shrink-0" aria-hidden="true" />
+          <p className="flex-1 text-body-md">
+            Asking Bro about a comment is <span className="font-semibold">DiplomaPro only</span>.
+          </p>
+          <Link href="/pro" className="shrink-0 rounded-full bg-primary text-on-primary px-md py-xs text-label-md font-semibold hover:opacity-90">
+            See Pro
+          </Link>
+          <button type="button" onClick={() => setProOnly(0)} aria-label="Close" className="shrink-0 opacity-80 hover:opacity-100">
+            <X size={16} aria-hidden="true" />
+          </button>
+        </div>
+      )}
     </section>
   );
 }

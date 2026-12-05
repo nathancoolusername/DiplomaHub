@@ -9,9 +9,12 @@ import { Spinner } from "@/components/spinner";
 import { isSafeNext } from "@/app/lib/isSafeNext";
 import { GoogleButton, OrEmail } from "@/components/auth/GoogleButton";
 
-export default function SignupPage({ searchParams }: { searchParams: Promise<{ next?: string }> }) {
+export default function SignupPage({ searchParams }: { searchParams: Promise<{ next?: string; invited?: string }> }) {
   // Where to go after signing up (a shared code link keeps its code this way).
-  const next = isSafeNext(use(searchParams).next);
+  const params = use(searchParams);
+  const next = isSafeNext(params.next);
+  // Came through a friend's invite link (/invite/<code>).
+  const invited = params.invited === "1";
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [type, setType] = useState("password");
@@ -63,6 +66,11 @@ export default function SignupPage({ searchParams }: { searchParams: Promise<{ n
       <div className="w-full max-w-140 flex flex-col gap-gutter bg-surface-container-lowest p-margin rounded-xl border-1 border-outline-variant">
         <Logo size="lg" prefix="Join " />
         <h1 className="sr-only">Sign up for DiplomaHub</h1>
+        {invited && guestName === null && (
+          <p className="rounded-lg bg-primary/10 px-md py-sm text-body-md text-on-surface">
+            A friend invited you. Sign up and your first IA, EE or TOK review is free.
+          </p>
+        )}
         {guestName !== null && (
           <p className="rounded-lg bg-primary/10 px-md py-sm text-body-md text-on-surface">
             You&apos;ve been playing Deadline as a guest. Sign up here and your games and wins come with you.

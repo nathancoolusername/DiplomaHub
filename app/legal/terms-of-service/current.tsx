@@ -16,7 +16,7 @@ const discount = `${Math.round(PAY_ONCE_DISCOUNT * 100)}%`;
 
 export function TermsDecember2026() {
   return (
-    <LegalPage title="DiplomaHub Terms of Service" updated="Last updated: 01/12/2026">
+    <LegalPage title="DiplomaHub Terms of Service" updated="Last updated: 05/12/2026">
       <P>
         Welcome to DiplomaHub, a platform for IB Diploma Programme students, alumni and contributors. It offers study resources and articles, a personal planner
         (the Hub), practice questions with marking, progress tracking, games, and DiplomaPro, a paid subscription with DiplomaBro and coursework reviews
@@ -176,6 +176,11 @@ export function TermsDecember2026() {
           . Practice from the question bank stays free. Pro features have fair-use limits, shown on the DiplomaPro page and in your account (for example{" "}
           {DAILY_CAPS.bro_message.pro} Bro messages a day and {REVIEW_CAPS.pro} coursework reviews a month). We may adjust limits and features to keep the
           service working well, and will tell you in advance about changes that reduce what you get.
+        </P>
+        <P>
+          Without DiplomaPro, you can get one free coursework review, plus one more for each friend who makes a new account through your invite link (up to
+          three). Free reviews come from a limited budget and stop when it runs out; we may end the offer at any time. Reviews you&apos;ve already had stay
+          yours to read.
         </P>
 
         <Sub>8.2 Plans and prices</Sub>

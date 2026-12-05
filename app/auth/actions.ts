@@ -12,6 +12,7 @@ import { isSafeNext } from "../lib/isSafeNext";
 import type { ActionResult } from "../lib/types";
 import { cancelSignup } from "@/lib/stripe/signup";
 import { nameProblem } from "@/lib/names";
+import { recordInviteFromCookie } from "@/lib/review/free";
 
 const IB_YEAR_OPTIONS = ["MYP", "Pre-IB", "DP1", "DP2", "Alumni", "Educator"];
 
@@ -64,18 +65,20 @@ export async function signUp(
       };
     }
     await supabase.from("users").update({ display_name: displayName.value, ib_year: ibYear.value }).eq("id", current.id);
+    await recordInviteFromCookie(current.id); // a friend's invite link: they get a free review
     // A fresh token, so the site sees a full account (not a guest) straight away.
     await supabase.auth.refreshSession();
     redirect(isSafeNext(formData.get("next") as string | null) ?? "/profile/edit");
   }
 
-  const { error } = await supabase.auth.signUp({
+  const { data: created, error } = await supabase.auth.signUp({
     email,
     password,
     options: { data: { display_name: displayName.value, ib_year: ibYear.value } },
   });
 
   if (error) return { success: false, error: error.message };
+  if (created.user) await recordInviteFromCookie(created.user.id); // a friend's invite link: they get a free review
   // A shared code link sends people here with ?next=/codes?c=… so the code is waiting for them.
   redirect(isSafeNext(formData.get("next") as string | null) ?? "/profile/edit");
 }

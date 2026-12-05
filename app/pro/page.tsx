@@ -25,6 +25,8 @@ import { getTodayUsage } from "@/lib/data/supabase/usage";
 import { getReviewAllowance, getReviewProjects } from "@/lib/data/supabase/reviews";
 import { ProHub } from "@/components/pro/ProHub";
 import { SampleReview } from "@/components/pro/SampleReview";
+import { canUseFree, freeReviewsOpen, getFreeReviews } from "@/lib/review/free";
+import { MyReviewsCard } from "@/components/review/MyReviewsCard";
 import { LaunchCounter } from "@/components/pro/LaunchCounter";
 import { getCampaignJoined } from "@/lib/data/supabase/campaign";
 
@@ -233,10 +235,29 @@ export default async function ProPage({ searchParams }: { searchParams: Promise<
   const fromWaitlist = uid && !PRO_COMING_SOON && campaignOpen() ? await onProWaitlist().catch(() => false) : false;
   const checkoutOpen = !PRO_COMING_SOON && campaignOpen();
   const endDate = campaignEndLabel;
+  // "Try a review first": signed out while free reviews last, or signed in with one left.
+  // Students without Pro keep their reviews (the free one, or from a trial): link back to them.
+  const [freeReview, myProjects] = await Promise.all([
+    (uid ? getFreeReviews(uid).then(canUseFree) : freeReviewsOpen()).catch(() => false),
+    uid ? getReviewProjects().catch(() => []) : Promise.resolve([]),
+  ]);
   return (
     <div className="w-full max-w-[1200px] mx-auto px-md md:px-lg py-xl flex flex-col gap-xl [&_p:not([class*=max-w])]:max-w-[75ch]">
       {fromWaitlist && <WaitlistBanner endDate={campaignEndLabel} />}
       {upcoming && <UpcomingProBanner upcoming={upcoming} />}
+      {myProjects.length > 0 && <MyReviewsCard projects={myProjects} />}
+      {freeReview && (
+        <Link
+          href="/review"
+          className="rounded-2xl bg-primary text-on-primary px-lg py-md flex flex-wrap items-center justify-between gap-sm hover:opacity-95"
+        >
+          <span className="flex flex-col">
+            <span className="font-semibold">Try it first: your first IA, EE or TOK review is free</span>
+            <span className="text-label-md opacity-90">{uid ? "Upload a draft and get it marked against the official criteria." : "Make a free account, no card, and upload a draft."}</span>
+          </span>
+          <span className="rounded-full bg-on-primary text-primary px-md py-xs text-label-md font-bold">Get my free review →</span>
+        </Link>
+      )}
 
       <LaunchCounter initial={joined} />
 

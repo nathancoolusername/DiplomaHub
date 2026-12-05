@@ -3,12 +3,13 @@
 import { useEffect, useRef, useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { AlertTriangle, ArrowLeft, Check, FileUp, Pencil, RotateCcw, Trash2 } from "lucide-react";
+import { AlertTriangle, ArrowLeft, Check, Dumbbell, FileUp, Flag, Pencil, RotateCcw, Timer, Trash2 } from "lucide-react";
+import { FortyFiveMark } from "@/components/forty-five/FortyFiveMark";
 import { Spinner } from "@/components/spinner";
 import { createClient } from "@/app/lib/supabase/client";
 import { deleteDraftAction, deleteProjectAction, setLevelAction, startUploadAction, updateProjectAction } from "@/app/review/actions";
 import type { ReviewAllowance, ReviewDraft, ReviewProject } from "@/lib/data/supabase/reviews";
-import { KIND_LABELS, QUESTION_LABEL, type ReviewLevel } from "@/lib/review/labels";
+import { KIND_LABELS, QUESTION_LABEL, freeLeft, reviewsAvailable, type ReviewLevel } from "@/lib/review/labels";
 import { Segmented } from "@/components/shared/Segmented";
 import type { CriteriaView } from "@/lib/review/view-types";
 import { reportTotal } from "@/lib/review/report";
@@ -21,6 +22,8 @@ export function ProjectView({
   project,
   criteria,
   allowance,
+  canStart,
+  isPro,
   subjectName,
   selectedId,
   fileUrl,
@@ -29,6 +32,10 @@ export function ProjectView({
   project: ReviewProject;
   criteria: CriteriaView;
   allowance: ReviewAllowance;
+  /** Pro, or a free review left: can upload new drafts. */
+  canStart: boolean;
+  /** Pro: Ask Bro works on comments. */
+  isPro: boolean;
   subjectName: string | null;
   selectedId: string | null;
   /** Signed link to the selected draft's PDF (finished reviews only). */
@@ -58,7 +65,16 @@ export function ProjectView({
 
       <div className="grid grid-cols-1 gap-lg lg:grid-cols-[260px_minmax(0,1fr)]">
         <aside className="flex flex-col gap-md">
-          <UploadCard projectId={project.id} hasDrafts={project.drafts.length > 0} />
+          {canStart ? (
+            <UploadCard projectId={project.id} hasDrafts={project.drafts.length > 0} />
+          ) : (
+            <div className="rounded-2xl bg-surface-container-lowest border border-outline-variant p-md flex flex-col gap-sm">
+              <p className="text-label-md text-on-surface-variant">You&apos;ve used your free review. DiplomaPro reviews every new draft, 6 a month.</p>
+              <Link href="/pro" className="inline-flex items-center justify-center rounded-lg bg-primary text-on-primary px-md py-sm text-label-md font-semibold hover:opacity-90">
+                See DiplomaPro
+              </Link>
+            </div>
+          )}
           {project.drafts.length > 0 && (
             <nav aria-label="Drafts" className="rounded-2xl bg-surface-container-lowest border border-outline-variant p-sm flex flex-col gap-0.5">
               {project.drafts.map((d) => {
@@ -102,7 +118,7 @@ export function ProjectView({
               </p>
             </section>
           ) : (
-            <DraftPanel key={draft.id} projectId={project.id} draft={draft} previous={previous} criteria={criteria} allowance={allowance} fileUrl={fileUrl} />
+            <DraftPanel key={draft.id} projectId={project.id} draft={draft} previous={previous} criteria={criteria} allowance={allowance} fileUrl={fileUrl} isPro={isPro} />
           )}
         </main>
       </div>
@@ -255,6 +271,7 @@ function DraftPanel({
   criteria,
   allowance,
   fileUrl,
+  isPro,
 }: {
   projectId: string;
   draft: ReviewDraft;
@@ -262,6 +279,7 @@ function DraftPanel({
   criteria: CriteriaView;
   allowance: ReviewAllowance;
   fileUrl: string | null;
+  isPro: boolean;
 }) {
   const router = useRouter();
   const [pending, setPending] = useState(false);
@@ -307,7 +325,7 @@ function DraftPanel({
   if (draft.status === "done" && draft.report)
     return (
       <>
-        <ReportView draft={draft} previousVersion={previous?.version ?? null} criteria={criteria} fileUrl={fileUrl} />
+        <ReportView draft={draft} previousVersion={previous?.version ?? null} criteria={criteria} fileUrl={fileUrl} isPro={isPro} />
         <div className="flex justify-end print:hidden">{del}</div>
       </>
     );
@@ -329,7 +347,8 @@ function DraftPanel({
     );
 
   const pc = draft.precheck;
-  const canStart = !!pc?.readable && (allowance.remaining === null || allowance.remaining > 0);
+  const available = reviewsAvailable(allowance);
+  const canStart = !!pc?.readable && (available === null || available > 0);
   const words = criteria.limits.words;
   const overWords = words && pc ? pc.word_estimate > words : false;
   const pagesOff = pc && criteria.limits.pagesMax ? pc.page_count > criteria.limits.pagesMax || pc.page_count < (criteria.limits.pagesMin ?? 0) : false;
@@ -373,7 +392,11 @@ function DraftPanel({
             ? "Unlimited reviews"
             : allowance.remaining > 0
               ? `Uses 1 of your ${allowance.remaining} left this month. Takes 2–4 minutes.`
-              : "You've used this month's 6 reviews."}
+              : freeLeft(allowance) > 0
+                ? `Uses ${allowance.free!.welcome > 0 ? "your free review" : "a free review you earned"}. Takes 2–4 minutes.`
+                : allowance.cap === 0
+                  ? "You've used your free review."
+                  : `You've used this month's ${allowance.cap} reviews.`}
         </span>
         {del}
       </div>
@@ -405,6 +428,14 @@ const STAGE_ENDS = [20, 90, 150];
 const TYPICAL_SECONDS = 160;
 
 /** Shown while a review runs: what's happening, roughly how long is left, and that leaving is fine. */
+/** Somewhere to go during the 2–4 minutes a review takes: practice and the games. */
+const WHILE_YOU_WAIT = [
+  { href: "/practice", name: "Practice", note: "A few questions", icon: <Dumbbell size={16} />, box: "bg-primary-fixed text-on-primary-fixed" },
+  { href: "/forty-five", name: "Forty-Five", note: "Daily puzzle", icon: <FortyFiveMark />, box: "bg-surface-container-high" },
+  { href: "/flags", name: "Flags", note: "Daily sprint", icon: <Flag size={16} />, box: "bg-secondary-container text-on-secondary-container" },
+  { href: "/play/deadline", name: "Deadline", note: "With friends", icon: <Timer size={16} />, box: "bg-error-container text-on-error-container" },
+];
+
 function MarkingPanel({ claimedAt }: { claimedAt: string | null }) {
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
@@ -443,18 +474,32 @@ function MarkingPanel({ claimedAt }: { claimedAt: string | null }) {
       </ol>
 
       <div className="rounded-xl bg-surface-container-low p-md flex flex-col gap-sm">
-        <p className="text-body-md font-semibold text-on-surface">You don&apos;t need to wait here</p>
+        <p className="text-body-md font-semibold text-on-surface">Practise or play while you wait</p>
         <p className="text-body-md text-on-surface-variant">
-          The review carries on if you close this page or your laptop. Come back any time: it will be waiting in this project, under Coursework review.
+          The review carries on if you leave this page or close your laptop. It will be waiting here in this project when you come back.
         </p>
-        <div className="flex flex-wrap gap-sm pt-xs">
-          <Link href="/review" className="inline-flex items-center gap-xs rounded-lg border border-outline-variant px-md py-xs text-label-md font-semibold text-on-surface hover:border-primary">
-            <ArrowLeft size={14} aria-hidden="true" /> All projects
-          </Link>
-          <Link href="/practice" className="inline-flex items-center gap-xs rounded-lg border border-outline-variant px-md py-xs text-label-md font-semibold text-on-surface hover:border-primary">
-            Practise while you wait
-          </Link>
-        </div>
+        <ul className="grid grid-cols-2 sm:grid-cols-4 gap-sm pt-xs">
+          {WHILE_YOU_WAIT.map((w) => (
+            <li key={w.href}>
+              <Link
+                href={w.href}
+                prefetch={false}
+                className="h-full rounded-xl bg-surface-container-lowest border border-outline-variant p-sm flex items-center gap-sm hover:border-primary"
+              >
+                <span className={`w-8 h-8 shrink-0 rounded-lg flex items-center justify-center ${w.box}`} aria-hidden="true">
+                  {w.icon}
+                </span>
+                <span className="flex flex-col min-w-0">
+                  <span className="text-label-md font-semibold text-on-surface">{w.name}</span>
+                  <span className="text-label-sm text-on-surface-variant">{w.note}</span>
+                </span>
+              </Link>
+            </li>
+          ))}
+        </ul>
+        <Link href="/review" className="self-start inline-flex items-center gap-xs pt-xs text-label-md font-semibold text-on-surface-variant hover:text-primary">
+          <ArrowLeft size={14} aria-hidden="true" /> All projects
+        </Link>
       </div>
     </section>
   );

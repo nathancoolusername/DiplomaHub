@@ -66,7 +66,7 @@ export default async function ReviewDemoPage({ searchParams }: { searchParams: P
   };
   return (
     <div className="max-w-[1320px] mx-auto px-md py-xl">
-      <ProjectView project={project} criteria={criteriaView("ia", "math_aa", { level: "HL", examYear: 2027 })!} allowance={{ used: 2, cap: 6, remaining: 4, resetsAt: new Date(Date.UTC(2026, 11, 1)).toISOString() }} subjectName="Mathematics: analysis and approaches" selectedId="demo-2" fileUrl={status === "done" ? "/dev/review/sample.pdf" : null} level="HL" />
+      <ProjectView project={project} criteria={criteriaView("ia", "math_aa", { level: "HL", examYear: 2027 })!} allowance={{ used: 2, cap: 6, remaining: 4, resetsAt: new Date(Date.UTC(2026, 11, 1)).toISOString(), free: null }} canStart isPro={!("free" in (await searchParams))} subjectName="Mathematics: analysis and approaches" selectedId="demo-2" fileUrl={status === "done" ? "/dev/review/sample.pdf" : null} level="HL" />
     </div>
   );
 }

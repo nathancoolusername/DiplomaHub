@@ -1,19 +1,20 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { getProStatus } from "@/lib/data";
 import {
   createDraftUpload,
   createReviewProject,
   deleteReviewDraft,
   deleteReviewProject,
   getDraftFileUrl,
+  getReviewAccess,
   setPrioritiesDone,
   updateReviewProject,
   setReviewProjectLevel,
   ReviewsNotReadyError,
 } from "@/lib/data/supabase/reviews";
 import { criteriaFor } from "@/lib/review/criteria";
+import { noReviewsLeft } from "@/lib/review/labels";
 import type { ReviewKind, ReviewLevel } from "@/lib/review/labels";
 
 export type ActionResult<T = null> = { ok: true; data: T } | { ok: false; error: string };
@@ -21,9 +22,14 @@ export type ActionResult<T = null> = { ok: true; data: T } | { ok: false; error:
 const KINDS: ReviewKind[] = ["ia", "ee", "tok_essay", "tok_exhibition"];
 const MAX_BYTES = 25 * 1024 * 1024;
 
-async function guard<T>(fn: () => Promise<T>, pro = true): Promise<ActionResult<T>> {
+// needsAccess: starting new work (a project, an upload) needs Pro or a free
+// review left. Changing or deleting your own work never does.
+async function guard<T>(fn: () => Promise<T>, needsAccess = true): Promise<ActionResult<T>> {
   try {
-    if (pro && !(await getProStatus()).isPro) return { ok: false, error: "Coursework reviews are part of DiplomaPro." };
+    if (needsAccess) {
+      const access = await getReviewAccess();
+      if (!access.canStart) return { ok: false, error: noReviewsLeft(!!access.free && access.free.left > 0) };
+    }
     return { ok: true, data: await fn() };
   } catch (e) {
     if (e instanceof ReviewsNotReadyError) return { ok: false, error: "Coursework review isn't switched on yet (the database update hasn't run)." };
@@ -46,20 +52,19 @@ export async function createProjectAction(input: { kind: string; subjectId: stri
 export async function updateProjectAction(id: string, title: string, question: string): Promise<ActionResult> {
   const t = title.trim().slice(0, 120);
   if (!t) return { ok: false, error: "Give it a name." };
-  const r = await guard(() => updateReviewProject(id, { title: t, question: question.trim().slice(0, 400) }));
+  const r = await guard(() => updateReviewProject(id, { title: t, question: question.trim().slice(0, 400) }), false);
   revalidatePath(`/review/${id}`);
   return r.ok ? { ok: true, data: null } : r;
 }
 
 export async function setLevelAction(id: string, level: string): Promise<ActionResult> {
   if (level !== "SL" && level !== "HL") return { ok: false, error: "Pick SL or HL." };
-  const r = await guard(() => setReviewProjectLevel(id, level));
+  const r = await guard(() => setReviewProjectLevel(id, level), false);
   revalidatePath(`/review/${id}`);
   return r.ok ? { ok: true, data: null } : r;
 }
 
 export async function deleteProjectAction(id: string): Promise<ActionResult> {
-  // Deleting your own work never needs Pro.
   const r = await guard(() => deleteReviewProject(id), false);
   revalidatePath("/review");
   return r.ok ? { ok: true, data: null } : r;

@@ -25,7 +25,7 @@ export const eyebrow = "text-label-md font-bold uppercase tracking-[0.15em] text
 export const h2 = "font-serif font-bold text-headline-lg text-on-surface";
 export const card = "rounded-3xl bg-surface-container-lowest border border-outline-variant";
 
-export function Hero() {
+export function Hero({ freeReview = false }: { freeReview?: boolean }) {
   const subjects = allSubjects()
     .map((s) => ({ id: s.id, name: s.shortName }))
     .sort((a, b) => a.name.localeCompare(b.name));
@@ -62,15 +62,27 @@ export function Hero() {
                 <span className="font-semibold">Forty-Five</span>{" "}· today&apos;s free IB puzzle →
               </span>
             </Link>
-            <a
-              href="#pro"
-              className="inline-flex items-center gap-sm rounded-full border border-outline-variant bg-surface-container-lowest px-md py-xs text-label-md text-on-surface hover:border-primary"
-            >
-              <Sparkles size={14} className="text-primary" aria-hidden="true" />
-              <span>
-                <span className="font-semibold">DiplomaPro</span>{" "}· {PRO_COMING_SOON || !campaignOpen() ? "IA, EE and TOK reviews" : `free until ${campaignEndLabel}`} ↓
-              </span>
-            </a>
+            {freeReview ? (
+              <Link
+                href="/review"
+                className="inline-flex items-center gap-sm rounded-full border border-primary bg-primary-fixed px-md py-xs text-label-md text-on-primary-fixed hover:bg-primary-fixed-dim"
+              >
+                <Sparkles size={14} className="text-primary" aria-hidden="true" />
+                <span>
+                  <span className="font-semibold">Free IA review</span>{" "}· your first one is on us →
+                </span>
+              </Link>
+            ) : (
+              <a
+                href="#pro"
+                className="inline-flex items-center gap-sm rounded-full border border-outline-variant bg-surface-container-lowest px-md py-xs text-label-md text-on-surface hover:border-primary"
+              >
+                <Sparkles size={14} className="text-primary" aria-hidden="true" />
+                <span>
+                  <span className="font-semibold">DiplomaPro</span>{" "}· {PRO_COMING_SOON || !campaignOpen() ? "IA, EE and TOK reviews" : `free until ${campaignEndLabel}`} ↓
+                </span>
+              </a>
+            )}
             <Link
               href="/flags"
               prefetch={false}
@@ -309,7 +321,7 @@ export function StayOnTrack() {
  * after "Try 3 questions" so it follows a question being marked. The joined count is
  * cached with the page (ISR, hourly), which is fine for a price strip.
  */
-export async function ProSection() {
+export async function ProSection({ freeReview = false }: { freeReview?: boolean }) {
   const checkoutOpen = !PRO_COMING_SOON && campaignOpen();
   const joined = campaignOpen() ? await getCampaignJoined().catch(() => null) : null;
   const tier = joined === null ? null : currentTier(joined);
@@ -336,9 +348,21 @@ export async function ProSection() {
               Upload a draft of your IA, EE or TOK and get a mark for every criterion with the reasons, comments on the exact lines that cost you marks, and the three
               changes most likely to win them back. Feedback, never a rewrite: the work stays yours.
             </p>
-            <Link href="/pro" className="self-start text-label-lg font-semibold text-primary hover:underline">
-              See a full sample review →
-            </Link>
+            {freeReview ? (
+              <div className="flex flex-wrap items-center gap-md">
+                <Link href="/review" className="inline-flex items-center rounded-lg bg-primary text-on-primary px-lg py-sm text-body-lg font-semibold hover:bg-primary/90">
+                  Get your first review free
+                </Link>
+                <Link href="/pro" className="text-label-lg font-semibold text-primary hover:underline">
+                  See a full sample review →
+                </Link>
+              </div>
+            ) : (
+              <Link href="/pro" className="self-start text-label-lg font-semibold text-primary hover:underline">
+                See a full sample review →
+              </Link>
+            )}
+            {freeReview && <p className="text-label-md text-on-surface-variant">Free account, no card. One free review each, plus one for every friend you invite (up to 3).</p>}
           </div>
 
           <div className={`${card} p-lg flex flex-col gap-md shadow-xl`}>

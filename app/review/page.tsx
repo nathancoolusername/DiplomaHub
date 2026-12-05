@@ -13,22 +13,33 @@ import { criteriaView } from "@/lib/review/view";
 import { reviewContext } from "@/lib/review/context";
 import { links } from "@/lib/practice/links";
 import { AllowancePill } from "@/components/review/AllowancePill";
+import { InviteCard } from "@/components/review/InviteCard";
+import { canUseFree, freeReviewsOpen, getInviteUrl } from "@/lib/review/free";
+import { FreeReviewLanding } from "@/components/review/FreeReviewLanding";
 
-export const metadata: Metadata = { title: "Coursework review", robots: { index: false } };
+export const metadata: Metadata = {
+  title: "Free IA, EE and TOK review",
+  description: "Upload a draft of your IB IA, extended essay or TOK essay and get it marked against the official criteria. Your first review is free.",
+};
 
-// /review (Pro): the student's IA, EE and TOK projects, each with its drafts
-// and reviews, and this month's allowance (6 full reviews, any mix).
+// /review: the student's IA, EE and TOK projects, each with its drafts and
+// reviews, and what they can still use: Pro's 6 a month, or a free review
+// (one each, plus one per friend who signs up with their invite link).
+// Without Pro or a free review left, only students with projects get in.
+// Signed out, it's the page that sells the free review.
 export default async function ReviewHomePage() {
   const uid = await getCurrentUserId();
-  if (!uid) redirect("/login?next=/review");
-  if (!(await getViewer()).isPro) redirect(links.plans());
-  let projects, allowance;
+  if (!uid) return <FreeReviewLanding open={await freeReviewsOpen()} />;
+  let projects, allowance, viewer, inviteUrl;
   try {
-    [projects, allowance] = await Promise.all([getReviewProjects(), getReviewAllowance()]);
+    [projects, allowance, viewer, inviteUrl] = await Promise.all([getReviewProjects(), getReviewAllowance(), getViewer(), getInviteUrl(uid)]);
   } catch (e) {
     if (e instanceof ReviewsNotReadyError) return <NotReady />;
     throw e;
   }
+  const canStart = viewer.isPro || canUseFree(allowance.free);
+  if (!canStart && projects.length === 0) redirect(links.plans());
+  const free = allowance.free;
 
   const contexts = Object.fromEntries(await Promise.all(projects.map(async (p) => [p.id, await reviewContext(uid, p.subjectId, p.level)] as const)));
 
@@ -41,12 +52,20 @@ export default async function ReviewHomePage() {
           pages, and tracks what changes from draft to draft.
         </p>
         <div className="flex flex-wrap items-center gap-sm">
-          <Link href="/review/new" className="inline-flex items-center gap-xs rounded-lg bg-primary text-on-primary px-md py-xs text-label-md font-semibold hover:opacity-90">
-            <Plus size={16} aria-hidden="true" /> New project
-          </Link>
+          {canStart ? (
+            <Link href="/review/new" className="inline-flex items-center gap-xs rounded-lg bg-primary text-on-primary px-md py-xs text-label-md font-semibold hover:opacity-90">
+              <Plus size={16} aria-hidden="true" /> New project
+            </Link>
+          ) : (
+            <Link href={links.plans()} className="inline-flex items-center gap-xs rounded-lg bg-primary text-on-primary px-md py-xs text-label-md font-semibold hover:opacity-90">
+              Join DiplomaPro for 6 a month
+            </Link>
+          )}
           <AllowancePill allowance={allowance} />
         </div>
       </header>
+
+      {free?.open && inviteUrl && <InviteCard url={inviteUrl} friends={free.friends} max={free.inviteMax} />}
 
       {projects.length === 0 ? (
         <section className="rounded-2xl border border-dashed border-outline-variant p-xl flex flex-col items-center text-center gap-sm">
