@@ -2,10 +2,16 @@
 
 import { useState } from "react";
 import { Check, Copy } from "lucide-react";
+import { AskParentButton } from "./AskParentButton";
 
 /**
  * "Why it's worth it": the case for DiplomaPro written for a parent, with one
  * button to copy it as plain text. Facts only; nothing should promise grades.
+ *
+ * With `payUrl` (a signed-in student while sign-up is open) the main button
+ * sends a parent the student's own payment link (lib/stripe/parent-link.ts)
+ * with these reasons under it. `audience="parent"` is the version on that
+ * link's page, for the parent: no buttons.
  */
 
 export type ParentPitchProps = {
@@ -18,6 +24,9 @@ export type ParentPitchProps = {
   reviewsPerMonth: number;
   /** Checkout is open (free until endDate); otherwise it's the waitlist. */
   checkoutOpen: boolean;
+  /** The student's "pay for me" link, for a parent to open without an account. */
+  payUrl?: string | null;
+  audience?: "student" | "parent";
 };
 
 function reasons(p: ParentPitchProps): { title: string; text: string }[] {
@@ -67,6 +76,8 @@ function asText(p: ParentPitchProps, url: string): string {
 export function ParentPitch(props: ParentPitchProps) {
   const [copied, setCopied] = useState(false);
   const list = reasons(props);
+  const forParent = props.audience === "parent";
+  const payUrl = forParent ? null : (props.payUrl ?? null);
 
   const copy = async () => {
     try {
@@ -79,22 +90,42 @@ export function ParentPitch(props: ParentPitchProps) {
   };
 
   return (
-    <section className="rounded-3xl bg-surface-container-low p-lg md:p-xl flex flex-col gap-lg" aria-labelledby="parents-heading">
+    <section id="parents" className="scroll-mt-24 rounded-3xl bg-surface-container-low p-lg md:p-xl flex flex-col gap-lg" aria-labelledby="parents-heading">
       <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-md">
         <div className="flex flex-col gap-xs">
           <h2 id="parents-heading" className="font-serif font-bold text-headline-md text-on-surface">
-            For your parents: why it&apos;s worth it
+            {forParent ? "Why it\u2019s worth it" : "For your parents: why it\u2019s worth it"}
           </h2>
-          <p className="text-body-md text-on-surface-variant">Asking someone else to pay? Show them this, or copy it and send it.</p>
+          {!forParent && (
+            <p className="text-body-md text-on-surface-variant">
+              {payUrl
+                ? "No card of your own? Send a parent your link: they add their card for your Pro, no account needed, and see these reasons on the page."
+                : "Asking someone else to pay? Show them this, or copy it and send it."}
+            </p>
+          )}
         </div>
-        <button
-          type="button"
-          onClick={copy}
-          className="self-start sm:self-auto shrink-0 inline-flex items-center gap-xs rounded-lg bg-primary text-on-primary px-lg py-sm font-bold hover:opacity-90"
-        >
-          {copied ? <Check size={16} aria-hidden="true" /> : <Copy size={16} aria-hidden="true" />}
-          {copied ? "Copied" : "Copy for your parents"}
-        </button>
+        {!forParent && (
+          <div className="self-start sm:self-auto shrink-0 flex flex-wrap gap-sm">
+            {payUrl && (
+              <AskParentButton
+                payUrl={payUrl}
+                endDate={props.endDate}
+                price={props.price}
+                className="inline-flex items-center gap-xs rounded-lg bg-primary text-on-primary px-lg py-sm font-bold hover:opacity-90 cursor-pointer"
+              />
+            )}
+            <button
+              type="button"
+              onClick={copy}
+              className={`inline-flex items-center gap-xs rounded-lg px-lg py-sm font-bold cursor-pointer ${
+                payUrl ? "border border-outline-variant text-on-surface hover:bg-surface-container" : "bg-primary text-on-primary hover:opacity-90"
+              }`}
+            >
+              {copied ? <Check size={16} aria-hidden="true" /> : <Copy size={16} aria-hidden="true" />}
+              {copied ? "Copied" : payUrl ? "Copy just the reasons" : "Copy for your parents"}
+            </button>
+          </div>
+        )}
       </div>
       <ol className="grid sm:grid-cols-2 lg:grid-cols-3 gap-md">
         {list.map((r, i) => (

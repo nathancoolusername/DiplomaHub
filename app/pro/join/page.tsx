@@ -6,10 +6,11 @@ import { getCurrentUserId } from "@/app/lib/get-current-user";
 import { getProStatus } from "@/lib/data";
 import { getCampaignJoined } from "@/lib/data/supabase/campaign";
 import { hasSignedUp } from "@/lib/stripe/signup";
-import { TIERS, campaignEndLabel, campaignOpen, currentTier, euros, monthsUntilExams, nextTier, untilExamsEndsAt } from "@/lib/campaign";
+import { TIERS, campaignEndLabel, campaignOpen, currentTier, euros, monthsUntilExams, nextTier, showJoined, untilExamsEndsAt } from "@/lib/campaign";
 import { DAILY_CAPS, PRO_COMING_SOON, REVIEW_CAPS } from "@/lib/plans";
 import { JoinCheckout, type ExamOption } from "@/components/pro/JoinCheckout";
 import { ParentPitch } from "@/components/pro/ParentPitch";
+import { parentPayUrl } from "@/lib/stripe/parent-link";
 import { getExamSessions, getViewer } from "@/lib/data/supabase/viewer";
 import { getCurrentUser } from "@/app/lib/get-current-user";
 
@@ -32,13 +33,14 @@ export default async function JoinProPage() {
   const uid = await getCurrentUserId();
   if (!uid) redirect("/login?next=/pro/join");
   if (PRO_COMING_SOON || !campaignOpen()) redirect("/pro");
-  const [status, signedUp, joined, allSessions, viewer, user] = await Promise.all([
+  const [status, signedUp, joined, allSessions, viewer, user, payUrl] = await Promise.all([
     getProStatus().catch(() => null),
     hasSignedUp(uid).catch(() => false),
     getCampaignJoined().catch(() => 0),
     getExamSessions().catch(() => []),
     getViewer().catch(() => null),
     getCurrentUser(),
+    parentPayUrl(uid).catch(() => null),
   ]);
   // A referral or code trial can still join; paid (or unlimited) Pro can't.
   if ((status?.isPro && status.plan !== "trial") || signedUp) redirect("/pro");
@@ -65,6 +67,11 @@ export default async function JoinProPage() {
       </div>
 
       <JoinCheckout price={tier.price} endDate={campaignEndLabel} sessions={sessions} mySessionId={mySessionId} email={user?.email ?? null} />
+      {payUrl && (
+        <a href="#parents" className="self-center text-label-lg font-semibold text-primary hover:underline">
+          No card of your own? Ask a parent to pay ↓
+        </a>
+      )}
 
       <div className="grid gap-md md:grid-cols-3">
         <section className="rounded-3xl bg-surface-container-lowest border border-outline-variant p-lg flex flex-col gap-md" aria-labelledby="tiers-heading">
@@ -87,8 +94,11 @@ export default async function JoinProPage() {
           <p className="text-label-md text-on-surface-variant inline-flex items-start gap-xs">
             <Users size={14} className="shrink-0 mt-0.5" aria-hidden="true" />
             <span>
-              {joined} {joined === 1 ? "student has" : "students have"} joined.{" "}
-              {next ? `${next.at - joined} more and everyone pays ${euros(next.price)}.` : "The lowest price is unlocked."}
+              {showJoined(joined)
+                ? `${joined} students have joined. ${next ? `${next.at - joined} more and everyone pays ${euros(next.price)}.` : "The lowest price is unlocked."}`
+                : next
+                  ? `At ${next.at} students everyone pays ${euros(next.price)}, including you. Bring your friends.`
+                  : "The lowest price is unlocked."}
             </span>
           </p>
         </section>
@@ -125,6 +135,7 @@ export default async function JoinProPage() {
         endDate={campaignEndLabel}
         reviewsPerMonth={REVIEW_CAPS.pro}
         checkoutOpen
+        payUrl={payUrl}
       />
     </div>
   );
