@@ -5,12 +5,18 @@ import { getViewer } from "@/lib/data";
 import { getDraftFileUrl, getReviewAllowance, getReviewProject, getReviewProjects, ReviewsNotReadyError } from "@/lib/data/supabase/reviews";
 import { getUserSubjects } from "@/lib/data";
 import { canUseFree, getInviteUrl } from "@/lib/review/free";
-import { FreeReviewNext } from "@/components/review/FreeReviewNext";
+import { FreeReviewNext, type ProOffer } from "@/components/review/FreeReviewNext";
+import { campaignEndLabel, campaignOpen, currentTier, euros } from "@/lib/campaign";
+import { PRO_COMING_SOON, REVIEW_CAPS } from "@/lib/plans";
+import { getCampaignJoined } from "@/lib/data/supabase/campaign";
+import { parentPayUrl } from "@/lib/stripe/parent-link";
+import { hasSignedUp } from "@/lib/stripe/signup";
 import { NotReady } from "@/components/review/NotReady";
 import { subjectById } from "@/lib/catalog";
 import { criteriaView } from "@/lib/review/view";
 import { reviewContext } from "@/lib/review/context";
 import { ProjectView } from "@/components/review/ProjectView";
+import type { Report } from "@/lib/review/report";
 
 export const metadata: Metadata = { title: "Coursework review", robots: { index: false } };
 
@@ -41,10 +47,20 @@ export default async function ReviewProjectPage({ params, searchParams }: { para
   const ctx = await reviewContext(uid, project.subjectId, project.level);
   const view = criteriaView(project.kind, project.subjectId, ctx);
   if (!view) notFound();
+  const offer = showNext && !PRO_COMING_SOON && campaignOpen() ? await proOffer(uid, project.drafts, view.criteria).catch(() => null) : null;
   const subjectName = project.subjectId ? (subjectById(project.subjectId as Parameters<typeof subjectById>[0])?.name ?? null) : null;
 
   return (
     <div className="max-w-[1320px] mx-auto px-md py-xl">
+      {offer && (
+        <a
+          href="#pro-offer"
+          className="mb-md rounded-2xl bg-primary-fixed text-on-primary-fixed px-lg py-sm flex flex-wrap items-center justify-between gap-sm hover:opacity-95 print:hidden"
+        >
+          <span className="font-semibold">Fix it, upload the redraft, see your marks move: DiplomaPro is free until {offer.endDate}</span>
+          <span className="text-label-md font-bold">See how ↓</span>
+        </a>
+      )}
       <ProjectView project={project} criteria={view} allowance={allowance} canStart={canStart} isPro={viewer.isPro} subjectName={subjectName} selectedId={d ?? null} fileUrl={fileUrl} level={ctx.level ?? "SL"} />
       {showNext && (
         <FreeReviewNext
@@ -52,8 +68,39 @@ export default async function ReviewProjectPage({ params, searchParams }: { para
           inviteUrl={inviteUrl}
           started={others.map((p) => ({ kind: p.kind, subjectId: p.subjectId }))}
           subjects={subjects.map((s) => ({ id: s.subject.id as string, name: s.subject.shortName }))}
+          offer={offer}
         />
       )}
     </div>
   );
+}
+
+/**
+ * The Pro card under a free review, from the latest finished draft: its mark
+ * range, the marks above the top of that range, and how many priorities it
+ * gave. Null once they've saved a card (they're on a trial then anyway).
+ */
+async function proOffer(
+  uid: string,
+  drafts: { status: string; report: Report | null }[],
+  criteria: { id: string; max: number }[],
+): Promise<ProOffer | null> {
+  const [signedUp, joined, payUrl] = await Promise.all([hasSignedUp(uid), getCampaignJoined().catch(() => 0), parentPayUrl(uid).catch(() => null)]);
+  if (signedUp) return null;
+  const report = drafts.find((d) => d.status === "done" && d.report)?.report ?? null;
+  const maxOf = new Map(criteria.map((c) => [c.id, c.max]));
+  const marked = (report?.criteria ?? []).filter((c) => !c.not_assessed && maxOf.has(c.id));
+  const low = marked.reduce((n, c) => n + c.mark_low, 0);
+  const high = marked.reduce((n, c) => n + c.mark_high, 0);
+  const max = marked.reduce((n, c) => n + maxOf.get(c.id)!, 0);
+  return {
+    endDate: campaignEndLabel,
+    price: euros(currentTier(joined).price),
+    reviewsPerMonth: REVIEW_CAPS.pro,
+    mark: marked.length ? (low === high ? `${high}` : `${low}–${high}`) : null,
+    max,
+    toWin: Math.max(0, max - high),
+    priorities: report?.priorities.length ?? 0,
+    payUrl,
+  };
 }

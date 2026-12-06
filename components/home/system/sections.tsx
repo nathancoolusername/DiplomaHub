@@ -3,7 +3,7 @@ import Link from "next/link";
 import { CalendarDays, Camera, Crosshair, FileText, Flag, Library, Lightbulb, ListChecks, Sparkles, Timer, TrendingUp, Users } from "lucide-react";
 import { WaitlistForm } from "@/components/pro/WaitlistForm";
 import { PRO_COMING_SOON } from "@/lib/plans";
-import { LIST_PRICE, TIERS, campaignEndLabel, campaignOpen, currentTier, euros, nextTier } from "@/lib/campaign";
+import { LIST_PRICE, TIERS, campaignEndLabel, campaignOpen, currentTier, euros, nextTier, showJoined } from "@/lib/campaign";
 import { getCampaignJoined } from "@/lib/data/supabase/campaign";
 import { CRITERIA, KIND, MAX, PRIORITIES, TOTAL } from "@/components/pro/sample-review-data";
 import { getHomepageStats } from "@/app/lib/actions/site-stats";
@@ -435,7 +435,7 @@ export async function ProSection({ freeReview = false }: { freeReview?: boolean 
               <p className="text-body-md opacity-90">
                 Every student who joins brings the price down for everyone, to {euros(lowest)} at most.{" "}
                 {/* A tiny number reads as nobody joining, so it only shows once it's worth showing. */}
-                {joined !== null && joined >= 20 ?`${joined} joined so far. ` : ""}Cancel before {campaignEndLabel} and you pay nothing.
+                {showJoined(joined) ? `${joined} joined so far. ` : ""}Cancel before {campaignEndLabel} and you pay nothing.
               </p>
             </div>
           ) : (

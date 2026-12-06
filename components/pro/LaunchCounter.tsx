@@ -2,11 +2,13 @@
 
 import { useEffect, useRef, useState } from "react";
 import { Check, Users } from "lucide-react";
-import { TIERS, campaignEndLabel, currentTier, euros, nextTier } from "@/lib/campaign";
+import { TIERS, campaignEndLabel, currentTier, euros, nextTier, showJoined } from "@/lib/campaign";
 
 // The launch campaign's live counter on /pro: counts up when it comes into
 // view, fills towards the next price, ticks off the prices already unlocked,
-// and checks for new sign-ups every minute while the page is open.
+// and checks for new sign-ups every minute while the page is open. Until
+// SHOW_JOINED_FROM have joined it shows the price and the next drop instead
+// of the number (and no progress bars, which would give the number away).
 
 const sorted = [...TIERS].sort((a, b) => a.at - b.at);
 const top = sorted[sorted.length - 1].at;
@@ -64,8 +66,10 @@ export function LaunchCounter({ initial }: { initial: number }) {
     return () => clearInterval(t);
   }, []);
 
-  const tier = currentTier(shown);
-  const next = nextTier(shown);
+  // The tier comes from the real number, so it's right before the count-up runs too.
+  const counting = showJoined(joined);
+  const tier = currentTier(counting ? shown : joined);
+  const next = nextTier(counting ? shown : joined);
   const prevAt = tier.at;
   const toNext = next ? Math.min(1, (shown - prevAt) / (next.at - prevAt)) : 1;
   const overall = Math.min(1, shown / top);
@@ -82,32 +86,47 @@ export function LaunchCounter({ initial }: { initial: number }) {
         </p>
       </div>
 
-      <div className="grid gap-md md:grid-cols-[auto_1fr] md:items-end">
-        <div className="flex flex-col">
-          <span className="inline-flex items-center gap-xs text-label-md font-semibold text-on-surface-variant">
-            <Users size={14} aria-hidden="true" /> Students joined
-          </span>
-          <span className="font-serif font-bold text-display-lg text-on-surface tabular-nums leading-none" aria-live="polite">
-            {shown.toLocaleString("en-GB")}
-          </span>
-        </div>
-        <div className="flex flex-col gap-xs min-w-0">
-          <p className="text-body-md text-on-surface">
-            Price now <span className="font-semibold">{euros(tier.price)}</span> a month
-            {next ? (
-              <>
-                {" · "}
-                <span className="font-semibold tabular-nums">{Math.max(0, next.at - shown)}</span> more until <span className="font-semibold">{euros(next.price)}</span>
-              </>
-            ) : (
-              " · the lowest price is unlocked"
-            )}
-          </p>
-          <div className="h-2.5 rounded-full bg-surface-container overflow-hidden" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(toNext * 100)} aria-label="Progress to the next price">
-            <div className="h-full rounded-full bg-primary transition-[width] duration-700 ease-out" style={{ width: `${toNext * 100}%` }} />
+      {counting ? (
+        <div className="grid gap-md md:grid-cols-[auto_1fr] md:items-end">
+          <div className="flex flex-col">
+            <span className="inline-flex items-center gap-xs text-label-md font-semibold text-on-surface-variant">
+              <Users size={14} aria-hidden="true" /> Students joined
+            </span>
+            <span className="font-serif font-bold text-display-lg text-on-surface tabular-nums leading-none" aria-live="polite">
+              {shown.toLocaleString("en-GB")}
+            </span>
+          </div>
+          <div className="flex flex-col gap-xs min-w-0">
+            <p className="text-body-md text-on-surface">
+              Price now <span className="font-semibold">{euros(tier.price)}</span> a month
+              {next ? (
+                <>
+                  {" · "}
+                  <span className="font-semibold tabular-nums">{Math.max(0, next.at - shown)}</span> more until <span className="font-semibold">{euros(next.price)}</span>
+                </>
+              ) : (
+                " · the lowest price is unlocked"
+              )}
+            </p>
+            <div className="h-2.5 rounded-full bg-surface-container overflow-hidden" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(toNext * 100)} aria-label="Progress to the next price">
+              <div className="h-full rounded-full bg-primary transition-[width] duration-700 ease-out" style={{ width: `${toNext * 100}%` }} />
+            </div>
           </div>
         </div>
-      </div>
+      ) : (
+        <div className="flex flex-col gap-xs">
+          <p className="flex items-end gap-sm">
+            <span className="font-serif font-bold text-display-lg text-on-surface tabular-nums leading-none">{euros(tier.price)}</span>
+            <span className="text-body-md text-on-surface-variant pb-1">a month now</span>
+          </p>
+          {next && (
+            <p className="text-body-md text-on-surface">
+              Drops to <span className="font-semibold">{euros(next.price)}</span> for everyone at {next.at} students
+              {next !== sorted[sorted.length - 1] ? `, and on down to ${euros(sorted[sorted.length - 1].price)}` : ""}.
+            </p>
+          )}
+        </div>
+      )}
 
       <ol className="relative grid grid-cols-2 sm:grid-cols-4 gap-sm">
         {sorted.map((t) => {
@@ -129,9 +148,11 @@ export function LaunchCounter({ initial }: { initial: number }) {
           );
         })}
       </ol>
-      <div className="h-1 rounded-full bg-surface-container overflow-hidden -mt-sm" aria-hidden="true">
-        <div className="h-full rounded-full bg-primary/60 transition-[width] duration-700 ease-out" style={{ width: `${overall * 100}%` }} />
-      </div>
+      {counting && (
+        <div className="h-1 rounded-full bg-surface-container overflow-hidden -mt-sm" aria-hidden="true">
+          <div className="h-full rounded-full bg-primary/60 transition-[width] duration-700 ease-out" style={{ width: `${overall * 100}%` }} />
+        </div>
+      )}
 
       <p className="text-label-md text-on-surface-variant">
         The launch runs from 1 December until {campaignEndLabel}. After that, DiplomaPro is {euros(sorted[0].price)} a month. Monthly, or one price until your exams.

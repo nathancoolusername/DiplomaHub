@@ -6,6 +6,7 @@ import { DiplomaBroMark } from "@/components/shared/bro/DiplomaBroIcon";
 import { BroAvatar } from "@/components/shared/BroAvatar";
 import { WaitlistForm } from "@/components/pro/WaitlistForm";
 import { ParentPitch } from "@/components/pro/ParentPitch";
+import { parentPayUrl } from "@/lib/stripe/parent-link";
 import { TIERS, campaignEndLabel, campaignOpen, currentTier, euros, monthsUntilExams, payOnceTotal, trialEndsAt, untilExamsEndsAt } from "@/lib/campaign";
 import { describePaymentMethod, fulfilSetup, getSignup, hasSignedUp } from "@/lib/stripe/signup";
 import { fulfilPayment } from "@/lib/stripe/charge";
@@ -237,9 +238,11 @@ export default async function ProPage({ searchParams }: { searchParams: Promise<
   const endDate = campaignEndLabel;
   // "Try a review first": signed out while free reviews last, or signed in with one left.
   // Students without Pro keep their reviews (the free one, or from a trial): link back to them.
-  const [freeReview, myProjects] = await Promise.all([
+  const [freeReview, myProjects, payUrl] = await Promise.all([
     (uid ? getFreeReviews(uid).then(canUseFree) : freeReviewsOpen()).catch(() => false),
     uid ? getReviewProjects().catch(() => []) : Promise.resolve([]),
+    // A parent can pay through the student's link while sign-up is open.
+    uid && checkoutOpen ? parentPayUrl(uid).catch(() => null) : Promise.resolve(null),
   ]);
   return (
     <div className="w-full max-w-[1200px] mx-auto px-md md:px-lg py-xl flex flex-col gap-xl [&_p:not([class*=max-w])]:max-w-[75ch]">
@@ -381,6 +384,7 @@ export default async function ProPage({ searchParams }: { searchParams: Promise<
         endDate={endDate}
         reviewsPerMonth={REVIEWS_PER_MONTH}
         checkoutOpen={checkoutOpen}
+        payUrl={payUrl}
       />
 
       <section className="flex flex-col gap-md" aria-labelledby="later-heading">

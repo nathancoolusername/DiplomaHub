@@ -16,6 +16,16 @@ export const LIST_PRICE = 9.99;
 
 export const euros = (n: number) => `€${n.toFixed(2)}`;
 
+/**
+ * Below this, pages don't show how many have joined (decided 2026-12-06: a
+ * small number on a campaign whose first drop is at 50 reads as "nobody's
+ * buying"). They show the price ladder instead. The count itself still
+ * sets the price.
+ */
+export const SHOW_JOINED_FROM = 20;
+
+export const showJoined = (joined: number | null): joined is number => joined !== null && joined >= SHOW_JOINED_FROM;
+
 /** The tier reached with `joined` students. */
 export function currentTier(joined: number): Tier {
   return [...TIERS].sort((a, b) => a.at - b.at).filter((t) => joined >= t.at).pop() ?? TIERS[0];
