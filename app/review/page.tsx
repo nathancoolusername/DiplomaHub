@@ -14,7 +14,8 @@ import { reviewContext } from "@/lib/review/context";
 import { links } from "@/lib/practice/links";
 import { AllowancePill } from "@/components/review/AllowancePill";
 import { InviteCard } from "@/components/review/InviteCard";
-import { canUseFree, freeReviewsOpen, getInviteUrl } from "@/lib/review/free";
+import { InviteCodeBox } from "@/components/review/InviteCodeBox";
+import { canClaimInvite, canUseFree, freeReviewsOpen, getInviteUrl } from "@/lib/review/free";
 import { FreeReviewLanding } from "@/components/review/FreeReviewLanding";
 
 export const metadata: Metadata = {
@@ -30,9 +31,9 @@ export const metadata: Metadata = {
 export default async function ReviewHomePage() {
   const uid = await getCurrentUserId();
   if (!uid) return <FreeReviewLanding open={await freeReviewsOpen()} />;
-  let projects, allowance, viewer, inviteUrl;
+  let projects, allowance, viewer, inviteUrl, claimInvite;
   try {
-    [projects, allowance, viewer, inviteUrl] = await Promise.all([getReviewProjects(), getReviewAllowance(), getViewer(), getInviteUrl(uid)]);
+    [projects, allowance, viewer, inviteUrl, claimInvite] = await Promise.all([getReviewProjects(), getReviewAllowance(), getViewer(), getInviteUrl(uid), canClaimInvite(uid)]);
   } catch (e) {
     if (e instanceof ReviewsNotReadyError) return <NotReady />;
     throw e;
@@ -64,6 +65,8 @@ export default async function ReviewHomePage() {
           <AllowancePill allowance={allowance} />
         </div>
       </header>
+
+      {free?.open && claimInvite && <InviteCodeBox />}
 
       {free?.open && inviteUrl && <InviteCard url={inviteUrl} friends={free.friends} max={free.inviteMax} />}
 

@@ -4,7 +4,7 @@
 import { createClient } from "../lib/supabase/server";
 import { createAdminClient } from "../lib/supabase/admin";
 import { redirect } from "next/navigation";
-import { headers } from "next/headers";
+import { cookies, headers } from "next/headers";
 import { resolveOrigin } from "../lib/resolveOrigin";
 import { requireField, requireOneOf } from "../lib/validation";
 import { checkRateLimit, getClientIp } from "../lib/ratelimit";
@@ -12,7 +12,7 @@ import { isSafeNext } from "../lib/isSafeNext";
 import type { ActionResult } from "../lib/types";
 import { cancelSignup } from "@/lib/stripe/signup";
 import { nameProblem } from "@/lib/names";
-import { recordInviteFromCookie } from "@/lib/review/free";
+import { INVITE_COOKIE, INVITE_COOKIE_MAX_AGE, inviterFor, parseInviteCode, recordInviteFromCookie } from "@/lib/review/free";
 
 const IB_YEAR_OPTIONS = ["MYP", "Pre-IB", "DP1", "DP2", "Alumni", "Educator"];
 
@@ -40,6 +40,14 @@ export async function signUp(
   );
   if ("error" in ibYear) return { success: false, error: ibYear.error };
 
+  // A friend's invite code typed (or filled in from their link). Optional, but
+  // if it's there it has to be a real one, before any account is made.
+  const rawInvite = String(formData.get("invite_code") ?? "").trim();
+  const inviteCode = parseInviteCode(rawInvite);
+  if (rawInvite && (!inviteCode || !(await inviterFor(inviteCode)))) {
+    return { success: false, error: "That invite code doesn't exist. Check it with your friend, or leave it empty." };
+  }
+
   const email = formData.get("email") as string;
   const password = formData.get("password") as string;
 
@@ -65,7 +73,7 @@ export async function signUp(
       };
     }
     await supabase.from("users").update({ display_name: displayName.value, ib_year: ibYear.value }).eq("id", current.id);
-    await recordInviteFromCookie(current.id); // a friend's invite link: they get a free review
+    await recordInviteFromCookie(current.id, inviteCode); // a friend's invite link or code: they get a free review
     // A fresh token, so the site sees a full account (not a guest) straight away.
     await supabase.auth.refreshSession();
     redirect(isSafeNext(formData.get("next") as string | null) ?? "/profile/edit");
@@ -78,7 +86,7 @@ export async function signUp(
   });
 
   if (error) return { success: false, error: error.message };
-  if (created.user) await recordInviteFromCookie(created.user.id); // a friend's invite link: they get a free review
+  if (created.user) await recordInviteFromCookie(created.user.id, inviteCode); // a friend's invite link or code: they get a free review
   // A shared code link sends people here with ?next=/codes?c=… so the code is waiting for them.
   redirect(isSafeNext(formData.get("next") as string | null) ?? "/profile/edit");
 }
@@ -113,6 +121,19 @@ export async function signInWithGoogle(formData: FormData) {
   const redirectTo = safeNext
     ? `${origin}/auth/callback?next=${encodeURIComponent(safeNext)}`
     : `${origin}/auth/callback`;
+
+  // A friend's invite code from the sign-up page: the callback credits it if
+  // Google makes a new account (same cookie as the /invite/<code> link).
+  const inviteCode = parseInviteCode(formData.get("invite_code"));
+  if (inviteCode) {
+    (await cookies()).set(INVITE_COOKIE, inviteCode, {
+      httpOnly: true,
+      sameSite: "lax",
+      secure: origin.startsWith("https://"),
+      maxAge: INVITE_COOKIE_MAX_AGE,
+      path: "/",
+    });
+  }
 
   const { data, error } = await supabase.auth.signInWithOAuth({
     provider: "google",

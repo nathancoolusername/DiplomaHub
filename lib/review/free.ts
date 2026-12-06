@@ -77,32 +77,79 @@ export async function getInviteCode(uid: string): Promise<string | null> {
 }
 
 /**
- * Credits the inviter when a new account was made through their link. Only
- * call it for an account that was created just now (sign-up, a guest
- * upgrading, or a first Google sign-in); one inviter per account, never
- * yourself. Failures are logged and swallowed: sign-up must never fail here.
+ * A code as a student might type or paste it: "K7QM 2XPA", "k7qm-2xpa" or the
+ * whole invite link. Null if there's no 8-character code in it.
  */
-export async function recordInvite(inviteeId: string, code: string | undefined | null): Promise<void> {
-  if (!code || !INVITE_CODE_RE.test(code)) return;
+export function parseInviteCode(raw: unknown): string | null {
+  if (typeof raw !== "string") return null;
+  let s = raw.trim().toLowerCase();
+  const at = s.lastIndexOf("/invite/");
+  if (at >= 0) s = s.slice(at + "/invite/".length);
+  s = s.replace(/[^a-z0-9]/g, "");
+  return INVITE_CODE_RE.test(s) ? s : null;
+}
+
+/** The student whose invite code this is, or null. */
+export async function inviterFor(code: string): Promise<string | null> {
+  const { data } = await createAdminClient().from("invite_links").select("user_id").eq("code", code).maybeSingle();
+  return (data?.user_id as string | undefined) ?? null;
+}
+
+export type InviteResult = "ok" | "unknown" | "self" | "already" | "error";
+
+/**
+ * Credits the inviter when a new account was made through their link or
+ * code. Only call it for an account that is new (sign-up, a guest upgrading,
+ * a first Google sign-in, or a code typed in during the first week); one
+ * inviter per account, never yourself. Never throws: sign-up must never fail here.
+ */
+export async function recordInvite(inviteeId: string, code: string | undefined | null): Promise<InviteResult> {
+  if (!code || !INVITE_CODE_RE.test(code)) return "unknown";
   try {
-    const admin = createAdminClient();
-    const { data } = await admin.from("invite_links").select("user_id").eq("code", code).maybeSingle();
-    const inviterId = data?.user_id as string | undefined;
-    if (!inviterId || inviterId === inviteeId) return;
-    const { error } = await admin.from("invites").upsert({ invitee_id: inviteeId, inviter_id: inviterId }, { onConflict: "invitee_id", ignoreDuplicates: true });
-    if (error) console.warn("invite not recorded", error.message);
+    const inviterId = await inviterFor(code);
+    if (!inviterId) return "unknown";
+    if (inviterId === inviteeId) return "self";
+    const { data, error } = await createAdminClient()
+      .from("invites")
+      .upsert({ invitee_id: inviteeId, inviter_id: inviterId }, { onConflict: "invitee_id", ignoreDuplicates: true })
+      .select("invitee_id");
+    if (error) {
+      console.warn("invite not recorded", error.message);
+      return "error";
+    }
+    return data && data.length > 0 ? "ok" : "already";
   } catch (e) {
     console.warn("invite not recorded", e);
+    return "error";
   }
 }
 
-/** Server actions: records the invite cookie (if any) for a just-made account and clears it. */
-export async function recordInviteFromCookie(inviteeId: string): Promise<void> {
+/**
+ * Server actions: records the invite for a just-made account and clears the
+ * cookie. A code typed into the sign-up form wins over the link's cookie.
+ */
+export async function recordInviteFromCookie(inviteeId: string, typed?: string | null): Promise<void> {
   const jar = await cookies();
-  const code = jar.get(INVITE_COOKIE)?.value;
-  if (!code) return;
-  await recordInvite(inviteeId, code);
-  jar.delete(INVITE_COOKIE);
+  const code = typed ?? jar.get(INVITE_COOKIE)?.value;
+  if (code) await recordInvite(inviteeId, code);
+  if (jar.get(INVITE_COOKIE)) jar.delete(INVITE_COOKIE);
+}
+
+/** How long after signing up a student can still type in a friend's code. */
+export const INVITE_CLAIM_DAYS = 7;
+
+/**
+ * True while this student can still enter a friend's invite code: their
+ * account is under INVITE_CLAIM_DAYS old and nobody has been credited for them yet.
+ */
+export async function canClaimInvite(uid: string): Promise<boolean> {
+  const admin = createAdminClient();
+  const [{ data: user }, { data: invite, error }] = await Promise.all([
+    admin.from("users").select("created_at").eq("id", uid).maybeSingle(),
+    admin.from("invites").select("invitee_id").eq("invitee_id", uid).maybeSingle(),
+  ]);
+  if (!user || error || invite) return false;
+  return Date.now() - new Date(user.created_at as string).getTime() < INVITE_CLAIM_DAYS * 86_400_000;
 }
 
 /** The full invite link for this student (null before the migration). */

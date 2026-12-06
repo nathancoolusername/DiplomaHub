@@ -9,12 +9,15 @@ import { Spinner } from "@/components/spinner";
 import { isSafeNext } from "@/app/lib/isSafeNext";
 import { GoogleButton, OrEmail } from "@/components/auth/GoogleButton";
 
-export default function SignupPage({ searchParams }: { searchParams: Promise<{ next?: string; invited?: string }> }) {
+export default function SignupPage({ searchParams }: { searchParams: Promise<{ next?: string; invited?: string; i?: string }> }) {
   // Where to go after signing up (a shared code link keeps its code this way).
   const params = use(searchParams);
   const next = isSafeNext(params.next);
   // Came through a friend's invite link (/invite/<code>).
   const invited = params.invited === "1";
+  // A friend's invite code: filled in from their link (?i=), or typed in.
+  const [inviteCode, setInviteCode] = useState(params.i?.slice(0, 40) ?? "");
+  const [showCode, setShowCode] = useState(!!params.i);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [type, setType] = useState("password");
@@ -77,16 +80,41 @@ export default function SignupPage({ searchParams }: { searchParams: Promise<{ n
           </p>
         )}
 
+        {showCode ? (
+          <div>
+            <label htmlFor="invite_code" className="block text-body-lg font-bold mb-1">
+              Friend&apos;s invite code <span className="font-normal text-on-surface-variant">(optional)</span>
+            </label>
+            <input
+              id="invite_code"
+              value={inviteCode}
+              onChange={(e) => setInviteCode(e.target.value)}
+              maxLength={40}
+              autoCapitalize="characters"
+              autoComplete="off"
+              spellCheck={false}
+              placeholder="e.g. K7QM2XPA"
+              className="w-full border rounded-lg px-3 py-2 uppercase tracking-wider"
+            />
+            <p className="mt-1 text-label-md text-on-surface-variant">Your friend gets a free coursework review when you join.</p>
+          </div>
+        ) : (
+          <button type="button" onClick={() => setShowCode(true)} className="self-start text-label-md text-primary hover:underline cursor-pointer">
+            Got a friend&apos;s invite code?
+          </button>
+        )}
+
         {/* Google makes a new account, so a Deadline guest (whose games carry over by email sign-up) doesn't get it. */}
         {guestName === null && (
           <>
-            <GoogleButton next={next} />
+            <GoogleButton next={next} inviteCode={inviteCode.trim() || undefined} />
             <OrEmail />
           </>
         )}
 
         <form onSubmit={onSubmit} className="space-y-4">
           {next && <input type="hidden" name="next" value={next} />}
+          <input type="hidden" name="invite_code" value={inviteCode} />
           <div>
             <label className="block text-body-lg font-bold mb-1">
               Display name

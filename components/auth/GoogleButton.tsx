@@ -22,10 +22,11 @@ function Submit() {
   );
 }
 
-export function GoogleButton({ next }: { next?: string | null }) {
+export function GoogleButton({ next, inviteCode }: { next?: string | null; inviteCode?: string }) {
   return (
     <form action={signInWithGoogle}>
       {next && <input type="hidden" name="next" value={next} />}
+      {inviteCode && <input type="hidden" name="invite_code" value={inviteCode} />}
       <Submit />
     </form>
   );
