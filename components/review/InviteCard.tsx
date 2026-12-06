@@ -11,6 +11,8 @@ const noSubscribe = () => () => {};
  * free review, up to `max`.
  */
 export function InviteCard({ url, friends, max }: { url: string; friends: number; max: number }) {
+  // The code is the end of the link; friends can type it in at sign-up instead.
+  const code = url.slice(url.lastIndexOf("/") + 1).toUpperCase();
   const [copied, setCopied] = useState(false);
   // False on the server and in the first render, so both render the same.
   const canShare = useSyncExternalStore(
@@ -32,7 +34,7 @@ export function InviteCard({ url, friends, max }: { url: string; friends: number
 
   async function share() {
     try {
-      await navigator.share({ title: "DiplomaHub", text: "Get your IA, EE or TOK marked against the IB criteria. Your first review is free:", url });
+      await navigator.share({ title: "DiplomaHub", text: `Get your IA, EE or TOK marked against the IB criteria. Your first review is free (my invite code: ${code}):`, url });
     } catch {
       // Closed the share sheet.
     }
@@ -76,6 +78,9 @@ export function InviteCard({ url, friends, max }: { url: string; friends: number
               <Share2 size={16} aria-hidden="true" /> Share
             </button>
           )}
+          <p className="basis-full text-label-md text-on-surface-variant">
+            Or give them your code: <span className="font-mono font-semibold tracking-wider text-on-surface select-all">{code}</span>. They type it in when they sign up.
+          </p>
         </div>
       )}
     </section>
