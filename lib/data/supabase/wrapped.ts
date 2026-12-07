@@ -12,7 +12,7 @@ type Row = {
   year: number;
   tz: string;
   name: string | null;
-  practice: { questions: number; marks: number; max_marks: number; seconds: number; days: number; subjects: number; sets: number; points: number; streak: number };
+  practice: { questions: number; marks: number; max_marks: number; seconds: number; days: number; subjects: number; sets: number; points: number; streak: number; active_days?: number };
   previous: { questions: number; marks: number };
   won: { year: number; total: number };
   comeback: { subject_id: string; subtopic_code: string; won: number; first: { score: number; max: number } | null; best: { score: number; max: number } | null } | null;
@@ -53,7 +53,7 @@ export async function getWrapped(year: number, tz: string): Promise<WrappedData 
     year: n(r.year),
     tz: r.tz,
     name: r.name,
-    practice: { questions: n(p.questions), marks: n(p.marks), maxMarks: n(p.max_marks), seconds: n(p.seconds), days: n(p.days), subjects: n(p.subjects), sets: n(p.sets), points: n(p.points), streak: n(p.streak) },
+    practice: { questions: n(p.questions), marks: n(p.marks), maxMarks: n(p.max_marks), seconds: n(p.seconds), days: n(p.days), subjects: n(p.subjects), sets: n(p.sets), points: n(p.points), streak: n(p.streak), activeDays: p.active_days != null ? n(p.active_days) : Math.max(n(p.days), n(p.streak)) },
     previous: { questions: n(r.previous?.questions), marks: n(r.previous?.marks) },
     won: { year: n(r.won?.year), total: n(r.won?.total) },
     comeback: r.comeback

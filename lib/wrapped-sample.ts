@@ -5,7 +5,7 @@ export const SAMPLE_WRAPPED: WrappedData = {
   year: 2026,
   tz: "Europe/Dublin",
   name: "Maya",
-  practice: { questions: 2846, marks: 8120, maxMarks: 10_480, seconds: 412_000, days: 131, subjects: 6, sets: 241, points: 15_380, streak: 23 },
+  practice: { questions: 2846, marks: 8120, maxMarks: 10_480, seconds: 412_000, days: 131, subjects: 6, sets: 241, points: 15_380, streak: 23, activeDays: 164 },
   previous: { questions: 0, marks: 0 },
   won: { year: 611, total: 611 },
   comeback: { subjectName: "Economics", name: "Price elasticity of demand", won: 18, first: { score: 2, max: 9 }, best: { score: 9, max: 9 } },
@@ -48,7 +48,7 @@ export const SAMPLE_WRAPPED: WrappedData = {
 export const SAMPLE_THIN: WrappedData = {
   ...SAMPLE_WRAPPED,
   name: "Sam",
-  practice: { questions: 12, marks: 21, maxMarks: 40, seconds: 1500, days: 2, subjects: 1, sets: 2, points: 60, streak: 1 },
+  practice: { questions: 12, marks: 21, maxMarks: 40, seconds: 1500, days: 2, subjects: 1, sets: 2, points: 60, streak: 1, activeDays: 3 },
   previous: { questions: 0, marks: 0 },
   won: { year: 1, total: 1 },
   comeback: null,
