@@ -4,8 +4,9 @@ import { CircleChevronUp } from "lucide-react"
 import { useBroPlacement } from "./shared/bro/bro-visibility"
 
 // Pages with their own fixed bottom bar (the set player and marking step)
-// would have this button sitting on top of their actions.
-const HIDDEN_ON = [/^\/practice\/sets\/[^/]+\/play$/, /^\/practice\/attempts\/[^/]+$/]
+// would have this button sitting on top of their actions; Wrapped's story
+// controls sit at the bottom of the screen too.
+const HIDDEN_ON = [/^\/practice\/sets\/[^/]+\/play$/, /^\/practice\/attempts\/[^/]+$/, /^\/wrapped(\/|$)/]
 
 export default function ScrollTopBtn() {
   const pathname = usePathname()

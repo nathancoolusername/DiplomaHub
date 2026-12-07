@@ -1,11 +1,11 @@
 import DeadlineTeaser from "./signed-out/DeadlineTeaser";
 import { FinalCta, Hero, LibrarySection, Loop, ProSection, Stats, StayOnTrack, TryIt } from "./system/sections";
+import { WrappedSection } from "./system/WrappedSection";
 import { freeReviewsOpen } from "@/lib/review/free";
 
 // The signed-out homepage, led by practice (what students use most). Everything here is
 // the same for every visitor (ISR, see app/page.tsx), so nothing reads
-// per-user data. Wrapped (still being built) is in ./system/upcoming.tsx
-// (preview at /dev/home); add it here when it ships.
+// per-user data (Wrapped shows a made-up sample month).
 export default async function SignedOutHome() {
   // Free coursework reviews, while the budget lasts (cached with the page, hourly).
   const freeReview = await freeReviewsOpen().catch(() => false);
@@ -19,6 +19,7 @@ export default async function SignedOutHome() {
       <LibrarySection />
       <StayOnTrack />
       <DeadlineTeaser />
+      <WrappedSection />
       <FinalCta />
     </div>
   );

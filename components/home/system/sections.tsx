@@ -18,8 +18,7 @@ import { FortyFiveMark } from "@/components/forty-five/FortyFiveMark";
 
 // The signed-out homepage, led by practice: "Find your lost marks. Win them back." Everything here is
 // the same for every visitor (the page is static), so the numbers that
-// aren't real counts are labelled as samples. Wrapped (still being built)
-// lives in ./upcoming.tsx and only shows on /dev/home until it ships.
+// aren't real counts are labelled as samples. Wrapped is in ./WrappedSection.tsx.
 
 export const eyebrow = "text-label-md font-bold uppercase tracking-[0.15em] text-primary";
 export const h2 = "font-serif font-bold text-headline-lg text-on-surface";
