@@ -1,7 +1,7 @@
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import { FinalCta, Hero, LibrarySection, Loop, ProSection, Stats, StayOnTrack, TryIt } from "@/components/home/system/sections";
-import { Wrap } from "@/components/home/system/upcoming";
+import { WrappedSection } from "@/components/home/system/WrappedSection";
 
 export const metadata: Metadata = { title: "Homepage preview (dev)", robots: { index: false } };
 
@@ -17,7 +17,7 @@ export default function HomePreviewPage() {
       <Loop />
       <LibrarySection />
       <StayOnTrack />
-      <Wrap />
+      <WrappedSection />
       <ProSection />
       <FinalCta />
     </main>

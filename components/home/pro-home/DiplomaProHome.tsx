@@ -15,6 +15,7 @@ import DashboardNextDays from "@/components/home/dashboard-next-days";
 import DashboardResources from "@/components/home/dashboard-resources";
 import { GettingStartedCard } from "./GettingStartedCard";
 import { ResetBanner } from "@/components/reset/ResetBanner";
+import { WrappedHomeCard } from "@/components/wrapped/WrappedHomeCard";
 import { SquadsCard } from "./SquadsCard";
 import { GamesCard } from "./GamesCard";
 import { RankCard } from "@/components/leaderboard/RankCard";
@@ -100,6 +101,8 @@ export async function DiplomaProHome({
             </Link>
           </div>
         </section>
+
+        <WrappedHomeCard />
 
         <ResetBanner doneWeeks={doneWeeks} />
 

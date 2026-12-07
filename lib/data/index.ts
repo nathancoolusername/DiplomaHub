@@ -121,3 +121,4 @@ export type { MarksWonBack, SquadSummary, SquadMember, SquadBoard, SquadPeriod, 
 // Deadline ─ the party game (migration 56)
 export { joinRoom, getRoomState, createRoom, getDeadlineStats, getMyDeadlineStanding, getDeadlineLeaderboard, getSquadDeadline, logDeadlineEvent } from "./supabase/deadline";
 export type { JoinRoomResult, DeadlineStats, DeadlineStanding, DeadlineLeader, SquadDeadline } from "./supabase/deadline";
+export { getWrapped } from "./supabase/wrapped";
