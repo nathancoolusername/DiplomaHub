@@ -25,6 +25,8 @@ export type WrappedData = {
     sets: number;
     points: number;
     streak: number;
+    /** Days with practice or any game (what the streak counts); practice.days is practice only. */
+    activeDays: number;
   };
   previous: { questions: number; marks: number };
   won: { year: number; total: number };
@@ -184,7 +186,7 @@ export function unlockSteps(d: WrappedData): UnlockStep[] {
   if (p.streak < MIN.streak)
     steps.push({
       label: `Show up ${MIN.streak} days in a row`,
-      sub: "Practice, Forty-Five or Flags all count",
+      sub: "Practice or any game counts",
       href: "/forty-five",
     });
   const played = gamesPlayed(d);
@@ -421,8 +423,8 @@ export function wrappedCards(d: WrappedData, now = new Date()): StoryCard[] {
       eyebrow: "Your longest streak",
       big: `${p.streak}`,
       line: `day${p.streak === 1 ? "" : "s"} in a row.`,
-      sub: "Practice, Forty-Five or a Flags sprint: any of them counts.",
-      foot: `You showed up on ${p.days} day${p.days === 1 ? "" : "s"} in ${y}.${d.resets ? ` ${d.resets} Sunday Reset${d.resets === 1 ? "" : "s"} done.` : ""}`,
+      sub: "Practice or any game: all of them count.",
+      foot: `You showed up on ${p.activeDays} day${p.activeDays === 1 ? "" : "s"} in ${y}.${d.resets ? ` ${d.resets} Sunday Reset${d.resets === 1 ? "" : "s"} done.` : ""}`,
     });
 
   if (d.top.length >= 3 && d.top[2].questions >= MIN.topicQuestions)
