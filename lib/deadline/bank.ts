@@ -32,7 +32,7 @@ export type DbPrompt = {
   answers: Answer[];
 };
 
-const GAME_KEYS = new Set(["slug", "subject", "text", "fuzzy", "deny", "answers"]);
+const GAME_KEYS = new Set(["slug", "subject", "text", "fuzzy", "deny", "answers", "active"]);
 
 /** [c, r] / [c, r, aliases] / [c, r, aliases|[], "x"]: the shortest form that says it. */
 export function tidyAnswer(a: Answer): Answer {
@@ -76,14 +76,16 @@ export type PayloadPrompt = {
   file: string; position: number; extra: Record<string, unknown>; answers: Answer[];
 };
 
-/** What dl_import_bank receives. */
+/** What dl_import_bank receives. Prompts marked `active: false` (retired, as a pull of the live bank
+ *  writes them) are left out: the import switches every prompt it receives on, so sending them
+ *  would bring retired prompts back. */
 export function toPayload(files: BankFile[]): PayloadPrompt[] {
-  return files.flatMap(({ file, prompts }) => prompts.map((p, position) => ({
+  return files.flatMap(({ file, prompts }) => prompts.flatMap((p, position) => p.active === false ? [] : [{
     slug: p.slug.trim(), subject: p.subject.trim(), text: p.text.trim(), fuzzy: p.fuzzy ?? true,
     deny: (p.deny ?? []).map((d) => d.trim()).filter(Boolean), file, position,
     extra: Object.fromEntries(Object.entries(p).filter(([k]) => !GAME_KEYS.has(k))),
     answers: p.answers.map(tidyAnswer),
-  })));
+  }]));
 }
 
 const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
