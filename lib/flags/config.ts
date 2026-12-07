@@ -14,8 +14,6 @@ export const FLAGS = {
   capSeconds: { daily: 300, all: 900, hard: 1200 } as Record<Mode, number>,
   /** Late answers accepted after the cap (network, slow tabs), ms. */
   graceMs: 5_000,
-  /** Wait before accepting a name that's the start of another one ("Niger"…"ia"), ms. */
-  prefixWaitMs: 700,
   /**
    * Runs faster than this per flag (with at least `minFlagsForPace` named)
    * don't make the board. 1000: the fastest real runs average 1.14 s a flag

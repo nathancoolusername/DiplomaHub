@@ -64,10 +64,9 @@ export default async function FlagsPage({ searchParams }: Props) {
       <details className="rounded-2xl border border-outline-variant bg-surface-container-lowest p-md text-body-md text-on-surface">
         <summary className="cursor-pointer font-semibold">How to play</summary>
         <ul className="mt-sm flex flex-col gap-xs list-disc pl-lg text-on-surface-variant">
-          <li>Type a country&apos;s name. When it matches a flag on the board, the flag fills in and the box clears. Any order.</li>
-          <li>The ringed flag is the next one to name. Stuck? Press Tab (or Skip) to move on, or tap any flag to jump to it. Typing any other flag&apos;s name still counts.</li>
+          <li>Name the ringed flag. When your typing matches it, the flag fills in, the box clears and the ring moves on.</li>
+          <li>Only the ringed flag counts. Stuck? Press Tab (or Skip) to move on and come back later, or tap any flag to jump to it.</li>
           <li>Spelling counts; capitals, accents and punctuation don&apos;t. Common other names work too: Ivory Coast, Czech Republic, Burma, DRC.</li>
-          <li>Some names are the start of others (Niger and Nigeria, Guinea and Guinea-Bissau). Keep typing, or press Enter to take the shorter one.</li>
           <li>
             Daily sprint: {FLAGS.dailyMix[1] + FLAGS.dailyMix[2] + FLAGS.dailyMix[3]} flags, the same for everyone, {FLAGS.capSeconds.daily / 60} minutes, one go a day. Most
             flags first, then fastest. A new sprint at 00:00 UTC.
