@@ -9,7 +9,7 @@ import { match } from "@/lib/flags/match";
 import { formatTime, type Answer } from "@/lib/flags/engine";
 import type { BoardRow, FlagBoard, RunResult, RunStart } from "@/lib/flags/types";
 
-// The flag game. Type a country and its flag fills in, anywhere on the grid.
+// The flag game. Type the ringed flag's country and it fills in; skip to move on.
 // Guests play entirely in the browser. Signed in, the server starts the run
 // (database clock) and re-checks the answers when it ends; the browser keeps
 // the answers so far in localStorage so a refresh carries on.
@@ -114,7 +114,8 @@ export function Game({ board, userId, attempts = null }: { board: FlagBoard; use
   const key = mode === "daily" ? `flags:daily:${board.day}:${who}` : `flags:${mode}:${who}`;
   // How many runs of all flags / hard they've finished: the server's count when
   // signed in, this browser's own tally for a guest.
-  const triesKey = `flags:tries:${mode}:guest`;
+  // ":2": guest tallies reset with the boards on 2026-12-07 (ringed-flag-only rule).
+  const triesKey = `flags:tries:${mode}:guest:2`;
   const [tries, setTries] = useState<number | null>(attempts);
   useEffect(() => {
     if (signedIn || mode === "daily") return;
@@ -146,7 +147,6 @@ export function Game({ board, userId, attempts = null }: { board: FlagBoard; use
   const run = useRef<Saved | null>(null);
   const answersRef = useRef<Answer[]>([]);
   const finishing = useRef(false);
-  const pending = useRef<ReturnType<typeof setTimeout> | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
 
   const elapsed = useCallback(() => (run.current ? Date.now() + run.current.offset - Date.parse(run.current.startedAt) : 0), []);
@@ -157,7 +157,6 @@ export function Game({ board, userId, attempts = null }: { board: FlagBoard; use
   useEffect(() => {
     currentRef.current = current;
   }, [current]);
-  const open = useMemo(() => new Set(board.codes.filter((c) => !named.has(c))), [board.codes, named]);
 
   // ── Ending a run ──────────────────────────────────────────────────────
   const saveResult = useCallback(
@@ -199,7 +198,6 @@ export function Game({ board, userId, attempts = null }: { board: FlagBoard; use
   const finish = useCallback(() => {
     if (finishing.current || !run.current) return;
     finishing.current = true;
-    if (pending.current) clearTimeout(pending.current);
     const r = { ...run.current, answers: answersRef.current };
     const done: Local = { correct: r.answers.length, total, seconds: Math.min(FLAGS.capSeconds[mode], Math.round(elapsed() / 1000)) };
     setLocal(done);
@@ -347,21 +345,14 @@ export function Game({ board, userId, attempts = null }: { board: FlagBoard; use
     document.getElementById(`flag-${current}`)?.scrollIntoView({ block: "nearest", behavior: "smooth" });
   }, [current, phase]);
 
+  // Only the ringed flag takes a name: no naming the others out of order.
+  // Skip (Tab) or tap a flag to move the ring. With one flag to match there's
+  // nothing to wait for ("Niger" when Niger is ringed is Niger).
+  const ringed = useMemo(() => new Set(current ? [current] : []), [current]);
   const onType = (value: string) => {
     setInput(value);
-    if (pending.current) clearTimeout(pending.current);
-    const m = match(value, open);
-    if (!m.code) return;
-    if (!m.wait) accept(m.code);
-    else pending.current = setTimeout(() => accept(m.code!), FLAGS.prefixWaitMs);
-  };
-
-  const onEnter = () => {
-    const m = match(input, open);
-    if (m.code) {
-      if (pending.current) clearTimeout(pending.current);
-      accept(m.code);
-    }
+    const m = match(value, ringed);
+    if (m.code) accept(m.code);
   };
 
   // ── Bits of UI ────────────────────────────────────────────────────────
@@ -399,7 +390,7 @@ export function Game({ board, userId, attempts = null }: { board: FlagBoard; use
               ? `Hard mode: ${total} flags, ${FLAGS.capSeconds.hard / 60} minutes`
               : `All ${total} flags, ${FLAGS.capSeconds.all / 60} minutes`}</h2>
         <p className="max-w-[46ch] text-body-md text-on-surface-variant">
-          Type a country&apos;s name and its flag fills in, in any order. Spelling counts, accents don&apos;t.{" "}
+          Name the ringed flag to fill it in, or skip it and come back. Spelling counts, accents don&apos;t.{" "}
           {mode === "daily"
             ? "Everyone gets the same flags today. Fastest full board wins."
             : mode === "hard"
@@ -526,8 +517,7 @@ export function Game({ board, userId, attempts = null }: { board: FlagBoard; use
               value={input}
               onChange={(e) => onType(e.target.value)}
               onKeyDown={(e) => {
-                if (e.key === "Enter") onEnter();
-                else if (e.key === "Tab") {
+                if (e.key === "Tab") {
                   e.preventDefault();
                   move(e.shiftKey ? -1 : 1);
                 }
