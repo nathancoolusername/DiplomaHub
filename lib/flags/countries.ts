@@ -94,7 +94,7 @@ const DATA: Record<Continent, Row[]> = {
     ["kz", "Kazakhstan", 2],
     ["kw", "Kuwait", 3],
     ["kg", "Kyrgyzstan", 3, "Kyrgyz Republic", "Kirghizia"],
-    ["la", "Laos", 3, "Lao PDR", "Lao"],
+    ["la", "Laos", 3, "Lao PDR"],
     ["lb", "Lebanon", 2],
     ["my", "Malaysia", 2],
     ["mv", "Maldives", 3],
