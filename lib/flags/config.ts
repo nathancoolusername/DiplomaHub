@@ -20,9 +20,11 @@ export const FLAGS = {
    * Runs faster than this per flag (with at least `minFlagsForPace` named)
    * don't make the board. 1000: the fastest real runs average 1.14 s a flag
    * (2026-12-03); a script did 255 flags at 0.94 s.
+   * Only from 50 flags: over a short start of easy names a fast typist does
+   * beat 1 s (10 in 9.8 s, 2026-12-07), and real runs reach 1.02 s over 30.
    */
   minMsPerFlag: 1_000,
-  minFlagsForPace: 10,
+  minFlagsForPace: 50,
   /** Three answers inside this window don't make the board either (nobody types three names that fast). */
   burstWindowMs: 900,
 } as const;
