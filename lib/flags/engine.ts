@@ -1,6 +1,7 @@
 // Flags: checking a finished run. Pure, so the server and the tests share it.
 
 import { FLAGS, type Mode } from "./config.ts";
+import { SHORTEST } from "./match.ts";
 
 export type Answer = { code: string; ms: number };
 
@@ -43,7 +44,11 @@ export function checkRun(mode: Mode, board: readonly string[], sent: Answer[], e
 
   let plausible = correct > 0;
   if (correct >= FLAGS.minFlagsForPace && (answers[correct - 1].ms / correct < FLAGS.minMsPerFlag || elapsedMs / correct < FLAGS.minMsPerFlag)) plausible = false;
-  for (let i = 2; i < correct; i++) if (answers[i].ms - answers[i - 2].ms < FLAGS.burstWindowMs) plausible = false;
+  const letters = (code: string) => SHORTEST.get(code) ?? 1;
+  for (let i = 2; i < correct; i++) {
+    const window = Math.min(FLAGS.burstWindowMs, (letters(answers[i - 1].code) + letters(answers[i].code)) * FLAGS.burstMsPerLetter);
+    if (answers[i].ms - answers[i - 2].ms < window) plausible = false;
+  }
   return { answers, correct, seconds, plausible };
 }
 
