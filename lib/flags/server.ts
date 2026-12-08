@@ -41,8 +41,9 @@ const secondsOf = (run: RunRow) => {
  * Starts (or resumes) a signed-in run. Daily: today's one run, made on the
  * first call; later calls return it (with the result once finished). All
  * flags: the newest unfinished run if it's still inside its cap, else a new one.
+ * `restart` (all flags / hard): drop any unfinished run and start a new one.
  */
-export async function startRun(userId: string, mode: Mode): Promise<RunStart> {
+export async function startRun(userId: string, mode: Mode, restart = false): Promise<RunStart> {
   const sb = admin();
   let row: RunRow | null = null;
   if (mode === "daily") {
@@ -70,9 +71,9 @@ export async function startRun(userId: string, mode: Mode): Promise<RunStart> {
     if (error) throw new Error(error.message);
     const open = data as RunRow | null;
     const live = open && Date.now() - Date.parse(open.started_at) < FLAGS.capSeconds[mode] * 1000 + FLAGS.graceMs;
-    if (live) row = open;
+    if (live && !restart) row = open;
     else {
-      // Abandoned runs never count; clear them so they don't pile up.
+      // Abandoned (or restarted) runs never count; clear them so they don't pile up.
       const del = await sb.from("flag_runs").delete().eq("user_id", userId).eq("mode", mode).is("finished_at", null);
       if (del.error) throw new Error(del.error.message);
       const ins = await sb.from("flag_runs").insert({ user_id: userId, mode, total: CODES[mode].length }).select(RUN_COLS).single();

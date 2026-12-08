@@ -65,7 +65,7 @@ export default async function FlagsPage({ searchParams }: Props) {
         <summary className="cursor-pointer font-semibold">How to play</summary>
         <ul className="mt-sm flex flex-col gap-xs list-disc pl-lg text-on-surface-variant">
           <li>Name the ringed flag. When your typing matches it, the flag fills in, the box clears and the ring moves on.</li>
-          <li>Only the ringed flag counts. Stuck? Press Tab (or Skip) to move on and come back later, or tap any flag to jump to it.</li>
+          <li>Only the ringed flag counts. Stuck? Press Tab (or Skip) to move on and come back later, or tap any flag to jump to it.{mode !== "daily" && " Esc (or Restart) starts a fresh run straight away."}</li>
           <li>Spelling counts; capitals, accents and punctuation don&apos;t. Common other names work too: Ivory Coast, Czech Republic, Burma, DRC.</li>
           <li>
             Daily sprint: {FLAGS.dailyMix[1] + FLAGS.dailyMix[2] + FLAGS.dailyMix[3]} flags, the same for everyone, {FLAGS.capSeconds.daily / 60} minutes, one go a day. Most

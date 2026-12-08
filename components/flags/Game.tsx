@@ -250,7 +250,7 @@ export function Game({ board, userId, attempts = null }: { board: FlagBoard; use
     [capMs, finish, saveResult, orderFor, mode, key],
   );
 
-  const start = useCallback(async () => {
+  const start = useCallback(async (restart = false) => {
     setError(null);
     if (!signedIn) {
       const saved: Saved = { runId: null, startedAt: new Date().toISOString(), offset: 0, answers: [] };
@@ -260,7 +260,7 @@ export function Game({ board, userId, attempts = null }: { board: FlagBoard; use
     }
     setPhase("loading");
     try {
-      const r = await post<RunStart>("/api/flags/start", { mode });
+      const r = await post<RunStart>("/api/flags/start", restart ? { mode, restart: true } : { mode });
       const offset = Date.parse(r.serverNow) - Date.now();
       const mine = read(key);
       const answers = mine?.runId === r.runId ? mine.answers : r.result ? r.result.named.map((code) => ({ code, ms: 0 })) : [];
@@ -367,15 +367,18 @@ export function Game({ board, userId, attempts = null }: { board: FlagBoard; use
     } catch {}
   };
 
-  const playAgain = () => {
+  /** Clears this run and starts a new one. `restart`: straight from a live run (it's thrown away, not finished). */
+  const playAgain = (restart = false) => {
     write(key, null);
     run.current = null;
+    finishing.current = true; // the old run's clock can't end it now
+    setConfirmGiveUp(false);
     setAnswers([]);
     answersRef.current = [];
     setLast(null);
     setFocus(null);
     setInput("");
-    void start();
+    void start(restart);
   };
 
   if (phase === "intro" || phase === "loading")
@@ -405,7 +408,7 @@ export function Game({ board, userId, attempts = null }: { board: FlagBoard; use
         )}
         <button
           type="button"
-          onClick={start}
+          onClick={() => start()}
           disabled={phase === "loading"}
           className="inline-flex items-center gap-xs rounded-full bg-primary text-on-primary px-xl py-sm text-body-md font-semibold cursor-pointer disabled:opacity-60"
         >
@@ -468,7 +471,7 @@ export function Game({ board, userId, attempts = null }: { board: FlagBoard; use
                 {copied ? <Check size={16} aria-hidden="true" /> : <Copy size={16} aria-hidden="true" />} {copied ? "Copied" : "Share"}
               </button>
             ) : (
-              <button type="button" onClick={playAgain} className="inline-flex items-center gap-xs rounded-full bg-primary text-on-primary px-lg py-sm text-label-md font-semibold cursor-pointer">
+              <button type="button" onClick={() => playAgain()} className="inline-flex items-center gap-xs rounded-full bg-primary text-on-primary px-lg py-sm text-label-md font-semibold cursor-pointer">
                 <RotateCcw size={16} aria-hidden="true" /> Play again
               </button>
             )}
@@ -517,6 +520,11 @@ export function Game({ board, userId, attempts = null }: { board: FlagBoard; use
               value={input}
               onChange={(e) => onType(e.target.value)}
               onKeyDown={(e) => {
+                if (e.key === "Escape" && mode !== "daily" && phase === "playing") {
+                  e.preventDefault();
+                  playAgain(true);
+                  return;
+                }
                 if (e.key === "Tab") {
                   e.preventDefault();
                   move(e.shiftKey ? -1 : 1);
@@ -546,6 +554,17 @@ export function Game({ board, userId, attempts = null }: { board: FlagBoard; use
             <button type="button" onClick={() => move(1)} className="font-semibold text-on-surface-variant hover:text-primary cursor-pointer" title="Skip to the next flag (Tab)">
               Skip →
             </button>
+            {mode !== "daily" && (
+              <button
+                type="button"
+                onClick={() => playAgain(true)}
+                disabled={phase !== "playing"}
+                className="inline-flex items-center gap-1 font-semibold text-on-surface-variant hover:text-primary cursor-pointer disabled:opacity-50"
+                title="Start again now: new order, clock back to zero (Esc)"
+              >
+                <RotateCcw size={14} aria-hidden="true" /> Restart
+              </button>
+            )}
             {confirmGiveUp ? (
               <span className="flex items-center gap-sm">
                 <button type="button" onClick={finish} className="font-semibold text-error cursor-pointer">
