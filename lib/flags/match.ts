@@ -50,3 +50,13 @@ export function match(typed: string, open: ReadonlySet<string>): Match {
   for (const [name, other] of NAMES) if (other !== code && name.length > k.length && name.startsWith(k) && open.has(other)) return { code, wait: true };
   return { code, wait: false };
 }
+
+/** Fewest letters that name each code (its shortest spelling; "saint" counts as "st"). */
+export const SHORTEST: ReadonlyMap<string, number> = (() => {
+  const m = new Map<string, number>();
+  for (const [name, code] of NAMES) {
+    const n = name.replace(/saint/g, "st").length;
+    m.set(code, Math.min(m.get(code) ?? n, n));
+  }
+  return m;
+})();

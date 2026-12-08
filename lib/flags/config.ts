@@ -23,6 +23,15 @@ export const FLAGS = {
    */
   minMsPerFlag: 1_000,
   minFlagsForPace: 50,
-  /** Three answers inside this window don't make the board either (nobody types three names that fast). */
+  /**
+   * Three answers inside this window don't make the board either (nobody types
+   * three names that fast)…
+   */
   burstWindowMs: 900,
+  /**
+   * …unless the last two are short: the window shrinks to this per letter of
+   * their shortest names. "UK" then "US" took 615 ms in a real 197 run
+   * (2026-12-08); 120 ms a letter is a fast typist (about 100 wpm).
+   */
+  burstMsPerLetter: 120,
 } as const;
