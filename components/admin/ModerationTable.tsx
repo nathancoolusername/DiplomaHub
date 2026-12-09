@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { EyeOff, Eye, Search, Trash2 } from "lucide-react";
+import { Check, EyeOff, Eye, Hourglass, Search, Trash2, X } from "lucide-react";
 import {
   adminDeleteArticle,
   adminDeleteComment,
@@ -11,8 +11,10 @@ import {
   adminSetArticlePublished,
   adminSetResourcePublished,
   getAdminCommentsPage,
+  getReviewPreview,
   type AdminCommentRow,
   type ModerationCounts,
+  type ReviewPreview,
 } from "@/app/lib/actions/admin-moderation";
 import {
   getAdminArticlesPage,
@@ -42,19 +44,25 @@ function contentLink(tab: Tab, item: AdminContentRow): string {
   return `/profile/${item.author_id}`;
 }
 
-async function fetchRows(tab: Tab, search: string, page: number): Promise<{ rows: Row[]; total: number } | { error: string }> {
+type ReviewTab = "resources" | "articles";
+const PENDING_KEY = { resources: "pendingResources", articles: "pendingArticles" } as const;
+
+async function fetchRows(tab: Tab, search: string, page: number, pendingOnly: boolean): Promise<{ rows: Row[]; total: number } | { error: string }> {
   if (tab === "comments") {
     const r = await getAdminCommentsPage({ search, page, pageSize: PAGE_SIZE });
     return r.success ? { rows: r.data.items.map((item) => ({ id: item.id, kind: "comment" as const, item })), total: r.data.totalCount } : { error: r.error };
   }
   const load = tab === "resources" ? getAdminResourcesPage : tab === "articles" ? getAdminArticlesPage : getAdminDiscussionsPage;
-  const r = await load({ search, page, pageSize: PAGE_SIZE });
+  const r = await load({ search, page, pageSize: PAGE_SIZE, pendingOnly: pendingOnly && tab !== "discussions" });
   return r.success ? { rows: r.data.items.map((item) => ({ id: item.id, kind: "content" as const, item })), total: r.data.totalCount } : { error: r.error };
 }
 
-/** Moderation: find user content, hide it, or delete it for good. */
+/** Moderation: approve what students post, find user content, hide it, or delete it for good. */
 export function ModerationTable({ initialCounts }: { initialCounts: ModerationCounts }) {
-  const [tab, setTab] = useState<Tab>("resources");
+  // Open on the review queue when something is waiting.
+  const [tab, setTab] = useState<Tab>(initialCounts.pendingResources === 0 && initialCounts.pendingArticles > 0 ? "articles" : "resources");
+  const [pendingOnly, setPendingOnly] = useState(initialCounts.pendingResources + initialCounts.pendingArticles > 0);
+  const [reviewing, setReviewing] = useState<{ row: Row & { kind: "content" }; preview: ReviewPreview | null; error: string | null } | null>(null);
   const [counts, setCounts] = useState(initialCounts);
   const [rows, setRows] = useState<Row[]>([]);
   const [total, setTotal] = useState(0);
@@ -72,7 +80,7 @@ export function ModerationTable({ initialCounts }: { initialCounts: ModerationCo
     const t = setTimeout(
       async () => {
         setLoading(true);
-        const res = await fetchRows(tab, search, page);
+        const res = await fetchRows(tab, search, page, pendingOnly);
         if (cancelled) return;
         if ("error" in res) setError(res.error);
         else {
@@ -89,15 +97,32 @@ export function ModerationTable({ initialCounts }: { initialCounts: ModerationCo
       cancelled = true;
       clearTimeout(t);
     };
-  }, [tab, search, page]);
+  }, [tab, search, page, pendingOnly]);
 
-  async function togglePublished(row: Row & { kind: "content" }) {
+  async function setPublished(row: Row & { kind: "content" }, next: boolean) {
     setBusy(row.id);
-    const next = !row.item.published;
     const res = tab === "resources" ? await adminSetResourcePublished(row.id, next) : await adminSetArticlePublished(row.id, next);
-    if (res.success) setRows((rs) => rs.map((r) => (r.id === row.id && r.kind === "content" ? { ...r, item: { ...r.item, published: next } } : r)));
-    else setError(res.error);
+    if (res.success) {
+      const wasPending = !!row.item.pending_review;
+      if (wasPending && (tab === "resources" || tab === "articles")) {
+        setCounts((c) => ({ ...c, [PENDING_KEY[tab]]: Math.max(0, c[PENDING_KEY[tab]] - 1) }));
+      }
+      if (wasPending && pendingOnly) {
+        setRows((rs) => rs.filter((r) => r.id !== row.id));
+        setTotal((n) => n - 1);
+      } else {
+        setRows((rs) => rs.map((r) => (r.id === row.id && r.kind === "content" ? { ...r, item: { ...r.item, published: next, pending_review: false } } : r)));
+      }
+      setError(null);
+      setReviewing(null);
+    } else setError(res.error);
     setBusy(null);
+  }
+
+  async function openReview(row: Row & { kind: "content" }) {
+    setReviewing({ row, preview: null, error: null });
+    const res = await getReviewPreview(tab as ReviewTab, row.id);
+    setReviewing((r) => (r && r.row.id === row.id ? { ...r, preview: res.success ? res.data : null, error: res.success ? null : res.error } : r));
   }
 
   async function confirmDelete() {
@@ -137,9 +162,28 @@ export function ModerationTable({ initialCounts }: { initialCounts: ModerationCo
             }`}
           >
             {LABELS[t].plural} <span className="tabular-nums opacity-80">({counts[t].toLocaleString()})</span>
+            {(t === "resources" || t === "articles") && counts[PENDING_KEY[t]] > 0 && (
+              <span className="ml-xs rounded-full bg-tertiary-container text-on-tertiary-container px-xs text-label-sm tabular-nums">
+                {counts[PENDING_KEY[t]]} waiting
+              </span>
+            )}
           </button>
         ))}
       </div>
+
+      {canHide && (
+        <label className="inline-flex items-center gap-sm text-label-md font-semibold text-on-surface-variant cursor-pointer w-fit">
+          <input
+            type="checkbox"
+            checked={pendingOnly}
+            onChange={(e) => {
+              setPendingOnly(e.target.checked);
+              setPage(1);
+            }}
+          />
+          Only show what&apos;s waiting for review
+        </label>
+      )}
 
       <label className="relative w-full max-w-100">
         <span className="sr-only">Search</span>
@@ -208,11 +252,24 @@ export function ModerationTable({ initialCounts }: { initialCounts: ModerationCo
                   ) : (
                     <td className="px-md py-sm text-body-md tabular-nums">{c!.like_count}</td>
                   )}
-                  {canHide && c && (
+                  {canHide && c && c.pending_review && (
                     <td className="px-md py-sm">
                       <button
                         type="button"
-                        onClick={() => togglePublished(row as Row & { kind: "content" })}
+                        onClick={() => openReview(row as Row & { kind: "content" })}
+                        disabled={busy === row.id}
+                        className="inline-flex items-center gap-xs rounded-full px-md py-px text-label-md font-semibold cursor-pointer disabled:opacity-50 bg-tertiary-container text-on-tertiary-container"
+                        title="Read it, then approve or reject"
+                      >
+                        <Hourglass size={12} aria-hidden="true" /> Review
+                      </button>
+                    </td>
+                  )}
+                  {canHide && c && !c.pending_review && (
+                    <td className="px-md py-sm">
+                      <button
+                        type="button"
+                        onClick={() => setPublished(row as Row & { kind: "content" }, !c.published)}
                         disabled={busy === row.id}
                         className={`inline-flex items-center gap-xs rounded-full px-md py-px text-label-md font-semibold cursor-pointer disabled:opacity-50 ${
                           c.published ? "bg-secondary-container text-on-secondary-container" : "bg-surface-container text-on-surface-variant"
@@ -242,7 +299,7 @@ export function ModerationTable({ initialCounts }: { initialCounts: ModerationCo
             {!loading && rows.length === 0 && (
               <tr>
                 <td className="px-md py-lg text-center text-on-surface-variant" colSpan={6}>
-                  No {LABELS[tab].plural.toLowerCase()} found.
+                  {pendingOnly && canHide ? `No ${LABELS[tab].plural.toLowerCase()} waiting for review.` : `No ${LABELS[tab].plural.toLowerCase()} found.`}
                 </td>
               </tr>
             )}
@@ -250,6 +307,69 @@ export function ModerationTable({ initialCounts }: { initialCounts: ModerationCo
         </table>
       </div>
       <Pagination page={page} totalCount={total} pageSize={PAGE_SIZE} onPageChange={setPage} />
+
+      {reviewing && (
+        <Dialog
+          title={reviewing.preview?.title ?? `Review this ${LABELS[tab].singular}`}
+          onClose={() => setReviewing(null)}
+          width="max-w-180"
+          footer={
+            <>
+              <button
+                type="button"
+                onClick={() => setPublished(reviewing.row, false)}
+                disabled={busy !== null}
+                className="inline-flex items-center gap-xs rounded-lg px-md py-sm text-label-md font-semibold text-error hover:bg-error-container disabled:opacity-60 cursor-pointer"
+              >
+                <X size={14} aria-hidden="true" /> Reject (keep hidden)
+              </button>
+              <button
+                type="button"
+                onClick={() => setPublished(reviewing.row, true)}
+                disabled={busy !== null || !reviewing.preview}
+                className="inline-flex items-center gap-xs rounded-lg bg-primary text-on-primary px-md py-sm text-label-md font-semibold hover:opacity-90 disabled:opacity-60 cursor-pointer"
+              >
+                {busy === reviewing.row.id ? <Spinner size={14} /> : <Check size={14} aria-hidden="true" />} Approve and publish
+              </button>
+            </>
+          }
+        >
+          {reviewing.error ? (
+            <p role="alert" className="text-body-md text-error">{reviewing.error}</p>
+          ) : !reviewing.preview ? (
+            <div className="flex justify-center py-lg"><Spinner size={20} /></div>
+          ) : (
+            <div className="flex flex-col gap-md">
+              <p className="text-label-md text-on-surface-variant">
+                By {reviewing.preview.author_display_name}
+                {reviewing.preview.tags.length > 0 && <> · {reviewing.preview.tags.join(" · ")}</>}
+              </p>
+              {reviewing.preview.file_url && (
+                <a href={reviewing.preview.file_url} target="_blank" rel="noopener noreferrer" className="text-primary font-semibold hover:underline break-all">
+                  Open the uploaded file
+                </a>
+              )}
+              {reviewing.preview.link_url && (
+                <a href={reviewing.preview.link_url} target="_blank" rel="noopener noreferrer nofollow" className="text-primary hover:underline break-all">
+                  {reviewing.preview.link_url}
+                </a>
+              )}
+              {reviewing.preview.body ? (
+                reviewing.preview.isHtml ? (
+                  <div
+                    className="article-content text-body-md text-on-surface max-h-[50vh] overflow-y-auto rounded-lg border border-outline-variant p-md"
+                    dangerouslySetInnerHTML={{ __html: reviewing.preview.body }}
+                  />
+                ) : (
+                  <p className="text-body-md text-on-surface whitespace-pre-wrap break-words">{reviewing.preview.body}</p>
+                )
+              ) : (
+                <p className="text-body-md text-on-surface-variant">No description.</p>
+              )}
+            </div>
+          )}
+        </Dialog>
+      )}
 
       {confirming && (
         <Dialog

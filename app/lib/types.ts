@@ -12,6 +12,8 @@ export type Resource = {
   like_count: number;
   created_at: string;
   published: boolean;
+  /** Hidden until the admin approves it (migration 20270108120000). */
+  pending_review?: boolean;
   community_trust: number;
   isLiked?: boolean;
   isSaved?: boolean;
@@ -35,6 +37,8 @@ export type Article = {
   like_count: number;
   created_at: string;
   published: boolean;
+  /** Hidden until the admin approves it (migration 20270108120000). */
+  pending_review?: boolean;
   isLiked?: boolean;
   isSaved?: boolean;
   author?: {

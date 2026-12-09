@@ -474,12 +474,15 @@ export type AdminContentRow = {
   author_display_name: string;
   created_at: string;
   published?: boolean;
+  pending_review?: boolean;
   community_trust?: number;
   like_count: number;
 };
 
 type AdminContentFilters = {
   search?: string;
+  /** Only items waiting for approval (resources and articles). */
+  pendingOnly?: boolean;
   page?: number;
   pageSize?: number;
 };
@@ -499,12 +502,15 @@ async function getAdminContentPage(
   const to = from + pageSize - 1;
   const search = filters.search?.trim();
 
-  let query = ctx.supabase
+  // Service role: the queue holds other students' hidden rows, which RLS
+  // would not show the admin's own client.
+  let query = ctx.admin
     .from(table)
     .select(selectCols, { count: "exact" })
     .order("created_at", { ascending: false });
 
   if (search) query = query.ilike("title", `%${search}%`);
+  if (filters.pendingOnly && table !== "discussions") query = query.eq("pending_review", true);
 
   const { data, error, count } = await query.range(from, to);
   if (error) return { success: false, error: error.message };
@@ -527,7 +533,7 @@ async function getAdminContentPage(
 export async function getAdminResourcesPage(filters: AdminContentFilters) {
   return getAdminContentPage(
     "resources",
-    "id, title, author_id, created_at, published, community_trust, like_count, author:public_profiles(display_name)",
+    "id, title, author_id, created_at, published, pending_review, community_trust, like_count, author:public_profiles(display_name)",
     filters,
   );
 }
@@ -535,7 +541,7 @@ export async function getAdminResourcesPage(filters: AdminContentFilters) {
 export async function getAdminArticlesPage(filters: AdminContentFilters) {
   return getAdminContentPage(
     "articles",
-    "id, title, slug, author_id, created_at, published, like_count, author:public_profiles(display_name)",
+    "id, title, slug, author_id, created_at, published, pending_review, like_count, author:public_profiles(display_name)",
     filters,
   );
 }

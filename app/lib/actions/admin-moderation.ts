@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath, revalidateTag } from "next/cache";
+import sanitizeHtml from "sanitize-html";
 import { createAdminClient } from "../supabase/admin";
 import { getCurrentUserId } from "../get-current-user";
 import { isAdmin } from "../admin";
@@ -73,9 +74,11 @@ export async function adminDeleteComment(id: string): Promise<ActionResult<null>
   return { success: true, data: null };
 }
 
+// Approve (published true) or hide/reject (published false). Either way the
+// item leaves the review queue.
 export async function adminSetResourcePublished(id: string, published: boolean): Promise<ActionResult<null>> {
   if (!(await requireAdminId())) return NOT_AUTHORIZED;
-  const { error } = await createAdminClient().from("resources").update({ published }).eq("id", id);
+  const { error } = await createAdminClient().from("resources").update({ published, pending_review: false }).eq("id", id);
   if (error) return { success: false, error: error.message };
   refreshPublic();
   return { success: true, data: null };
@@ -83,10 +86,74 @@ export async function adminSetResourcePublished(id: string, published: boolean):
 
 export async function adminSetArticlePublished(id: string, published: boolean): Promise<ActionResult<null>> {
   if (!(await requireAdminId())) return NOT_AUTHORIZED;
-  const { error } = await createAdminClient().from("articles").update({ published }).eq("id", id);
+  const { error } = await createAdminClient().from("articles").update({ published, pending_review: false }).eq("id", id);
   if (error) return { success: false, error: error.message };
   refreshPublic();
   return { success: true, data: null };
+}
+
+export type ReviewPreview = {
+  title: string;
+  author_display_name: string;
+  /** Resource description, or the article as sanitised HTML. */
+  body: string | null;
+  isHtml: boolean;
+  tags: string[];
+  file_url: string | null;
+  link_url: string | null;
+  cover_image_url: string | null;
+};
+
+/** What a pending resource or article says, for the admin to read before approving. */
+export async function getReviewPreview(kind: "resources" | "articles", id: string): Promise<ActionResult<ReviewPreview>> {
+  if (!(await requireAdminId())) return NOT_AUTHORIZED;
+  const admin = createAdminClient();
+  if (kind === "resources") {
+    const { data, error } = await admin
+      .from("resources")
+      .select("title, description, subject_tag, type_tag, year_tag, file_url, link_url, author:public_profiles(display_name)")
+      .eq("id", id)
+      .maybeSingle();
+    if (error) return { success: false, error: error.message };
+    if (!data) return { success: false, error: "That resource is gone" };
+    const author = Array.isArray(data.author) ? data.author[0] : data.author;
+    return {
+      success: true,
+      data: {
+        title: data.title,
+        author_display_name: author?.display_name ?? "Deleted user",
+        body: data.description,
+        isHtml: false,
+        tags: [data.subject_tag, data.type_tag, data.year_tag].filter(Boolean) as string[],
+        file_url: data.file_url,
+        link_url: data.link_url,
+        cover_image_url: null,
+      },
+    };
+  }
+  const { data, error } = await admin
+    .from("articles")
+    .select("title, content, topic, cover_image_url, author:public_profiles(display_name)")
+    .eq("id", id)
+    .maybeSingle();
+  if (error) return { success: false, error: error.message };
+  if (!data) return { success: false, error: "That article is gone" };
+  const author = Array.isArray(data.author) ? data.author[0] : data.author;
+  return {
+    success: true,
+    data: {
+      title: data.title,
+      author_display_name: author?.display_name ?? "Deleted user",
+      // Sanitised again here: a row written straight through the Data API
+      // never went through createArticle's sanitiser.
+      body: sanitizeHtml(data.content ?? ""),
+      isHtml: true,
+      tags: data.topic ? [data.topic] : [],
+      file_url: null,
+      link_url: null,
+      cover_image_url: data.cover_image_url,
+    },
+  };
 }
 
 export type AdminCommentRow = {
@@ -189,14 +256,33 @@ export async function adminExportWaitlistCsv(): Promise<ActionResult<string>> {
   return { success: true, data: lines.join("\n") };
 }
 
-export type ModerationCounts = { resources: number; articles: number; comments: number; discussions: number };
+export type ModerationCounts = {
+  resources: number;
+  articles: number;
+  comments: number;
+  discussions: number;
+  /** Waiting for the admin's approval. */
+  pendingResources: number;
+  pendingArticles: number;
+};
 
 export async function getModerationCounts(): Promise<ActionResult<ModerationCounts>> {
   if (!(await requireAdminId())) return NOT_AUTHORIZED;
   const admin = createAdminClient();
-  const count = async (table: string) => (await admin.from(table).select("*", { count: "exact", head: true })).count ?? 0;
-  const [resources, articles, comments, discussions] = await Promise.all([count("resources"), count("articles"), count("comments"), count("discussions")]);
-  return { success: true, data: { resources, articles, comments, discussions } };
+  const count = async (table: string, pendingOnly = false) => {
+    let q = admin.from(table).select("*", { count: "exact", head: true });
+    if (pendingOnly) q = q.eq("pending_review", true);
+    return (await q).count ?? 0;
+  };
+  const [resources, articles, comments, discussions, pendingResources, pendingArticles] = await Promise.all([
+    count("resources"),
+    count("articles"),
+    count("comments"),
+    count("discussions"),
+    count("resources", true),
+    count("articles", true),
+  ]);
+  return { success: true, data: { resources, articles, comments, discussions, pendingResources, pendingArticles } };
 }
 
 // ── Users: names, mutes, bans ──────────────────────────────────────────
