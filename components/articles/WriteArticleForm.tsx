@@ -33,7 +33,7 @@ import { SubjectTags } from "@/components/pills";
 import { Spinner } from "@/components/spinner";
 import { Breadcrumb } from "@/components/Breadcrumb";
 
-type SubmitStatus = "idle" | "saving" | "error";
+type SubmitStatus = "idle" | "saving" | "pending" | "error";
 
 type EditableArticle = {
   id: string;
@@ -178,6 +178,12 @@ export default function WriteArticleForm({
       return;
     }
 
+    // A submitted article waits for the admin's approval (drafts and the
+    // admin's own posts carry on as before).
+    if (result.data.pending_review) {
+      setStatus("pending");
+      return;
+    }
     router.push("/articles");
   }
 
@@ -374,6 +380,13 @@ export default function WriteArticleForm({
 
             {error && <p className="text-sm text-error">{error}</p>}
 
+            {status === "pending" && (
+              <p role="status" className="text-sm text-secondary">
+                Thanks! Your article is waiting for review and goes live once
+                it&apos;s approved.
+              </p>
+            )}
+
             <div className="flex flex-row gap-sm justify-end">
               <button
                 type="submit"
@@ -389,11 +402,11 @@ export default function WriteArticleForm({
                 type="submit"
                 name="intent"
                 value="publish"
-                disabled={status === "saving"}
+                disabled={status === "saving" || status === "pending"}
                 className="bg-primary text-on-primary rounded-lg hover:opacity-90 transition-opacity cursor-pointer px-lg py-sm disabled:opacity-50 inline-flex items-center gap-sm"
               >
                 {status === "saving" && <Spinner size={16} />}
-                {status === "saving" ? "Publishing..." : "Publish"}
+                {status === "saving" ? "Sending..." : "Submit for review"}
               </button>
             </div>
           </form>

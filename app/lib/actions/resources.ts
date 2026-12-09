@@ -100,7 +100,9 @@ export async function createResource(
 
   const { data, error } = await supabase
     .from("resources")
-    .insert({ ...fields.value, author_id: user.id })
+    // Asks to go public; the DB keeps it hidden and pending until the admin
+    // approves it (content_review_gate, migration 20270108120000).
+    .insert({ ...fields.value, author_id: user.id, published: true })
     .select()
     .single();
 
@@ -154,7 +156,8 @@ export async function updateResource(
 
   let query = supabase
     .from("resources")
-    .update(fields.value)
+    // An edit to a live resource goes back to review (content_review_gate).
+    .update({ ...fields.value, published: true })
     .eq("id", resourceId);
 
   if (!isAdmin(user.id)) {

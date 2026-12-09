@@ -30,7 +30,7 @@ import {
 import SortDropdown from "@/components/articles/drop-down";
 import { SubjectTags, ResourceTypeTag, YEAR_OPTIONS } from "@/components/pills";
 
-type UploadStatus = "idle" | "uploading" | "success" | "error";
+type UploadStatus = "idle" | "uploading" | "success" | "pending" | "error";
 
 type EditableResource = {
   id: string;
@@ -174,8 +174,13 @@ export default function UploadResourceForm({
       return;
     }
 
-    setStatus("success");
-    router.push("/resources");
+    // Live straight away only for the admin; everyone else waits for review.
+    if (result.data.published) {
+      setStatus("success");
+      router.push("/resources");
+      return;
+    }
+    setStatus("pending");
   }
 
   // A plain function passed to <form action={fn}> runs inside a React
@@ -376,9 +381,16 @@ export default function UploadResourceForm({
               </p>
             )}
 
+            {status === "pending" && (
+              <p role="status" className="text-sm text-secondary">
+                Thanks! Your resource is waiting for review and goes live once
+                it&apos;s approved.
+              </p>
+            )}
+
             <button
               type="submit"
-              disabled={status === "uploading"}
+              disabled={status === "uploading" || status === "pending"}
               className="bg-primary text-on-primary rounded-lg hover:opacity-90 transition-opacity cursor-pointer px-lg py-sm disabled:opacity-50 inline-flex items-center gap-sm"
             >
               {status === "uploading" && <Spinner size={16} />}
