@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { B, Box, LegalPage, Mail, OL, P, Section, Sub, UL } from "../parts";
-import { CONFIRM_DAYS, LIST_PRICE, PAY_ONCE_DISCOUNT, TIERS, campaignEndLabel, euros } from "@/lib/campaign";
+import { CONFIRM_DAYS, LIST_PRICE, PAY_ONCE_DISCOUNT, TIERS, campaignEndLabel, campaignEndLabelWithYear, euros } from "@/lib/campaign";
 import { DAILY_CAPS, REVIEW_CAPS } from "@/lib/plans";
 
 // The Terms of Service from DiplomaPro's launch (1 December 2026): adds
@@ -16,7 +16,7 @@ const discount = `${Math.round(PAY_ONCE_DISCOUNT * 100)}%`;
 
 export function TermsDecember2026() {
   return (
-    <LegalPage title="DiplomaHub Terms of Service" updated="Last updated: 05/12/2026">
+    <LegalPage title="DiplomaHub Terms of Service" updated="Last updated: 09/12/2026">
       <P>
         Welcome to DiplomaHub, a platform for IB Diploma Programme students, alumni and contributors. It offers study resources and articles, a personal planner
         (the Hub), practice questions with marking, progress tracking, games, and DiplomaPro, a paid subscription with DiplomaBro and coursework reviews
@@ -195,10 +195,10 @@ export function TermsDecember2026() {
           <li>Prices are in euros and are the final prices you pay. The price and what it covers are shown before you confirm.</li>
         </UL>
 
-        <Sub>8.3 Launch campaign 2026</Sub>
+        <Sub>8.3 Launch campaign 2026–27</Sub>
         <Box>
           <P>
-            From launch until {campaignEndLabel} 2026, you can join DiplomaPro by saving a payment method. <B>Nothing is charged when you sign up.</B>
+            From launch (1 December 2026) until {campaignEndLabelWithYear}, you can join DiplomaPro by saving a payment method. <B>Nothing is charged when you sign up.</B> The campaign was first set to end on 14 December 2026 and was extended on 9 December 2026: anyone who joined before then keeps their free trial until the new date, and nothing is charged before it.
           </P>
           <UL>
             <li>
@@ -213,7 +213,7 @@ export function TermsDecember2026() {
             </li>
             <li>
               <B>Automatic payment:</B> by saving a payment method you authorise us, through our payment provider Stripe, to charge it automatically on{" "}
-              {campaignEndLabel} 2026: the final monthly price for Monthly, or the full amount for Until your exams. For Monthly, you also authorise a payment
+              {campaignEndLabelWithYear}: the final monthly price for Monthly, or the full amount for Until your exams. For Monthly, you also authorise a payment
               of the same price each month after that until you cancel.
             </li>
             <li>

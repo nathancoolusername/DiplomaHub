@@ -1,5 +1,6 @@
 "use client";
 
+import { ProNudge } from "@/components/pro/ProNudge";
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Check, Copy, Lightbulb, Play, Shuffle, ThumbsDown, ThumbsUp, Timer, Trophy, X } from "lucide-react";
@@ -429,6 +430,9 @@ export function Game({ puzzle, signedIn, api = "/api/forty-five" }: { puzzle: To
       </div>
 
       {play.finished && <EndScreen puzzle={puzzle} play={play} seconds={seconds} signedIn={signedIn} api={api} here={here} />}
+      {play.finished && (
+        <ProNudge spot="fortyfive" title="Good brain warm-up. Now the marks that count." body="Pro adds Bro on every page and your IA, EE and TOK marked against the criteria." className="mt-lg" />
+      )}
     </div>
   );
 }

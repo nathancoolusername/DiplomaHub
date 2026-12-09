@@ -1,5 +1,6 @@
 "use client";
 
+import { proPlansHref } from "@/lib/ref";
 import { useEffect, useMemo, useState, useTransition } from "react";
 import Link from "next/link";
 import { CheckCircle2, Circle, ExternalLink, Info, MessageCircle, Printer, TrendingUp, X } from "lucide-react";
@@ -289,7 +290,7 @@ function Comments({
           <p className="flex-1 text-body-md">
             Asking Bro about a comment is <span className="font-semibold">DiplomaPro only</span>.
           </p>
-          <Link href="/pro" className="shrink-0 rounded-full bg-primary text-on-primary px-md py-xs text-label-md font-semibold hover:opacity-90">
+          <Link href={proPlansHref("review")} className="shrink-0 rounded-full bg-primary text-on-primary px-md py-xs text-label-md font-semibold hover:opacity-90">
             See Pro
           </Link>
           <button type="button" onClick={() => setProOnly(0)} aria-label="Close" className="shrink-0 opacity-80 hover:opacity-100">

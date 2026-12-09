@@ -38,7 +38,7 @@ export function FreeReviewLanding({ open }: { open: boolean }) {
                 Get my free review <ArrowRight size={18} aria-hidden="true" />
               </Link>
             ) : (
-              <Link href="/pro" className="inline-flex items-center gap-xs rounded-lg bg-primary text-on-primary px-lg py-sm text-body-lg font-semibold hover:bg-primary/90">
+              <Link href="/pro?ref=reviewlanding" className="inline-flex items-center gap-xs rounded-lg bg-primary text-on-primary px-lg py-sm text-body-lg font-semibold hover:bg-primary/90">
                 See DiplomaPro <ArrowRight size={18} aria-hidden="true" />
               </Link>
             )}

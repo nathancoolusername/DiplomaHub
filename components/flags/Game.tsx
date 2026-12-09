@@ -1,5 +1,6 @@
 "use client";
 
+import { ProNudge } from "@/components/pro/ProNudge";
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Check, Copy, Flag, Play, RotateCcw, Timer, Trophy } from "lucide-react";
@@ -432,6 +433,7 @@ export function Game({ board, userId, attempts = null }: { board: FlagBoard; use
   return (
     <div className="flex flex-col gap-lg">
       {done && local ? (
+        <>
         <section className="rounded-3xl border border-outline-variant bg-surface-container-lowest p-lg md:p-xl flex flex-col items-center gap-sm text-center" aria-live="polite">
           <p className="text-label-md font-semibold text-primary uppercase tracking-wide">{mode === "daily" ? `Flags #${board.number}` : mode === "hard" ? "Hard mode" : "All flags"}</p>
           <p className="font-serif font-bold text-display-lg text-on-surface tabular-nums">
@@ -512,6 +514,8 @@ export function Game({ board, userId, attempts = null }: { board: FlagBoard; use
             </div>
           )}
         </section>
+        <ProNudge spot="flags" title="Fast with flags. How fast are you with mark schemes?" body="Pro adds Bro on every page and your IA, EE and TOK marked against the criteria." />
+        </>
       ) : (
         <div className="sticky top-16 z-30 -mx-sm sm:mx-0 px-sm sm:px-md py-sm bg-surface/95 backdrop-blur border-b sm:border sm:rounded-2xl border-outline-variant flex flex-col gap-xs">
           <div className="flex items-center gap-sm">

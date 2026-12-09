@@ -1,6 +1,8 @@
 "use server";
 
+import { cookies } from "next/headers";
 import { getCurrentUser } from "@/app/lib/get-current-user";
+import { REF_COOKIE, cleanRef } from "@/lib/ref";
 import { checkRateLimit } from "@/app/lib/ratelimit";
 import { campaignOpen, monthsUntilExams, type SignupPlan } from "@/lib/campaign";
 import { PRO_COMING_SOON } from "@/lib/plans";
@@ -40,7 +42,9 @@ export async function startSetupAction(input: { plan: SignupPlan; examSessionId:
     if (pro.isPro && pro.plan !== "trial") return { ok: false, error: "You already have DiplomaPro." };
 
     const customer = await stripeCustomerFor(user.id, user.email ?? null);
-    const metadata = { purpose: "pro_signup", user_id: user.id, plan: input.plan, ...(examSessionId ? { exam_session_id: examSessionId } : {}) };
+    // Which link brought them (?ref=…, remembered in a cookie): logged when the sign-up completes.
+    const ref = cleanRef((await cookies()).get(REF_COOKIE)?.value);
+    const metadata = { purpose: "pro_signup", user_id: user.id, plan: input.plan, ...(examSessionId ? { exam_session_id: examSessionId } : {}), ...(ref ? { ref } : {}) };
     const intent = await stripe().setupIntents.create({
       customer,
       usage: "off_session",

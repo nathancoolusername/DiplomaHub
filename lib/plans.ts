@@ -65,10 +65,13 @@ export const PRO_COMING_SOON = process.env.NEXT_PUBLIC_PRO_COMING_SOON !== "fals
  */
 const FREE_WHILE_COMING_SOON: FeatureKey[] = ["midnight_theme", "backgrounds"];
 
-/** Capped features worth showing in the UsageBanner, in display order. */
+/**
+ * Capped features worth showing in the UsageBanner, in display order. Only
+ * features that are built: photo_marking goes back in when it ships.
+ */
 export const BANNER_FEATURES: Record<"free" | "pro", FeatureKey[]> = {
   free: [],
-  pro: ["essay_review", "photo_marking", "bro_explain", "generate_more"],
+  pro: ["essay_review", "bro_explain", "generate_more"],
 };
 
 /**

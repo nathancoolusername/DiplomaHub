@@ -2,6 +2,7 @@ import "server-only";
 
 import { createAdminClient } from "@/app/lib/supabase/admin";
 import { PRO_COMING_SOON } from "@/lib/plans";
+import { monthsUntilExams } from "@/lib/campaign";
 
 /**
  * How many students have joined the launch campaign.
@@ -37,4 +38,19 @@ export async function countActiveJoins(): Promise<number> {
     .in("status", ["card_saved", "action_needed", "charged"]);
   if (error) throw new Error(error.message);
   return (count ?? 0) + CASH_JOINS;
+}
+
+/**
+ * The next exam session an until-your-exams payment can cover, for pages
+ * cached for everyone (the signed-out homepage): no cookies, so the admin
+ * client. Exam sessions are public data. Null when none is ahead.
+ */
+export async function getNextPayOnceSession(): Promise<{ label: string; months: number } | null> {
+  const { data, error } = await createAdminClient().from("exam_sessions").select("label, first_exam_date").order("first_exam_date");
+  if (error) throw new Error(error.message);
+  for (const s of data ?? []) {
+    const months = monthsUntilExams(s.first_exam_date);
+    if (months !== null) return { label: s.label, months };
+  }
+  return null;
 }

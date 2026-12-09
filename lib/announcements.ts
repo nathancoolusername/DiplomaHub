@@ -17,6 +17,15 @@ export type Announcement = {
 
 export const ANNOUNCEMENTS: Announcement[] = [
   {
+    // The launch campaign moved from 14 December to 4 January (lib/campaign.ts, 2026-12-09).
+    id: "news-launch-extended",
+    title: "DiplomaPro launch extended to 4 January",
+    body: "Start free today and pay nothing until 4 January, at a launch price that drops as more students join. Already joined? Your free trial now runs until 4 January too.",
+    href: "/pro?ref=news#plans",
+    cta: "See DiplomaPro",
+    until: "2027-01-03",
+  },
+  {
     id: "news-forty-five",
     title: "New: Forty-Five, the daily puzzle",
     body: "16 words from across the IB hide 4 groups of 4. One free puzzle a day at 00:00 UTC, with a daily leaderboard. Can you score 45?",

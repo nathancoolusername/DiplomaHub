@@ -1,8 +1,8 @@
 import Link from "next/link";
+import { proPlansHref } from "@/lib/ref";
 import { ArrowRight, Check } from "lucide-react";
 import { IA_SUBJECTS, type ReviewKind } from "@/lib/review/labels";
 import { canUseFree, type FreeReviews } from "@/lib/review/free";
-import { links } from "@/lib/practice/links";
 import { InviteCard } from "./InviteCard";
 import { AskParentButton } from "@/components/pro/AskParentButton";
 
@@ -78,7 +78,7 @@ export function FreeReviewNext({
               Start another project <ArrowRight size={16} aria-hidden="true" />
             </Link>
           ) : offer ? null : (
-            <Link href={links.plans()} className="inline-flex items-center gap-xs rounded-lg bg-primary text-on-primary px-md py-sm text-label-md font-semibold hover:opacity-90">
+            <Link href={proPlansHref("review")} className="inline-flex items-center gap-xs rounded-lg bg-primary text-on-primary px-md py-sm text-label-md font-semibold hover:opacity-90">
               See DiplomaPro <ArrowRight size={16} aria-hidden="true" />
             </Link>
           )}
@@ -112,7 +112,7 @@ function ProCard({ offer }: { offer: ProOffer }) {
         ))}
       </ul>
       <div className="flex flex-wrap items-center gap-sm pt-xs">
-        <Link href="/pro/join" className="inline-flex items-center gap-xs rounded-lg bg-on-primary text-primary px-lg py-sm font-bold hover:opacity-90">
+        <Link href="/pro/join?ref=review" className="inline-flex items-center gap-xs rounded-lg bg-on-primary text-primary px-lg py-sm font-bold hover:opacity-90">
           Start Pro free <ArrowRight size={16} aria-hidden="true" />
         </Link>
         {offer.payUrl && (
