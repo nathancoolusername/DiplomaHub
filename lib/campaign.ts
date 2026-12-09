@@ -37,11 +37,14 @@ export function nextTier(joined: number): Tier | null {
 }
 
 /**
- * The campaign ends at the start of Monday 14 December (Irish time, which is
- * UTC in winter): sign-ups at the launch price close, the final price is
- * known, and charging starts (decided 2026-11-29).
+ * The campaign ends at the start of Monday 4 January 2027 (Irish time, which
+ * is UTC in winter): Sunday 3 January is the last day to join, then the final
+ * price is known and charging starts. First set for 14 December 2026
+ * (decided 2026-11-29); extended on 2026-12-09 to cover the winter break,
+ * with only 4 students joined. Card-saved trials from before were moved to
+ * the new date by supabase/launch/extend_campaign_2027.sql.
  */
-export const CAMPAIGN_ENDS_AT = "2026-12-14T00:00:00Z";
+export const CAMPAIGN_ENDS_AT = "2027-01-04T00:00:00Z";
 
 /**
  * Days after the campaign ends that a card-saved trial keeps Pro. Cards are
@@ -50,8 +53,11 @@ export const CAMPAIGN_ENDS_AT = "2026-12-14T00:00:00Z";
  */
 export const CONFIRM_DAYS = 3;
 
-/** "14 December": the day the campaign ends and charging starts. */
+/** "4 January": the day the campaign ends and charging starts. */
 export const campaignEndLabel = new Date(CAMPAIGN_ENDS_AT).toLocaleDateString("en-GB", { day: "numeric", month: "long", timeZone: "Europe/Dublin" });
+
+/** "4 January 2027": the same day with its year, for the terms. */
+export const campaignEndLabelWithYear = new Date(CAMPAIGN_ENDS_AT).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "Europe/Dublin" });
 
 /** When a trial started by saving a card ends (ISO). */
 export function trialEndsAt(): string {

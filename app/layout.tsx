@@ -10,6 +10,7 @@ import ScrollTopBtn from "@/components/scrollTop";
 import { GlobalBro } from "@/components/shared/bro/GlobalBro";
 import { JsonLd } from "@/components/JsonLd";
 import { Analytics } from "@vercel/analytics/next";
+import { RefCapture } from "@/components/shared/RefCapture";
 import { ThemeProvider } from "@/components/ThemeProvider";
 import { APPEARANCE_SCRIPT } from "@/lib/appearance";
 
@@ -99,6 +100,7 @@ export default function RootLayout({
           </div>
         </ThemeProvider>
         <Analytics />
+        <RefCapture />
       </body>
     </html>
   );

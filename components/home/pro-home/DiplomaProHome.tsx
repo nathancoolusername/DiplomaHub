@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { ProNudge } from "@/components/pro/ProNudge";
 import { CalendarDays, Dumbbell } from "lucide-react";
 import type { HubItem } from "@/components/hub/mock-data";
 import { getBroBrief, getDoneWeeks, getMySquads, getExamSession, getGettingStarted, getMyStanding, getNextTimedItem, getPendingHints, getSharingStats, getStrengthMaps, getSuggestions, getViewer } from "@/lib/data";
@@ -76,6 +77,8 @@ export async function DiplomaProHome({
           </div>
           <Countdown nextItem={nextItem} session={session} />
         </header>
+
+        <ProNudge spot="home" title="DiplomaPro: your IA marked like a moderator would" body="Plus Bro on every page for hints, practice built for you and your weeks planned." />
 
         {/* 2. Suggestions + the two ways in */}
         <section className="grid md:grid-cols-[1fr_auto] gap-md items-stretch" aria-label="Suggestions">

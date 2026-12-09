@@ -1,5 +1,6 @@
 "use client";
 
+import { ProNudge } from "@/components/pro/ProNudge";
 import { MarksDebrief } from "./MarksDebrief";
 import { AskBroButton } from "@/components/shared/bro/AskBroButton";
 import { McqReview } from "./McqReview";
@@ -134,6 +135,14 @@ export function ResultsView({
       </section>
 
       <MarksDebrief result={result} isPro={isPro} />
+
+      {!isPro && marksPossible - marksEarned > 0 && (
+        <ProNudge
+          spot="practice"
+          title={`${marksPossible - marksEarned} mark${marksPossible - marksEarned === 1 ? "" : "s"} dropped. Want to know exactly where?`}
+          body="With Pro, Bro takes you through each question you lost marks on, hints first, and plans a redo."
+        />
+      )}
 
       {/* Questions */}
       <section className="rounded-2xl bg-surface-container-lowest border border-outline-variant overflow-hidden">

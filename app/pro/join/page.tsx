@@ -6,7 +6,7 @@ import { getCurrentUserId } from "@/app/lib/get-current-user";
 import { getProStatus } from "@/lib/data";
 import { getCampaignJoined } from "@/lib/data/supabase/campaign";
 import { hasSignedUp } from "@/lib/stripe/signup";
-import { TIERS, campaignEndLabel, campaignOpen, currentTier, euros, monthsUntilExams, nextTier, showJoined, untilExamsEndsAt } from "@/lib/campaign";
+import { type SignupPlan, TIERS, campaignEndLabel, campaignOpen, currentTier, euros, monthsUntilExams, nextTier, showJoined, untilExamsEndsAt } from "@/lib/campaign";
 import { DAILY_CAPS, PRO_COMING_SOON, REVIEW_CAPS } from "@/lib/plans";
 import { JoinCheckout, type ExamOption } from "@/components/pro/JoinCheckout";
 import { ParentPitch } from "@/components/pro/ParentPitch";
@@ -29,9 +29,12 @@ const INCLUDED = [
   "The Midnight theme and backgrounds",
 ];
 
-export default async function JoinProPage() {
+export default async function JoinProPage({ searchParams }: { searchParams: Promise<{ plan?: string }> }) {
+  const { plan: planParam } = await searchParams;
+  // From a plan card on /pro: open with that plan picked.
+  const initialPlan: SignupPlan | undefined = planParam === "until_exams" || planParam === "monthly" ? planParam : undefined;
   const uid = await getCurrentUserId();
-  if (!uid) redirect("/login?next=/pro/join");
+  if (!uid) redirect(`/login?next=${encodeURIComponent(initialPlan ? `/pro/join?plan=${initialPlan}` : "/pro/join")}`);
   if (PRO_COMING_SOON || !campaignOpen()) redirect("/pro");
   const [status, signedUp, joined, allSessions, viewer, user, payUrl] = await Promise.all([
     getProStatus().catch(() => null),
@@ -66,7 +69,7 @@ export default async function JoinProPage() {
         <h1 className="sr-only">Join DiplomaPro</h1>
       </div>
 
-      <JoinCheckout price={tier.price} endDate={campaignEndLabel} sessions={sessions} mySessionId={mySessionId} email={user?.email ?? null} />
+      <JoinCheckout price={tier.price} endDate={campaignEndLabel} sessions={sessions} mySessionId={mySessionId} email={user?.email ?? null} initialPlan={initialPlan} />
       {payUrl && (
         <a href="#parents" className="self-center text-label-lg font-semibold text-primary hover:underline">
           No card of your own? Ask a parent to pay ↓

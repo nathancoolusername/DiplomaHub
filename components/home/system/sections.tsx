@@ -1,10 +1,10 @@
 import { type ReactNode } from "react";
 import Link from "next/link";
-import { CalendarDays, Camera, Crosshair, FileText, Flag, Library, Lightbulb, ListChecks, Sparkles, Timer, TrendingUp, Users } from "lucide-react";
+import { CalendarDays, Crosshair, FileText, Flag, Library, Lightbulb, ListChecks, Sparkles, Timer, TrendingUp, Users } from "lucide-react";
 import { WaitlistForm } from "@/components/pro/WaitlistForm";
 import { PRO_COMING_SOON } from "@/lib/plans";
-import { LIST_PRICE, TIERS, campaignEndLabel, campaignOpen, currentTier, euros, nextTier, showJoined } from "@/lib/campaign";
-import { getCampaignJoined } from "@/lib/data/supabase/campaign";
+import { LIST_PRICE, TIERS, campaignEndLabel, campaignOpen, currentTier, euros, nextTier, payOnceTotal, showJoined } from "@/lib/campaign";
+import { getCampaignJoined, getNextPayOnceSession } from "@/lib/data/supabase/campaign";
 import { CRITERIA, KIND, MAX, PRIORITIES, TOTAL } from "@/components/pro/sample-review-data";
 import { getHomepageStats } from "@/app/lib/actions/site-stats";
 import { getFeaturedResources } from "@/app/lib/actions/resources";
@@ -316,13 +316,16 @@ export function StayOnTrack() {
 
 /**
  * DiplomaPro, sold on what it marks: coursework reviews first (the perk nobody else
- * has), then hints mid-question and photo marking, then the launch offer. Sits right
+ * has), then hints mid-question and planning, then the launch offer. Sits right
  * after "Try 3 questions" so it follows a question being marked. The joined count is
  * cached with the page (ISR, hourly), which is fine for a price strip.
  */
 export async function ProSection({ freeReview = false }: { freeReview?: boolean }) {
   const checkoutOpen = !PRO_COMING_SOON && campaignOpen();
-  const joined = campaignOpen() ? await getCampaignJoined().catch(() => null) : null;
+  const [joined, payOnce] = await Promise.all([
+    campaignOpen() ? getCampaignJoined().catch(() => null) : Promise.resolve(null),
+    checkoutOpen ? getNextPayOnceSession().catch(() => null) : Promise.resolve(null),
+  ]);
   const tier = joined === null ? null : currentTier(joined);
   const next = joined === null ? null : nextTier(joined);
   const lowest = Math.min(...TIERS.map((t) => t.price));
@@ -330,7 +333,7 @@ export async function ProSection({ freeReview = false }: { freeReview?: boolean 
   const perks = [
     { icon: FileText, title: "6 coursework reviews a month", body: "IA, EE or TOK drafts marked against the official IB criteria, with comments pinned to your pages." },
     { icon: Lightbulb, title: "Ask Bro mid-question", body: "Hints instead of answers, and which marks your working has already earned." },
-    { icon: Camera, title: "Photo marking", body: "Snap your handwritten answer and get it marked like the markscheme." },
+    { icon: CalendarDays, title: "Your weeks, planned", body: "Tell Bro your test dates and it puts study sessions on your calendar, each one opening the right practice." },
   ];
   return (
     <section id="pro" className="px-md py-20 bg-surface-container-low">
@@ -352,13 +355,13 @@ export async function ProSection({ freeReview = false }: { freeReview?: boolean 
                 <Link href="/review" className="inline-flex items-center rounded-lg bg-primary text-on-primary px-lg py-sm text-body-lg font-semibold hover:bg-primary/90">
                   Get your first review free
                 </Link>
-                <Link href="/pro" className="text-label-lg font-semibold text-primary hover:underline">
-                  See a full sample review →
+                <Link href="/pro?ref=homepage" className="text-label-lg font-semibold text-primary hover:underline">
+                  See everything in Pro →
                 </Link>
               </div>
             ) : (
-              <Link href="/pro" className="self-start text-label-lg font-semibold text-primary hover:underline">
-                See a full sample review →
+              <Link href="/pro?ref=homepage" className="self-start text-label-lg font-semibold text-primary hover:underline">
+                See everything in Pro →
               </Link>
             )}
             {freeReview && <p className="text-label-md text-on-surface-variant">Free account, no card. One free review each, plus one for every friend you invite (up to 3).</p>}
@@ -431,8 +434,13 @@ export async function ProSection({ freeReview = false }: { freeReview?: boolean 
                 {tier ? `${euros(tier.price)} a month now` : `From ${euros(lowest)} a month`}
                 {next ? `, ${euros(next.price)} at ${next.at} students` : ""}
               </p>
+              {tier && payOnce && (
+                <p className="text-body-md font-semibold">
+                  Or {euros(payOnceTotal(payOnce.months, tier.price))} once, all the way to your {payOnce.label} exams (20% off).
+                </p>
+              )}
               <p className="text-body-md opacity-90">
-                Every student who joins brings the price down for everyone, to {euros(lowest)} at most.{" "}
+                Every student who joins brings the price down for everyone, as low as {euros(lowest)}.{" "}
                 {/* A tiny number reads as nobody joining, so it only shows once it's worth showing. */}
                 {showJoined(joined) ? `${joined} joined so far. ` : ""}Cancel before {campaignEndLabel} and you pay nothing.
               </p>
@@ -450,11 +458,13 @@ export async function ProSection({ freeReview = false }: { freeReview?: boolean 
               <WaitlistForm source="homepage" />
             </div>
           ) : (
+            // To the plans on /pro, not straight to checkout: most visitors here have no account
+            // yet, and "Start free" alone would read like the sign-up button at the bottom.
             <Link
-              href="/pro/join"
+              href="/pro?ref=homepage#plans"
               className="justify-self-start md:justify-self-end inline-flex items-center rounded-full bg-on-primary text-primary px-xl py-sm text-body-lg font-bold hover:opacity-90"
             >
-              {checkoutOpen ? "Start free" : "Get DiplomaPro"}
+              {checkoutOpen ? "Start Pro free" : "Get DiplomaPro"}
             </Link>
           )}
         </div>

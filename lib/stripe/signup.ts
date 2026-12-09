@@ -3,6 +3,7 @@ import "server-only";
 import type Stripe from "stripe";
 import { createAdminClient } from "@/app/lib/supabase/admin";
 import { CAMPAIGN_ENDS_AT, trialEndsAt, type SignupPlan } from "@/lib/campaign";
+import { logRefEvent } from "@/lib/data/supabase/ref-events";
 import { stripe } from "./server";
 
 // Launch campaign sign-up: on /pro/join the student picks a plan and saves a
@@ -82,6 +83,9 @@ export async function fulfilSetup(intentOrId: string | Stripe.SetupIntent, expec
   });
   if (error) throw new Error(error.message);
   const created = (data as { created: boolean }).created;
+
+  // Which link brought them (set at checkout from the ?ref= cookie). Never throws.
+  if (created && meta.ref) await logRefEvent({ ref: meta.ref, kind: "signup", userId });
 
   // The saved method becomes the customer's default, for the charge at campaign end.
   if (created) {

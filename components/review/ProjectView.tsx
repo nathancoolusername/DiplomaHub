@@ -1,5 +1,6 @@
 "use client";
 
+import { proPlansHref } from "@/lib/ref";
 import { useEffect, useRef, useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -70,7 +71,7 @@ export function ProjectView({
           ) : (
             <div className="rounded-2xl bg-surface-container-lowest border border-outline-variant p-md flex flex-col gap-sm">
               <p className="text-label-md text-on-surface-variant">You&apos;ve used your free review. DiplomaPro reviews every new draft, 6 a month.</p>
-              <Link href="/pro" className="inline-flex items-center justify-center rounded-lg bg-primary text-on-primary px-md py-sm text-label-md font-semibold hover:opacity-90">
+              <Link href={proPlansHref("review")} className="inline-flex items-center justify-center rounded-lg bg-primary text-on-primary px-md py-sm text-label-md font-semibold hover:opacity-90">
                 See DiplomaPro
               </Link>
             </div>

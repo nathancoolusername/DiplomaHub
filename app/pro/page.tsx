@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { BookOpenCheck, Brain, CalendarClock, Camera, FileText, ListChecks, Mic, MoonStar, Play, ScrollText, TrendingUp } from "lucide-react";
+import { ArrowRight, BookOpenCheck, Brain, CalendarCheck, CalendarClock, Camera, Check, FileText, Lightbulb, ListChecks, Mic, Minus, MoonStar, Play, Repeat, ScrollText, Sparkles, Target, TrendingUp } from "lucide-react";
 import { DiplomaBroMark } from "@/components/shared/bro/DiplomaBroIcon";
 import { BroAvatar } from "@/components/shared/BroAvatar";
 import { WaitlistForm } from "@/components/pro/WaitlistForm";
@@ -14,11 +14,10 @@ import { stripe } from "@/lib/stripe/server";
 import { PlanSummary } from "@/components/pro/PlanSummary";
 import { ApprovePayment } from "@/components/pro/ApprovePayment";
 import { ManagePlan } from "@/components/pro/ManagePlan";
-import { getExamSessions } from "@/lib/data/supabase/viewer";
+import { getExamSessions, getViewer } from "@/lib/data/supabase/viewer";
 import type { PlanSummaryProps } from "@/components/pro/PlanSummary";
 import { getUpcomingPro, type UpcomingPro } from "@/lib/data/supabase/pro";
-import { links } from "@/lib/practice/links";
-import { DAILY_CAPS, PRO_COMING_SOON } from "@/lib/plans";
+import { DAILY_CAPS, PRO_COMING_SOON, REVIEW_CAPS } from "@/lib/plans";
 import { REVIEWS_PER_MONTH } from "@/lib/review/labels";
 import { getCurrentUserId } from "@/app/lib/get-current-user";
 import { getBroConversations, getProStatus, onProWaitlist } from "@/lib/data";
@@ -30,18 +29,27 @@ import { canUseFree, freeReviewsOpen, getFreeReviews } from "@/lib/review/free";
 import { MyReviewsCard } from "@/components/review/MyReviewsCard";
 import { LaunchCounter } from "@/components/pro/LaunchCounter";
 import { getCampaignJoined } from "@/lib/data/supabase/campaign";
+import { ProCta, joinHref } from "@/components/pro/landing/ProCta";
+import { PlanCards, type PlanSession } from "@/components/pro/landing/PlanCards";
+import { Testimonials } from "@/components/pro/landing/Testimonials";
+import { ProFaq } from "@/components/pro/landing/ProFaq";
+import { StickyCta } from "@/components/pro/landing/StickyCta";
+import { MidnightShowcase } from "@/components/pro/landing/MidnightShowcase";
+import { AccuracyProof } from "@/components/pro/landing/AccuracyProof";
 
 export const metadata: Metadata = {
   title: "DiplomaPro",
   description:
-    "DiplomaPro launches on 1 December: DiplomaBro on every page, IA, EE and TOK drafts reviewed against the official criteria, and a launch price that drops the more students join. Join the list.",
+    "Find the marks you're losing before the examiner does: IA, EE and TOK drafts marked against the official IB criteria, help on any practice question, and your test dates turned into a plan. Start free.",
   alternates: { canonical: "/pro" },
 };
 
 // Students with DiplomaPro get the Pro hub (Bro, reviews, limits, plan; the
 // menu's "Pro" item). Everyone else gets this page: the form works out the
-// sign-in on the client. Everything under "Ready on day one" is built;
-// "After launch" is planned, not promised dates.
+// sign-in on the client. Everything under "Everything in Pro" is built;
+// "Coming next" is planned, not promised dates. Layout: outcome hero with one
+// button, outcomes, demos, testimonials, the two plans (each straight into
+// checkout), Free vs Pro, parents, FAQ, and the same button again at the end.
 
 const READY = [
   {
@@ -86,12 +94,18 @@ const LATER = [
   { Icon: Mic, title: "Talk to Bro and practise orals", text: "Speak your questions, and run a practice oral with written feedback after." },
 ];
 
-const FREE_NOW = [
-  "Unlimited IB-style practice, marked point by point against the markscheme",
-  "Print any set as a PDF, then mark your paper on screen with its code",
-  "Strength maps, suggestions, and Progress with your grades and grade boundaries",
-  "The Hub calendar, the resource library, Forty-Five and the leaderboard",
-  "Share codes for sets and study plans, and every accent colour",
+const MIDNIGHT = {
+  Icon: MoonStar,
+  title: "Midnight and backgrounds",
+  text: "The deep-navy Midnight theme, and the Dawn, Aurora and Dusk backgrounds, from the palette in the menu bar.",
+};
+
+/** The top of the page: what changes for the student, not what the features are. Facts only, no promised grades. */
+const OUTCOMES = [
+  { Icon: Target, title: "Know your IA mark before you hand it in", text: "A mark and the reasons for every criterion, plus the three changes worth the most marks." },
+  { Icon: Repeat, title: "Feedback on every draft, not just one", text: "Your teacher can comment once. Bro marks each redraft and tracks your marks as they climb." },
+  { Icon: Lightbulb, title: "Never stuck alone on a question", text: "Hints on the exact question you're on, straight from its markscheme, whenever you study." },
+  { Icon: CalendarCheck, title: "A test date becomes a plan", text: "One message and the sessions are on your calendar, each opening the right practice." },
 ];
 
 const bubble = "rounded-2xl px-md py-sm text-body-md max-w-[85%]";
@@ -238,188 +252,323 @@ export default async function ProPage({ searchParams }: { searchParams: Promise<
   const endDate = campaignEndLabel;
   // "Try a review first": signed out while free reviews last, or signed in with one left.
   // Students without Pro keep their reviews (the free one, or from a trial): link back to them.
-  const [freeReview, myProjects, payUrl] = await Promise.all([
+  const [freeReview, myProjects, payUrl, sessions, viewer] = await Promise.all([
     (uid ? getFreeReviews(uid).then(canUseFree) : freeReviewsOpen()).catch(() => false),
     uid ? getReviewProjects().catch(() => []) : Promise.resolve([]),
     // A parent can pay through the student's link while sign-up is open.
     uid && checkoutOpen ? parentPayUrl(uid).catch(() => null) : Promise.resolve(null),
+    getExamSessions().catch(() => []),
+    uid ? getViewer().catch(() => null) : Promise.resolve(null),
   ]);
+  const price = currentTier(joined).price;
+  const lowestPrice = Math.min(...TIERS.map((t) => t.price));
+  const planSession = pickPlanSession(sessions, viewer?.examSessionId ?? null);
+  const signedIn = !!uid;
+  const ctaHref = checkoutOpen ? joinHref(signedIn) : "#join";
+  const ctaLabel = checkoutOpen ? `Start free until ${endDate}` : "Join the list";
+  const ctaNote = checkoutOpen ? `Nothing to pay today · from ${euros(price)} a month after` : "Be first in on launch day";
+
   return (
-    <div className="w-full max-w-[1200px] mx-auto px-md md:px-lg py-xl flex flex-col gap-xl [&_p:not([class*=max-w])]:max-w-[75ch]">
-      {fromWaitlist && <WaitlistBanner endDate={campaignEndLabel} />}
-      {upcoming && <UpcomingProBanner upcoming={upcoming} />}
-      {myProjects.length > 0 && <MyReviewsCard projects={myProjects} />}
-      {freeReview && (
-        <Link
-          href="/review"
-          className="rounded-2xl bg-primary text-on-primary px-lg py-md flex flex-wrap items-center justify-between gap-sm hover:opacity-95"
-        >
-          <span className="flex flex-col">
-            <span className="font-semibold">Try it first: your first IA, EE or TOK review is free</span>
-            <span className="text-label-md opacity-90">{uid ? "Upload a draft and get it marked against the official criteria." : "Make a free account, no card, and upload a draft."}</span>
-          </span>
-          <span className="rounded-full bg-on-primary text-primary px-md py-xs text-label-md font-bold">Get my free review →</span>
-        </Link>
+    <div className="w-full max-w-[1200px] mx-auto px-md md:px-lg py-xl pb-[7rem] md:pb-xl flex flex-col gap-[4.5rem] [&_p:not([class*=max-w])]:max-w-[75ch]">
+      {(fromWaitlist || upcoming || myProjects.length > 0) && (
+        <div className="flex flex-col gap-md">
+          {fromWaitlist && <WaitlistBanner endDate={campaignEndLabel} />}
+          {upcoming && <UpcomingProBanner upcoming={upcoming} />}
+          {myProjects.length > 0 && <MyReviewsCard projects={myProjects} />}
+        </div>
       )}
 
-      <LaunchCounter initial={joined} />
-
-      <header className="rounded-3xl bg-surface-container-lowest border border-outline-variant p-lg md:p-xl grid md:grid-cols-[1fr_auto] items-center gap-xl">
-        <div className="flex flex-col gap-md">
-          <span className="self-start inline-flex items-center gap-xs rounded-full bg-tertiary-container text-on-tertiary-container px-sm py-px text-label-sm font-bold uppercase tracking-wide">
-            {checkoutOpen ? `Launch price until ${endDate}` : "Launching 1 December"}
+      {/* Hero: the outcome, one button, and why it's safe to press it. */}
+      <header
+        id="join"
+        className="scroll-mt-24 relative overflow-hidden rounded-[2rem] border border-outline-variant bg-surface-container-lowest p-lg md:p-[3.5rem] grid grid-cols-1 lg:grid-cols-[1.25fr_1fr] items-center gap-xl"
+      >
+        <div className="pointer-events-none absolute -left-24 -top-24 w-96 h-96 rounded-full bg-primary/15 blur-3xl" aria-hidden="true" />
+        <div className="pointer-events-none absolute -right-24 -bottom-32 w-[28rem] h-[28rem] rounded-full bg-tertiary/10 blur-3xl" aria-hidden="true" />
+        <div className="relative flex flex-col gap-lg">
+          <span className="self-start inline-flex items-center gap-xs rounded-full bg-tertiary-container text-on-tertiary-container px-sm py-px text-label-sm font-bold uppercase tracking-wide max-w-full">
+            <Sparkles size={12} aria-hidden="true" />
+            {checkoutOpen ? `DiplomaPro · launch price until ${endDate}` : "DiplomaPro · launching soon"}
           </span>
-          <h1 className="font-serif font-bold text-headline-lg md:text-display-lg text-on-surface">
-            DiplomaPro
+          <h1 className="font-serif font-bold text-headline-lg md:text-[3.25rem] md:leading-[1.15] text-on-surface text-balance">
+            Find the marks you&apos;re losing, <span className="text-primary">before the examiner does.</span>
           </h1>
-          <p className="text-headline-md font-serif text-on-surface">A study partner who knows your syllabus and your tests, and an examiner for your coursework.</p>
           <p className="text-body-lg text-on-surface-variant max-w-140">
-            Practice stays free. DiplomaPro adds DiplomaBro on every page, which helps with the question in front of you and plans your weeks around your tests, and
-            reviews of your IA, EE and TOK drafts against the official IB criteria.{" "}
-            {checkoutOpen
-              ? "Start free today and every student who joins brings the launch price down for everyone."
-              : "Join the list to be first in on launch day and help bring the launch price down."}
+            Your IA, EE and TOK marked against the official criteria on every draft. Help on the exact question you&apos;re stuck on. Your test dates turned into a plan.
+            Practice stays free; Pro is the coach on top.
           </p>
           {checkoutOpen ? (
-            <div className="flex flex-col gap-xs">
-              <Link
-                href={uid ? "/pro/join" : "/login?next=/pro/join"}
-                className="self-start inline-flex items-center justify-center rounded-lg bg-primary text-on-primary px-xl py-sm text-body-lg font-bold hover:opacity-90"
-              >
-                Join Pro
-              </Link>
-              <p className="text-label-md text-on-surface-variant">Free until {endDate}. Cancel before then and you pay nothing.</p>
+            <div className="flex flex-col gap-md">
+              <div className="flex flex-col sm:flex-row gap-sm">
+                <ProCta href={ctaHref} label={ctaLabel} className="w-full sm:w-auto" />
+                <ProCta href="#plans" label="See the plans" secondary className="w-full sm:w-auto" />
+              </div>
+              {/* The price up front, from the live counter, so nobody has to hunt for it. */}
+              <p className="text-body-md text-on-surface-variant">
+                <strong className="text-on-surface">From {euros(price)} a month</strong>
+                {planSession && (
+                  <>
+                    , or <strong className="text-on-surface">{euros(payOnceTotal(planSession.months, price))} once</strong> until your {planSession.label} exams
+                  </>
+                )}
+                .
+              </p>
+              <ul className="flex flex-wrap gap-x-lg gap-y-xs text-label-md text-on-surface-variant">
+                {["Nothing to pay today", "Cancel any time", "Practice stays free"].map((t) => (
+                  <li key={t} className="inline-flex items-center gap-xs">
+                    <Check size={14} strokeWidth={3} className="text-primary" aria-hidden="true" /> {t}
+                  </li>
+                ))}
+              </ul>
             </div>
           ) : (
             <WaitlistForm />
           )}
+          {freeReview && (
+            <Link href="/review" className="self-start text-label-md font-semibold text-primary hover:underline">
+              Not sure yet? Get your first IA, EE or TOK review free{uid ? "" : ", no card"} →
+            </Link>
+          )}
         </div>
-        <div className="order-first md:order-last justify-self-center md:justify-self-end" aria-hidden="true">
-          <div className="md:hidden">
-            <DiplomaBroMark size={96} state="idle" />
-          </div>
-          <div className="hidden md:block">
-            <DiplomaBroMark size={176} state="idle" />
-          </div>
-        </div>
+        <HeroArt />
       </header>
 
-      <section className="flex flex-col gap-md" aria-labelledby="review-heading">
-        <div className="flex flex-col gap-xs max-w-160">
-          <h2 id="review-heading" className="font-serif font-bold text-headline-md text-on-surface">
-            Your IA, marked like a moderator would
-          </h2>
-          <p className="text-body-lg text-on-surface-variant">
-            Upload a draft of your IA, EE or TOK and Bro marks it against the official IB criteria: a mark for every criterion with the reasons, comments pinned to the exact
-            lines on your pages, and the three changes most likely to gain marks. This is a real review of a Maths IA. Tap a criterion.
-          </p>
-        </div>
-        <SampleReview />
-      </section>
-
-      <section className="grid md:grid-cols-[1fr_1.1fr] gap-lg items-center" aria-labelledby="sample-heading">
-        <div className="flex flex-col gap-sm">
-          <h2 id="sample-heading" className="font-serif font-bold text-headline-md text-on-surface">
-            One message, and it&apos;s handled
-          </h2>
-          <p className="text-body-lg text-on-surface-variant">
-            Bro already knows your subjects, your calendar and how your practice went. So &ldquo;help, test on Thursday&rdquo; turns into the right questions and time to do
-            them, not a lecture.
-          </p>
-        </div>
-        <SampleChat />
-      </section>
-
-      <section className="grid md:grid-cols-[1.1fr_1fr] gap-lg items-center" aria-labelledby="question-heading">
-        <SampleQuestionChat />
-        <div className="flex flex-col gap-sm order-first md:order-last">
-          <h2 id="question-heading" className="font-serif font-bold text-headline-md text-on-surface">
-            Stuck on a question? Hints first
-          </h2>
-          <p className="text-body-lg text-on-surface-variant">
-            Tap Ask Bro in the middle of a set and it sees the question, your working and the markscheme. It nudges you to the next step instead of handing over the answer,
-            and tells you which marks your working has already earned.
-          </p>
-        </div>
-      </section>
-
-      <section className="flex flex-col gap-md" aria-labelledby="ready-heading">
-        <div className="flex flex-col gap-xs">
-          <h2 id="ready-heading" className="font-serif font-bold text-headline-md text-on-surface">
-            Ready on day one
-          </h2>
-          <p className="text-body-md text-on-surface-variant">Built and in testing now. Bro works from the markscheme and the official criteria, gives hints before answers, and never writes your work for you.</p>
-        </div>
-        <FeatureList items={READY} />
-        <div className="rounded-2xl bg-surface-container-lowest border border-outline-variant p-lg flex gap-md">
-          <span className="shrink-0 w-10 h-10 rounded-xl bg-primary-fixed text-on-primary-fixed flex items-center justify-center" aria-hidden="true">
-            <MoonStar size={20} />
-          </span>
-          <div className="flex flex-col gap-xs">
-            <h3 className="font-semibold text-on-surface">Midnight and backgrounds</h3>
-            <p className="text-body-md text-on-surface-variant">
-              The deep-navy Midnight theme, and the Dawn, Aurora and Dusk backgrounds. Free to try until launch, from the palette in the menu bar.
-            </p>
-          </div>
-        </div>
-      </section>
-
-
-      <section className="flex flex-col gap-md" aria-labelledby="limits-heading">
-        <div className="flex flex-col gap-xs">
-          <h2 id="limits-heading" className="font-serif font-bold text-headline-md text-on-surface">
-            What you get
-          </h2>
-          <p className="text-body-md text-on-surface-variant">Generous enough for real use. Practice from the question bank never has a limit, with or without Pro.</p>
-        </div>
-        <ul className="grid gap-md sm:grid-cols-2">
-          <Limit value={`${DAILY_CAPS.bro_message.pro}`} unit="Bro messages a day" />
-          <Limit value={`${REVIEWS_PER_MONTH}`} unit="coursework reviews a month (any mix of IA, EE and TOK)" />
+      {/* Outcomes: what changes, not what it is. */}
+      <section className="flex flex-col gap-lg" aria-labelledby="outcomes-heading">
+        <h2 id="outcomes-heading" className="sr-only">
+          What changes with DiplomaPro
+        </h2>
+        <ul className="grid gap-md sm:grid-cols-2 lg:grid-cols-4">
+          {OUTCOMES.map(({ Icon, title, text }) => (
+            <li key={title} className="rounded-3xl bg-surface-container-lowest border border-outline-variant p-lg flex flex-col gap-sm">
+              <span className="w-11 h-11 rounded-2xl bg-primary text-on-primary flex items-center justify-center" aria-hidden="true">
+                <Icon size={22} />
+              </span>
+              <h3 className="font-semibold text-body-lg text-on-surface leading-snug">{title}</h3>
+              <p className="text-body-md text-on-surface-variant">{text}</p>
+            </li>
+          ))}
         </ul>
       </section>
 
+      <section className="flex flex-col gap-lg" aria-labelledby="review-heading">
+        <SectionHead eyebrow="Coursework reviews" id="review-heading" title="Your IA, marked like a moderator would">
+          A mark for every criterion with the reasons, comments pinned to the exact lines, and the three changes most likely to gain marks. Your teacher can comment on one
+          draft; Bro marks every one. This is a real review of a Maths IA. Tap a criterion.
+        </SectionHead>
+        <SampleReview />
+      </section>
+
+      <AccuracyProof />
+
+      <section className="grid md:grid-cols-[1fr_1.1fr] gap-xl items-center" aria-labelledby="sample-heading">
+        <SectionHead eyebrow="Planning" id="sample-heading" title="“Test on Thursday” becomes a plan">
+          Bro already knows your subjects, your calendar and how your practice went. One message turns into the right questions and the time to do them, not a lecture.
+        </SectionHead>
+        <SampleChat />
+      </section>
+
+      <section className="grid md:grid-cols-[1.1fr_1fr] gap-xl items-center" aria-labelledby="question-heading">
+        <SampleQuestionChat />
+        <div className="order-first md:order-last">
+          <SectionHead eyebrow="Help on any question" id="question-heading" title="Stuck at 11pm? Hints, not answers">
+            Tap Ask Bro mid-set and it sees the question, your working and the markscheme. It nudges you to the next step and tells you which marks you&apos;ve already
+            earned, so the thinking stays yours.
+          </SectionHead>
+        </div>
+      </section>
+
+      <MidnightShowcase ctaHref={ctaHref} ctaLabel={ctaLabel} />
+
+      <Testimonials />
+
+      {/* Plans: the two ways to pay, each straight into checkout. */}
+      <section id="plans" className="scroll-mt-24 flex flex-col gap-lg" aria-labelledby="plans-heading">
+        <div className="flex flex-col gap-xs items-center text-center">
+          <span className="text-label-md font-bold uppercase tracking-wide text-primary">Pricing</span>
+          <h2 id="plans-heading" className="font-serif font-bold text-headline-lg text-on-surface">
+            Less than one hour of tutoring
+          </h2>
+          <p className="text-body-lg text-on-surface-variant">
+            {checkoutOpen
+              ? `Start free today and pay nothing until ${endDate}. Every student who joins brings the price down for everyone, you included.`
+              : "Join the list to be first in, and help bring the launch price down."}
+          </p>
+        </div>
+        <LaunchCounter initial={joined} />
+        <PlanCards price={price} session={planSession} endDate={endDate} checkoutOpen={checkoutOpen} signedIn={signedIn} />
+        <p className="text-center text-label-md text-on-surface-variant">
+          Prices in euro. You&apos;re charged the price the counter reaches on {endDate}, never more than shown here.
+        </p>
+      </section>
+
+      <section className="flex flex-col gap-lg" aria-labelledby="ready-heading">
+        <SectionHead eyebrow="Everything in Pro" id="ready-heading" title="One subscription, all of it">
+          Bro works from the markscheme and the official criteria, gives hints before answers, and never writes your work for you.
+        </SectionHead>
+        <FeatureList items={[...READY, MIDNIGHT]} />
+        <div className="flex flex-col gap-sm">
+          <p className="text-label-md font-bold uppercase tracking-wide text-on-surface-variant">Coming next, included when ready</p>
+          <FeatureList items={LATER} muted />
+        </div>
+      </section>
+
+      <FreeVsPro broPerDay={DAILY_CAPS.bro_message.pro ?? 0} reviews={REVIEWS_PER_MONTH} />
+
       <ParentPitch
-        price={euros(currentTier(joined).price)}
-        lowestPrice={euros(Math.min(...TIERS.map((t) => t.price)))}
+        price={euros(price)}
+        lowestPrice={euros(lowestPrice)}
         endDate={endDate}
         reviewsPerMonth={REVIEWS_PER_MONTH}
         checkoutOpen={checkoutOpen}
         payUrl={payUrl}
       />
 
-      <section className="flex flex-col gap-md" aria-labelledby="later-heading">
-        <div className="flex flex-col gap-xs">
-          <h2 id="later-heading" className="font-serif font-bold text-headline-md text-on-surface">
-            Coming after launch
-          </h2>
-          <p className="text-body-md text-on-surface-variant">Planned for DiplomaPro, included when they&apos;re ready.</p>
-        </div>
-        <FeatureList items={LATER} muted />
-      </section>
+      <ProFaq
+        endDate={endDate}
+        price={euros(price)}
+        lowestPrice={euros(lowestPrice)}
+        reviewsPerMonth={REVIEWS_PER_MONTH}
+        broPerDay={DAILY_CAPS.bro_message.pro ?? 0}
+        trialBroPerDay={DAILY_CAPS.bro_message.trial ?? 0}
+        trialReviews={REVIEW_CAPS.trial}
+        checkoutOpen={checkoutOpen}
+      />
 
-      <section className="rounded-2xl bg-surface-container-low p-lg flex flex-col gap-sm" aria-labelledby="free-heading">
-        <h2 id="free-heading" className="font-serif font-bold text-headline-md text-on-surface">
-          Free, before and after launch
-        </h2>
-        <ul className="list-disc pl-lg text-body-md text-on-surface-variant flex flex-col gap-xs">
-          {FREE_NOW.map((t) => (
-            <li key={t}>{t}</li>
-          ))}
-        </ul>
-        <Link href={links.practice()} className="self-start text-label-md font-semibold text-primary hover:underline">
-          Start practising
+      {/* The closing ask: same button as the hero. */}
+      <section
+        id="final-cta"
+        className="relative overflow-hidden rounded-[2rem] bg-primary text-on-primary p-lg md:p-[3.5rem] flex flex-col md:flex-row md:items-center justify-between gap-lg"
+        aria-labelledby="final-heading"
+      >
+        <div className="pointer-events-none absolute -right-20 -top-24 w-80 h-80 rounded-full bg-on-primary/10 blur-3xl" aria-hidden="true" />
+        <div className="relative flex items-center gap-lg">
+          <div className="hidden sm:block shrink-0" aria-hidden="true">
+            <DiplomaBroMark size={88} state="idle" />
+          </div>
+          <div className="flex flex-col gap-xs">
+            <h2 id="final-heading" className="font-serif font-bold text-headline-md md:text-headline-lg">
+              Your exams won&apos;t wait. Your coach is ready.
+            </h2>
+            <p className="text-body-md opacity-90">{ctaNote}. Cancel any time.</p>
+          </div>
+        </div>
+        <Link
+          href={ctaHref}
+          className="relative shrink-0 inline-flex items-center justify-center gap-sm rounded-xl bg-on-primary text-primary px-xl py-md text-body-lg font-bold shadow-lg transition hover:-translate-y-px"
+        >
+          {ctaLabel}
+          <ArrowRight size={18} aria-hidden="true" />
         </Link>
       </section>
+
+      <StickyCta href={ctaHref} label={ctaLabel} note={ctaNote} />
     </div>
   );
 }
 
-function Limit({ value, unit }: { value: string; unit: string }) {
+/** The session the until-exams price is shown for: the student's own, else the next one still ahead. */
+function pickPlanSession(sessions: { id: string; label: string; firstExamDate: string }[], mine: string | null): PlanSession | null {
+  const options = sessions.flatMap((x) => {
+    const months = monthsUntilExams(x.firstExamDate);
+    if (months === null) return [];
+    const endsLabel = new Date(untilExamsEndsAt(months)).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "Europe/Dublin" });
+    return [{ id: x.id, label: x.label, months, endsLabel }];
+  });
+  const s = options.find((x) => x.id === mine) ?? options[0];
+  return s ? { label: s.label, months: s.months, endsLabel: s.endsLabel } : null;
+}
+
+function SectionHead({ eyebrow, id, title, children }: { eyebrow: string; id: string; title: string; children: React.ReactNode }) {
   return (
-    <li className="rounded-2xl bg-surface-container-lowest border border-outline-variant p-lg flex flex-col gap-xs">
-      <span className="font-serif font-bold text-display-lg text-primary tabular-nums leading-none">{value}</span>
-      <span className="text-body-md text-on-surface-variant">{unit}</span>
-    </li>
+    <div className="flex flex-col gap-xs max-w-160">
+      <span className="text-label-md font-bold uppercase tracking-wide text-primary">{eyebrow}</span>
+      <h2 id={id} className="font-serif font-bold text-headline-lg text-on-surface">
+        {title}
+      </h2>
+      <p className="text-body-lg text-on-surface-variant">{children}</p>
+    </div>
+  );
+}
+
+/** Bro with three small cards of what it does, floating around it. Decorative. */
+function HeroArt() {
+  const chip = "absolute rounded-2xl bg-surface-container-lowest/95 border border-outline-variant shadow-lg px-md py-sm hidden sm:flex lg:hidden xl:flex items-center gap-sm whitespace-nowrap text-label-md";
+  return (
+    <div className="relative h-40 sm:h-64 md:h-72 lg:h-80 order-first lg:order-last w-full min-w-0 max-w-md mx-auto" aria-hidden="true">
+      <div className="absolute inset-0 m-auto w-48 h-48 md:w-64 md:h-64 rounded-full bg-primary/20 blur-2xl" />
+      <div className="absolute inset-0 flex items-center justify-center">
+        <div className="md:hidden">
+          <DiplomaBroMark size={112} state="idle" />
+        </div>
+        <div className="hidden md:block">
+          <DiplomaBroMark size={184} state="idle" />
+        </div>
+      </div>
+      <div className={`${chip} left-0 top-2 md:top-6 -rotate-2`}>
+        <FileText size={16} className="text-primary" />
+        <span className="font-semibold text-on-surface">IA marked · every criterion</span>
+      </div>
+      <div className={`${chip} right-0 top-1/2 -translate-y-1/2 rotate-2`}>
+        <Lightbulb size={16} className="text-primary" />
+        <span className="font-semibold text-on-surface">Hint, not the answer</span>
+      </div>
+      <div className={`${chip} left-4 md:left-8 bottom-0 md:bottom-6 rotate-1`}>
+        <CalendarClock size={16} className="text-primary" />
+        <span className="font-semibold text-on-surface">Tue 18:00 · Rates practice</span>
+      </div>
+    </div>
+  );
+}
+
+/** What's free and what Pro adds, in one table. */
+function FreeVsPro({ broPerDay, reviews }: { broPerDay: number; reviews: number }) {
+  const rows: [string, boolean | string, boolean | string][] = [
+    ["Unlimited IB-style practice, marked against the markscheme", true, true],
+    ["PDFs, Progress, strength maps and grade boundaries", true, true],
+    ["Hub calendar, resource library, games and leaderboard", true, true],
+    ["IA, EE and TOK reviews against the official criteria", false, `${reviews} a month`],
+    ["DiplomaBro on every page: hints, sets built for you", false, `${broPerDay} messages a day`],
+    ["Study sessions planned around your tests", false, true],
+    ["A daily brief, and Bro remembers how you study", false, true],
+    ["Midnight theme and backgrounds", false, true],
+  ];
+  const cell = (v: boolean | string) =>
+    v === true ? (
+      <Check size={18} strokeWidth={3} className="mx-auto text-primary" aria-label="Included" />
+    ) : v === false ? (
+      <Minus size={18} className="mx-auto text-outline" aria-label="Not included" />
+    ) : (
+      <span className="text-label-md font-semibold text-on-surface">{v}</span>
+    );
+  return (
+    <section className="flex flex-col gap-lg" aria-labelledby="compare-heading">
+      <SectionHead eyebrow="Free vs Pro" id="compare-heading" title="Practice stays free. Pro adds the coach.">
+        Everything you use today keeps working, with or without Pro.
+      </SectionHead>
+      <div className="overflow-hidden rounded-3xl border border-outline-variant bg-surface-container-lowest">
+        <table className="w-full text-left">
+          <thead>
+            <tr className="border-b border-outline-variant">
+              <th className="px-md md:px-lg py-md text-label-md font-semibold text-on-surface-variant">
+                <span className="sr-only">Feature</span>
+              </th>
+              <th className="px-sm py-md text-center text-label-md font-bold text-on-surface w-24 md:w-36">Free</th>
+              <th className="px-sm py-md text-center text-label-md font-bold text-on-primary bg-primary w-28 md:w-44">Pro</th>
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map(([label, free, pro]) => (
+              <tr key={label} className="border-b border-outline-variant last:border-0">
+                <td className="px-md md:px-lg py-sm text-body-md text-on-surface">{label}</td>
+                <td className="px-sm py-sm text-center">{cell(free)}</td>
+                <td className="px-sm py-sm text-center bg-primary/5">{cell(pro)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </section>
   );
 }
 

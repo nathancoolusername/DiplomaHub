@@ -1,0 +1,135 @@
+import Link from "next/link";
+import { ChevronDown } from "lucide-react";
+import { links } from "@/lib/practice/links";
+
+// The questions students (and parents) ask before paying, answered on /pro.
+// Facts only: nothing here should promise grades.
+
+type Props = {
+  endDate: string;
+  price: string;
+  lowestPrice: string;
+  reviewsPerMonth: number;
+  broPerDay: number;
+  trialBroPerDay: number;
+  trialReviews: number;
+  checkoutOpen: boolean;
+};
+
+export function ProFaq(p: Props) {
+  const items: { q: string; a: React.ReactNode }[] = [
+    {
+      q: "When do I pay?",
+      a: p.checkoutOpen ? (
+        <>
+          Nothing today. On {p.endDate} you&apos;re charged the final launch price, which is never more than {p.price} a month and drops to as low as {p.lowestPrice} as
+          more students join. Cancel before {p.endDate} and you pay nothing at all.
+        </>
+      ) : (
+        <>There&apos;s a free trial before any payment, and you can cancel before it ends without paying anything.</>
+      ),
+    },
+    {
+      q: "Monthly or until my exams?",
+      a: (
+        <>
+          Monthly is the same price each month and you can cancel any time. Until your exams is one payment for every month up to your exam session, 20% cheaper, and it
+          simply ends after your exams: no renewal, nothing to cancel.
+        </>
+      ),
+    },
+    {
+      q: "How do I cancel?",
+      a: (
+        <>
+          From DiplomaPro → Your plan, in two clicks. On the monthly plan you keep Pro until the end of the month you&apos;ve paid for.
+        </>
+      ),
+    },
+    {
+      q: "Will Bro write my IA or EE for me?",
+      a: (
+        <>
+          No. Bro is built around academic integrity: it marks your drafts, explains where marks are lost and gives hints on questions, but it never writes essays or
+          answers to copy. What you hand in stays your own work.
+        </>
+      ),
+    },
+    {
+      q: "How good are the coursework reviews?",
+      a: (
+        <>
+          Each draft is marked against the official IB criteria for your subject, with a mark and reasons for every criterion, comments pinned to the exact lines, and
+          the changes most likely to gain marks. On 14 samples the IB published with their examiners&apos; marks, Bro was within 1 mark on 12. It&apos;s still an estimate to help you redraft: your teacher and IB moderation decide the real mark. You get{" "}
+          {p.reviewsPerMonth} reviews a month, in any mix of IA, EE and TOK.
+        </>
+      ),
+    },
+    {
+      q: "What stays free?",
+      a: (
+        <>
+          All of the practice: unlimited IB-style questions marked against the markscheme, PDFs, Progress, the Hub calendar, the resource library and the games.{" "}
+          <Link href={links.practice()} className="font-semibold text-primary hover:underline">
+            Start practising
+          </Link>
+          .
+        </>
+      ),
+    },
+    {
+      q: "Is anything limited during the free trial?",
+      a: (
+        <>
+          Until {p.endDate} you get {p.trialBroPerDay} Bro messages a day and {p.trialReviews} coursework review. Full limits ({p.broPerDay} messages a day,{" "}
+          {p.reviewsPerMonth} reviews a month) start with your first payment.
+        </>
+      ),
+    },
+    {
+      q: "Can my parents pay?",
+      a: (
+        <>
+          Yes. Signed in, use &ldquo;Ask a parent to pay&rdquo; in the section above: it sends them your own link, where they add their card for your Pro without
+          making an account.
+        </>
+      ),
+    },
+    {
+      q: "What does Bro remember about me?",
+      a: <>Your subjects, what you find hard, how you like to study and what&apos;s coming up. You can see, edit or delete all of it at any time.</>,
+    },
+  ];
+
+  return (
+    <section className="grid gap-lg lg:grid-cols-[1fr_2fr]" aria-labelledby="faq-heading">
+      <div className="flex flex-col gap-xs">
+        <span className="text-label-md font-bold uppercase tracking-wide text-primary">FAQ</span>
+        <h2 id="faq-heading" className="font-serif font-bold text-headline-lg text-on-surface">
+          Questions, answered
+        </h2>
+        <p className="text-body-md text-on-surface-variant">
+          Anything else?{" "}
+          <Link href="/feedback" className="font-semibold text-primary hover:underline">
+            Send us a message
+          </Link>
+          .
+        </p>
+      </div>
+      <div className="flex flex-col gap-sm">
+        {items.map(({ q, a }) => (
+          <details
+            key={q}
+            className="group rounded-2xl bg-surface-container-lowest border border-outline-variant open:border-primary/40 open:shadow-sm transition-colors"
+          >
+            <summary className="flex items-center justify-between gap-md cursor-pointer list-none px-lg py-md font-semibold text-on-surface [&::-webkit-details-marker]:hidden">
+              {q}
+              <ChevronDown size={18} className="shrink-0 text-on-surface-variant transition-transform group-open:rotate-180" aria-hidden="true" />
+            </summary>
+            <div className="px-lg pb-md text-body-md text-on-surface-variant">{a}</div>
+          </details>
+        ))}
+      </div>
+    </section>
+  );
+}

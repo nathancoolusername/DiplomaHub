@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { ProNudge } from "@/components/pro/ProNudge";
 import Hub from "@/components/hub/hub";
 import { getCurrentUserId, getCurrentUserProfile } from "@/app/lib/get-current-user";
 import { getHubItems, getHubStudyLog, getHubRecommendedResources } from "@/app/lib/actions/hub";
@@ -67,6 +68,7 @@ export default async function HubPage({ searchParams }: { searchParams: Promise<
           pro && (
             <>
               {/* Keys: a server fragment passed to a client component arrives as an array of children. */}
+              <ProNudge key="pro-nudge" spot="hub" title="Let Bro plan these weeks for you" body="Pro turns your test dates into study sessions on this calendar, each one opening the right practice." />
               {isMyp && <MypInterestCard key="myp" initial={mypInterest} />}
               <ResetBanner key="reset" doneWeeks={pro.doneWeeks} />
               <NextStepsRow key="next-steps" suggestions={pro.nextSteps} />

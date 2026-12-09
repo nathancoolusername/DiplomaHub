@@ -1,6 +1,8 @@
 "use server";
 
+import { cookies } from "next/headers";
 import { checkRateLimit } from "@/app/lib/ratelimit";
+import { REF_COOKIE, cleanRef } from "@/lib/ref";
 import { campaignOpen, monthsUntilExams, type SignupPlan } from "@/lib/campaign";
 import { PRO_COMING_SOON } from "@/lib/plans";
 import { getExamSessions } from "@/lib/data/supabase/viewer";
@@ -38,7 +40,9 @@ export async function startParentSetupAction(input: { token: string; plan: Signu
     if (await studentHasPaidPro(userId)) return { ok: false, error: `${student.firstName} already has DiplomaPro. Nothing more to do.` };
 
     const customer = await stripeCustomerFor(userId, student.email);
-    const metadata = { purpose: "pro_signup", payer: "parent", user_id: userId, plan: input.plan, ...(examSessionId ? { exam_session_id: examSessionId } : {}) };
+    // The parent's own tagged link if they came through one, else the pay link itself.
+    const ref = cleanRef((await cookies()).get(REF_COOKIE)?.value) ?? "parentlink";
+    const metadata = { purpose: "pro_signup", payer: "parent", user_id: userId, plan: input.plan, ref, ...(examSessionId ? { exam_session_id: examSessionId } : {}) };
     const intent = await stripe().setupIntents.create({
       customer,
       usage: "off_session",

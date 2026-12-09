@@ -33,20 +33,22 @@ type Props = {
   mySessionId: string | null;
   /** A parent paying through the student's link: the token and the student's first name. */
   parent?: ParentPayer;
+  /** The plan picked on /pro before coming here (?plan=…). */
+  initialPlan?: SignupPlan;
 };
 
 export type ParentPayer = { token: string; name: string };
 
 // ── The page's checkout ───────────────────────────────────────────────
 
-export function JoinCheckout({ price, endDate, sessions, mySessionId, email, parent }: Props & { email: string | null }) {
+export function JoinCheckout({ price, endDate, sessions, mySessionId, email, parent, initialPlan }: Props & { email: string | null }) {
   const router = useRouter();
   // Have the welcome step ready the moment the card is saved.
   useEffect(() => {
     if (!parent) router.prefetch("/pro/welcome");
   }, [router, parent]);
   const whose = parent ? `${parent.name}'s` : "your";
-  const [plan, setPlan] = useState<SignupPlan>("monthly");
+  const [plan, setPlan] = useState<SignupPlan>(initialPlan === "until_exams" && sessions.length > 0 ? "until_exams" : "monthly");
   const [sessionId, setSessionId] = useState<string | null>(mySessionId ?? sessions[0]?.id ?? null);
   const payBox = useRef<HTMLElement>(null);
   const appearance = useThemeAppearance(payBox);
