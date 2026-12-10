@@ -6,6 +6,7 @@ import { ResendConfirmationButton } from "@/components/profile/ReconfirmButton";
 import { ProBadgeToggle } from "@/components/profile/ProBadgeToggle";
 import { HideToggle } from "@/components/leaderboard/HideToggle";
 import { getProStatus } from "@/lib/data";
+import { campaignEndLabel, trialEndsAt } from "@/lib/campaign";
 import {
   getCurrentUserProfile,
   getCurrentUser,
@@ -20,9 +21,15 @@ export default async function ProfilePage({ searchParams }: { searchParams: Prom
 
   const emailConfirmed = !!user.email_confirmed_at;
   const pro = await getProStatus();
-  const proUntil = pro.expiresAt
-    ? `You have Pro until ${new Date(pro.expiresAt).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" })}.`
-    : "You have unlimited Pro.";
+  // A launch trial (card saved) technically runs CONFIRM_DAYS past the campaign
+  // end, as time to approve the first payment; to the student it's a free
+  // trial until the campaign ends, when the plan starts.
+  const launchTrial = pro.plan === "trial" && !!pro.expiresAt && Date.parse(pro.expiresAt) === Date.parse(trialEndsAt());
+  const proUntil = launchTrial
+    ? `You're on the free trial until ${campaignEndLabel}, when your plan starts.`
+    : pro.expiresAt
+      ? `You have Pro until ${new Date(pro.expiresAt).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" })}.`
+      : "You have unlimited Pro.";
 
   return (
     <div className="space-y-6 bg-surface-container max-w-[600px] mx-auto px-md h-full py-20">
