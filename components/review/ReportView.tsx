@@ -6,7 +6,7 @@ import Link from "next/link";
 import { CheckCircle2, Circle, ExternalLink, Info, MessageCircle, Printer, TrendingUp, X } from "lucide-react";
 import { draftFileUrlAction, setPrioritiesDoneAction } from "@/app/review/actions";
 import type { ReviewDraft } from "@/lib/data/supabase/reviews";
-import { reportTotal, type CommentKind, type Report } from "@/lib/review/report";
+import { levelLabel, reportTotal, type CommentKind, type Report } from "@/lib/review/report";
 import type { CriteriaView } from "@/lib/review/view-types";
 import { Segmented } from "@/components/shared/Segmented";
 import { AnnotatedDocument, type IndexedComment } from "./AnnotatedDocument";
@@ -51,6 +51,7 @@ export function ReportView({
               {fmt(total.low, total.high)}
               <span className="text-headline-md text-on-surface-variant"> / {total.max ?? criteria.total}</span>
             </p>
+            {criteria.levelRange && levelLabel(total.low) && <p className="text-body-lg font-semibold text-on-surface mt-xs">{levelLabel(total.low)}</p>}
           </div>
           <button type="button" onClick={() => window.print()} className="print:hidden inline-flex items-center gap-xs rounded-lg border border-outline-variant px-md py-xs text-label-md text-on-surface hover:border-primary">
             <Printer size={14} aria-hidden="true" /> Print or save as PDF
@@ -68,7 +69,9 @@ export function ReportView({
         )}
         <p className="text-label-sm text-on-surface-variant flex gap-xs">
           <Info size={14} className="shrink-0 mt-0.5" aria-hidden="true" />
-          An estimate to help you improve, not a final mark: your teacher and the IB moderators decide.
+          {criteria.levelRange
+            ? "A range, not one mark: TOK essays are marked holistically and even IB examiners can differ by a level, so this shows the level your essay reached and the one above it. Your teacher and the IB examiner decide."
+            : "An estimate to help you improve, not a final mark: your teacher and the IB moderators decide."}
           {` Marked against the official criteria (${criteria.source}).`}
           {skipped.length > 0 && ` Not marked: ${skipped.join(", ")} (not in your file), so the total is out of ${total.max}.`}
         </p>

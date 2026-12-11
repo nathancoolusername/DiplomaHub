@@ -17,6 +17,7 @@ export function criteriaView(kind: ReviewKind, subjectId: string | null, ctx: Re
     total: criteriaTotal(set),
     limits: set.limits,
     source: set.source,
+    levelRange: !!set.levelRange,
     criteria: set.criteria.map(({ id, name, max, summary }) => ({ id, name, max, summary })),
   };
 }

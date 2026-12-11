@@ -7,7 +7,7 @@ import type { ReviewKind, ReviewLevel } from "./labels";
 import { reviewContext } from "./context";
 import { PRECHECK_MODEL, REVIEW_MODEL, precheckTask } from "./prompt";
 import { addUsage, anthropic, markPdf, type Tokens } from "./mark";
-import { PRECHECK_SCHEMA, type Precheck, type Report } from "./report";
+import { PRECHECK_SCHEMA, widenToLevels, type Precheck, type Report } from "./report";
 import { estimateCost } from "@/lib/bro/pricing";
 
 // The two model steps of a coursework review, run on the server with the
@@ -128,7 +128,7 @@ export async function markDraft(draftId: string): Promise<void> {
     const level = set.criteria.some((c) => c.level) ? (ctx.level ?? "SL") : ctx.level;
     const { report, first } = await markPdf(pdf, set, { kind: p.kind, level, subjectName: subjectName(p.subject_id), title: p.title, question: p.question, version: draft.version, previous }, tokens);
 
-    await save({ status: "done", report, error: null });
+    await save({ status: "done", report: set.levelRange ? widenToLevels(report) : report, error: null });
     await priceClaim();
     // The first marker's report, to measure what moderation changes. Admin only;
     // a failure here (e.g. before migration 20270101120000) never fails the review.

@@ -1,6 +1,7 @@
 import "server-only";
 
 import Anthropic from "@anthropic-ai/sdk";
+import { getAnchors } from "./anchors";
 import type { CriteriaSet } from "./criteria";
 import { MODERATION_TASK, REVIEW_MODEL, REVIEW_SYSTEM, reviewTask, type ReviewInput } from "./prompt";
 import { REPORT_SCHEMA, sanitizeReport, type Report } from "./report";
@@ -31,7 +32,29 @@ function textOf(msg: Anthropic.Beta.BetaMessage | Anthropic.Message): string {
  * system prompt, document and task, so the second reads them from the cache.
  */
 export async function markPdf(pdf: string, set: CriteriaSet, input: ReviewInput, tokens: Tokens): Promise<{ report: Report; first: Report }> {
+  // Reference work marked by IB examiners (TOK essay so far), first so one cache
+  // entry serves every review of that kind.
+  const anchors = await getAnchors(set.id);
+  const reference: Anthropic.Beta.BetaContentBlockParam[] = anchors.length
+    ? [
+        {
+          type: "text",
+          text: `Before the student's work, here ${anchors.length === 1 ? "is one piece" : `are ${anchors.length} pieces`} of real ${set.label} work already marked by IB examiners in a real session, with the mark awarded. They show where IB actually sets the levels: use them to calibrate your marking, so work of the same quality gets the same mark. Never mention, quote or compare against them in the review: the student can't see them.`,
+        },
+        ...anchors.flatMap((a, i): Anthropic.Beta.BetaContentBlockParam[] => [
+          { type: "text", text: `Reference ${i + 1}: awarded ${a.mark}/${a.max} by the IB examiner. ${a.note}` },
+          {
+            type: "document",
+            source: { type: "base64", media_type: "application/pdf", data: a.pdf },
+            title: `Reference ${i + 1} (IB mark ${a.mark}/${a.max})`,
+            ...(i === anchors.length - 1 ? { cache_control: { type: "ephemeral", ttl: "1h" } } : {}),
+          },
+        ]),
+        { type: "text", text: "End of the reference work. The student's work to mark follows." },
+      ]
+    : [];
   const shared: Anthropic.Beta.BetaContentBlockParam[] = [
+    ...reference,
     { type: "document", source: { type: "base64", media_type: "application/pdf", data: pdf }, title: "Student's work" },
     { type: "text", text: await reviewTask(set, input), cache_control: { type: "ephemeral" } },
   ];

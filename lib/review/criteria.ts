@@ -38,6 +38,8 @@ export type CriteriaSet = {
   markscheme: string;
   /** Extra marking notes for this kind of work, from how examiners apply the criteria (calibrated on IB's marked samples). */
   guidance?: string;
+  /** Show a two-level range instead of the marker's mark (TOK essay: see levelRange in report.ts). */
+  levelRange?: boolean;
   /** For subjects whose guide changed: the exam years this set is for. */
   examYears?: { from?: number; to?: number };
 };
@@ -95,8 +97,9 @@ const SETS: CriteriaSet[] = [
     rules: [ANON, `The title must be one of the six prescribed titles for the May 2027 session, word for word (small differences in punctuation or capitalisation are fine; a reworded or shortened title is not, and a missing "Discuss with reference to…" part is):\n${TOK_M27_TITLES.map((t, i) => `    ${i + 1}. ${t}`).join("\n")}`, "Word limit 1,600."],
     source: "Theory of knowledge guide, first assessment 2022",
     markscheme: "tok_essay",
+    levelRange: true,
     guidance:
-      "TOK essays are judged on the quality of the exploration of knowledge by a 16 to 18-year-old, not on philosophical rigour. Read the whole essay, then ask the driving question and choose the level whose overall impression fits, using the possible characteristics as anchors. An essay with a sustained focus on the title, links to areas of knowledge, specific examples, and different points of view that are weighed is Excellent (9–10) even if some claims are broad, some examples are simplified or one paragraph is weaker. Examiners don't mark down sweeping generalisations or imperfect arguments unless they derail the exploration. Basic (3–4) is for essays that are largely descriptive or only loosely tied to the title, not for good essays with flaws.",
+      "TOK essays are judged on the quality of the exploration of knowledge by a 16 to 18-year-old, not on philosophical rigour. Read the whole essay, then ask the driving question and choose the level whose overall impression fits, using the possible characteristics as anchors. An essay with a sustained focus on the title, links to areas of knowledge, specific examples, and different points of view that are weighed is Excellent (9–10) even if some claims are broad, some examples are simplified or one paragraph is weaker. Examiners don't mark down sweeping generalisations or imperfect arguments unless they derail the exploration. Basic (3–4) is for essays that are largely descriptive or only loosely tied to the title, not for good essays with flaws. TOK assesses the thinking, not the English: never let grammar slips, non-native phrasing, plain prose, dictionary definitions of key terms or simple sources (encyclopedias, websites) lower the level unless they make the argument impossible to follow. Mention them in notes if useful, not in the mark.",
   },
   {
     id: "tok_exhibition",
