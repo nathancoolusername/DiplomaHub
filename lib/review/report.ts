@@ -30,6 +30,9 @@ export type ReportCriterion = {
   why: string;
   strengths: string[];
   to_raise: string[];
+  /** The marker's own mark, kept when the shown range was widened (TOK essay, see widenToLevels). */
+  model_low?: number;
+  model_high?: number;
 };
 
 export type ReportComment = {
@@ -142,5 +145,38 @@ export function sanitizeReport(r: Report, maxById: Record<string, number>): Repo
     criteria,
     comments: r.comments.filter((c) => c.criterion_id in maxById || c.criterion_id === "general").slice(0, 40),
     priorities: r.priorities.slice(0, 3),
+  };
+}
+
+// TOK essays: the marker places essays a level or more below IB examiners (tested
+// 2026-12-11 on IB's published essays), and examiners themselves differ by about a
+// level. So a TOK essay shows the level found and the one above, not one mark.
+export const TOK_LEVELS = ["Rudimentary", "Basic", "Satisfactory", "Good", "Excellent"] as const;
+
+const levelOf = (mark: number) => Math.min(5, Math.max(1, Math.ceil(mark / 2)));
+
+/** e.g. 5 → 5–8 (Satisfactory to Good), 7 → 7–10, 9 → 9–10. 0 stays 0. */
+export function levelRange(low: number): [number, number] {
+  if (low <= 0) return [0, 0];
+  const l = levelOf(low);
+  return [2 * l - 1, Math.min(10, 2 * l + 2)];
+}
+
+/** "Good to Excellent", or "Excellent" at the top; null for 0. */
+export function levelLabel(low: number): string | null {
+  if (low <= 0) return null;
+  const l = levelOf(low);
+  return l === 5 ? TOK_LEVELS[4] : `${TOK_LEVELS[l - 1]} to ${TOK_LEVELS[l]}`;
+}
+
+/** Widens each assessed mark to its two-level range, keeping the marker's own mark. */
+export function widenToLevels(r: Report): Report {
+  return {
+    ...r,
+    criteria: r.criteria.map((c) => {
+      if (c.not_assessed || c.model_low !== undefined) return c;
+      const [low, high] = levelRange(c.mark_low);
+      return { ...c, model_low: c.mark_low, model_high: c.mark_high, mark_low: low, mark_high: high };
+    }),
   };
 }

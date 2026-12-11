@@ -68,7 +68,7 @@ export async function reviewTask(set: CriteriaSet, input: ReviewInput): Promise<
   ].filter(Boolean);
   const prev = input.previous
     ? `\n\nThe review of their previous draft (for comparison; mark this draft on its own merits):\n${JSON.stringify({
-        criteria: input.previous.criteria.map((c) => ({ id: c.id, mark_low: c.mark_low, mark_high: c.mark_high, to_raise: c.to_raise })),
+        criteria: input.previous.criteria.map((c) => ({ id: c.id, mark_low: c.model_low ?? c.mark_low, mark_high: c.model_high ?? c.mark_high, to_raise: c.to_raise })),
         priorities: input.previous.priorities.map((p, i) => ({ index: i, title: p.title })),
       })}\nIn progress, say in two or three sentences what changed since then, and list the indexes of the previous priorities this draft has dealt with.`
     : "\n\nThis is the first draft reviewed: leave progress.summary empty and progress.addressed_priorities empty.";

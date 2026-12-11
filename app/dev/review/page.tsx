@@ -1,14 +1,24 @@
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import type { ReviewDraft, ReviewProject } from "@/lib/data/supabase/reviews";
-import type { Report } from "@/lib/review/report";
+import { widenToLevels, type Report } from "@/lib/review/report";
 import { criteriaView } from "@/lib/review/view";
 import { ProjectView } from "@/components/review/ProjectView";
 
 export const metadata: Metadata = { title: "Coursework review (demo)", robots: { index: false } };
 
 // Dev-only: the /review project page with sample data (no sign-in, migration
-// 65 or API calls needed). ?s=done|checked|marking|failed. Not served in production.
+// 65 or API calls needed). ?s=done|checked|marking|failed, ?k=tok for a TOK essay
+// (shown as a two-level range). Not served in production.
+const TOK_REPORT: Report = widenToLevels({
+  summary: "A focused essay on interpretation in history and the arts, with specific examples and counterclaims in both areas.",
+  criteria: [{ id: "essay", not_assessed: false, mark_low: 7, mark_high: 7, why: "Focused on the title, linked effectively to two areas of knowledge, with counterclaims answered in each.", strengths: ["Two historians' readings of the same sources are set against each other."], to_raise: ["Draw out what the arts paragraph means for the title before the conclusion."] }],
+  comments: [],
+  priorities: [{ title: "Pin down 'reliable'", detail: "Say early what would make interpretation reliable, then test each example against it.", criterion_id: "essay" }],
+  progress: { summary: "", addressed_priorities: [] },
+  notes: [],
+});
+
 const REPORT: Report = {
   summary:
     "A clear, well-organised exploration with a genuine personal angle. The modelling is correct, but the mathematics stays close to the syllabus and the reflection mostly describes what you did rather than questioning it, which caps D and E.",
@@ -35,9 +45,10 @@ const REPORT: Report = {
   notes: ["About 14 pages, within the 12–20 page range."],
 };
 
-export default async function ReviewDemoPage({ searchParams }: { searchParams: Promise<{ s?: string }> }) {
+export default async function ReviewDemoPage({ searchParams }: { searchParams: Promise<{ s?: string; k?: string; free?: string }> }) {
   if (process.env.NODE_ENV === "production") notFound();
-  const { s = "done" } = await searchParams;
+  const { s = "done", k } = await searchParams;
+  const tok = k === "tok";
   const status = (["done", "checked", "marking", "failed"].includes(s) ? s : "done") as ReviewDraft["status"];
   const iso = new Date().toISOString();
   const draft: ReviewDraft = {
@@ -46,7 +57,7 @@ export default async function ReviewDemoPage({ searchParams }: { searchParams: P
     fileName: "maths-ia-draft-2.pdf",
     status,
     precheck: { readable: true, matches_kind: true, matches_reason: "", page_count: 14, word_estimate: 3100, has_identifying_info: true, identifying_detail: "a name in the page header", title_found: "Modelling the spread of a rumour", issues: [] },
-    report: status === "done" ? REPORT : null,
+    report: status === "done" ? (tok ? TOK_REPORT : REPORT) : null,
     error: status === "failed" ? "The review ran too long" : null,
     claimedAt: iso,
     finishedAt: iso,
@@ -55,18 +66,19 @@ export default async function ReviewDemoPage({ searchParams }: { searchParams: P
   };
   const project: ReviewProject = {
     id: "demo",
-    kind: "ia",
-    subjectId: "math_aa",
+    kind: tok ? "tok_essay" : "ia",
+    subjectId: tok ? null : "math_aa",
     level: "HL",
     title: "Maths IA: modelling the spread of a rumour",
     question: "How well does a logistic model describe how a rumour spreads through a school?",
     createdAt: iso,
     updatedAt: iso,
-    drafts: [draft, { ...draft, id: "demo-1", version: 1, fileName: "maths-ia-draft-1.pdf", status: "done", report: { ...REPORT, criteria: REPORT.criteria.map((c) => ({ ...c, mark_low: Math.max(0, c.mark_low - 1), mark_high: Math.max(0, c.mark_low - 1) })) } }],
+    drafts: tok ? [draft] : [draft, { ...draft, id: "demo-1", version: 1, fileName: "maths-ia-draft-1.pdf", status: "done", report: { ...REPORT, criteria: REPORT.criteria.map((c) => ({ ...c, mark_low: Math.max(0, c.mark_low - 1), mark_high: Math.max(0, c.mark_low - 1) })) } }],
   };
+  const view = tok ? criteriaView("tok_essay", null, { level: null, examYear: 2027 })! : criteriaView("ia", "math_aa", { level: "HL", examYear: 2027 })!;
   return (
     <div className="max-w-[1320px] mx-auto px-md py-xl">
-      <ProjectView project={project} criteria={criteriaView("ia", "math_aa", { level: "HL", examYear: 2027 })!} allowance={{ used: 2, cap: 6, remaining: 4, resetsAt: new Date(Date.UTC(2026, 11, 1)).toISOString(), free: null }} canStart isPro={!("free" in (await searchParams))} subjectName="Mathematics: analysis and approaches" selectedId="demo-2" fileUrl={status === "done" ? "/dev/review/sample.pdf" : null} level="HL" />
+      <ProjectView project={project} criteria={view} allowance={{ used: 2, cap: 6, remaining: 4, resetsAt: new Date(Date.UTC(2026, 11, 1)).toISOString(), free: null }} canStart isPro={!("free" in (await searchParams))} subjectName="Mathematics: analysis and approaches" selectedId="demo-2" fileUrl={status === "done" ? "/dev/review/sample.pdf" : null} level="HL" />
     </div>
   );
 }
