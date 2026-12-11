@@ -2,11 +2,11 @@ import Link from "next/link";
 
 export type DeadlineTab = "prompts" | "analytics" | "review" | "reports";
 
-/** Prompts | Analytics | Missing answers | Reports inside Admin → Deadline. Counts show what's waiting. */
+/** Analytics | Prompts | Missing answers | Reports inside Admin → Deadline. Counts show what's waiting. */
 export function DeadlineTabs({ current, waiting }: { current: DeadlineTab; waiting?: { review?: number; reports?: number } }) {
   const tabs = [
-    { key: "prompts", href: "/admin/deadline", label: "Prompts" },
-    { key: "analytics", href: "/admin/deadline/analytics", label: "Analytics" },
+    { key: "analytics", href: "/admin/deadline", label: "Analytics" },
+    { key: "prompts", href: "/admin/deadline/prompts", label: "Prompts" },
     { key: "review", href: "/admin/deadline/review", label: "Missing answers", n: waiting?.review },
     { key: "reports", href: "/admin/deadline/reports", label: "Reports", n: waiting?.reports },
   ] as const;

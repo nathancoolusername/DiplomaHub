@@ -1,10 +1,10 @@
 import Link from "next/link";
 
-/** Puzzles | Insights switch inside Admin → Forty-Five. */
+/** Insights | Puzzles switch inside Admin → Forty-Five. */
 export function FortyFiveTabs({ current }: { current: "puzzles" | "insights" }) {
   const tabs = [
-    { key: "puzzles", href: "/admin/forty-five", label: "Puzzles" },
-    { key: "insights", href: "/admin/forty-five/insights", label: "Insights" },
+    { key: "insights", href: "/admin/forty-five", label: "Insights" },
+    { key: "puzzles", href: "/admin/forty-five/puzzles", label: "Puzzles" },
   ] as const;
   return (
     <nav aria-label="Forty-Five admin" className="inline-flex rounded-full border border-outline-variant bg-surface-container-lowest p-0.5">

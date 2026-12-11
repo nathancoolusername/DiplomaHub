@@ -1,52 +1,27 @@
-import { getDeadlineBank } from "@/app/lib/actions/admin-deadline";
-import { DeadlineBank } from "@/components/admin/DeadlineBank";
-import { DeadlineEditor } from "@/components/admin/DeadlineEditor";
-import { PageHeader, StatCard, StatGrid, StatsError } from "@/components/admin/ui";
+import { parseRange } from "@/app/lib/admin-stats";
+import { getDeadlineAnalytics, getDeadlineWaiting } from "@/app/lib/admin-deadline-stats";
+import { DeadlineAnalyticsView } from "@/components/admin/DeadlineAnalyticsView";
 import { DeadlineTabs } from "@/components/admin/DeadlineTabs";
-import { getDeadlineWaiting } from "@/app/lib/admin-deadline-stats";
+import { PageHeader, RangeSelect, StatsError } from "@/components/admin/ui";
 
-// Admin → Deadline (migration 56): the party game's prompt bank, edited here.
-// Missing answers, reports and game analytics come with the rest of the tab.
-export default async function AdminDeadlinePage() {
-  const [bank, waiting] = await Promise.all([getDeadlineBank(), getDeadlineWaiting()]);
+type Props = { searchParams: Promise<{ range?: string }> };
+
+// Admin → Deadline → Analytics: games, how people arrive, how prompts end, how answers match.
+export default async function AdminDeadlineAnalytics({ searchParams }: Props) {
+  const range = parseRange((await searchParams).range);
+  const [result, waiting] = await Promise.all([getDeadlineAnalytics(range), getDeadlineWaiting()]);
   const header = (
     <PageHeader
       title="Deadline"
-      description="The party game's prompts and answers. Edit them here: every save is live for the next prompt that comes up."
-      right={<DeadlineTabs current="prompts" waiting={waiting} />}
+      description="How the party game is played: games, arrivals, prompts and answers."
+      right={<div className="flex flex-wrap items-center gap-sm"><DeadlineTabs current="analytics" waiting={waiting} /><RangeSelect basePath="/admin/deadline" range={range} /></div>}
     />
   );
-  if (!bank.success) return (<>{header}<StatsError error={bank.error} /><DeadlineBank /></>);
-
-  const on = bank.data.filter((p) => p.active);
-  const answers = on.reduce((n, p) => n + p.answers.length, 0);
-  const subjects = new Map<string, { prompts: number; answers: number }>();
-  for (const p of on) {
-    const s = subjects.get(p.subject) ?? { prompts: 0, answers: 0 };
-    s.prompts++;
-    s.answers += p.answers.length;
-    subjects.set(p.subject, s);
-  }
+  if (!result.ok) return (<>{header}<StatsError error={result.error} /></>);
   return (
     <>
       {header}
-      <StatGrid>
-        <StatCard accent label="Prompts in play" value={on.length} hint={bank.data.length > on.length ? `${bank.data.length - on.length} switched off` : undefined} />
-        <StatCard label="Answers" value={answers} hint={on.length ? `${Math.round(answers / on.length)} per prompt` : undefined} />
-        <StatCard label="Subjects" value={subjects.size} />
-        <StatCard label="Reviewed" value={`${on.filter((p) => p.extra?.reviewed === true).length} / ${on.length}`} />
-      </StatGrid>
-      {subjects.size > 0 && (
-        <ul className="flex flex-wrap gap-xs" aria-label="Prompts per subject">
-          {[...subjects.entries()].sort((a, b) => b[1].prompts - a[1].prompts).map(([subject, s]) => (
-            <li key={subject} className="rounded-full border border-outline-variant bg-surface-container-lowest px-md py-1 text-label-md text-on-surface-variant">
-              <span className="font-semibold text-on-surface">{subject}</span> {s.prompts} prompts · {s.answers.toLocaleString()} answers
-            </li>
-          ))}
-        </ul>
-      )}
-      <DeadlineEditor initial={bank.data} />
-      <DeadlineBank />
+      <DeadlineAnalyticsView data={result.data} range={range} />
     </>
   );
 }

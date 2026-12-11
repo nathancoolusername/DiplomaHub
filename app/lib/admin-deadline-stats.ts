@@ -27,6 +27,13 @@ async function all<T>(page: (from: number, to: number) => PromiseLike<{ data: T[
   }
 }
 
+/** Runs an .in(ids) query 150 ids at a time: hundreds of ids in one URL get "Bad Request". */
+async function inChunks<T>(ids: string[], run: (part: string[]) => Promise<T[]>): Promise<T[]> {
+  const parts: string[][] = [];
+  for (let i = 0; i < ids.length; i += 150) parts.push(ids.slice(i, i + 150));
+  return (await Promise.all(parts.map(run))).flat();
+}
+
 const day = (iso: string) => iso.slice(0, 10);
 function daySeries(dates: string[], days: number): DayPoint[] {
   const counts = new Map<string, number>();
@@ -92,7 +99,8 @@ export async function getDeadlineAnalytics(range: Range): Promise<Result<Deadlin
     ]);
     const finished = games.filter((g) => g.end_reason === "won");
     const players = new Set(
-      (await all<{ user_id: string }>((f, t) => admin.from("dl_game_players").select("user_id").in("game_id", games.length ? games.map((g) => g.id) : ["00000000-0000-0000-0000-000000000000"]).order("game_id").order("user_id").range(f, t)))
+      // Filtered through the game's start time, not .in(game ids): hundreds of ids made the URL too long ("Bad Request").
+      (await all<{ user_id: string }>((f, t) => admin.from("dl_game_players").select("user_id, dl_games!inner(started_at)").gte("dl_games.started_at", since).order("game_id").order("user_id").range(f, t)))
         .map((p) => p.user_id),
     ).size;
     const pct = (n: number) => (games.length ? Math.round((100 * n) / games.length) : null);
@@ -175,10 +183,10 @@ export async function getDeadlineReview(): Promise<Result<ReviewPrompt[]>> {
     const ids = [...new Set([...rejects.map((r) => r.prompt_id), ...accepted.map((a) => a.prompt_id)])];
     if (!ids.length) return { ok: true, data: [] };
     const [prompts, answers, forms] = await Promise.all([
-      all<{ id: string; slug: string; text: string; active: boolean; deny_forms: string[]; extra: Record<string, unknown> }>(
-        (f, t) => admin.from("dl_prompts").select("id, slug, text, active, deny_forms, extra").in("id", ids).order("id").range(f, t)),
-      all<{ prompt_id: string; canonical: string; aliases: string[] }>((f, t) => admin.from("dl_prompt_answers").select("prompt_id, canonical, aliases").in("prompt_id", ids).order("id").range(f, t)),
-      all<{ prompt_id: string; form: string }>((f, t) => admin.from("dl_answer_forms").select("prompt_id, form").in("prompt_id", ids).order("answer_id").order("form").range(f, t)),
+      inChunks(ids, (part) => all<{ id: string; slug: string; text: string; active: boolean; deny_forms: string[]; extra: Record<string, unknown> }>(
+        (f, t) => admin.from("dl_prompts").select("id, slug, text, active, deny_forms, extra").in("id", part).order("id").range(f, t))),
+      inChunks(ids, (part) => all<{ prompt_id: string; canonical: string; aliases: string[] }>((f, t) => admin.from("dl_prompt_answers").select("prompt_id, canonical, aliases").in("prompt_id", part).order("id").range(f, t))),
+      inChunks(ids, (part) => all<{ prompt_id: string; form: string }>((f, t) => admin.from("dl_answer_forms").select("prompt_id, form").in("prompt_id", part).order("answer_id").order("form").range(f, t))),
     ]);
     const out: ReviewPrompt[] = [];
     for (const p of prompts) {

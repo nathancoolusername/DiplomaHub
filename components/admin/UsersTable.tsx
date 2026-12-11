@@ -23,13 +23,16 @@ const VIEWS: [View, string][] = [["members", "Members"], ["guests", "Guests"], [
 export function UsersTable({
   initialItems,
   initialTotalCount,
+  initialSearch = "",
 }: {
   initialItems: AdminUserRow[];
   initialTotalCount: number;
+  /** Already applied to initialItems (from ?q=). */
+  initialSearch?: string;
 }) {
   const [items, setItems] = useState(initialItems);
   const [totalCount, setTotalCount] = useState(initialTotalCount);
-  const [search, setSearch] = useState("");
+  const [search, setSearch] = useState(initialSearch);
   const [page, setPage] = useState(1);
   const [view, setView] = useState<View>("members");
   const [loading, setLoading] = useState(false);
