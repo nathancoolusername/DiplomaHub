@@ -1,5 +1,5 @@
 // Forty-Five puzzle checks, shared by scripts/forty-five/validate.mts and
-// the admin review page (/admin/forty-five). Pure: no I/O.
+// the admin review page (/admin/forty-five/puzzles). Pure: no I/O.
 
 import { GROUP_SUBJECTS, SUBJECTS, type SourcePuzzle } from "./format.ts";
 

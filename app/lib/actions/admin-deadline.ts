@@ -139,7 +139,7 @@ export async function importDeadlineBank(files: unknown, retireMissing: boolean)
     for (const [i, batch] of batches.entries()) {
       const res = await admin.rpc("dl_import_bank", { p_prompts: batch, p_retire_missing: retireMissing, p_all_slugs: allSlugs });
       if (res.error) {
-        revalidatePath("/admin/deadline");
+        revalidatePath("/admin/deadline", "layout");
         return {
           success: false,
           error: `Import stopped at batch ${i + 1} of ${batches.length}${i ? " (the earlier batches are in; import again to finish)" : "; nothing was changed"}: ${res.error.message}`,
@@ -154,7 +154,7 @@ export async function importDeadlineBank(files: unknown, retireMissing: boolean)
       total.prompts_retired += r.prompts_retired;
       total.warnings.push(...r.warnings);
     }
-    revalidatePath("/admin/deadline");
+    revalidatePath("/admin/deadline", "layout");
     return { success: true, data: total };
   } catch (e) {
     return { success: false, error: (e as Error).message };
@@ -188,7 +188,7 @@ export async function saveDeadlinePrompt(p: DeadlinePromptEdit): Promise<ActionR
   try {
     const saved = await readPrompt(admin, { slug: p.slug });
     if (!saved) return { success: false, error: "Saved, but couldn't read it back." };
-    revalidatePath("/admin/deadline");
+    revalidatePath("/admin/deadline", "layout");
     return { success: true, data: { prompt: withoutId(saved), warnings: r.warnings } };
   } catch (e) {
     return { success: false, error: (e as Error).message };
@@ -201,7 +201,7 @@ export async function setDeadlinePromptActive(slug: string, active: boolean): Pr
   if (!admin) return { success: false, error: "Not authorised" };
   const { error } = await admin.from("dl_prompts").update({ active }).eq("slug", slug);
   if (error) return { success: false, error: error.message };
-  revalidatePath("/admin/deadline");
+  revalidatePath("/admin/deadline", "layout");
   return { success: true, data: null };
 }
 

@@ -160,11 +160,11 @@ export async function reviewFortyFive(id: string, status: FortyFiveStatus, note?
   if (row.scheduled_for && status !== "approved") {
     const filled = await fillCalendar(admin, id);
     if (!filled.success) {
-      revalidatePath("/admin/forty-five");
+      revalidatePath("/admin/forty-five", "layout");
       return { success: false, error: `Pulled, but its day wasn't refilled: ${filled.error}` };
     }
   }
-  revalidatePath("/admin/forty-five");
+  revalidatePath("/admin/forty-five", "layout");
   return { success: true, data: null };
 }
 
@@ -192,7 +192,7 @@ export async function saveFortyFiveGroups(id: string, groups: SourceGroup[]): Pr
   const ins = await admin.from("forty_five_groups").insert(cleaned.map((g) => ({ ...g, puzzle_id: id })));
   if (ins.error) return { success: false, error: `${ins.error.message} (groups were cleared; save again)` };
   await admin.from("forty_five_puzzles").update({ updated_at: new Date().toISOString() }).eq("id", id);
-  revalidatePath("/admin/forty-five");
+  revalidatePath("/admin/forty-five", "layout");
   return { success: true, data: check };
 }
 
@@ -247,7 +247,7 @@ export async function scheduleFortyFive(): Promise<ActionResult<{ placed: number
   const admin = await requireAdmin();
   if (!admin) return { success: false, error: "Not authorised" };
   const r = await fillCalendar(admin);
-  revalidatePath("/admin/forty-five");
+  revalidatePath("/admin/forty-five", "layout");
   return r;
 }
 
@@ -261,7 +261,7 @@ export async function unscheduleFortyFive(id: string): Promise<ActionResult<null
   const { error } = await admin.from("forty_five_puzzles").update({ scheduled_for: null, updated_at: new Date().toISOString() }).eq("id", id);
   if (error) return { success: false, error: error.message };
   const filled = await fillCalendar(admin, id);
-  revalidatePath("/admin/forty-five");
+  revalidatePath("/admin/forty-five", "layout");
   if (!filled.success) return { success: false, error: `Unscheduled, but its day wasn't refilled: ${filled.error}` };
   return { success: true, data: null };
 }

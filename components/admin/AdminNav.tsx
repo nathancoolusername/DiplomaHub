@@ -1,50 +1,114 @@
 "use client";
 
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
-import { BarChart3, Bot, Compass, Crown, Grid3x3, LayoutDashboard, MessageSquare, Route, ShieldCheck, Timer, UserPlus, Users, UsersRound, FileCheck2 } from "lucide-react";
+import { usePathname, useRouter } from "next/navigation";
+import { ADMIN_GROUPS, ADMIN_TABS } from "@/components/admin/admin-tabs";
+import { getAdminBadges } from "@/app/lib/actions/admin-inbox";
 
-const TABS = [
-  { href: "/admin", label: "Overview", Icon: LayoutDashboard, exact: true },
-  { href: "/admin/users", label: "Users", Icon: Users },
-  { href: "/admin/pro", label: "Pro", Icon: Crown },
-  { href: "/admin/bro", label: "Bro", Icon: Bot },
-  { href: "/admin/reviews", label: "Reviews", Icon: FileCheck2 },
-  { href: "/admin/hub", label: "Hub", Icon: Compass },
-  { href: "/admin/practice", label: "Practice", Icon: BarChart3 },
-  { href: "/admin/forty-five", label: "Forty-Five", Icon: Grid3x3 },
-  { href: "/admin/deadline", label: "Deadline", Icon: Timer },
-  { href: "/admin/system", label: "System", Icon: UsersRound },
-  { href: "/admin/signups", label: "Sign-ups", Icon: UserPlus },
-  { href: "/admin/content", label: "Moderation", Icon: ShieldCheck },
-  { href: "/admin/feedback", label: "Feedback", Icon: MessageSquare },
-  { href: "/admin/roadmap", label: "Roadmap", Icon: Route },
-] as const;
+/** Which top-level tab a path belongs to (the longest match, so /admin isn't everything). */
+function activeHref(pathname: string): string | undefined {
+  return ADMIN_TABS.filter((t) => (t.exact ? pathname === t.href : pathname === t.href || pathname.startsWith(`${t.href}/`)))
+    .sort((a, b) => b.href.length - a.href.length)[0]?.href;
+}
 
-/** The admin tab bar: scrolls sideways on phones, highlights the current page. */
-export function AdminNav() {
+const isTyping = (t: EventTarget | null) =>
+  t instanceof HTMLElement && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName));
+
+/**
+ * Every admin tab at once: a sidebar on wide screens, wrapped chips on narrow
+ * ones (no sideways scrolling). Badges count open to-dos. Keys: [ and ] move to
+ * the previous and next tab, Alt+1–9 jump to the first nine.
+ */
+export function AdminNav({ badges: initial = {} }: { badges?: Record<string, number> }) {
   const pathname = usePathname();
+  const router = useRouter();
+  const current = activeHref(pathname);
+  const [badges, setBadges] = useState(initial);
+
+  // Recount on every tab change, so a queue you just cleared loses its badge.
+  const first = useRef(true);
+  useEffect(() => {
+    if (first.current) {
+      first.current = false;
+      return;
+    }
+    let cancelled = false;
+    getAdminBadges().then((b) => !cancelled && setBadges(b)).catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [pathname]);
+
+  useEffect(() => {
+    function onKey(e: KeyboardEvent) {
+      if (isTyping(e.target) || e.metaKey || e.ctrlKey || document.querySelector("dialog[open]")) return;
+      const i = ADMIN_TABS.findIndex((t) => t.href === current);
+      let next: number | null = null;
+      if (!e.altKey && (e.key === "]" || e.key === "[")) next = (i + (e.key === "]" ? 1 : -1) + ADMIN_TABS.length) % ADMIN_TABS.length;
+      // e.code, not e.key: on a Mac Alt+1 types "¡".
+      else if (e.altKey && /^Digit[1-9]$/.test(e.code)) next = Number(e.code.slice(5)) - 1;
+      if (next === null || !ADMIN_TABS[next]) return;
+      e.preventDefault();
+      router.push(ADMIN_TABS[next].href);
+    }
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [current, router]);
+
+  let n = 0;
   return (
-    <nav aria-label="Admin" className="-mx-md px-md md:mx-0 md:px-0 overflow-x-auto">
-      <ul className="flex gap-xs min-w-max border-b border-outline-variant">
-        {TABS.map(({ href, label, Icon, ...rest }) => {
-          const active = "exact" in rest ? pathname === href : pathname.startsWith(href);
-          return (
-            <li key={href}>
-              <Link
-                href={href}
-                aria-current={active ? "page" : undefined}
-                className={`-mb-px inline-flex items-center gap-xs px-md py-sm text-body-md font-semibold border-b-2 transition-colors ${
-                  active ? "border-primary text-primary" : "border-transparent text-on-surface-variant hover:text-primary"
-                }`}
-              >
-                <Icon size={16} aria-hidden="true" />
-                {label}
-              </Link>
-            </li>
-          );
-        })}
+    <nav aria-label="Admin" className="lg:sticky lg:top-md lg:self-start">
+      <ul className="flex flex-wrap gap-x-md gap-y-sm lg:flex-col lg:gap-md">
+        {ADMIN_GROUPS.map((group) => (
+          <li key={group.label} className="flex flex-col gap-px">
+            <p className="hidden lg:block px-sm pb-xs text-label-sm font-semibold uppercase tracking-wide text-on-surface-variant">{group.label}</p>
+            <ul aria-label={group.label} className="flex flex-wrap gap-xs lg:flex-col lg:gap-px">
+              {group.tabs.map(({ href, label, Icon }) => {
+                const index = ++n;
+                const active = href === current;
+                const badge = badges[href] ?? 0;
+                return (
+                  <li key={href}>
+                    <Link
+                      href={href}
+                      aria-current={active ? "page" : undefined}
+                      aria-keyshortcuts={index <= 9 ? `Alt+${index}` : undefined}
+                      title={index <= 9 ? `Alt+${index}` : undefined}
+                      className={`flex items-center gap-sm rounded-full lg:rounded-lg px-md lg:px-sm py-1.5 text-body-md font-semibold transition-colors ${
+                        active
+                          ? "bg-primary text-on-primary"
+                          : "bg-surface-container-lowest lg:bg-transparent text-on-surface-variant hover:text-primary hover:bg-surface-container"
+                      }`}
+                    >
+                      <Icon size={16} aria-hidden="true" />
+                      <span className="flex-1">{label}</span>
+                      {badge > 0 && (
+                        <span
+                          className={`min-w-5 rounded-full px-1.5 text-center text-label-sm font-bold leading-5 tabular-nums ${
+                            active ? "bg-on-primary/20 text-on-primary" : "bg-error text-on-error"
+                          }`}
+                        >
+                          <span className="sr-only">, </span>
+                          {badge > 99 ? "99+" : badge}
+                          <span className="sr-only"> to do</span>
+                        </span>
+                      )}
+                    </Link>
+                  </li>
+                );
+              })}
+            </ul>
+          </li>
+        ))}
       </ul>
+      <p className="hidden lg:block mt-lg px-sm text-label-sm text-on-surface-variant">
+        <kbd className="font-semibold">[</kbd> <kbd className="font-semibold">]</kbd> previous / next tab
+        <br />
+        <kbd className="font-semibold">Alt</kbd>+<kbd className="font-semibold">1–9</kbd> jump to a tab
+        <br />
+        <kbd className="font-semibold">⌘K</kbd> or <kbd className="font-semibold">/</kbd> search
+      </p>
     </nav>
   );
 }
