@@ -7,7 +7,7 @@ import type { SubjectId } from "@/lib/data/types";
 
 // Grounding for Bro: the question a student has open (player, marking or
 // results page), with their answer and, when they're allowed to see it,
-// the real markscheme. Loaded on the server from the attempt id: the
+// its markscheme. Loaded on the server from the attempt id: the
 // attempt must be theirs and the question must be in it, so Bro can never
 // be used to read the question bank. The same lock as reveal_markscheme():
 // a timed set or an essay still in progress gets the question only.
@@ -76,7 +76,7 @@ export async function loadQuestionForBro(userId: string, ref: QuestionRef): Prom
   }
 
   const ms = toMarkscheme(row);
-  lines.push("MARKSCHEME (the official one for this question; ground your help in it):");
+  lines.push("MARKSCHEME (DiplomaHub's own for this question, not an official IB one; ground your help in it):");
   if (ms.correctOption) lines.push(`Correct option: ${ms.correctOption}`);
   for (const p of ms.parts) {
     const ticked = answer.tickedPoints[p.label] ?? [];

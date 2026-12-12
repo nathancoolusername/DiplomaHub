@@ -272,13 +272,6 @@ export const ResourceTypeTag: Record<string, JSX.Element> = {
       subject notes
     </span>
   ),
-  "Past Paper": (
-    <span
-      className={`px-md py-sm rounded-xl text-label-md bg-secondary-container text-secondary font-bold uppercase`}
-    >
-      past paper
-    </span>
-  ),
   Other: (
     <span
       className={`px-md py-sm rounded-xl text-label-md bg-secondary-container text-secondary font-bold uppercase`}

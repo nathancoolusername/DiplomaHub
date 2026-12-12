@@ -189,7 +189,7 @@ export async function TryIt() {
   );
 }
 
-const RESOURCE_TYPES = ["Subject notes", "IA exemplars", "EE exemplars", "TOK exemplars", "Past papers", "Guides", "Templates"];
+const RESOURCE_TYPES = ["Subject notes", "IA exemplars", "EE exemplars", "TOK exemplars", "Guides", "Templates"];
 
 /** The library: every subject, including the ones practice doesn't cover yet. Real counts and real featured resources. */
 export async function LibrarySection() {
@@ -203,7 +203,7 @@ export async function LibrarySection() {
           <p className={eyebrow}>The library</p>
           <h2 className={h2}>Practice is growing subject by subject. Resources already cover every one.</h2>
           <p className="text-body-lg text-on-surface-variant">
-            {stats ? `${stats.resourceCount}+` : "Hundreds of"} notes, exemplar IAs, EEs and TOK essays, guides and past papers, shared by IB
+            {stats ? `${stats.resourceCount}+` : "Hundreds of"} notes, exemplar IAs, EEs and TOK essays and guides, shared by IB
             students across {stats ? stats.subjectCount : "every"} subjects. And they&apos;re where you need them: open any deadline on your Hub
             and the matching resources are right there.
           </p>
