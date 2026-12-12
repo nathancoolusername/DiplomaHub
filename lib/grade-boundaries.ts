@@ -2,9 +2,8 @@
 // percentage (Progress page, Bro). Lower bounds for grades 2–7, in %: a
 // score at or above a bound gets that grade.
 //
-// SOURCE: the IB's "MAY 2025 Grade boundaries for Diploma programme
-// coordinators" (FINAL / overall subject boundaries), from Nathan's copy on
-// 2026-11-14. Each value is the average of that subject and level's time
+// SOURCE: the IB's May 2025 overall subject grade boundaries (added
+// 2026-11-14). Each value is the average of that subject and level's time
 // zones (the comment lists which), rounded, since most students don't know
 // theirs. A student can replace a subject's boundaries with their school's
 // (student_boundaries, migration 42); those win.
