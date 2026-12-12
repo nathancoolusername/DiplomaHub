@@ -317,6 +317,18 @@ export async function getPastSets(options: { subjectId?: string; limit?: number 
  * first. A set counts as finished once it reaches the marking/results page,
  * so it's never offered again here.
  */
+/** How many sets the student has finished (reached marking or results). New students start on shorter sets. */
+export async function getFinishedSetCount(): Promise<number> {
+  const uid = await requireUserId();
+  const { count, error } = await (await db())
+    .from("attempts")
+    .select("id", { count: "exact", head: true })
+    .eq("user_id", uid)
+    .in("status", ["marking", "marked"]);
+  check(error);
+  return count ?? 0;
+}
+
 export async function getRecentSessions(limit = 3): Promise<RecentSession[]> {
   const uid = await requireUserId();
   const { data, error } = await (await db())
@@ -327,7 +339,8 @@ export async function getRecentSessions(limit = 3): Promise<RecentSession[]> {
       attempt_answers(question_id, part_answers, selected_option, on_paper, ticked_points, criterion_marks, time_spent_s, marks_awarded)`,
     )
     .eq("user_id", uid)
-    .eq("status", "in_progress")
+    // Sets waiting to be marked count too: the work is done, only the ticks are left.
+    .in("status", ["in_progress", "marking"])
     .order("started_at", { ascending: false })
     .limit(limit);
   check(error);

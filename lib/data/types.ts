@@ -337,6 +337,8 @@ export type LeaderboardRow = {
   isPro?: boolean;
   /** Shows the Ambassador tag (public_ambassadors). */
   isAmbassador?: boolean;
+  /** Days in a row of practice (1+), shown as a streak tag. */
+  streak?: number;
 };
 export type LeaderboardPage = { total: number; rows: LeaderboardRow[] };
 export type LeaderboardStanding = { period: LeaderboardPeriod; points: number; rank: number | null; total: number; hidden: boolean };

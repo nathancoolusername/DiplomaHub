@@ -15,8 +15,10 @@ import { BRO_BUTTON_ICON_ID, closeBro, openBro, toggleBro, useBroMounted, useBro
  */
 export function BroButton({ isPro, hintPending = false, global = false }: { isPro: boolean; hintPending?: boolean; global?: boolean }) {
   // Open/closed lives in the shared store so "Talk to Bro" elsewhere can open it.
-  const { hidden, bottomOffset, open, request } = useBroPlacement();
+  const { hidden, bottomOffset, open, request, question } = useBroPlacement();
   useBroMounted(global);
+  // Without Pro, Bro still opens on a practice question (the free taste, a few messages a day).
+  const tasting = !isPro && !!(request?.question ?? question);
 
   useEffect(() => {
     if (hidden) return;
@@ -39,7 +41,7 @@ export function BroButton({ isPro, hintPending = false, global = false }: { isPr
   return (
     <>
       <div className="fixed right-6 z-40" style={{ bottom: 24 + bottomOffset }}>
-        {open && !isPro && <UpgradePopover feature="DiplomaBro" onClose={closeBro} className="absolute bottom-full mb-sm right-0" />}
+        {open && !isPro && !tasting && <UpgradePopover feature="DiplomaBro" onClose={closeBro} className="absolute bottom-full mb-sm right-0" />}
         <FirstTimeHint
           id="bro-button"
           pending={hintPending}
@@ -60,7 +62,7 @@ export function BroButton({ isPro, hintPending = false, global = false }: { isPr
             aria-label={isPro ? "Ask Bro (Ctrl+K)" : "DiplomaBro (coming soon)"}
             aria-expanded={open}
             className={`relative w-14 h-14 rounded-[50%] shadow-lg cursor-pointer transition-[transform,opacity] duration-200 ease-out hover:scale-105 motion-reduce:transition-none ${
-              open && isPro ? "opacity-0 scale-50 pointer-events-none" : "opacity-100 scale-100"
+              open && (isPro || tasting) ? "opacity-0 scale-50 pointer-events-none" : "opacity-100 scale-100"
             }`}
           >
             <DiplomaBroMark size={56} state={!isPro ? "locked" : hintPending ? "notification" : "idle"} />
@@ -69,7 +71,7 @@ export function BroButton({ isPro, hintPending = false, global = false }: { isPr
         </FirstTimeHint>
       </div>
       {/* Keyed by request so each "Talk to Bro" starts a fresh conversation view. */}
-      {open && isPro && <BroBar key={JSON.stringify(request)} onClose={closeBro} request={request} />}
+      {open && (isPro || tasting) && <BroBar key={JSON.stringify(request)} onClose={closeBro} request={request} taste={!isPro} />}
     </>
   );
 }

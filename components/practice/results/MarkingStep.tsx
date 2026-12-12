@@ -1,11 +1,11 @@
 "use client";
 
 import { AskBroButton } from "@/components/shared/bro/AskBroButton";
-import { useState, useTransition } from "react";
+import { useEffect, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import type { AttemptAnswer, AttemptResult } from "@/lib/data/types";
 import { essayMarks, tickedMarks } from "@/lib/practice/marking";
-import { confirmMarksAction } from "@/app/practice/actions";
+import { confirmMarksAction, saveAnswerAction } from "@/app/practice/actions";
 import { MathMarkdown } from "@/components/shared/MathMarkdown";
 import { QuestionFigures } from "@/components/shared/QuestionFigures";
 import { MarkPointList } from "../MarkPointList";
@@ -28,18 +28,48 @@ export function MarkingStep({ result, isPro = false }: { result: AttemptResult; 
     Object.fromEntries(toMark.filter((i) => i.question.type === "extended").map((i) => [i.question.id, i.answer.criterionMarks])),
   );
   const [saving, start] = useTransition();
+  // Ticks save as you go (save_answer keeps them while the set is in marking),
+  // so leaving half-way loses nothing: the set waits in "Pick up where you left off".
+  const dirty = useRef(new Set<string>());
+  const [autosave, setAutosave] = useState<"idle" | "saving" | "saved">("idle");
+  useEffect(() => {
+    if (dirty.current.size === 0) return;
+    const t = setTimeout(() => {
+      const ids = [...dirty.current];
+      dirty.current.clear();
+      setAutosave("saving");
+      void Promise.all(
+        ids.map((qid) => {
+          const a = result.items.find((i) => i.question.id === qid)?.answer;
+          if (!a) return null;
+          return saveAnswerAction(result.attempt.id, qid, {
+            partAnswers: a.partAnswers,
+            selectedOption: a.selectedOption,
+            onPaper: a.onPaper,
+            tickedPoints: ticks[qid] ?? {},
+            criterionMarks: essays[qid] ?? {},
+            flagged: a.flagged,
+            timeSpentS: a.timeSpentS,
+          }).catch(() => null);
+        }),
+      ).then(() => setAutosave("saved"));
+    }, 800);
+    return () => clearTimeout(t);
+  }, [ticks, essays, result]);
   const [openMcq, setOpenMcq] = useState<string | null>(null);
   const marksFor = (item: (typeof toMark)[number]) =>
     item.question.type === "extended"
       ? essayMarks(item.markscheme, essays[item.question.id] ?? {})
       : tickedMarks(item.markscheme, ticks[item.question.id] ?? {});
 
-  const toggle = (qid: string, label: string, i: number) =>
+  const toggle = (qid: string, label: string, i: number) => {
+    dirty.current.add(qid);
     setTicks((t) => {
       const current = t[qid]?.[label] ?? [];
       const next = current.includes(i) ? current.filter((x) => x !== i) : [...current, i].sort((a, b) => a - b);
       return { ...t, [qid]: { ...t[qid], [label]: next } };
     });
+  };
 
   const done = result.items.filter((i) => i.answer.marksAwarded !== null);
   const mcqs = done.filter((i) => i.question.type === "mcq");
@@ -150,7 +180,10 @@ export function MarkingStep({ result, isPro = false }: { result: AttemptResult; 
                   chosen={essays[question.id] ?? {}}
                   feedbackPoints={markscheme.feedbackPoints}
                   planMd={markscheme.workedSolutionMd}
-                  onChange={(criterion, mark) => setEssays((e) => ({ ...e, [question.id]: { ...e[question.id], [criterion]: mark } }))}
+                  onChange={(criterion, mark) => {
+                    dirty.current.add(question.id);
+                    setEssays((e) => ({ ...e, [question.id]: { ...e[question.id], [criterion]: mark } }));
+                  }}
                 />
               </>
             ) : question.parts.map((part) => {
@@ -185,8 +218,13 @@ export function MarkingStep({ result, isPro = false }: { result: AttemptResult; 
 
       <div className="fixed bottom-0 inset-x-0 z-30 bg-surface glass border-t border-outline-variant">
         <div className="max-w-[900px] mx-auto px-md h-18 flex items-center justify-between gap-md">
-          <span className="text-body-md text-on-surface tabular-nums">
-            To mark: <span className="font-semibold">{running} / {possible}</span>
+          <span className="flex flex-col">
+            <span className="text-body-md text-on-surface tabular-nums">
+              To mark: <span className="font-semibold">{running} / {possible}</span>
+            </span>
+            <span className="text-label-sm text-on-surface-variant" aria-live="polite">
+              {autosave === "saving" ? "Saving…" : autosave === "saved" ? "Ticks saved. You can finish later from Practice." : "Ticks save as you go."}
+            </span>
           </span>
           <button
             type="button"

@@ -33,6 +33,9 @@ import {
   deleteSet,
   setCoreSubjects,
   shareSet,
+  getUserSubjects,
+  getSubjectsWithQuestions,
+  getPastSets,
   type SubjectChoice,
 } from "@/lib/data";
 import { links } from "@/lib/practice/links";
@@ -231,6 +234,46 @@ export async function goAction(subjectId: SubjectId, practiceType: PracticeType,
   await getViewer();
   const level = await subjectLevel(subjectId);
   const set = await applyName(await buildSet(subjectId, practiceType, level, settings, { writtenCap: null, save: false }), name);
+  redirect(links.play(set.id));
+}
+
+/**
+ * "Keep your streak": 3 quick questions, no setup. Takes the subject of the
+ * student's latest set (else their first core subject with questions), every
+ * topic, multiple choice when there are enough (else mixed), feedback after
+ * each, and opens the player.
+ */
+export async function streakSetAction(): Promise<never> {
+  await getViewer();
+  const [subjects, withQuestions, recent] = await Promise.all([
+    getUserSubjects(),
+    getSubjectsWithQuestions().catch(() => null),
+    getPastSets({ limit: 5 }).catch(() => []),
+  ]);
+  const usable = subjects.filter(
+    (us) => us.subject.supportedTypes.includes("mcq_short") && (!withQuestions || withQuestions.includes(us.subject.id)),
+  );
+  const lastId = recent.map((p) => p.set.subjectId).find((id) => usable.some((us) => us.subject.id === id));
+  const us = usable.find((u) => u.subject.id === lastId) ?? usable.find((u) => u.isCore) ?? usable[0];
+  if (!us) redirect(links.practice());
+  const base: BuildSettings = {
+    subtopicIds: [],
+    questionType: "mcq",
+    count: 3,
+    difficulty: "exam",
+    paper: null,
+    calculator: true,
+    includeHl: us.level === "HL",
+    timer: "off",
+    mcqFeedback: "each",
+    answerOn: "screen",
+  };
+  // Multiple choice first: marked instantly, about a minute. Subjects without
+  // 3 multiple-choice questions (English, essays-only) fall back to mixed.
+  const mcq = await previewSet(us.subject.id, "mcq_short", us.level, base).catch(() => null);
+  const settings: BuildSettings = mcq && mcq.matching >= 3 ? base : { ...base, questionType: "mix" };
+  const built = await buildSet(us.subject.id, "mcq_short", us.level, settings, { writtenCap: null, save: false });
+  const set = await applyName(built, `Streak set: ${us.subject.shortName}`);
   redirect(links.play(set.id));
 }
 

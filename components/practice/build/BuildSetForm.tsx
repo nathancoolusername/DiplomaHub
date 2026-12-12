@@ -46,6 +46,7 @@ export function BuildSetForm({
   suggestion,
   savedSets,
   editing = null,
+  defaultCount = 10,
 }: {
   /** One of your sets opened here to change it (?set=<id>). */
   editing?: { setId: string; title: string; locked: boolean; settings: BuildSettings } | null;
@@ -57,6 +58,8 @@ export function BuildSetForm({
   isPro: boolean;
   suggestion: Suggestion | null;
   savedSets: PracticeSet[];
+  /** Questions a new set starts on: 5 for a student's first sets, else 10. */
+  defaultCount?: number;
 }) {
   const level = map.level;
   const papers = subject.papers.filter((p) => p.duration[level] !== undefined);
@@ -68,7 +71,7 @@ export function BuildSetForm({
   const [s, setS] = useState<BuildSettings>(() => editing?.settings ?? ({
     subtopicIds: initialTopics,
     questionType: "mix",
-    count: isEssay ? 1 : 10,
+    count: isEssay ? 1 : defaultCount,
     difficulty: "exam",
     paper: isMock ? (papers[0]?.code ?? "P1") : null,
     calculator: true,
@@ -285,7 +288,7 @@ export function BuildSetForm({
 
   const auto = () => {
     if (suggestion?.action?.type !== "practice") return;
-    set({ subtopicIds: suggestion.action.subtopicIds, count: 10, difficulty: "exam" });
+    set({ subtopicIds: suggestion.action.subtopicIds, count: defaultCount, difficulty: "exam" });
     setNote("Bro picked the topics. Change anything before you hit Go.");
   };
 

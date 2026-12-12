@@ -140,7 +140,7 @@ export function ResultsView({
         <ProNudge
           spot="practice"
           title={`${marksPossible - marksEarned} mark${marksPossible - marksEarned === 1 ? "" : "s"} dropped. Want to know exactly where?`}
-          body="With Pro, Bro takes you through each question you lost marks on, hints first, and plans a redo."
+          body="Tap Ask Bro on a question below: it's free to try today. With Pro, Bro takes you through every question you lost marks on, hints first, and plans a redo."
         />
       )}
 
