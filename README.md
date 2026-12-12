@@ -20,7 +20,7 @@ IB students spend a lot of time hunting for good exemplars and guides scattered 
 ## Features
 
 ### Resources
-- Student-uploaded exemplars (IA / EE / TOK), templates, guides, notes and past papers
+- Student-uploaded exemplars (IA / EE / TOK), templates, guides and notes
 - Each resource can carry a file, an external link, or both
 - Filter by subject, type and year, with keyword search ("IA Chemistry" matches "Chemistry IA Template")
 - Likes, saves, comments and download tracking
