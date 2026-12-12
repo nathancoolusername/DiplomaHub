@@ -13,6 +13,7 @@ import { MathMarkdown } from "@/components/shared/MathMarkdown";
 import { QuestionFigures } from "@/components/shared/QuestionFigures";
 import { openBro, useBroOverride, useBroQuestion } from "@/components/shared/bro/bro-visibility";
 import { McqAnswer } from "./McqAnswer";
+import { BroTasteCard } from "./BroTasteCard";
 import { Navigator, type DotState } from "./Navigator";
 import { PlayerTimer } from "./PlayerTimer";
 import { ShortAnswer } from "./ShortAnswer";
@@ -129,8 +130,8 @@ export function SetPlayer({
   useBroOverride(timed, BOTTOM_BAR_PX);
 
   const question = questions[index];
-  // Bro (Pro) helps with the question on screen; timed sets hide Bro, so nothing is attached then.
-  useBroQuestion(!timed && isPro && question ? { attemptId: attempt.id, questionId: question.id, label: `Question ${index + 1}` } : null);
+  // Bro helps with the question on screen (Pro, or the free taste); timed sets hide Bro, so nothing is attached then.
+  useBroQuestion(!timed && question ? { attemptId: attempt.id, questionId: question.id, label: `Question ${index + 1}` } : null);
   const answer = answers[question.id];
   const scheme = schemes[question.id] ?? null;
 
@@ -190,7 +191,8 @@ export function SetPlayer({
   );
 
   /** "Have Bro check my answer" / "review my essay": save it first, so Bro reads what's on screen, then open Bro on this question. */
-  const canAskBro = !timed && isPro;
+  // Without Pro this is the free taste (a few messages a day, this question only): see BroTasteCard.
+  const canAskBro = !timed;
   const askBro = useCallback(
     async (qid: string, label: string, prompt: string) => {
       await saveNow(qid);
@@ -340,6 +342,7 @@ export function SetPlayer({
     [questions, answers],
   );
   const unanswered = questions.filter((q) => !isAnswered(q, answers[q.id])).length;
+  const allAnswered = unanswered === 0;
   const marksTotal = questions.reduce((s, q) => s + q.totalMarks, 0);
   const marksAttempted = questions.reduce((s, q) => s + (isAnswered(q, answers[q.id]) ? q.totalMarks : 0), 0);
 
@@ -569,7 +572,7 @@ export function SetPlayer({
               key={question.id}
               question={question}
               answer={answer}
-              isPro={isPro}
+              isPro={canAskBro}
               onChange={(patch) => update(question.id, patch)}
               onAskBro={canAskBro ? (p) => void askBro(question.id, `Question ${index + 1}`, p) : undefined}
             />
@@ -580,7 +583,7 @@ export function SetPlayer({
               answer={answer}
               markscheme={timed ? null : scheme}
               timed={timed}
-              isPro={isPro}
+              isPro={canAskBro}
               revealing={revealing === question.id}
               onChange={(patch) => {
                 update(question.id, patch);
@@ -589,6 +592,16 @@ export function SetPlayer({
               onReveal={() => void reveal(question.id)}
               onAskBro={canAskBro ? (p) => void askBro(question.id, `Question ${index + 1}`, p) : undefined}
               done={timed ? undefined : afterMarking}
+            />
+          )}
+
+          {/* The free taste of Bro, under every question (most students who gave up did so after question 1). */}
+          {!isPro && canAskBro && (
+            <BroTasteCard
+              key={`taste-${question.id}`}
+              type={question.type === "mcq" ? "mcq" : question.type === "extended" ? "extended" : "short"}
+              answered={isAnswered(question, answer)}
+              onAsk={(p) => void askBro(question.id, `Question ${index + 1}`, p)}
             />
           )}
 
@@ -717,9 +730,13 @@ export function SetPlayer({
         <div className="fixed inset-0 z-100 flex items-center justify-center p-md">
           <div className="absolute inset-0 bg-scrim/40" onClick={() => !leaving && setConfirmExit(false)} aria-hidden="true" />
           <div role="alertdialog" aria-label="Leave the set?" className="relative w-full max-w-110 rounded-2xl bg-surface-raised glass border border-outline-variant shadow-xl p-lg flex flex-col gap-md">
-            <p className="font-serif font-bold text-headline-md text-on-surface">Leave the set?</p>
+            <p className="font-serif font-bold text-headline-md text-on-surface">{allAnswered ? "You've answered everything" : "Leave the set?"}</p>
             <p className="text-body-md text-on-surface-variant">
-              Your answers are saved. Carry on later from &ldquo;Pick up where you left off&rdquo; on Practice or the Hub, or delete this set.
+              {allAnswered
+                ? straightToResults
+                  ? "Your results are ready. See them now, or leave and they'll wait for you on Practice."
+                  : "One step left: tick your marks against the markscheme to get your results. Or leave and it waits for you on Practice."
+                : "Your answers are saved. Carry on later from \u201cPick up where you left off\u201d on Practice or the Hub, or delete this set."}
             </p>
             {exitError && <p className="text-label-sm text-error">{exitError}</p>}
             <div className="flex flex-wrap items-center gap-sm">
@@ -742,11 +759,26 @@ export function SetPlayer({
               <button
                 type="button"
                 onClick={exit}
-                disabled={!!leaving}
-                className="rounded-lg bg-primary text-on-primary px-md py-sm text-label-md font-semibold hover:bg-primary/90 disabled:opacity-60 cursor-pointer"
+                disabled={!!leaving || finishing}
+                className={
+                  allAnswered
+                    ? "rounded-lg px-md py-sm text-label-md font-semibold text-on-surface-variant hover:text-primary disabled:opacity-60 cursor-pointer"
+                    : "rounded-lg bg-primary text-on-primary px-md py-sm text-label-md font-semibold hover:bg-primary/90 disabled:opacity-60 cursor-pointer"
+                }
               >
                 {leaving === "save" ? "Saving…" : "Save and exit"}
               </button>
+              {/* Everything answered: 93 students once left here without ever seeing their results. */}
+              {allAnswered && (
+                <button
+                  type="button"
+                  onClick={finish}
+                  disabled={!!leaving || finishing}
+                  className="rounded-lg bg-primary text-on-primary px-md py-sm text-label-md font-semibold hover:bg-primary/90 disabled:opacity-60 cursor-pointer"
+                >
+                  {finishing ? "Finishing…" : straightToResults ? "See your results" : "Mark it now"}
+                </button>
+              )}
             </div>
           </div>
         </div>

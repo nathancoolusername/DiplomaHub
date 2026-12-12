@@ -1,6 +1,6 @@
 import { notFound, redirect } from "next/navigation";
 import { links } from "@/lib/practice/links";
-import { getDismissedHints, getInstantMcqKeys, getSet, getSetQuestions, getSubject, getTopicTree, getViewer, revealMarkscheme, startOrResumeAttempt } from "@/lib/data";
+import { getDismissedHints, getInstantMcqKeys, getSet, getSetQuestions, getSubject, getTopicTree, getViewer, revealMarkscheme, startOrResumeAttempt, syncStreakTimeZone } from "@/lib/data";
 import { BOOKLET_TIP_ID, bookletFor } from "@/lib/booklets";
 import { examPaceSeconds } from "@/lib/practice/pace";
 import { SetPlayer } from "@/components/practice/player/SetPlayer";
@@ -10,7 +10,8 @@ export default async function PlayPage({ params, searchParams }: { params: Promi
   // Older links to a printed paper (?paper=1) go to marking it.
   if (paper === "1") redirect(links.markPaper(setId));
   // If the tips can't be read, the booklet tip stays hidden rather than risk repeating.
-  const [viewer, set, dismissed] = await Promise.all([getViewer(), getSet(setId), getDismissedHints().catch(() => [BOOKLET_TIP_ID])]);
+  // The streak counts days in the student's own time zone (never blocks: it swallows its errors).
+  const [viewer, set, dismissed] = await Promise.all([getViewer(), getSet(setId), getDismissedHints().catch(() => [BOOKLET_TIP_ID]), syncStreakTimeZone()]);
   if (!set) notFound();
 
   const subject = getSubject(set.subjectId);

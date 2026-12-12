@@ -1,0 +1,55 @@
+import "server-only";
+
+import { cache } from "react";
+import { headers } from "next/headers";
+import { createAdminClient } from "@/app/lib/supabase/admin";
+import { rpc } from "./client";
+
+// Practice streaks (migration 20270113120000): days in a row with at least one
+// practice question answered. Games don't count. The database trigger on
+// attempt_answers does the counting; these only read it.
+
+export type PracticeStreak = {
+  /** Days in a row, today or yesterday included; 0 once a day is missed. */
+  current: number;
+  best: number;
+  /** Practised today already (the streak is safe until their midnight). */
+  today: boolean;
+};
+
+/** The signed-in student's streak; null before the migration runs. */
+export const getMyStreak = cache(async (): Promise<PracticeStreak | null> => {
+  try {
+    const r = await rpc<{ current: number; best: number; today: boolean } | null>("my_practice_streak");
+    if (!r) return null;
+    return { current: Number(r.current) || 0, best: Number(r.best) || 0, today: !!r.today };
+  } catch {
+    return null;
+  }
+});
+
+/**
+ * Days end at the student's own midnight: Vercel says which time zone the
+ * request came from. Called where practice starts; never blocks the page.
+ */
+export async function syncStreakTimeZone(): Promise<void> {
+  try {
+    const tz = (await headers()).get("x-vercel-ip-timezone");
+    if (tz) await rpc("set_my_practice_tz", { p_tz: tz });
+  } catch {
+    // Not deployed on Vercel, or before the migration: UTC days.
+  }
+}
+
+/**
+ * Live streaks (1 day or more) for students already on a public leaderboard
+ * page; students who hid themselves are left out by the database. The ids
+ * come from the board itself, so the service role reads nothing new.
+ */
+export async function getStreaksFor(ids: (string | null | undefined)[]): Promise<Map<string, number>> {
+  const list = [...new Set(ids.filter((x): x is string => !!x))];
+  if (!list.length) return new Map();
+  const { data, error } = await createAdminClient().rpc("practice_streaks_for", { p_ids: list });
+  if (error || !data) return new Map();
+  return new Map((data as { user_id: string; streak: number }[]).map((r) => [r.user_id, Number(r.streak)]));
+}

@@ -3,7 +3,7 @@ import { notFound, redirect } from "next/navigation";
 import type { Metadata } from "next";
 import { Camera, ChevronLeft } from "lucide-react";
 import type { BuildSettings, PracticeType } from "@/lib/data/types";
-import { getSavedSets, getSet, getSetQuestions, getStrengthMap, getSubjectsWithQuestions, getSuggestions, getUserSubject, getViewer, hasOpenAttempt } from "@/lib/data";
+import { getFinishedSetCount, getSavedSets, getSet, getSetQuestions, getStrengthMap, getSubjectsWithQuestions, getSuggestions, getUserSubject, getViewer, hasOpenAttempt } from "@/lib/data";
 import { links } from "@/lib/practice/links";
 import { PRACTICE_TYPES } from "@/lib/practice/practice-types";
 import { BuildSetForm } from "@/components/practice/build/BuildSetForm";
@@ -18,6 +18,9 @@ function isPracticeType(t: string): t is PracticeType {
   return t in PRACTICE_TYPES;
 }
 
+/** Until this many finished sets, Build your set starts on 5 questions. */
+const NEW_STUDENT_SETS = 3;
+
 export const metadata: Metadata = { title: "Build your set" };
 
 // One page per practice type: "Build your set", Bro's suggestion + Auto
@@ -27,7 +30,7 @@ export default async function BuildPage({ params, searchParams }: Props) {
   if (!isPracticeType(type)) notFound();
 
   // All at once (they're all reads); the checks below still run in order.
-  const [viewer, us, practiceIds, map, allSuggestions, savedSets, set] = await Promise.all([
+  const [viewer, us, practiceIds, map, allSuggestions, savedSets, set, finished] = await Promise.all([
     getViewer(),
     getUserSubject(subjectId),
     getSubjectsWithQuestions().catch(() => null),
@@ -35,6 +38,7 @@ export default async function BuildPage({ params, searchParams }: Props) {
     getSuggestions("build", subjectId),
     getSavedSets(subjectId),
     setId ? getSet(setId) : Promise.resolve(null),
+    getFinishedSetCount().catch(() => 0),
   ]);
   if (!us || !us.subject.supportedTypes.includes(type)) notFound();
   // No questions for this subject yet: the subject page explains it.
@@ -121,6 +125,8 @@ export default async function BuildPage({ params, searchParams }: Props) {
           isPro={viewer.isPro}
           suggestion={suggestions[0] ?? null}
           savedSets={savedSets}
+          // First sets are short: 5 questions finish far more often than 10.
+          defaultCount={finished < NEW_STUDENT_SETS ? 5 : 10}
         />
       )}
     </div>

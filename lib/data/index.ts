@@ -75,6 +75,7 @@ export {
   confirmMarks,
   getAttemptResult,
   getRecentSessions,
+  getFinishedSetCount,
   getPastSets,
 } from "./supabase/practice";
 
@@ -86,6 +87,7 @@ export { getSuggestions } from "./supabase/suggestions";
 export { getBroBrief } from "./supabase/brief";
 
 // Leaderboard (practice points)
+export { getMyStreak, syncStreakTimeZone, getStreaksFor, type PracticeStreak } from "./supabase/streak";
 export { getLeaderboard, getMyStanding, getAttemptPoints, setLeaderboardHidden, getContributionBoard, getMyContribution } from "./supabase/leaderboard";
 
 // Pro waitlist ─ pro_waitlist (closed table; join_pro_waitlist, on_pro_waitlist)

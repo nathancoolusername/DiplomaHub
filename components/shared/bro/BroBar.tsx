@@ -7,6 +7,7 @@ import { BroAvatar } from "../BroAvatar";
 import { BRO_BUTTON_ICON_ID, useBroPlacement, type BroOpenRequest } from "./bro-visibility";
 import type { DiplomaBroState } from "./DiplomaBroIcon";
 import { BroChatList } from "./BroChatsMenu";
+import { FREE_BRO_TASTE } from "@/lib/plans";
 import { BroMessageList, BroStarters, QUESTION_STARTERS } from "./BroMessages";
 import { isNewChatShortcut, useBroChat } from "./useBroChat";
 
@@ -20,7 +21,8 @@ const FLY_MS = 420;
 // animation over an instant size switch: animating the width and padding
 // made the browser redo the layout (and the backdrop blur) every frame.
 
-export function BroBar({ onClose, request = null }: { onClose: () => void; request?: BroOpenRequest | null }) {
+/** taste: a student without Pro asking about a practice question (no chats list, no memory, the question stays attached). */
+export function BroBar({ onClose, request = null, taste = false }: { onClose: () => void; request?: BroOpenRequest | null; taste?: boolean }) {
   const [input, setInput] = useState("");
   // The question on screen ("Ask Bro" on one, or the player's current one), until the student removes it.
   const { question: pageQuestion } = useBroPlacement();
@@ -172,9 +174,11 @@ export function BroBar({ onClose, request = null }: { onClose: () => void; reque
       {question && (
         <span className="basis-full inline-flex items-center gap-xs self-start rounded-full bg-surface-container px-sm py-0.5 text-label-sm text-on-surface-variant">
           <BookOpen size={12} aria-hidden="true" /> Helping with: {question.label}
-          <button type="button" onClick={() => setDetached(true)} aria-label="Stop sending this question to Bro" className="hover:text-primary cursor-pointer">
-            <X size={12} />
-          </button>
+          {!taste && (
+            <button type="button" onClick={() => setDetached(true)} aria-label="Stop sending this question to Bro" className="hover:text-primary cursor-pointer">
+              <X size={12} />
+            </button>
+          )}
         </span>
       )}
       <textarea
@@ -190,7 +194,7 @@ export function BroBar({ onClose, request = null }: { onClose: () => void; reque
           }
         }}
         maxLength={2000}
-        placeholder={busy ? "Bro is answering…" : hasSent ? "Reply to Bro…" : "Ask Bro anything about your studies…"}
+        placeholder={busy ? "Bro is answering…" : hasSent ? "Reply to Bro…" : taste ? "Ask Bro about this question…" : "Ask Bro anything about your studies…"}
         aria-label="Message Bro"
         className="flex-1 resize-none bg-transparent outline-none text-body-md leading-6 text-on-surface placeholder:text-on-surface-variant py-sm"
       />
@@ -257,6 +261,11 @@ export function BroBar({ onClose, request = null }: { onClose: () => void; reque
                 ) : (
                   <p className="font-serif font-bold text-body-lg text-on-surface">DiplomaBro</p>
                 )}
+                {taste ? (
+                  <Link href="/pro" onClick={onClose} className="text-label-md font-semibold text-primary hover:underline">
+                    Get Bro on every page →
+                  </Link>
+                ) : (
                 <div className="flex items-center gap-md">
                   {view === "chat" && chats.length > 0 && (
                     <button
@@ -281,6 +290,7 @@ export function BroBar({ onClose, request = null }: { onClose: () => void; reque
                     <Maximize2 size={14} /> Full page
                   </Link>
                 </div>
+                )}
               </div>
             )}
             <div
@@ -292,7 +302,7 @@ export function BroBar({ onClose, request = null }: { onClose: () => void; reque
                 // Normal size: straight away, whatever is still loading.
                 <div>
                   {question ? <BroStarters onPick={send} starters={QUESTION_STARTERS} label="About this question:" /> : <BroStarters onPick={send} />}
-                  {chats.length > 0 && (
+                  {chats.length > 0 && !taste && (
                     <button
                       type="button"
                       onClick={showChats}
@@ -315,6 +325,16 @@ export function BroBar({ onClose, request = null }: { onClose: () => void; reque
                 <BroMessageList messages={messages} phase={phase} setMessages={setMessages} onRetry={retry} />
               )}
             </div>
+            {taste ? (
+              <p className={`text-label-sm text-on-surface-variant px-md pb-sm ${big ? "pt-xs sm:px-lg" : ""}`}>
+                <span className="font-semibold text-primary">Free taste of DiplomaPro</span>
+                {remaining !== null ? ` · ${remaining} free message${remaining === 1 ? "" : "s"} left today` : ` · ${FREE_BRO_TASTE} free messages a day`} ·{" "}
+                <Link href="/pro" onClick={onClose} className="hover:text-primary underline-offset-2 hover:underline">
+                  See Pro
+                </Link>{" "}
+                · Esc to close
+              </p>
+            ) : (
             <p className={`text-label-sm text-on-surface-variant px-md pb-sm ${big ? "pt-xs sm:px-lg" : ""}`}>
               <Link href="/bro/memory" onClick={onClose} className="hover:text-primary underline-offset-2 hover:underline">
                 What Bro remembers
@@ -322,6 +342,7 @@ export function BroBar({ onClose, request = null }: { onClose: () => void; reque
               · Esc to close
               {remaining !== null && remaining <= 10 ? ` · ${remaining} message${remaining === 1 ? "" : "s"} left today` : ""}
             </p>
+            )}
           </div>
 
           {big && form}

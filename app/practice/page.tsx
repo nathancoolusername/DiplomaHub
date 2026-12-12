@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Library } from "lucide-react";
-import { getAllSubjects, getMyStanding, getMySubjectRequests, getPastSets, getSavedSets, subjectRequestKey, getPendingHints, getRecentSessions, getStrengthMaps, getSubjectsWithQuestions, getUsage, getUserSubjects, getViewer } from "@/lib/data";
+import { getAllSubjects, getMyStanding, getMySubjectRequests, getPastSets, getSavedSets, subjectRequestKey, getPendingHints, getRecentSessions, getStrengthMaps, getSubjectsWithQuestions, getUsage, getUserSubjects, getViewer, getMyStreak, syncStreakTimeZone } from "@/lib/data";
+import { StreakCard } from "@/components/practice/StreakCard";
 import { Greeting } from "@/components/shared/Greeting";
 import { UsageBanner } from "@/components/shared/UsageBanner";
 import { StrengthCarousel } from "@/components/shared/strength/StrengthCarousel";
@@ -19,7 +20,7 @@ export default async function PracticePage({ searchParams }: { searchParams: Pro
   // From a share link (/join/CODE): open Enter a code, filled in.
   const { code } = await searchParams;
   const linkCode = typeof code === "string" && /^[A-HJ-NP-Z2-9]{5,6}$/i.test(code) ? code.toUpperCase() : null;
-  const [viewer, subjects, maps, usage, catalog, hints, sessions, pastSets, standing, practiceIds, requests, savedSets] = await Promise.all([
+  const [viewer, subjects, maps, usage, catalog, hints, sessions, pastSets, standing, practiceIds, requests, savedSets, streak] = await Promise.all([
     getViewer(),
     getUserSubjects(),
     getStrengthMaps(),
@@ -32,6 +33,8 @@ export default async function PracticePage({ searchParams }: { searchParams: Pro
     getSubjectsWithQuestions().catch(() => null), // subjects with practice questions
     getMySubjectRequests().catch(() => [] as string[]), // empty until migration 18 runs
     getSavedSets().catch(() => []),
+    // Time zone first, so the streak's "today" is the student's own day.
+    syncStreakTimeZone().then(() => getMyStreak()),
   ]);
 
   const core = subjects.filter((s) => s.isCore);
@@ -44,6 +47,8 @@ export default async function PracticePage({ searchParams }: { searchParams: Pro
       <Greeting firstName={viewer.firstName} variant="practice" />
 
       <UsageBanner usage={usage} isPro={viewer.isPro} />
+
+      {streak && <StreakCard streak={streak} />}
 
       {standing && <RankCard standing={standing} />}
 

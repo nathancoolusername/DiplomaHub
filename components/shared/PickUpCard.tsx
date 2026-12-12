@@ -4,7 +4,7 @@ import type { RecentSession } from "@/lib/data/types";
 import { links } from "@/lib/practice/links";
 import { DiscardSetButton } from "./DiscardSetButton";
 
-/** Unfinished sets, each with Resume or Delete (Hub and Practice). Finished sets never show here. */
+/** Unfinished sets, each with Resume or Delete, and finished sets still to mark (Hub and Practice). Marked sets never show here. */
 export function PickUpCard({ sessions }: { sessions: RecentSession[] }) {
   return (
     <section className="rounded-2xl bg-surface-container-lowest border border-outline-variant p-lg flex flex-col gap-md" aria-labelledby="pick-up">
@@ -20,13 +20,16 @@ export function PickUpCard({ sessions }: { sessions: RecentSession[] }) {
         </div>
       ) : (
         <ul className="flex flex-col gap-md">
-          {sessions.map(({ attempt, set, answered, total }) => (
+          {sessions.map(({ attempt, set, answered, total }) => {
+            // Finished, not marked yet: one step from the results.
+            const marking = attempt.status === "marking";
+            return (
             <li key={attempt.id} className="flex items-center gap-md">
               <div className="flex-1 min-w-0 flex flex-col gap-xs">
                 <div className="flex items-baseline justify-between gap-sm">
                   <p className="text-body-md font-semibold text-on-surface truncate">{set.title}</p>
-                  <span className="shrink-0 text-label-sm text-on-surface-variant tabular-nums">
-                    {answered} / {total}
+                  <span className={`shrink-0 text-label-sm tabular-nums ${marking ? "text-primary font-semibold" : "text-on-surface-variant"}`}>
+                    {marking ? "Ready to mark" : `${answered} / ${total}`}
                   </span>
                 </div>
                 <div
@@ -35,20 +38,22 @@ export function PickUpCard({ sessions }: { sessions: RecentSession[] }) {
                   aria-label={`${set.title} progress`}
                   aria-valuemin={0}
                   aria-valuemax={100}
-                  aria-valuenow={total ? Math.round((answered / total) * 100) : 0}
+                  aria-valuenow={marking ? 100 : total ? Math.round((answered / total) * 100) : 0}
                 >
-                  <div className="h-full rounded-full bg-primary" style={{ width: `${total ? (answered / total) * 100 : 0}%` }} />
+                  <div className="h-full rounded-full bg-primary" style={{ width: `${marking ? 100 : total ? (answered / total) * 100 : 0}%` }} />
                 </div>
               </div>
               <Link
-                href={links.play(set.id)}
+                href={marking ? links.attempt(attempt.id) : links.play(set.id)}
                 className="shrink-0 w-20 text-center rounded-lg px-md py-xs text-label-md font-semibold bg-primary text-on-primary hover:bg-primary/90"
               >
-                Resume
+                {marking ? "Mark" : "Resume"}
               </Link>
-              <DiscardSetButton attemptId={attempt.id} title={set.title} />
+              {/* Only unfinished sets can be deleted (discard_attempt); keeps the row lined up. */}
+              {marking ? <span className="shrink-0 w-8" aria-hidden="true" /> : <DiscardSetButton attemptId={attempt.id} title={set.title} />}
             </li>
-          ))}
+            );
+          })}
         </ul>
       )}
     </section>

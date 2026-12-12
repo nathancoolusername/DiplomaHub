@@ -3,7 +3,7 @@ import Link from "next/link";
 import { ProNudge } from "@/components/pro/ProNudge";
 import { CalendarDays, Dumbbell } from "lucide-react";
 import type { HubItem } from "@/components/hub/mock-data";
-import { getBroBrief, getDoneWeeks, getMySquads, getExamSession, getGettingStarted, getMyStanding, getNextTimedItem, getPendingHints, getSharingStats, getStrengthMaps, getSuggestions, getViewer } from "@/lib/data";
+import { getBroBrief, getDoneWeeks, getMySquads, getExamSession, getGettingStarted, getMyStanding, getNextTimedItem, getPendingHints, getSharingStats, getStrengthMaps, getSuggestions, getViewer, getMyStreak } from "@/lib/data";
 import { countMyReviewProjects, getMyFreeReviews } from "@/lib/data/supabase/reviews";
 import { links } from "@/lib/practice/links";
 import { Greeting } from "@/components/shared/Greeting";
@@ -21,6 +21,7 @@ import { WrappedHomeCard } from "@/components/wrapped/WrappedHomeCard";
 import { SquadsCard } from "./SquadsCard";
 import { GamesCard } from "./GamesCard";
 import { RankCard } from "@/components/leaderboard/RankCard";
+import { StreakCard } from "@/components/practice/StreakCard";
 import { MidnightPromo } from "./MidnightPromo";
 import { CodesCard } from "./CodesCard";
 import { AmbassadorHomeCard } from "./AmbassadorHomeCard";
@@ -53,6 +54,7 @@ export function loadDiplomaProHome() {
     getMySquads(), // [] before migration 52
     getMyFreeReviews().catch(() => null), // free coursework reviews; null before migration 20270105120000
     countMyReviewProjects().catch(() => 0),
+    getMyStreak(), // null before migration 20270113120000
   ]);
 }
 
@@ -65,7 +67,7 @@ export async function DiplomaProHome({
   hubSubjects: string[] | null;
   data: ReturnType<typeof loadDiplomaProHome>;
 }) {
-  const [viewer, session, nextItem, suggestions, maps, gettingStarted, hints, standing, sharing, brief, doneWeeks, squads, freeReviews, reviewProjects] = await data;
+  const [viewer, session, nextItem, suggestions, maps, gettingStarted, hints, standing, sharing, brief, doneWeeks, squads, freeReviews, reviewProjects, streak] = await data;
   const moreSuggestions = suggestions[0]?.headline ? suggestions.slice(1) : suggestions;
 
   return (
@@ -106,6 +108,8 @@ export async function DiplomaProHome({
             </Link>
           </div>
         </section>
+
+        {streak && <StreakCard streak={streak} />}
 
         <WrappedHomeCard />
 

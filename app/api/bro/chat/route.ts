@@ -26,6 +26,7 @@ import {
 import type { BroCard } from "@/lib/bro/cards";
 import { sameOriginJson } from "@/lib/forty-five/request";
 import { resolveOrigin } from "@/app/lib/resolveOrigin";
+import { DAILY_CAPS } from "@/lib/plans";
 
 // DiplomaBro chat (Pro). Chats are separate (migration 40): GET ?c= opens one
 // (default: the latest) and lists them, POST continues one (conversationId,
@@ -425,10 +426,21 @@ function validTimeZone(tz: unknown): string {
   }
 }
 
-async function guard(): Promise<NextResponse | null> {
+/**
+ * Pro, or the free taste: students without Pro can ask about the practice
+ * question on their screen (player, marking, results), FREE_BRO_TASTE
+ * messages a day (DAILY_CAPS.bro_message.free). Everything else is Pro.
+ */
+async function broAccess(): Promise<"pro" | "free" | NextResponse> {
   if (!(await getCurrentUserId())) return fail("signed_out", "Sign in to talk to Bro.", 401);
-  if (!(await getProStatus()).isPro) return fail("not_pro", "DiplomaBro is part of DiplomaPro.", 403);
-  return null;
+  return (await getProStatus()).isPro ? "pro" : "free";
+}
+
+const notPro = () => fail("not_pro", "DiplomaBro is part of DiplomaPro.", 403);
+
+async function guard(): Promise<NextResponse | null> {
+  const access = await broAccess();
+  return access === "pro" ? null : access === "free" ? notPro() : access;
 }
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -436,10 +448,12 @@ const chatId = (v: unknown): string | null => (typeof v === "string" && UUID.tes
 
 /** A chat (?c=, default the latest) and the list of chats, for Bro to show when it opens. */
 export async function GET(req: Request) {
-  const blocked = await guard();
-  if (blocked) return blocked;
+  const access = await broAccess();
+  if (access instanceof NextResponse) return access;
   const url = new URL(req.url);
   const attempt = chatId(url.searchParams.get("attempt"));
+  // The free taste only opens the chat about a practice set.
+  if (access === "free" && !attempt) return notPro();
   // ?attempt=: the chat about that practice set (empty when there's none yet); ?c=: one chat; neither: the latest.
   const wanted = attempt ? await getAttemptConversationId(attempt) : chatId(url.searchParams.get("c"));
   const [chat, conversations] = await Promise.all([
@@ -478,8 +492,11 @@ export async function POST(req: Request) {
   const opener = typeof body.opener === "string" && body.opener.length <= 1500 ? body.opener.trim() : "";
 
   const userId = await getCurrentUserId();
-  const blocked = await guard();
-  if (blocked || !userId) return blocked ?? fail("signed_out", "Sign in to talk to Bro.", 401);
+  const access = await broAccess();
+  if (access instanceof NextResponse || !userId) return access instanceof NextResponse ? access : fail("signed_out", "Sign in to talk to Bro.", 401);
+  // The free taste: only about a practice question on screen.
+  const tasting = access === "free";
+  if (tasting && !questionRef(body.question)) return notPro();
 
   const timeZone = validTimeZone(body.timeZone);
   // The context is built while the message is counted (both are only database reads/writes).
@@ -488,15 +505,23 @@ export async function POST(req: Request) {
   // Counted before the model runs, so two tabs can't both take the last message.
   const usage = await consumeUsage("bro_message");
   if (!usage.allowed) {
-    return fail("cap_reached", `That's all ${usage.cap} of today's Bro messages. More tomorrow!`, 429, { cap: usage.cap });
+    return tasting
+      ? fail(
+          "cap_reached",
+          `That's your ${usage.cap} free Bro messages for today. More tomorrow, or get DiplomaPro for ${DAILY_CAPS.bro_message.pro} a day on every page.`,
+          429,
+          { cap: usage.cap, pro: true },
+        )
+      : fail("cap_reached", `That's all ${usage.cap} of today's Bro messages. More tomorrow!`, 429, { cap: usage.cap });
   }
 
   // The question open on their screen (player, marking, results): loaded here from their own attempt, never from the browser.
   const qref = questionRef(body.question);
   const loaded = qref ? await loadQuestionForBro(userId, qref) : null;
   const questionBlock = loaded?.block ?? null;
-  // A coursework review comment ("Ask Bro" on the review page), loaded from their own draft.
-  const rref = reviewRef(body.review);
+  if (tasting && !loaded) return notPro();
+  // A coursework review comment ("Ask Bro" on the review page), loaded from their own draft. Pro only.
+  const rref = tasting ? null : reviewRef(body.review);
   const reviewBlock = rref ? await loadReviewCommentForBro(rref) : null;
   // Only an id that's really one of their chats continues it (RLS); anything else starts a new chat.
   // With a question, only a chat about that same attempt: never a general chat or another set's.
@@ -554,7 +579,7 @@ export async function POST(req: Request) {
           rounds = round + 1;
           const reply = anthropic().beta.messages.stream(
             {
-              ...broBase(context, Boolean(questionBlock)),
+              ...broBase(context, Boolean(questionBlock) && !tasting),
               max_tokens: 8000,
               // The conversation itself: a 5-minute point at the end (after the hour-long ones above).
               cache_control: { type: "ephemeral" },

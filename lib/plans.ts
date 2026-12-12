@@ -79,10 +79,14 @@ export const BANNER_FEATURES: Record<"free" | "pro", FeatureKey[]> = {
  * (migration 31; lib/data/supabase/usage.ts → consumeUsage). null means no
  * cap (still counted). PLACEHOLDER NUMBERS until there's API cost data.
  */
+/** Bro messages a day without Pro, only about the practice question on screen. */
+export const FREE_BRO_TASTE = 3;
+
 export type UsageMetric = "bro_message" | "opus_escalation" | "generated_question";
 
 export const DAILY_CAPS: Record<UsageMetric, { free: number | null; trial: number | null; pro: number | null }> = {
-  bro_message: { free: 10, trial: 40, pro: 150 },
+  // free: the taste of Bro, about the practice question on screen only (app/api/bro/chat).
+  bro_message: { free: FREE_BRO_TASTE, trial: 40, pro: 150 },
   opus_escalation: { free: 0, trial: 2, pro: 10 },
   generated_question: { free: 3, trial: 10, pro: 40 },
 };
