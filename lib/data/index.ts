@@ -23,6 +23,8 @@ export {
   completeOnboarding,
   getPendingHints,
   getDismissedHints,
+  getProfileDefaults,
+  type ProfileDefaults,
   setSubjectLevel,
   hasDismissedHint,
   dismissHint,

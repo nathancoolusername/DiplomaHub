@@ -10,7 +10,7 @@ const input = "border border-outline-variant rounded-lg px-md py-sm bg-surface-c
 /** The personal note that goes out with "Make ambassador", ready to edit. */
 function welcomeDraft(displayName: string) {
   const first = displayName.trim().split(/\s+/)[0] || "there";
-  return `Hi ${first}, thank you for joining as an ambassador. I started DiplomaHub on my own, so having you on board means a lot. Share your code with your friends, and tell me what students at your school actually need: you can message me from your ambassador page, or DM @the_diplomahub on Instagram. If you like, give your profile a casual name and a photo so students recognise you (totally optional). – Nathan`;
+  return `Hi ${first}, thank you for joining as an ambassador. I started DiplomaHub on my own, so having you on board means a lot. Share your code with your friends, and tell me what students at your school actually need: you can message me from your ambassador page, or DM @the_diplomahub on Instagram. If you like, give your profile a casual name and a picture you like so students spot you (totally optional). – Nathan`;
 }
 
 /**
