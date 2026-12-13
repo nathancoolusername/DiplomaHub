@@ -69,8 +69,8 @@ export default async function HubPage({ searchParams }: { searchParams: Promise<
           pro && (
             <>
               <ResetBanner key="reset" doneWeeks={pro.doneWeeks} />
-              {/* Up here so it's seen without scrolling; shorter than on Home so the calendar stays close. */}
-              {pro.deskNotes && <DeskNotes key="desk-notes" initial={pro.deskNotes} page="hub" compact />}
+              {/* Up here so it's seen without scrolling. */}
+              {pro.deskNotes && <DeskNotes key="desk-notes" initial={pro.deskNotes} page="hub" />}
             </>
           )
         }

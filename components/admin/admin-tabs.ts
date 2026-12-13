@@ -37,7 +37,7 @@ export const ADMIN_GROUPS: { label: string; tabs: AdminTab[] }[] = [
       { href: "/admin/bro", label: "Bro", Icon: Bot, keywords: "diplomabro chat flags cost" },
       { href: "/admin/reviews", label: "Reviews", Icon: FileCheck2, keywords: "coursework ia ee tok" },
       { href: "/admin/practice", label: "Practice", Icon: BarChart3, keywords: "questions sets marking" },
-      { href: "/admin/hub", label: "Hub", Icon: Compass, keywords: "deadlines timer" },
+      { href: "/admin/hub", label: "Hub", Icon: Compass, keywords: "deadlines timer desk notes sticky" },
     ],
   },
   {

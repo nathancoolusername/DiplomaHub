@@ -56,14 +56,11 @@ export function DeskNotes({
   page,
   persist = true,
   title = "Desk notes",
-  compact = false,
 }: {
   initial: DeskNote[];
   page: DeskPage;
   persist?: boolean;
   title?: string;
-  /** A shorter box (the Hub, where it sits above the calendar). */
-  compact?: boolean;
 }) {
   const [notes, setNotes] = useState<DeskNote[]>(initial);
   const [editing, setEditing] = useState<string | null>(null);
@@ -470,7 +467,8 @@ export function DeskNotes({
 
       <div
         ref={boardRef}
-        className={narrow ? "desk-row" : `desk-board${compact ? " desk-board-compact" : ""}`}
+        // One row of notes high; a slim strip while the box is empty (an unused box takes almost no room).
+        className={narrow ? "desk-row" : `desk-board${inBox.length === 0 ? " desk-board-empty" : ""}`}
         data-drop={dragId && !narrow ? "" : undefined}
         onPointerDown={(e) => {
           // A tap on the empty box puts the tools away.
@@ -481,21 +479,9 @@ export function DeskNotes({
           <button
             type="button"
             onClick={newNote}
-            className="absolute inset-0 m-auto h-fit w-fit max-w-[22rem] text-center font-[family-name:var(--font-hand)] text-[1.6rem] leading-tight text-on-surface-variant/70 hover:text-primary cursor-pointer"
+            className="absolute inset-0 m-auto h-fit w-fit max-w-[90%] truncate text-center font-[family-name:var(--font-hand)] text-[1.35rem] leading-tight text-on-surface-variant/70 hover:text-primary cursor-pointer"
           >
-            {pinnedHere.length > 0 ? (
-              <>
-                Your notes are out on the page.
-                <br />
-                Tap for a new one.
-              </>
-            ) : (
-              <>
-                Nothing stuck here yet.
-                <br />
-                Tap for your first note.
-              </>
-            )}
+            {pinnedHere.length > 0 ? "Your notes are out on the page. Tap for a new one." : "Nothing stuck here yet. Tap for your first note."}
           </button>
         )}
         {narrow && rowNotes.length === 0 && (
