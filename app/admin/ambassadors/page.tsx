@@ -6,6 +6,8 @@ import { Empty, PageHeader, Panel, StatCard, StatGrid, StatsError } from "@/comp
 import { LETTER_AT, REVIEW_BONUS_AT, getAmbassadorWeeks } from "@/lib/ambassadors";
 import { AmbassadorCharts } from "@/components/ambassador/AmbassadorCharts";
 import { BarChart } from "@/components/admin/charts/BarChart";
+import { getAmbassadorConversations } from "@/lib/ambassador-messages";
+import { AmbassadorMessagesAdmin } from "@/components/admin/AmbassadorMessagesAdmin";
 
 type Props = { searchParams: Promise<{ a?: string }> };
 
@@ -51,7 +53,10 @@ export default async function AdminAmbassadorsPage({ searchParams }: Props) {
   const sum = (k: "accounts" | "active7d" | "pro" | "paying") => rows.reduce((n, r) => n + (r.stats?.[k] ?? 0), 0);
   const selectedRow = rows.find((r) => r.userId === selected);
   // Only after getAmbassadorsAdmin passed its admin check.
-  const weeks = await getAmbassadorWeeks(selectedRow ? selectedRow.userId : null, 12);
+  const [weeks, conversations] = await Promise.all([
+    getAmbassadorWeeks(selectedRow ? selectedRow.userId : null, 12),
+    getAmbassadorConversations().catch(() => []),
+  ]);
   const perAmbassador = [...rows]
     .filter((r) => !r.endedAt)
     .sort((a, b) => (b.stats?.brought ?? 0) - (a.stats?.brought ?? 0))
@@ -71,6 +76,15 @@ export default async function AdminAmbassadorsPage({ searchParams }: Props) {
         <StatCard label="Active this week" value={sum("active7d")} hint="of everyone they brought in" />
         <StatCard label="Pro sign-ups" value={sum("pro")} hint={`${sum("paying")} paying`} />
       </StatGrid>
+
+      <div id="messages" className="scroll-mt-24">
+        <Panel
+          title={`Messages from ambassadors (${conversations.length})`}
+          description="What ambassadors write to you from their ambassador page. Each one also lands in your bell. Your reply goes to their bell as a notification from you, and into the conversation on their page."
+        >
+          {conversations.length === 0 ? <Empty>No messages yet.</Empty> : <AmbassadorMessagesAdmin conversations={conversations} />}
+        </Panel>
+      </div>
 
       <Panel
         title={selectedRow ? `Week by week: ${selectedRow.displayName}` : "Week by week: all ambassadors"}

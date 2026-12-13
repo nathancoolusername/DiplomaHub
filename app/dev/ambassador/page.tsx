@@ -53,5 +53,12 @@ export default async function AmbassadorPageDemo({ searchParams }: Props) {
       ? { weeks, brought: [0, 0, 2, 5, 8, 11, 14, 18, 22, 25, 28, 31], pro: [0, 0, 0, 1, 2, 3, 5, 6, 8, 9, 11, 12], active: [0, 0, 2, 4, 6, 8, 10, 12, 14, 15, 17, 19] }
       : { weeks, brought: [0, 0, 0, 0, 0, 0, 0, 2, 5, 9, 14, 18], pro: [0, 0, 0, 0, 0, 0, 0, 0, 1, 2, 4, 5], active: [0, 0, 0, 0, 0, 0, 0, 2, 4, 7, 9, 11] };
 
-  return <AmbassadorView me={me} stats={stats} weeks={weekly} link="https://www.diplomahub.org/a/sarah" />;
+  const thread = empty
+    ? []
+    : [
+        { id: "n-1", fromAdmin: true, at: "2026-11-21T10:05:00Z", text: "Hi Sarah, thank you for joining as an ambassador. I started DiplomaHub on my own, so having you on board means a lot. – Nathan" },
+        { id: "f-1", fromAdmin: false, at: "2026-11-24T17:40:00Z", text: "Hi Nathan! Our Bio class wants more Paper 2 data questions, is that coming?" },
+        { id: "n-2", fromAdmin: true, at: "2026-11-24T19:02:00Z", text: "Yes, this week. Thanks for asking them." },
+      ];
+  return <AmbassadorView me={me} stats={stats} weeks={weekly} link="https://www.diplomahub.org/a/sarah" thread={thread} hasPhoto={!empty} demo />;
 }
