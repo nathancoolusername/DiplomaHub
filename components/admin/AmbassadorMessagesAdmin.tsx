@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useEffect, useRef, useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Avatar } from "@/components/avatar";
@@ -16,37 +16,114 @@ const when = (iso: string) =>
     timeZone: "Europe/Dublin",
   });
 
-/** Admin → Ambassadors → Messages: a message to everyone, then each ambassador's conversation with a box to write to them. */
+/** Their last message is theirs: it's waiting for an answer. */
+const waiting = (c: AmbConversation) => c.messages.length > 0 && !c.messages[c.messages.length - 1].fromAdmin;
+
+/**
+ * Admin → Ambassadors → Messages, kept short: the message-everyone box, the
+ * chats waiting for your answer (open), then everyone as one line each with
+ * "Open chat" to read and write.
+ */
 export function AmbassadorMessagesAdmin({ conversations, currentCount }: { conversations: AmbConversation[]; currentCount: number }) {
+  const [open, setOpen] = useState<string | null>(null);
+  const newOnes = conversations.filter(waiting);
+  const rest = conversations.filter((c) => !waiting(c));
   return (
     <div className="flex flex-col gap-md">
       {currentCount > 0 && <MessageAll count={currentCount} />}
-      <ul className="flex flex-col gap-md">
-        {conversations.map((c) => (
-          <li key={c.userId} className="rounded-xl border border-outline-variant p-md flex flex-col gap-sm">
-            <div className="flex items-center gap-sm">
-              <Avatar src={c.avatarUrl} name={c.displayName} size={32} />
-              <Link href={`/profile/${c.userId}`} className="font-semibold text-on-surface hover:underline">
-                {c.displayName}
-              </Link>
-              {c.lastAt && <span className="text-label-sm text-on-surface-variant">· last {when(c.lastAt)}</span>}
-            </div>
-            {c.messages.length === 0 && <p className="text-label-md text-on-surface-variant">No messages yet.</p>}
-            <ol className="flex flex-col gap-xs max-h-80 overflow-y-auto">
-              {c.messages.map((m) => (
-                <li key={m.id} className={`rounded-lg px-md py-xs ${m.fromAdmin ? "border-l-2 border-primary bg-primary-fixed/30" : "bg-surface-container"}`}>
-                  <span className="text-label-sm text-on-surface-variant">
-                    <span className="font-semibold text-on-surface">{m.fromAdmin ? "You" : c.displayName}</span> · {when(m.at)}
+
+      {newOnes.length > 0 && (
+        <section className="flex flex-col gap-sm" aria-labelledby="amb-new-heading">
+          <h3 id="amb-new-heading" className="text-label-lg font-semibold text-on-surface">
+            New messages ({newOnes.length})
+          </h3>
+          <ul className="flex flex-col gap-sm">
+            {newOnes.map((c) => (
+              <li key={c.userId} className="rounded-xl border border-primary/50 p-md flex flex-col gap-sm">
+                <Who c={c} />
+                <Chat c={c} />
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
+      <section className="flex flex-col gap-xs" aria-labelledby="amb-all-heading">
+        <h3 id="amb-all-heading" className="text-label-lg font-semibold text-on-surface">
+          {newOnes.length > 0 ? "Everyone else" : "All ambassadors"} ({rest.length})
+        </h3>
+        <ul className="flex flex-col rounded-xl border border-outline-variant divide-y divide-outline-variant">
+          {rest.map((c) => {
+            const last = c.messages[c.messages.length - 1];
+            const isOpen = open === c.userId;
+            return (
+              <li key={c.userId} className="flex flex-col">
+                <div className="flex items-center gap-sm px-md py-sm min-w-0">
+                  <Avatar src={c.avatarUrl} name={c.displayName} size={28} />
+                  <span className="flex-1 min-w-0 flex flex-col">
+                    <span className="font-semibold text-on-surface truncate">{c.displayName}</span>
+                    <span className="text-label-sm text-on-surface-variant truncate">
+                      {last ? `${last.fromAdmin ? "You: " : ""}${last.text} · ${when(last.at)}` : "No messages yet"}
+                    </span>
                   </span>
-                  <p className="text-body-md text-on-surface whitespace-pre-wrap [overflow-wrap:anywhere]">{m.text}</p>
-                </li>
-              ))}
-            </ol>
-            <Reply userId={c.userId} name={c.displayName} first={c.messages.length === 0} />
-          </li>
-        ))}
-      </ul>
+                  <button
+                    type="button"
+                    onClick={() => setOpen(isOpen ? null : c.userId)}
+                    aria-expanded={isOpen}
+                    className="shrink-0 rounded-lg border border-outline-variant px-sm py-xs text-label-md font-semibold text-on-surface hover:border-primary hover:text-primary cursor-pointer"
+                  >
+                    {isOpen ? "Close" : "Open chat"}
+                  </button>
+                </div>
+                {isOpen && (
+                  <div className="px-md pb-md flex flex-col gap-sm">
+                    <Chat c={c} />
+                  </div>
+                )}
+              </li>
+            );
+          })}
+        </ul>
+      </section>
     </div>
+  );
+}
+
+function Who({ c }: { c: AmbConversation }) {
+  return (
+    <div className="flex items-center gap-sm">
+      <Avatar src={c.avatarUrl} name={c.displayName} size={32} />
+      <Link href={`/profile/${c.userId}`} className="font-semibold text-on-surface hover:underline">
+        {c.displayName}
+      </Link>
+      {c.lastAt && <span className="text-label-sm text-on-surface-variant">· last {when(c.lastAt)}</span>}
+    </div>
+  );
+}
+
+/** One conversation and the box to write in it. */
+function Chat({ c }: { c: AmbConversation }) {
+  // Start at the newest message.
+  const list = useRef<HTMLOListElement>(null);
+  useEffect(() => {
+    if (list.current) list.current.scrollTop = list.current.scrollHeight;
+  }, [c.messages.length]);
+  return (
+    <>
+      {c.messages.length > 0 && (
+        <ol ref={list} className="flex flex-col gap-xs max-h-80 overflow-y-auto">
+          {c.messages.map((m) => (
+            <li key={m.id} className={`rounded-lg px-md py-xs ${m.fromAdmin ? "border-l-2 border-primary bg-primary-fixed/30" : "bg-surface-container"}`}>
+              <span className="text-label-sm text-on-surface-variant">
+                <span className="font-semibold text-on-surface">{m.fromAdmin ? "You" : c.displayName}</span> · {when(m.at)}
+              </span>
+              <p className="text-body-md text-on-surface whitespace-pre-wrap [overflow-wrap:anywhere]">{m.text}</p>
+            </li>
+          ))}
+        </ol>
+      )}
+      <Reply userId={c.userId} name={c.displayName} first={c.messages.length === 0} />
+    </>
   );
 }
 
