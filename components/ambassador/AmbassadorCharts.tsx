@@ -36,7 +36,7 @@ export function AmbassadorCharts({ weeks, who = "you", columns = false }: { week
 
 function ChartCard({ title, detail, children }: { title: string; detail: string; children: React.ReactNode }) {
   return (
-    <div className="rounded-lg bg-surface-container-lowest border border-outline-variant p-lg flex flex-col gap-sm min-w-0">
+    <div className="rounded-xl bg-surface-container-lowest border border-outline-variant p-lg flex flex-col gap-sm min-w-0">
       <div>
         <h2 className="font-semibold text-on-surface">{title}</h2>
         <p className="text-label-md text-on-surface-variant">{detail}</p>

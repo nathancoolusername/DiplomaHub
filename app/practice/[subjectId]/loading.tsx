@@ -3,7 +3,7 @@ import { Bone, CardBone, SkeletonPage } from "@/components/shared/Skeleton";
 // A subject (app/practice/[subjectId]/page.tsx): heading with general info, practice boxes, strength map.
 export default function SubjectLoading() {
   return (
-    <SkeletonPage className="max-w-[1200px] mx-auto px-md py-xl flex flex-col gap-xl">
+    <SkeletonPage desk className="max-w-[1200px] mx-auto px-md md:px-xl py-12 md:py-14 flex flex-col gap-xl">
       <div className="grid lg:grid-cols-[1fr_380px] gap-lg items-start">
         <div className="flex flex-col gap-sm">
           <Bone className="h-4 w-20" />
@@ -28,7 +28,7 @@ export default function SubjectLoading() {
           ))}
         </div>
       </div>
-      <Bone className="h-72" />
+      <Bone sheet className="h-72" />
     </SkeletonPage>
   );
 }

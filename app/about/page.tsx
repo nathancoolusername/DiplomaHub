@@ -3,7 +3,7 @@ import Link from "next/link";
 import type { Metadata } from "next";
 import { ArrowRight, BookOpen, Lightbulb, MessageSquareText, Users } from "lucide-react";
 import { initialsFor } from "@/app/lib/initials";
-import { ambassadorPhoto, getPublicAmbassadors } from "@/lib/ambassadors";
+import { ambassadorPhoto, getPublicAmbassadors, LEAD_AMBASSADOR_ID } from "@/lib/ambassadors";
 import { Paper } from "@/components/design/Paper";
 import { card, h2, kicker, lede, md, pageLede, pageTitle, press, pressQuiet, tint, wrap } from "@/components/design/kit";
 import { hand } from "@/components/home/marked/pen";
@@ -26,7 +26,7 @@ export const revalidate = 3600;
 // Faces shown in the ambassadors link; the rest become "+N".
 const MAX_AMBASSADOR_FACES = 5;
 
-const SAJID_ID = "900e82ba-7e3b-4d83-9515-f4eb1bfb9408";
+const SAJID_ID = LEAD_AMBASSADOR_ID;
 const SAJID_AVATAR = "/images/ambassadors/sajid.webp";
 
 const SAJID_ROLES = [

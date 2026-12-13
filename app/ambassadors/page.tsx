@@ -1,12 +1,14 @@
 import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
-import { Globe2, MessageCircle } from "lucide-react";
+import { MessageCircle } from "lucide-react";
 import { initialsFor } from "@/app/lib/initials";
-import { ambassadorPhoto, getMyAmbassador, getMyAmbassadorApplication, getPublicAmbassadors } from "@/lib/ambassadors";
+import { ambassadorPhoto, getMyAmbassador, getMyAmbassadorApplication, getPublicAmbassadors, LEAD_AMBASSADOR_ID } from "@/lib/ambassadors";
 import { getCurrentUserId } from "@/app/lib/get-current-user";
 import { ApplyForm, Sent } from "@/components/ambassador/ApplyForm";
-import { pageLede, pageTitle } from "@/components/design/kit";
+import { kicker, md, pageLede, pageTitle, press } from "@/components/design/kit";
+import { Paper } from "@/components/design/Paper";
+import { PenMark } from "@/components/home/marked/pen";
 
 // How students ask to become an ambassador. ig.me opens a DM in the app on phones.
 const INSTAGRAM_HANDLE = "the_diplomahub";
@@ -25,11 +27,9 @@ export default async function AmbassadorsPage() {
   const countries = new Set(ambassadors.map((a) => a.country).filter(Boolean)).size;
 
   return (
-    <div className="max-w-[1120px] mx-auto px-md py-14 md:py-16 flex flex-col gap-lg">
+    <div className="max-w-[1120px] mx-auto px-md md:px-xl py-14 md:py-16 flex flex-col gap-xl">
       <header className="flex flex-col gap-sm">
-        <p className="text-label-md font-semibold text-primary inline-flex items-center gap-xs">
-          <Globe2 size={14} aria-hidden="true" /> DiplomaHub ambassadors
-        </p>
+        <p className={kicker}>DiplomaHub ambassadors</p>
         <h1 className={pageTitle}>IB students helping IB students</h1>
         <p className={pageLede}>
           Ambassadors bring DiplomaHub to their school. Got a code from one of them? Use it when you sign up or join DiplomaPro and you get an extra IA, EE
@@ -43,7 +43,7 @@ export default async function AmbassadorsPage() {
       </header>
 
       {ambassadors.length === 0 ? (
-        <p className="rounded-lg border border-dashed border-outline-variant p-xl text-center text-body-lg text-on-surface-variant">
+        <p className="rounded-xl border border-dashed border-outline-variant p-xl text-center text-body-lg text-on-surface-variant">
           Our first ambassadors are starting soon.
         </p>
       ) : (
@@ -52,17 +52,18 @@ export default async function AmbassadorsPage() {
             <li key={a.userId} className="min-w-0">
               <Link
                 href={`/profile/${a.userId}`}
-                className="h-full min-w-0 flex items-center gap-md rounded-lg bg-surface-container-lowest border border-outline-variant p-lg hover:border-primary transition-colors"
+                className="h-full min-w-0 flex items-center gap-md rounded-xl bg-surface-container-lowest border border-outline-variant p-lg hover:border-on-surface-variant transition-colors"
               >
                 {ambassadorPhoto(a) ? (
                   <Image src={ambassadorPhoto(a)!} alt="" width={56} height={56} className="w-14 h-14 rounded-[50%] object-cover shrink-0" />
                 ) : (
-                  <span className="w-14 h-14 shrink-0 rounded-full bg-surface-container flex items-center justify-center text-primary font-bold" aria-hidden="true">
+                  <span className="w-14 h-14 shrink-0 rounded-[50%] bg-surface-container flex items-center justify-center text-primary font-semibold" aria-hidden="true">
                     {initialsFor(a.displayName)}
                   </span>
                 )}
                 <span className="flex flex-col min-w-0">
                   <span className="font-semibold text-on-surface [overflow-wrap:anywhere]">{a.displayName}</span>
+                  {a.userId === LEAD_AMBASSADOR_ID && <span className="text-label-md font-semibold text-pen">Lead Ambassador</span>}
                   {(a.school || a.country) && (
                     <span className="text-body-md text-on-surface-variant [overflow-wrap:anywhere]">{[a.school, a.country].filter(Boolean).join(" · ")}</span>
                   )}
@@ -76,32 +77,33 @@ export default async function AmbassadorsPage() {
         </ul>
       )}
 
-      <section
+      <Paper
+        as="section"
+        raised
         id="join"
-        className="scroll-mt-24 rounded-lg bg-surface-container-lowest border border-outline-variant p-lg flex flex-col gap-md"
+        className="scroll-mt-24 py-lg pr-lg flex flex-col gap-md"
         aria-labelledby="join-heading"
       >
-        <div className="flex flex-col gap-xs">
-          <h2 id="join-heading" className="font-semibold text-on-surface text-title-lg">
+        <div className="flex flex-col gap-sm">
+          <h2 id="join-heading" className="font-semibold tracking-[-0.02em] text-on-surface text-headline-md">
             Want to be an ambassador at your school?
           </h2>
-          <ul className="flex flex-col gap-xs text-body-md text-on-surface-variant list-disc pl-lg">
-            <li>DiplomaPro free, and the Ambassador badge on your profile and the leaderboards.</li>
-            <li>
-              <span className="font-semibold text-on-surface">Good for CAS:</span>{" "}telling your school about DiplomaHub, running a session or helping younger students with it can be CAS.
-            </li>
-            <li>
-              <span className="font-semibold text-on-surface">Good for uni:</span>{" "}leadership you can write about in your application, and a reference
-              letter from DiplomaHub once 10 students you brought in are on DiplomaPro.
-            </li>
-            <li>You start with a trial month; if it goes well, it&apos;s the year.</li>
+          <ul className="flex flex-col gap-sm text-body-md text-on-surface-variant">
+            {PERKS.map((p, i) => (
+              <li key={i} className="flex gap-sm items-start">
+                <span className="shrink-0 -mt-0.5">
+                  <PenMark right size={20} />
+                </span>
+                <span>{p}</span>
+              </li>
+            ))}
           </ul>
         </div>
 
         {me ? (
           <div className="flex flex-col gap-sm">
             <p className="text-body-md text-on-surface">You&apos;re already an ambassador.</p>
-            <Link href="/ambassador" className="self-start rounded-lg bg-primary px-md py-sm text-label-md font-semibold text-on-primary hover:opacity-90">
+            <Link href="/ambassador" className={`${press} ${md} self-start`}>
               Your ambassador page
             </Link>
           </div>
@@ -112,7 +114,7 @@ export default async function AmbassadorsPage() {
         ) : (
           <Link
             href={`/login?next=${encodeURIComponent("/ambassadors#join")}`}
-            className="self-start rounded-lg bg-primary px-md py-sm text-label-md font-semibold text-on-primary hover:opacity-90"
+            className={`${press} ${md} self-start`}
           >
             Log in to apply
           </Link>
@@ -127,7 +129,20 @@ export default async function AmbassadorsPage() {
             </a>
           </p>
         )}
-      </section>
+      </Paper>
     </div>
   );
 }
+
+const PERKS: React.ReactNode[] = [
+  "DiplomaPro free, and the Ambassador badge on your profile and the leaderboards.",
+  <>
+    <span className="font-semibold text-on-surface">Good for CAS:</span> telling your school about DiplomaHub, running a session or helping younger
+    students with it can be CAS.
+  </>,
+  <>
+    <span className="font-semibold text-on-surface">Good for uni:</span> leadership you can write about in your application, and a reference letter from
+    DiplomaHub once 10 students you brought in are on DiplomaPro.
+  </>,
+  "You start with a trial month; if it goes well, it's the year.",
+];
