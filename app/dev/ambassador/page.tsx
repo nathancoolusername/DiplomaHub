@@ -60,5 +60,5 @@ export default async function AmbassadorPageDemo({ searchParams }: Props) {
         { id: "f-1", fromAdmin: false, at: "2026-11-24T17:40:00Z", text: "Hi Nathan! Our Bio class wants more Paper 2 data questions, is that coming?" },
         { id: "n-2", fromAdmin: true, at: "2026-11-24T19:02:00Z", text: "Yes, this week. Thanks for asking them." },
       ];
-  return <AmbassadorView me={me} stats={stats} weeks={weekly} link="https://www.diplomahub.org/a/sarah" thread={thread} hasPhoto={!empty} demo />;
+  return <AmbassadorView me={me} stats={stats} weeks={weekly} link="https://www.diplomahub.org/a/sarah" thread={thread} showProfileTip demo />;
 }
