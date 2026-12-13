@@ -13,7 +13,7 @@ import type { ActionResult } from "@/app/lib/types";
 import { INVITE_COOKIE, INVITE_COOKIE_MAX_AGE } from "@/lib/review/free";
 import { BLOCKED_TEXT_MESSAGE, isBlockedText } from "@/lib/moderation";
 import { AMBASSADOR_YEARS } from "@/lib/ambassador-apply";
-import { ambassadorForCode, getMyAmbassador, hasAmbassador, parseAmbassadorCode, recordAmbassadorReferral } from "@/lib/ambassadors";
+import { AMB_CODE_RE, ambassadorForCode, getMyAmbassador, hasAmbassador, parseAmbassadorCode, recordAmbassadorReferral } from "@/lib/ambassadors";
 
 /**
  * /pro/join: a student types an ambassador's code before saving their card.
@@ -165,4 +165,16 @@ export async function sendAmbassadorMessage(text: string): Promise<ActionResult<
   revalidatePath("/ambassador");
   revalidatePath("/admin/ambassadors");
   return { success: true, data: null };
+}
+
+/** /ambassador → "Request a code change": arrives as a message to Nathan; he changes it in Admin → Ambassadors. */
+export async function requestCodeChange(wanted: string): Promise<ActionResult<null>> {
+  const uid = await getCurrentUserId();
+  if (!uid) return { success: false, error: "Log in first." };
+  const me = await getMyAmbassador(uid);
+  if (!me) return { success: false, error: "Only ambassadors can ask for a code change." };
+  const code = (typeof wanted === "string" ? wanted : "").trim().toLowerCase();
+  if (!AMB_CODE_RE.test(code)) return { success: false, error: "Use 3–16 letters and digits, starting with a letter (e.g. sarah or sarahparis)." };
+  if (code === me.code) return { success: false, error: "That's already your code." };
+  return sendAmbassadorMessage(`Code change request: could my code be ${code.toUpperCase()} instead of ${me.code.toUpperCase()}?`);
 }
