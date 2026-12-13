@@ -18,6 +18,7 @@ export const FEATURES = [
   { key: "reviews", label: "Reviews" },
   { key: "games", label: "Games" },
   { key: "squads", label: "Squads & Reset" },
+  { key: "notes", label: "Desk notes" },
 ] as const;
 export type FeatureKey = (typeof FEATURES)[number]["key"];
 
@@ -80,6 +81,9 @@ const SOURCES: Source[] = [
   { table: "dl_round_answers", user: "user_id", at: "created_at", feature: "games", text: () => "Played Deadline" },
   { table: "squad_members", user: "user_id", at: "joined_at", feature: "squads", text: () => "Joined a squad" },
   { table: "weekly_resets", user: "user_id", at: "done_at", feature: "squads", text: () => "Did a Sunday Reset" },
+  // Notes that still exist (peeled-off ones are deleted). Bro's notes are left out: they're Bro's doing.
+  // Never the note's text: students are told only they see their notes.
+  { table: "desk_notes", user: "user_id", at: "created_at", feature: "notes", select: "author, link_href", text: (r) => (r.link_href ? "Stuck a note on a practice question" : "Stuck a desk note") },
 ];
 
 async function requireAdmin() {
@@ -110,7 +114,7 @@ export async function getActivityList(days: number): Promise<Result<ActivityList
   const visitsFrom = new Date(Date.now() - longest * DAY).toISOString().slice(0, 10);
   const [visits, ...perSource] = await Promise.all([
     all("user_activity_days", "user_id, day", "day", visitsFrom),
-    ...SOURCES.map((s) => all(s.table, `${s.user}, ${s.at}${s.table === "bro_messages" ? ", role" : ""}`, s.at, since)),
+    ...SOURCES.map((s) => all(s.table, `${s.user}, ${s.at}${s.table === "bro_messages" ? ", role" : s.table === "desk_notes" ? ", author" : ""}`, s.at, since)),
   ]);
 
   const today = new Date().toISOString().slice(0, 10);
@@ -130,11 +134,12 @@ export async function getActivityList(days: number): Promise<Result<ActivityList
   }
 
   const counts = new Map<string, Record<FeatureKey, number>>();
-  const blank = (): Record<FeatureKey, number> => ({ practice: 0, hub: 0, bro: 0, reviews: 0, games: 0, squads: 0 });
+  const blank = (): Record<FeatureKey, number> => ({ practice: 0, hub: 0, bro: 0, reviews: 0, games: 0, squads: 0, notes: 0 });
   const deadlineDays = new Set<string>(); // Deadline and Bro: user + day already counted
   SOURCES.forEach((s, i) => {
     for (const r of perSource[i]) {
       if (s.table === "bro_messages" && r.role !== "user") continue;
+      if (s.table === "desk_notes" && r.author === "bro") continue;
       const id = r[s.user] as string | null;
       if (!id || isAdmin(id)) continue;
       // Deadline saves every answer and Bro every message: count a day of each once,
@@ -208,11 +213,12 @@ export async function getPersonActivity(userId: string, days: number): Promise<R
 
   const visitDays = new Set(((visitsRes.data ?? []) as { day: string }[]).map((v) => v.day));
   const events: ActivityEvent[] = [];
-  const counts: Record<FeatureKey, number> = { practice: 0, hub: 0, bro: 0, reviews: 0, games: 0, squads: 0 };
+  const counts: Record<FeatureKey, number> = { practice: 0, hub: 0, bro: 0, reviews: 0, games: 0, squads: 0, notes: 0 };
   const cutoff = new Date(Date.now() - days * DAY).toISOString();
   SOURCES.forEach((s, i) => {
     for (const r of ((rows[i].data ?? []) as unknown as Row[])) {
       if (s.table === "bro_messages" && r.role !== "user") continue;
+      if (s.table === "desk_notes" && r.author === "bro") continue;
       const at = r[s.at] as string | null;
       if (!at) continue;
       events.push({ at, feature: s.feature, text: s.text(r), table: s.table } as ActivityEvent);

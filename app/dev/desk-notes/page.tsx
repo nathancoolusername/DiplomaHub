@@ -24,6 +24,8 @@ export default function DeskNotesDemoPage() {
     <div className="paper-desk min-h-[calc(100vh-4rem)]">
       <div className="max-w-[1200px] mx-auto px-md md:px-xl py-12 flex flex-col gap-xl">
         <DeskNotes initial={notes} page="home" persist={false} />
+        {/* An empty box: the slim strip, until the first note. */}
+        <DeskNotes initial={[]} page="practice" persist={false} title="Desk notes (empty)" />
         <div className="h-[40rem] rounded-xl border border-outline-variant bg-surface-container-lowest p-lg text-on-surface-variant">
           A tall stand-in for the rest of the page: drag notes down here (the page scrolls near the bottom edge).
         </div>

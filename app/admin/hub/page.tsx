@@ -1,4 +1,5 @@
 import { getHubStats, parseRange } from "@/app/lib/admin-stats";
+import { getDeskNoteStats, type DeskNoteStats } from "@/app/lib/admin-desk-notes";
 import { subjectById } from "@/lib/catalog";
 import { LineChart } from "@/components/admin/charts/LineChart";
 import { BarChart } from "@/components/admin/charts/BarChart";
@@ -20,8 +21,8 @@ const relabel = (rows: { label: string; count: number }[], map: Record<string, s
 
 export default async function AdminHubPage({ searchParams }: Props) {
   const range = parseRange((await searchParams).range);
-  const result = await getHubStats(range);
-  const header = <PageHeader title="Hub" description="Who set up the Hub and how they use it." right={<RangeSelect basePath="/admin/hub" range={range} />} />;
+  const [result, notes] = await Promise.all([getHubStats(range), getDeskNoteStats(range)]);
+  const header = <PageHeader title="Hub" description="Who set up the Hub and how they use it, plus desk notes (sticky notes) at the bottom." right={<RangeSelect basePath="/admin/hub" range={range} />} />;
   if (!result.ok) {
     return (
       <>
@@ -78,6 +79,47 @@ export default async function AdminHubPage({ searchParams }: Props) {
         <Panel title="Exam sessions" description="Which session students are sitting">
           {h.exam_sessions.length ? <BarChart color={CHART_2} data={relabel(h.exam_sessions, {})} /> : <Empty>Nobody has picked one yet.</Empty>}
         </Panel>
+      </div>
+
+      {notes.ok ? <DeskNotesSection n={notes.data} range={range} /> : <StatsError error={`Desk notes: ${notes.error}`} />}
+    </>
+  );
+}
+
+/** Sticky notes on Home, Hub and Practice: counts only, never what a note says. */
+function DeskNotesSection({ n, range }: { n: DeskNoteStats; range: number }) {
+  return (
+    <>
+      <h2 id="desk-notes" className="text-title-lg font-semibold text-on-surface mt-md">
+        Desk notes
+      </h2>
+      <p className="text-body-md text-on-surface-variant -mt-sm">
+        Sticky notes on Home, the Hub and Practice. Counts only: students are told nobody else sees their notes. Peeled-off notes are deleted, so these are the notes on desks now.
+      </p>
+      <StatGrid>
+        <StatCard accent label="Students with notes" value={n.students} hint={`${n.studentsInRange.toLocaleString()} made one in the last ${range} days`} />
+        <StatCard label="Notes on desks" value={n.notes} hint={n.students ? `${(n.notes / n.students).toFixed(1)} per student` : undefined} />
+        <StatCard label="Pinned on a page" value={n.pinned} hint={`${n.studentsPinning.toLocaleString()} students dragged one out of the box`} />
+        <StatCard label="Saw the news card" value={n.sawNews} hint="Closed it or followed it" />
+      </StatGrid>
+      <StatGrid>
+        <StatCard label={`Made in the last ${range} days`} value={n.madeInRange} hint="Still on a desk" />
+        <StatCard label="From a practice question" value={n.fromPractice} hint={percent(n.fromPractice, n.notes) + " of notes"} />
+        <StatCard label="Left by Bro" value={n.fromBro} hint={`for ${n.studentsWithBroNote.toLocaleString()} students`} />
+        <StatCard label="Rewritten after" value={n.rewritten} hint="Edited at least a minute after it was made" />
+      </StatGrid>
+      <Panel title="Notes made per day" description={`Students' own notes and Bro's, last ${range} days (only notes still on a desk)`}>
+        <LineChart
+          series={[
+            { key: "own", label: "By students", color: CHART_1, data: n.series.map((d) => ({ date: d.date, count: d.own })) },
+            { key: "bro", label: "By Bro", color: CHART_3, data: n.series.map((d) => ({ date: d.date, count: d.bro })) },
+          ]}
+        />
+      </Panel>
+      <div className="grid lg:grid-cols-3 gap-md">
+        <Panel title="Where notes are">{n.byPage.length ? <BarChart color={CHART_1} data={n.byPage.map((p) => ({ label: p.label, value: p.count }))} /> : <Empty>No notes yet.</Empty>}</Panel>
+        <Panel title="Notes per student">{n.students ? <BarChart color={CHART_2} data={n.perStudent.map((p) => ({ label: p.label, value: p.count }))} /> : <Empty>No notes yet.</Empty>}</Panel>
+        <Panel title="Colours">{n.byColour.length ? <BarChart color={CHART_3} data={n.byColour.map((p) => ({ label: p.label, value: p.count }))} /> : <Empty>No notes yet.</Empty>}</Panel>
       </div>
     </>
   );

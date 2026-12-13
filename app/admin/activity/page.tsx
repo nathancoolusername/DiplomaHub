@@ -32,7 +32,7 @@ export default async function AdminActivityPage({ searchParams }: Props) {
   const header = (
     <PageHeader
       title="Activity"
-      description="Who's on DiplomaHub and what they use: practice, the Hub, Bro, coursework reviews, games, squads. A day counts as active when the student opened the site signed in. Click a name for their days and everything they did. Guests and your own account are left out; library downloads have no dates, so they don't show."
+      description="Who's on DiplomaHub and what they use: practice, the Hub, Bro, coursework reviews, games, squads, desk notes. A day counts as active when the student opened the site signed in. Click a name for their days and everything they did. Guests and your own account are left out; library downloads have no dates, so they don't show."
     />
   );
   if (!list.ok) {

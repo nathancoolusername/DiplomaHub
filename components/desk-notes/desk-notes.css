@@ -6,13 +6,13 @@
   --nw: 11.5rem;
   --nh: 11rem;
   position: relative;
-  height: 22rem;
+  height: 14rem;
   border-radius: 0.75rem;
   border: 1.5px dashed color-mix(in srgb, var(--color-outline-variant) 80%, transparent);
   touch-action: pan-y;
 }
 @media (max-width: 767px) {
-  .desk-board { --nw: 10rem; --nh: 9.75rem; height: 20rem; }
+  .desk-board { --nw: 10rem; --nh: 9.75rem; height: 13rem; }
 }
 
 .desk-note {
@@ -141,10 +141,11 @@ textarea.desk-note-text::placeholder { color: rgb(38 35 46 / 0.4); }
   border-color: color-mix(in srgb, var(--color-primary) 45%, transparent);
   background-color: color-mix(in srgb, var(--color-primary) 3%, transparent);
 }
-.desk-board { transition: border-color 0.15s ease, background-color 0.15s ease; }
-
-/* The Hub's box: one row of notes high, so the calendar stays close. */
-.desk-board.desk-board-compact { height: 14rem; }
-@media (max-width: 767px) {
-  .desk-board.desk-board-compact { height: 13rem; }
+.desk-board { transition: height 0.25s cubic-bezier(0.2, 0.8, 0.2, 1), border-color 0.15s ease, background-color 0.15s ease; }
+@media (prefers-reduced-motion: reduce) {
+  .desk-board { transition: none; }
 }
+
+/* No notes in the box yet: a slim strip, so an unused box takes almost no room.
+   It grows to one row of notes as soon as there's one. */
+.desk-board.desk-board-empty { height: 4.25rem; }
