@@ -77,6 +77,17 @@ export type PublicAmbassador = {
   startedAt: string;
 };
 
+// Professional photos shown only on /ambassadors and /about, in place of the
+// student's own profile picture (which stays everywhere else).
+const AMBASSADOR_PHOTOS: Record<string, string> = {
+  "900e82ba-7e3b-4d83-9515-f4eb1bfb9408": "/images/ambassadors/sajid.webp",
+};
+
+/** The photo for an ambassador on /ambassadors and /about. */
+export function ambassadorPhoto(a: Pick<PublicAmbassador, "userId" | "avatarUrl">): string | null {
+  return AMBASSADOR_PHOTOS[a.userId] ?? a.avatarUrl;
+}
+
 const toAmbassador = (r: Record<string, unknown>): Ambassador => ({
   userId: r.user_id as string,
   code: r.code as string,
