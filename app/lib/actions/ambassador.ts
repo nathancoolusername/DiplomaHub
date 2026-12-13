@@ -2,7 +2,9 @@
 
 import { cookies, headers } from "next/headers";
 import { revalidatePath } from "next/cache";
+import { adminUserIds } from "@/app/lib/admin";
 import { getCurrentUserId } from "@/app/lib/get-current-user";
+import { createNotification } from "./notifications";
 import { checkRateLimit } from "@/app/lib/ratelimit";
 import { resolveOrigin } from "@/app/lib/resolveOrigin";
 import { createAdminClient } from "@/app/lib/supabase/admin";
@@ -102,6 +104,24 @@ export async function applyToBeAmbassador(_: unknown, formData: FormData): Promi
     console.error("[ambassador apply]", error.message);
     return { success: false, error: "Couldn't send it. Try again, or DM us on Instagram." };
   }
+  await notifyAdminsOfApplication(uid, school, country).catch((e) => console.error("[ambassador apply] notify", e));
   revalidatePath("/admin/ambassadors");
   return { success: true, data: null };
+}
+
+// The bell shows only the message (and the applicant's avatar), so the name goes in the text.
+async function notifyAdminsOfApplication(uid: string, school: string, country: string) {
+  const { data } = await createAdminClient().from("public_profiles").select("display_name").eq("id", uid).maybeSingle();
+  const name = data?.display_name?.trim() || "Someone";
+  await Promise.all(
+    adminUserIds().map((adminId) =>
+      createNotification({
+        userId: adminId,
+        actorId: uid,
+        type: "admin_pro_upgrade",
+        message: `New ambassador application: ${name}, ${school} (${country}).`,
+        link: "/admin/ambassadors",
+      }),
+    ),
+  );
 }
