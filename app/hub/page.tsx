@@ -7,7 +7,7 @@ import { getMyHubSubjects } from "@/app/lib/hub-subjects";
 import { getWeekDates, toDateInputValue } from "@/components/hub/calendar/calendar-utils";
 import type { SubjectId } from "@/components/hub/mock-data";
 import type { TaskPracticeSuggestion } from "@/components/hub/calendar/week-calendar";
-import { getBroBrief, getDoneWeeks, getPendingHints, getPracticeStats, getRecentSessions, getSuggestions, getUserSubjects, getViewer } from "@/lib/data";
+import { getBroBrief, getDeskNotes, getDoneWeeks, getPendingHints, getPracticeStats, getRecentSessions, getSuggestions, getUserSubjects, getViewer } from "@/lib/data";
 import { ResetBanner } from "@/components/reset/ResetBanner";
 import { suggestionHref } from "@/lib/practice/links";
 import { NextStepsRow } from "@/components/hub/pro/NextStepsRow";
@@ -17,6 +17,7 @@ import { PracticeStatsCard } from "@/components/hub/pro/PracticeStatsCard";
 import { BroButton } from "@/components/shared/bro/BroButton";
 import { MypInterestCard } from "@/components/hub/MypInterestCard";
 import { getMyMypInterest } from "@/app/lib/actions/myp";
+import { DeskNotes } from "@/components/desk-notes/DeskNotes";
 
 export const metadata: Metadata = {
   title: "Hub",
@@ -64,7 +65,15 @@ export default async function HubPage({ searchParams }: { searchParams: Promise<
         hubSubjects={hubSubjects.subjectIds}
         initialCustomSubjects={hubSubjects.customSubjects}
         resourcesBySubject={resourcesBySubject}
-        proTop={pro && <ResetBanner doneWeeks={pro.doneWeeks} />}
+        proTop={
+          pro && (
+            <>
+              <ResetBanner key="reset" doneWeeks={pro.doneWeeks} />
+              {/* Up here so it's seen without scrolling; shorter than on Home so the calendar stays close. */}
+              {pro.deskNotes && <DeskNotes key="desk-notes" initial={pro.deskNotes} page="hub" compact />}
+            </>
+          )
+        }
         proRows={
           pro && (
             <>
@@ -91,7 +100,7 @@ export default async function HubPage({ searchParams }: { searchParams: Promise<
 }
 
 async function loadPro() {
-  const [viewer, nextSteps, sessions, brief, stats, userSubjects, hints, doneWeeks] = await Promise.all([
+  const [viewer, nextSteps, sessions, brief, stats, userSubjects, hints, doneWeeks, deskNotes] = await Promise.all([
     getViewer(),
     getSuggestions("hub"),
     getRecentSessions(3),
@@ -100,6 +109,7 @@ async function loadPro() {
     getUserSubjects(),
     getPendingHints(),
     getDoneWeeks(),
+    getDeskNotes().catch(() => null), // null before migration 20270118120000
   ]);
   // "Suggested for this task": the same per-subject suggestion as the subject page.
   const practiceBySubject: Record<SubjectId, TaskPracticeSuggestion> = Object.fromEntries(
@@ -112,5 +122,5 @@ async function loadPro() {
       )
     ).filter((e) => e !== null),
   );
-  return { viewer, nextSteps, sessions, brief, stats, hints, practiceBySubject, doneWeeks };
+  return { viewer, nextSteps, sessions, brief, stats, hints, practiceBySubject, doneWeeks, deskNotes };
 }

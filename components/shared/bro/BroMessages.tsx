@@ -1,7 +1,9 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Brain, Flag, LineChart, RotateCcw } from "lucide-react";
+import { Brain, Flag, LineChart, RotateCcw, StickyNote } from "lucide-react";
+import { deleteDeskNote } from "@/app/lib/actions/desk-notes";
+import { DESK_NOTE_REMOVED } from "@/lib/desk-notes";
 import { deleteMemoryItem } from "@/app/lib/actions/bro-memory";
 import { removeResult } from "@/app/lib/actions/results";
 import { BroAvatar } from "../BroAvatar";
@@ -112,6 +114,15 @@ export function BroMessageList({
         if (m.role === "result") {
           return (
             <ResultNote
+              key={i}
+              note={m}
+              onUndone={() => setMessages((all) => all.map((x, j) => (j === i ? { ...m, undone: true } : x)))}
+            />
+          );
+        }
+        if (m.role === "desknote") {
+          return (
+            <DeskNoteLine
               key={i}
               note={m}
               onUndone={() => setMessages((all) => all.map((x, j) => (j === i ? { ...m, undone: true } : x)))}
@@ -293,6 +304,30 @@ function MemoryNote({ note, onUndone }: { note: Extract<BroChatMessage, { role: 
             Undo
           </button>
         </>
+      )}
+    </p>
+  );
+}
+
+/** "Bro stuck a note on your desk: …" with Undo, between messages. */
+function DeskNoteLine({ note, onUndone }: { note: Extract<BroChatMessage, { role: "desknote" }>; onUndone: () => void }) {
+  const [busy, setBusy] = useState(false);
+  const undo = async () => {
+    setBusy(true);
+    const res = await deleteDeskNote(note.noteId);
+    setBusy(false);
+    if (!res.success) return;
+    window.dispatchEvent(new CustomEvent(DESK_NOTE_REMOVED, { detail: { id: note.noteId } }));
+    onUndone();
+  };
+  return (
+    <p className="self-start inline-flex flex-wrap items-center gap-xs text-label-sm text-on-surface-variant px-xs">
+      <StickyNote size={12} aria-hidden="true" />
+      <span className={note.undone ? "line-through" : ""}>Bro stuck a note on your desk: {note.text}</span>
+      {!note.undone && (
+        <button type="button" onClick={undo} disabled={busy} className="font-semibold text-primary hover:underline cursor-pointer disabled:opacity-50">
+          Undo
+        </button>
       )}
     </p>
   );

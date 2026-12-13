@@ -6,6 +6,8 @@ import { BRO_CHAT_MODEL, BRO_SYSTEM_PROMPT } from "@/lib/bro/prompt";
 import { consumeUsage, deleteBroConversation, getAttemptConversationId, getBroConversations, getBroHistory, getConversationAttempt, getProStatus, getRecentBroTurns } from "@/lib/data";
 import { saveBroExchange } from "@/lib/data/supabase/bro";
 import { addBroMemory, forgetBroMemory } from "@/lib/data/supabase/bro-memory";
+import { addBroNote } from "@/lib/data/supabase/desk-notes";
+import { NOTE_COLOURS, NOTE_MAX_CHARS } from "@/lib/desk-notes";
 import { MEMORY_KINDS } from "@/lib/bro/memory-rules";
 import { addResult } from "@/lib/data/supabase/results";
 import { describeResult, RESULT_KINDS } from "@/lib/results";
@@ -40,6 +42,7 @@ import { DAILY_CAPS } from "@/lib/plans";
 //   {"t":"memory","id":n,"kind":"…","content":"…"} Bro remembered something (the bar shows it with Undo)
 //   {"t":"forgot","content":"…"} Bro deleted a memory item
 //   {"t":"result","id":"…","text":"…"} Bro logged a test result (the bar shows it with Undo)
+//   {"t":"note","note":{…}}   Bro stuck a sticky note on their desk (the bar shows it with Undo; an open desk adds it)
 //   {"t":"card","card":{…}}   a set Bro built or Hub items it proposes (saved with the reply)
 //   {"t":"error","message":"…"} stopped; nothing was saved
 // Refusals before streaming starts come back as JSON { error, message } with a status.
@@ -318,6 +321,20 @@ const TOOLS: Anthropic.Beta.BetaTool[] = [
     strict: true,
   },
   {
+    name: "leave_note",
+    description: `Stick a sticky note on the student's desk (it shows on their Home, Hub and Practice pages, signed "Bro"). Use it when they ask you to remind them of something, to put something on a note, or to leave them a note; or once at the end of planning their week, for the one thing not to forget. Never more than one per reply unless they ask, and not for things the calendar already shows. Write it like a note to a friend: short and concrete, under ${NOTE_MAX_CHARS} characters (e.g. "Chem IA data by Friday. Just the raw table!" or "Chain rule: don't drop the inner derivative").`,
+    input_schema: {
+      type: "object",
+      properties: {
+        text: { type: "string", description: `The note, under ${NOTE_MAX_CHARS} characters` },
+        colour: { type: "string", enum: [...NOTE_COLOURS], description: "Note colour; blue unless they asked for one" },
+      },
+      required: ["text", "colour"],
+      additionalProperties: false,
+    },
+    strict: true,
+  },
+  {
     name: "forget",
     description: "Delete one remembered item by its id (shown as [id] in the memory list) when the student asks you to forget it or says it's no longer true.",
     input_schema: { type: "object", properties: { id: { type: "integer", description: "The item's id" } }, required: ["id"], additionalProperties: false },
@@ -383,6 +400,7 @@ const TOOL_STATUS: Record<string, string> = {
   redeem_code: "Redeeming your code…",
   propose_settings: "Checking your settings…",
   remember: "Noting that down…",
+  leave_note: "Sticking a note on your desk…",
   forget: "Forgetting that…",
 };
 
@@ -702,6 +720,10 @@ export async function POST(req: Request) {
                                 ? await runProposeSettings(i)
                                 : await runProposeHubItems(i, timeZone);
                 return r.ok ? done(r.note, true, [{ t: "card", card: r.card }], r.card) : done(`Not done: ${r.reason}`, false);
+              }
+              if (call.name === "leave_note") {
+                const r = await addBroNote(userId, i.text, i.colour);
+                return r.ok ? done("Stuck on their desk (Home, Hub and Practice).", true, [{ t: "note", note: r.note }]) : done(`Not done: ${r.reason}`, false);
               }
               if (call.name === "forget" && Number.isSafeInteger(i.id)) {
                 const gone = await forgetBroMemory(userId, i.id as number);

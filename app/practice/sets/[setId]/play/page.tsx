@@ -5,8 +5,8 @@ import { BOOKLET_TIP_ID, bookletFor } from "@/lib/booklets";
 import { examPaceSeconds } from "@/lib/practice/pace";
 import { SetPlayer } from "@/components/practice/player/SetPlayer";
 
-export default async function PlayPage({ params, searchParams }: { params: Promise<{ setId: string }>; searchParams: Promise<{ paper?: string }> }) {
-  const [{ setId }, { paper }] = await Promise.all([params, searchParams]);
+export default async function PlayPage({ params, searchParams }: { params: Promise<{ setId: string }>; searchParams: Promise<{ paper?: string; q?: string }> }) {
+  const [{ setId }, { paper, q }] = await Promise.all([params, searchParams]);
   // Older links to a printed paper (?paper=1) go to marking it.
   if (paper === "1") redirect(links.markPaper(setId));
   // If the tips can't be read, the booklet tip stays hidden rather than risk repeating.
@@ -54,6 +54,8 @@ export default async function PlayPage({ params, searchParams }: { params: Promi
       bookletTip={!!booklet && !dismissed.includes(BOOKLET_TIP_ID)}
       level={set.settings.level}
       topicNames={Object.fromEntries(getTopicTree(subject.id).map((t) => [t.code, t.name]))}
+      // ?q=3 (a desk note's link back): open on question 3.
+      startAt={typeof q === "string" && /^\d{1,3}$/.test(q) ? Number(q) : null}
     />
   );
 }

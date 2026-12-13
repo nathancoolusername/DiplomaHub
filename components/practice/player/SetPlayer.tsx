@@ -24,6 +24,7 @@ import { ReferenceViewer } from "./ReferenceViewer";
 import { useHintTurn } from "@/components/shared/FirstTimeHint";
 import { BOOKLET_TIP_ID } from "@/lib/booklets";
 import { card, press, pressQuiet, sm } from "@/components/design/kit";
+import { NoteThisButton } from "@/components/desk-notes/NoteThisButton";
 
 const SAVE_DELAY_MS = 600;
 const BOTTOM_BAR_PX = 72;
@@ -53,6 +54,7 @@ export function SetPlayer({
   bookletTip = false,
   level,
   topicNames = {},
+  startAt = null,
 }: {
   set: PracticeSet;
   attempt: Attempt;
@@ -71,6 +73,8 @@ export function SetPlayer({
   level: Level;
   /** Syllabus topic names by code ("5" → "Calculus"), for the booklet. */
   topicNames?: Record<string, string>;
+  /** Open on this question (1-based, from a desk note's link) instead of the first unanswered one. */
+  startAt?: number | null;
 }) {
   const router = useRouter();
   const timed = attempt.timed;
@@ -80,6 +84,7 @@ export function SetPlayer({
     Object.fromEntries(initialAnswers.map((a) => [a.questionId, a])),
   );
   const [index, setIndex] = useState(() => {
+    if (startAt && startAt >= 1 && startAt <= questions.length) return startAt - 1;
     const first = questions.findIndex((q) => !isAnswered(q, initialAnswers.find((a) => a.questionId === q.id)));
     return first === -1 ? 0 : first;
   });
@@ -508,17 +513,20 @@ export function SetPlayer({
                 {question.type === "mcq" ? " · Multiple choice" : question.type === "extended" ? " · Essay" : ""}
               </p>
             </div>
-            <button
-              type="button"
-              onClick={() => update(question.id, { flagged: !answer.flagged })}
-              aria-pressed={answer.flagged}
-              className={`inline-flex items-center gap-xs rounded-lg px-sm py-xs text-label-md font-semibold cursor-pointer ${
-                answer.flagged ? "bg-tertiary-container text-on-tertiary-container" : "text-on-surface-variant hover:text-primary"
-              }`}
-            >
-              <Flag size={14} className={answer.flagged ? "fill-current" : ""} aria-hidden="true" />
-              {answer.flagged ? "Flagged" : "Flag"}
-            </button>
+            <div className="flex items-center gap-xs">
+              <NoteThisButton key={question.id} link={{ href: `${links.play(set.id)}?q=${index + 1}`, label: `${set.title} · Q${index + 1}`.slice(0, 80) }} />
+              <button
+                type="button"
+                onClick={() => update(question.id, { flagged: !answer.flagged })}
+                aria-pressed={answer.flagged}
+                className={`inline-flex items-center gap-xs rounded-lg px-sm py-xs text-label-md font-semibold cursor-pointer ${
+                  answer.flagged ? "bg-tertiary-container text-on-tertiary-container" : "text-on-surface-variant hover:text-primary"
+                }`}
+              >
+                <Flag size={14} className={answer.flagged ? "fill-current" : ""} aria-hidden="true" />
+                {answer.flagged ? "Flagged" : "Flag"}
+              </button>
+            </div>
           </header>
 
           {question.stemMd && (

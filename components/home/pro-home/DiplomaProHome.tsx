@@ -3,7 +3,7 @@ import Link from "next/link";
 import { ProNudge } from "@/components/pro/ProNudge";
 import { CalendarDays, Dumbbell } from "lucide-react";
 import type { HubItem } from "@/components/hub/mock-data";
-import { getBroBrief, getDoneWeeks, getMySquads, getExamSession, getGettingStarted, getMyStanding, getNextTimedItem, getPendingHints, getSharingStats, getStrengthMaps, getSuggestions, getViewer, getMyStreak } from "@/lib/data";
+import { getBroBrief, getDeskNotes, getDoneWeeks, getMySquads, getExamSession, getGettingStarted, getMyStanding, getNextTimedItem, getPendingHints, getSharingStats, getStrengthMaps, getSuggestions, getViewer, getMyStreak } from "@/lib/data";
 import { countMyReviewProjects, getMyFreeReviews } from "@/lib/data/supabase/reviews";
 import { links } from "@/lib/practice/links";
 import { Greeting } from "@/components/shared/Greeting";
@@ -27,6 +27,7 @@ import { CodesCard } from "./CodesCard";
 import { AmbassadorHomeCard } from "./AmbassadorHomeCard";
 import { HomeNudge } from "./HomeNudge";
 import { OnboardingGate } from "@/components/onboarding/OnboardingGate";
+import { DeskNotes } from "@/components/desk-notes/DeskNotes";
 import { kicker, press, pressQuiet, sm } from "@/components/design/kit";
 
 /**
@@ -55,6 +56,7 @@ export function loadDiplomaProHome() {
     getMyFreeReviews().catch(() => null), // free coursework reviews; null before migration 20270105120000
     countMyReviewProjects().catch(() => 0),
     getMyStreak(), // null before migration 20270113120000
+    getDeskNotes().catch(() => null), // null before migration 20270118120000
   ]);
   const lower = Promise.all([
     getStrengthMaps(),
@@ -113,7 +115,7 @@ export async function DiplomaProHome({
   hubSubjects: string[] | null;
   data: ReturnType<typeof loadDiplomaProHome>;
 }) {
-  const [viewer, session, nextItem, suggestions, gettingStarted, hints, brief, doneWeeks, freeReviews, reviewProjects, streak] = await data.top;
+  const [viewer, session, nextItem, suggestions, gettingStarted, hints, brief, doneWeeks, freeReviews, reviewProjects, streak, deskNotes] = await data.top;
   const moreSuggestions = suggestions[0]?.headline ? suggestions.slice(1) : suggestions;
 
   return (
@@ -158,6 +160,9 @@ export async function DiplomaProHome({
             </Link>
           </div>
         </section>
+
+        {/* Their sticky notes (and Bro's): the same desk as on the Hub and Practice. */}
+        {deskNotes && <DeskNotes initial={deskNotes} page="home" />}
 
         {/* Your week: what's due, then the streak. */}
         <section className="flex flex-col gap-md" aria-label="Your week">
