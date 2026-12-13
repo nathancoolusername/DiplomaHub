@@ -3,7 +3,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { Globe2, MessageCircle } from "lucide-react";
 import { initialsFor } from "@/app/lib/initials";
-import { getMyAmbassador, getMyAmbassadorApplication, getPublicAmbassadors } from "@/lib/ambassadors";
+import { ambassadorPhoto, getMyAmbassador, getMyAmbassadorApplication, getPublicAmbassadors } from "@/lib/ambassadors";
 import { getCurrentUserId } from "@/app/lib/get-current-user";
 import { ApplyForm, Sent } from "@/components/ambassador/ApplyForm";
 
@@ -53,8 +53,8 @@ export default async function AmbassadorsPage() {
                 href={`/profile/${a.userId}`}
                 className="h-full min-w-0 flex items-center gap-md rounded-2xl bg-surface-container-lowest border border-outline-variant p-lg hover:border-primary transition-colors"
               >
-                {a.avatarUrl ? (
-                  <Image src={a.avatarUrl} alt="" width={56} height={56} className="w-14 h-14 rounded-full object-cover shrink-0" />
+                {ambassadorPhoto(a) ? (
+                  <Image src={ambassadorPhoto(a)!} alt="" width={56} height={56} className="w-14 h-14 rounded-[50%] object-cover shrink-0" />
                 ) : (
                   <span className="w-14 h-14 shrink-0 rounded-full bg-surface-container flex items-center justify-center text-primary font-bold" aria-hidden="true">
                     {initialsFor(a.displayName)}

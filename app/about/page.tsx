@@ -3,7 +3,7 @@ import Link from "next/link";
 import type { Metadata } from "next";
 import { ArrowRight, BookOpen, Lightbulb, MessageSquareText, Users } from "lucide-react";
 import { initialsFor } from "@/app/lib/initials";
-import { getPublicAmbassadors } from "@/lib/ambassadors";
+import { ambassadorPhoto, getPublicAmbassadors } from "@/lib/ambassadors";
 
 export const metadata: Metadata = {
   title: "About",
@@ -23,14 +23,13 @@ export const revalidate = 3600;
 const MAX_AMBASSADOR_FACES = 5;
 
 const SAJID_ID = "900e82ba-7e3b-4d83-9515-f4eb1bfb9408";
-const SAJID_AVATAR =
-  "https://gmfqdkbghbxdlxffwfca.supabase.co/storage/v1/object/public/avatars/900e82ba-7e3b-4d83-9515-f4eb1bfb9408/avatar.webp?v=1797150702076";
+const SAJID_AVATAR = "/images/ambassadors/sajid.webp";
 
 const SAJID_ROLES = [
-  { icon: BookOpen, title: "Resources", text: "Uploads notes and study resources for other IB students." },
-  { icon: Users, title: "Community", text: "Leads the community and brings new students in." },
-  { icon: Lightbulb, title: "Ideas", text: "Suggests new features and what to build next." },
-  { icon: MessageSquareText, title: "Feedback", text: "Tests what we ship and says honestly what works." },
+  { icon: BookOpen, title: "Resources" },
+  { icon: Users, title: "Community" },
+  { icon: Lightbulb, title: "Ideas" },
+  { icon: MessageSquareText, title: "Feedback" },
 ];
 
 export default async function About() {
@@ -122,38 +121,29 @@ export default async function About() {
             what I wish existed then.”
           </p>
         </div>
-        <div className="relative overflow-hidden flex flex-col md:flex-row gap-lg md:gap-xl rounded-xl p-lg md:p-xl bg-surface-container-lowest border border-outline-variant hover:border-primary hover:drop-shadow-xl/10 transition">
-          <div aria-hidden="true" className="pointer-events-none absolute -top-24 -left-24 w-72 h-72 rounded-[50%] bg-primary/10 blur-3xl" />
-          <Link href={`/profile/${SAJID_ID}`} className="relative self-center shrink-0">
+        <div className="flex flex-col sm:flex-row sm:items-center gap-md rounded-xl p-lg bg-surface-container-lowest border border-outline-variant hover:border-primary hover:drop-shadow-xl/10 transition">
+          <Link href={`/profile/${SAJID_ID}`} className="self-start sm:self-center shrink-0">
             <Image
               src={SAJID_AVATAR}
               alt="Sajid"
-              width={176}
-              height={176}
-              className="w-36 h-36 md:w-44 md:h-44 rounded-[50%] object-cover ring-4 ring-primary/30 ring-offset-4 ring-offset-surface-container-lowest"
+              width={80}
+              height={80}
+              className="w-16 h-16 md:w-20 md:h-20 rounded-[50%] object-cover ring-2 ring-primary/40 ring-offset-2 ring-offset-surface-container-lowest"
             />
           </Link>
-          <div className="relative flex flex-col gap-md min-w-0">
-            <div className="flex flex-col gap-xs">
-              <p className="uppercase text-primary text-headline-md">Lead Ambassador</p>
-              <h3 className="text-headline-lg font-serif font-bold">
-                <b className="text-primary">Sajid</b>
-              </h3>
-              <p className="text-headline-md">
-                Sajid leads DiplomaHub&apos;s ambassadors. He shares resources, runs community
-                activities and helps shape the site with his ideas and honest feedback.
-              </p>
-            </div>
-            <ul className="grid grid-cols-1 sm:grid-cols-2 gap-sm">
-              {SAJID_ROLES.map(({ icon: Icon, title, text }) => (
-                <li key={title} className="flex gap-sm rounded-lg bg-surface-container p-md">
-                  <span className="w-9 h-9 shrink-0 rounded-[50%] bg-primary/15 text-primary flex items-center justify-center" aria-hidden="true">
-                    <Icon size={18} />
-                  </span>
-                  <span className="flex flex-col min-w-0">
-                    <span className="font-semibold text-on-surface">{title}</span>
-                    <span className="text-body-md text-on-surface-variant">{text}</span>
-                  </span>
+          <div className="flex flex-col gap-sm min-w-0">
+            <p className="text-body-lg">
+              <span className="uppercase text-primary text-label-lg font-semibold mr-sm">Lead Ambassador</span>
+              <b className="font-serif text-headline-md text-primary">Sajid</b>
+            </p>
+            <p className="text-body-md text-on-surface-variant">
+              Leads DiplomaHub&apos;s ambassadors, shares resources, runs community activities and shapes the site with ideas and honest feedback.
+            </p>
+            <ul className="flex flex-wrap gap-xs">
+              {SAJID_ROLES.map(({ icon: Icon, title }) => (
+                <li key={title} className="inline-flex items-center gap-xs rounded-lg bg-surface-container px-sm py-xs text-label-md text-on-surface">
+                  <Icon size={14} className="text-primary" aria-hidden="true" />
+                  {title}
                 </li>
               ))}
             </ul>
@@ -205,8 +195,8 @@ export default async function About() {
             <span className="flex items-center shrink-0" aria-hidden="true">
               {faces.map((a, i) => (
                 <span key={a.userId} className={`rounded-[50%] ring-2 ring-surface-container-lowest ${i > 0 ? "-ml-3" : ""}`}>
-                  {a.avatarUrl ? (
-                    <Image src={a.avatarUrl} alt="" width={48} height={48} className="w-12 h-12 rounded-[50%] object-cover" />
+                  {ambassadorPhoto(a) ? (
+                    <Image src={ambassadorPhoto(a)!} alt="" width={48} height={48} className="w-12 h-12 rounded-[50%] object-cover" />
                   ) : (
                     <span className="w-12 h-12 rounded-[50%] bg-surface-container flex items-center justify-center text-primary font-bold text-label-md">
                       {initialsFor(a.displayName)}
