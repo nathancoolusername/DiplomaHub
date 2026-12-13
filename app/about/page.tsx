@@ -101,6 +101,14 @@ export default async function About() {
           DP2 Students at Bonn International School
         </p>
         <div className="flex flex-col gap-lg rounded-xl justify-between px-lg py-lg bg-surface-container-lowest hover:drop-shadow-xl/10 transition">
+          <div className="flex flex-col md:flex-row md:items-center gap-lg md:gap-xl">
+          <Image
+            src="/images/team/nathan.webp"
+            alt="Nathan"
+            width={192}
+            height={192}
+            className="self-center shrink-0 w-32 h-32 md:w-48 md:h-48 rounded-[50%] object-cover ring-4 ring-primary/40 ring-offset-4 ring-offset-surface-container-lowest"
+          />
           <div className="flex flex-col gap-lg self-center">
             <p className="uppercase text-primary text-headline-md">
               Founder & CTO
@@ -115,6 +123,7 @@ export default async function About() {
               practical resources that usually only comes from knowing the right
               people and where to look.
             </p>
+          </div>
           </div>
           <p className="font-serif text-headline-lg text-primary px-6 py-4 bg-surface-container border-l-4 border-primary rounded-lg mb-4 italic">
             “I was a DP1 student with no idea what I was doing. DiplomaHub is
