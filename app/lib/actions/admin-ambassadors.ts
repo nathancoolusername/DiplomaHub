@@ -423,3 +423,26 @@ export async function replyToAmbassador(userId: string, text: string): Promise<A
   revalidatePath("/admin/ambassadors");
   return { success: true, data: null };
 }
+
+/** Admin → Ambassadors → Messages → "Message every ambassador": one message to each current ambassador (trial or confirmed). */
+export async function messageAllAmbassadors(text: string): Promise<ActionResult<{ sent: number }>> {
+  const ctx = await requireAdmin();
+  if (!ctx) return { success: false, error: "Not authorized" };
+  const body = (typeof text === "string" ? text : "").replace(/\s+/g, " ").trim().slice(0, AMB_MESSAGE_MAX);
+  if (!body) return { success: false, error: "Write a message first." };
+  const nowIso = new Date().toISOString();
+  const { data, error } = await ctx.admin
+    .from("ambassadors")
+    .select("user_id")
+    .is("ended_at", null)
+    .or(`confirmed_at.not.is.null,trial_ends_at.gt.${nowIso}`);
+  if (error) return { success: false, error: error.message };
+  const to = (data ?? []).map((r) => r.user_id as string).filter((id) => id !== ctx.user.id);
+  if (to.length === 0) return { success: false, error: "No current ambassadors." };
+  const { error: e2 } = await ctx.admin
+    .from("notifications")
+    .insert(to.map((user_id) => ({ user_id, actor_id: ctx.user.id, type: "admin_pro_upgrade", message: body, link: AMB_THREAD_LINK })));
+  if (e2) return { success: false, error: e2.message };
+  revalidatePath("/admin/ambassadors");
+  return { success: true, data: { sent: to.length } };
+}

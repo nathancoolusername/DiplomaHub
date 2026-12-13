@@ -55,7 +55,7 @@ export default async function AdminAmbassadorsPage({ searchParams }: Props) {
   // Only after getAmbassadorsAdmin passed its admin check.
   const [weeks, conversations] = await Promise.all([
     getAmbassadorWeeks(selectedRow ? selectedRow.userId : null, 12),
-    getAmbassadorConversations().catch(() => []),
+    getAmbassadorConversations(current.map((r) => r.userId)).catch(() => []),
   ]);
   const perAmbassador = [...rows]
     .filter((r) => !r.endedAt)
@@ -79,10 +79,10 @@ export default async function AdminAmbassadorsPage({ searchParams }: Props) {
 
       <div id="messages" className="scroll-mt-24">
         <Panel
-          title={`Messages from ambassadors (${conversations.length})`}
-          description="What ambassadors write to you from their ambassador page. Each one also lands in your bell. Your reply goes to their bell as a notification from you, and into the conversation on their page."
+          title="Messages"
+          description="Write to one ambassador, or to all of them. What they write to you from their ambassador page lands here and in your bell. Your messages reach their bell as notifications from you, and the conversation on their page."
         >
-          {conversations.length === 0 ? <Empty>No messages yet.</Empty> : <AmbassadorMessagesAdmin conversations={conversations} />}
+          {conversations.length === 0 ? <Empty>No ambassadors yet.</Empty> : <AmbassadorMessagesAdmin conversations={conversations} currentCount={current.length} />}
         </Panel>
       </div>
 
