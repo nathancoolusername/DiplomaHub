@@ -25,7 +25,7 @@ const IB_GROUPS: { group: number; label: string }[] = [
 /** `name` is set only for subjects the student typed themselves. */
 export type SubjectPick = { subjectId: SubjectId; level: Level; name?: string };
 
-function Pill({
+export function SubjectPill({
   id,
   name,
   active,
@@ -118,7 +118,7 @@ export function SubjectPicker({
             <span className="text-label-sm font-semibold text-on-surface-variant">{label}</span>
             <div className="flex flex-wrap gap-sm">
               {subjects.map((s) => (
-                <Pill
+                <SubjectPill
                   key={s.id}
                   id={s.id}
                   name={s.name}
