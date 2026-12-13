@@ -1,0 +1,16 @@
+/* Deadline: a new prompt's reveal (components/deadline/Game.tsx PromptClock).
+   "New prompt" covers the card in navy, then lifts away to show the prompt;
+   three dots fill while everyone reads, then Go. */
+@keyframes dl-reveal-in { from { opacity: 0; transform: scale(0.94) rotate(-1.5deg); } to { opacity: 1; transform: none; } }
+.dl-reveal-in { animation: dl-reveal-in 260ms cubic-bezier(0.2, 0.9, 0.3, 1.2) both; }
+@keyframes dl-reveal-rise { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+.dl-reveal-rise { animation: dl-reveal-rise 320ms cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+@keyframes dl-ready-dot { from { background: var(--color-outline-variant); } to { background: var(--color-primary); } }
+.dl-ready-dots > span { animation: dl-ready-dot 120ms linear both; }
+.dl-ready-dots > span:nth-child(1) { animation-delay: 300ms; }
+.dl-ready-dots > span:nth-child(2) { animation-delay: 800ms; }
+.dl-ready-dots > span:nth-child(3) { animation-delay: 1300ms; }
+@media (prefers-reduced-motion: reduce) {
+  .dl-reveal-in, .dl-reveal-rise { animation: none; }
+  .dl-ready-dots > span { animation-duration: 1ms; }
+}

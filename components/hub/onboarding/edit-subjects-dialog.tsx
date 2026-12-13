@@ -93,7 +93,7 @@ export default function EditSubjectsDialog({
         role="dialog"
         aria-modal="true"
         aria-labelledby="edit-subjects-title"
-        className="relative bg-surface-raised glass rounded-xl border border-outline-variant shadow-xl w-full max-w-140 max-h-[90vh] overflow-y-auto p-lg flex flex-col gap-lg"
+        className="relative bg-surface-raised glass rounded-xl border border-outline-variant w-full max-w-140 max-h-[90vh] overflow-y-auto p-lg flex flex-col gap-lg"
       >
         <div className="flex items-center justify-between">
           <span id="edit-subjects-title" className="sr-only">

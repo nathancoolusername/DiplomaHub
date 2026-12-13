@@ -37,10 +37,10 @@ export function Dialog({
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}
-        className={`relative w-full ${width} max-h-[90dvh] flex flex-col rounded-2xl bg-surface-raised glass border border-outline-variant shadow-xl`}
+        className={`relative w-full ${width} max-h-[90dvh] flex flex-col rounded-lg bg-surface-raised glass border border-outline-variant`}
       >
         <header className="shrink-0 flex items-center justify-between gap-md px-lg pt-lg pb-sm">
-          <h2 id={titleId} className="font-serif font-bold text-headline-md text-on-surface">
+          <h2 id={titleId} className="font-semibold tracking-[-0.02em] text-headline-md text-on-surface">
             {title}
           </h2>
           <button type="button" onClick={onClose} aria-label="Close" className="text-on-surface-variant hover:text-primary cursor-pointer">

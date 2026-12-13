@@ -154,7 +154,7 @@ function PuzzleCard({ puzzle: p, demo }: { puzzle: AdminFortyFivePuzzle; demo: b
   const locked = p.live;
 
   return (
-    <article className="flex flex-col gap-sm rounded-2xl border border-outline-variant bg-surface-container-lowest p-md h-full">
+    <article className="flex flex-col gap-sm rounded-lg border border-outline-variant bg-surface-container-lowest p-md h-full">
       <header className="flex flex-wrap items-center gap-sm">
         <h3 className="font-semibold text-body-lg text-on-surface tabular-nums">{p.slug}</h3>
         <span className={`rounded-full px-sm py-0.5 text-label-sm font-semibold ${STATUS_STYLE[p.status]}`}>{p.status}</span>

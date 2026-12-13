@@ -10,7 +10,7 @@ export default function StepCalendar() {
   return (
     <div className="flex flex-col gap-lg">
       <div>
-        <h2 className="text-headline-md font-serif font-bold text-on-surface">How the calendar works</h2>
+        <h2 className="text-headline-md font-semibold tracking-[-0.02em] text-on-surface">How the calendar works</h2>
         <p className="text-body-md text-on-surface-variant mt-1">
           Just a normal week view — here is what you can interact with.
         </p>

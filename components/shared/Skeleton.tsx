@@ -17,5 +17,5 @@ export function SkeletonPage({ className = "", children }: { className?: string;
 
 /** A card outline with bones inside (cards keep their border so the layout reads straight away). */
 export function CardBone({ className = "", children }: { className?: string; children?: React.ReactNode }) {
-  return <div className={`rounded-2xl border border-outline-variant bg-surface-container-lowest p-lg flex flex-col gap-sm ${className}`}>{children}</div>;
+  return <div className={`rounded-lg border border-outline-variant bg-surface-container-lowest p-lg flex flex-col gap-sm ${className}`}>{children}</div>;
 }

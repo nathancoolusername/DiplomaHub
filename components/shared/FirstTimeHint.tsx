@@ -87,7 +87,7 @@ export function FirstTimeHint({
       {show && (
         <div
           role="note"
-          className={`absolute z-50 w-72 rounded-xl bg-inverse-surface text-inverse-on-surface shadow-xl p-md flex flex-col gap-sm ${
+          className={`absolute z-50 w-72 rounded-xl bg-inverse-surface text-inverse-on-surface p-md flex flex-col gap-sm ${
             placement === "top-end" ? "bottom-full right-0 mb-sm" : "top-full left-0 mt-sm"
           }`}
         >

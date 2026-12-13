@@ -43,7 +43,7 @@ export function ArchiveList({ entries, signedIn }: { entries: ArchiveEntry[]; si
                 href={`/forty-five/archive/${e.number}`}
                 className="flex items-center gap-sm rounded-xl border border-outline-variant bg-surface-container-lowest px-md py-sm hover:border-primary transition-colors"
               >
-                <span className="font-serif font-bold text-body-lg text-on-surface tabular-nums w-12">#{e.number}</span>
+                <span className="font-semibold tracking-[-0.02em] text-body-lg text-on-surface tabular-nums w-12">#{e.number}</span>
                 <span className="flex-1 min-w-0">
                   <span className="block text-body-md font-semibold text-on-surface">{dayLabel(e.date)}</span>
                   <span className="block text-label-sm text-on-surface-variant">

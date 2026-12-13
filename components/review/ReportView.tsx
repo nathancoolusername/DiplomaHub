@@ -11,6 +11,8 @@ import type { CriteriaView } from "@/lib/review/view-types";
 import { Segmented } from "@/components/shared/Segmented";
 import { AnnotatedDocument, type IndexedComment } from "./AnnotatedDocument";
 import { openBro } from "@/components/shared/bro/bro-visibility";
+import { Paper } from "@/components/design/Paper";
+import { hand, PenScore } from "@/components/home/marked/pen";
 
 const fmt = (low: number, high: number) => (low === high ? `${low}` : `${low}–${high}`);
 
@@ -43,13 +45,15 @@ export function ReportView({
 
   return (
     <div className="flex flex-col gap-md">
-      <section className="rounded-2xl bg-surface-container-lowest border border-outline-variant p-lg flex flex-col gap-md">
+      {/* The front of the marked draft: the estimate in the moderator's red pen. */}
+      <Paper as="section" raised className="py-lg pr-lg flex flex-col gap-md">
         <div className="flex flex-wrap items-end justify-between gap-md">
           <div>
             <p className="text-label-md text-on-surface-variant">Draft {draft.version} · estimated mark</p>
-            <p className="font-serif font-bold text-display-lg text-primary tabular-nums leading-none">
-              {fmt(total.low, total.high)}
-              <span className="text-headline-md text-on-surface-variant"> / {total.max ?? criteria.total}</span>
+            <p className="tabular-nums pt-xs">
+              <PenScore className="text-[3.75rem] md:text-[4.5rem]">
+                {fmt(total.low, total.high)}/{total.max ?? criteria.total}
+              </PenScore>
             </p>
             {criteria.levelRange && levelLabel(total.low) && <p className="text-body-lg font-semibold text-on-surface mt-xs">{levelLabel(total.low)}</p>}
           </div>
@@ -75,7 +79,7 @@ export function ReportView({
           {` Marked against the official criteria (${criteria.source}).`}
           {skipped.length > 0 && ` Not marked: ${skipped.join(", ")} (not in your file), so the total is out of ${total.max}.`}
         </p>
-      </section>
+      </Paper>
 
       <Priorities draft={draft} report={report} byId={byId} />
 
@@ -86,24 +90,23 @@ export function ReportView({
           const info = byId[c.id];
           if (!info) return null;
           return (
-            <article key={c.id} className="rounded-2xl bg-surface-container-lowest border border-outline-variant p-lg flex flex-col gap-sm break-inside-avoid">
+            <article key={c.id} className="rounded-xl bg-surface-container-lowest border border-outline-variant p-lg flex flex-col gap-sm break-inside-avoid">
               <div className="flex items-baseline justify-between gap-sm">
-                <h3 className="font-serif font-bold text-headline-md text-on-surface">
+                <h3 className="font-semibold tracking-[-0.02em] text-headline-md text-on-surface">
                   {criteria.criteria.length > 1 && /^[A-G]$/.test(info.id) ? `${info.id}. ` : ""}
                   {info.name}
                 </h3>
                 {c.not_assessed ? (
                   <span className="text-label-md text-on-surface-variant shrink-0">Not marked</span>
                 ) : (
-                  <span className="font-serif font-bold text-headline-md text-primary tabular-nums shrink-0">
-                    {fmt(c.mark_low, c.mark_high)}
-                    <span className="text-body-md text-on-surface-variant">/{info.max}</span>
+                  <span className={`${hand} text-[1.75rem] leading-none text-pen tabular-nums shrink-0`}>
+                    {fmt(c.mark_low, c.mark_high)}/{info.max}
                   </span>
                 )}
               </div>
               {!c.not_assessed && (
                 <div className="h-1.5 rounded-full bg-surface-container overflow-hidden" aria-hidden="true">
-                  <div className="h-full bg-primary rounded-full" style={{ width: `${(c.mark_high / info.max) * 100}%` }} />
+                  <div className="h-full bg-pen/70 rounded-full" style={{ width: `${(c.mark_high / info.max) * 100}%` }} />
                 </div>
               )}
               <p className="text-label-sm text-on-surface-variant">{info.summary}</p>
@@ -117,7 +120,7 @@ export function ReportView({
 
 
       {report.notes.length > 0 && (
-        <section className="rounded-2xl bg-surface-container-lowest border border-outline-variant p-lg flex flex-col gap-xs">
+        <section className="rounded-xl bg-surface-container-lowest border border-outline-variant p-lg flex flex-col gap-xs">
           <h3 className="text-label-md font-semibold text-on-surface">Notes</h3>
           <ul className="list-disc pl-lg text-body-md text-on-surface-variant">
             {report.notes.map((n) => (
@@ -155,8 +158,8 @@ function Priorities({ draft, report, byId }: { draft: ReviewDraft; report: Repor
     });
   };
   return (
-    <section className="rounded-2xl bg-surface-container-lowest border border-outline-variant p-lg flex flex-col gap-sm">
-      <h2 className="font-serif font-bold text-headline-md text-on-surface">Your next three changes</h2>
+    <section className="rounded-xl bg-surface-container-lowest border border-outline-variant p-lg flex flex-col gap-sm">
+      <h2 className="font-semibold tracking-[-0.02em] text-headline-md text-on-surface">Your next three changes</h2>
       <p className="text-label-sm text-on-surface-variant">The changes most likely to gain marks. Tick them off as you go; your next draft&apos;s review checks them too.</p>
       <ol className="flex flex-col gap-sm">
         {report.priorities.map((p, i) => {
@@ -230,9 +233,9 @@ function Comments({
   const ids = [...new Set(report.comments.map((c) => c.criterion_id))];
   const name = (id: string) => byId[id]?.name ?? "General";
   return (
-    <section className="rounded-2xl bg-surface-container-lowest border border-outline-variant p-lg flex flex-col gap-md">
+    <section className="rounded-xl bg-surface-container-lowest border border-outline-variant p-lg flex flex-col gap-md">
       <div className="flex flex-wrap items-center justify-between gap-sm">
-        <h2 className="font-serif font-bold text-headline-md text-on-surface">{mode === "page" ? "Your draft, with comments" : "Comments on your work"}</h2>
+        <h2 className="font-semibold tracking-[-0.02em] text-headline-md text-on-surface">{mode === "page" ? "Your draft, with comments" : "Comments on your work"}</h2>
         <div className="flex flex-wrap items-center gap-sm print:hidden">
           {fileUrl && (
             <Segmented
@@ -287,7 +290,7 @@ function Comments({
       {proOnly > 0 && (
         <div
           role="status"
-          className="print:hidden fixed bottom-md left-1/2 -translate-x-1/2 z-50 w-[calc(100%-2rem)] max-w-[480px] rounded-2xl bg-inverse-surface text-inverse-on-surface shadow-xl px-md py-sm flex items-center gap-sm"
+          className="print:hidden fixed bottom-md left-1/2 -translate-x-1/2 z-50 w-[calc(100%-2rem)] max-w-[480px] rounded-lg bg-inverse-surface text-inverse-on-surface px-md py-sm flex items-center gap-sm"
         >
           <MessageCircle size={18} className="shrink-0" aria-hidden="true" />
           <p className="flex-1 text-body-md">

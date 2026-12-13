@@ -75,11 +75,11 @@ export function BookletPanel({
   return (
     <aside
       aria-label={booklet.title}
-      className="fixed inset-x-0 bottom-[72px] z-40 h-[60vh] rounded-t-2xl border-t lg:sticky lg:top-36 lg:bottom-auto lg:left-auto lg:right-auto lg:z-auto lg:h-[calc(100vh-13rem)] lg:w-[380px] xl:w-[520px] 2xl:w-[600px] lg:shrink-0 lg:self-start lg:rounded-2xl lg:border bg-surface-container-lowest border-outline-variant shadow-xl lg:shadow-none flex flex-col"
+      className="fixed inset-x-0 bottom-[72px] z-40 h-[60vh] rounded-t-2xl border-t lg:sticky lg:top-36 lg:bottom-auto lg:left-auto lg:right-auto lg:z-auto lg:h-[calc(100vh-13rem)] lg:w-[380px] xl:w-[520px] 2xl:w-[600px] lg:shrink-0 lg:self-start lg:rounded-lg lg:border bg-surface-container-lowest border-outline-variant lg:shadow-none flex flex-col"
     >
       <div className="p-md pb-sm flex flex-col gap-sm border-b border-outline-variant">
         <div className="flex items-center justify-between gap-sm">
-          <p className="font-serif font-bold text-on-surface">
+          <p className="font-semibold tracking-[-0.02em] text-on-surface">
             {booklet.title} <span className="text-label-md font-sans font-semibold text-on-surface-variant">· {level}</span>
           </p>
           <span className="ml-auto flex items-center gap-xs">
@@ -120,7 +120,12 @@ export function BookletPanel({
           />
         </label>
         {!query && (
-          <div className="flex gap-xs overflow-x-auto -mx-md px-md" role="group" aria-label="Topics">
+          // Swipe or shift-scroll for more: no scrollbar; a fade at the edge says there's more.
+          <div
+            className="flex gap-xs overflow-x-auto -mx-md px-md pr-xl [scrollbar-width:none] [&::-webkit-scrollbar]:hidden [mask-image:linear-gradient(to_right,black_calc(100%-3rem),transparent)]"
+            role="group"
+            aria-label="Topics"
+          >
             {topics.map((t) => (
               <button
                 key={t}
@@ -175,7 +180,7 @@ export function BookletPanel({
           return (
             <section key={`${s.topic}-${s.title}`} data-topic={firstOfTopic ? s.topic : undefined} className="py-sm">
               {firstOfTopic && !query && (
-                <p className="text-label-sm font-semibold uppercase tracking-wide text-on-surface-variant pb-xs">
+                <p className="text-label-sm font-semibold text-on-surface-variant pb-xs">
                   {s.topic} · {topicNames[s.topic] ?? "Topic"}
                   {s.topic === topic && <span className="ml-xs normal-case tracking-normal text-primary">(this question)</span>}
                 </p>

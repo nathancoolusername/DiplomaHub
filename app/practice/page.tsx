@@ -14,6 +14,8 @@ import { PastSets } from "@/components/shared/PastSets";
 import { RankCard } from "@/components/leaderboard/RankCard";
 import { CodeFromLink } from "@/components/practice/overview/CodeFromLink";
 import { CodesLink } from "@/components/codes/CodesLink";
+import { kicker, pressQuiet, sm } from "@/components/design/kit";
+import "@/components/design/desk.css";
 
 // Practice: usage at the top, unfinished sets, the six subjects, strength maps, extra classes, past sets.
 export default async function PracticePage({ searchParams }: { searchParams: Promise<{ code?: string }> }) {
@@ -43,27 +45,35 @@ export default async function PracticePage({ searchParams }: { searchParams: Pro
   const mapFor = (id: string) => maps.find((m) => m.subject.id === id) ?? null;
 
   return (
-    <div className="max-w-[1200px] mx-auto px-md py-xl flex flex-col gap-xl">
-      <Greeting firstName={viewer.firstName} variant="practice" />
+    <div className="paper-desk min-h-[calc(100vh-4rem)]">
+    <div className="max-w-[1200px] mx-auto px-md md:px-xl py-12 md:py-14 flex flex-col gap-xl">
+      <div className="flex flex-col gap-1">
+        <p className={kicker}>Practice</p>
+        <Greeting firstName={viewer.firstName} variant="practice" />
+      </div>
 
       <UsageBanner usage={usage} isPro={viewer.isPro} />
 
-      {streak && <StreakCard streak={streak} />}
-
-      {standing && <RankCard standing={standing} />}
+      {/* Streak and rank side by side: a slim row, so the subjects come up sooner. */}
+      {(streak || standing) && (
+        <div className="grid gap-md lg:grid-cols-2 items-stretch">
+          {streak && <StreakCard streak={streak} />}
+          {standing && <RankCard standing={standing} />}
+        </div>
+      )}
 
       {/* Same list as the Hub's; hidden until there's something to pick up. */}
       {sessions.length > 0 && <PickUpCard sessions={sessions} />}
 
       <section className="flex flex-col gap-md" aria-labelledby="your-subjects">
         <div className="flex items-end justify-between gap-md">
-          <h2 id="your-subjects" className="font-serif font-bold text-headline-md text-on-surface">
+          <h2 id="your-subjects" className="font-semibold tracking-[-0.02em] text-headline-md text-on-surface">
             Your subjects
           </h2>
           <div className="flex items-center gap-sm">
             <Link
               href={links.sets()}
-              className="inline-flex items-center gap-1.5 rounded-lg bg-surface-container hover:bg-surface-container-high text-on-surface-variant hover:text-on-surface px-md py-2 text-label-md font-semibold transition-colors"
+              className={`${pressQuiet} ${sm}`}
             >
               <Library size={16} aria-hidden="true" />
               Your sets
@@ -101,6 +111,7 @@ export default async function PracticePage({ searchParams }: { searchParams: Pro
             </Link>
           }
         />}
+    </div>
     </div>
   );
 }

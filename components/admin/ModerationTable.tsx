@@ -272,7 +272,7 @@ export function ModerationTable({ initialCounts }: { initialCounts: ModerationCo
         </p>
       )}
 
-      <div className={`overflow-x-auto rounded-2xl border border-outline-variant bg-surface-container-lowest transition-opacity ${loading ? "opacity-50" : ""}`}>
+      <div className={`overflow-x-auto rounded-lg border border-outline-variant bg-surface-container-lowest transition-opacity ${loading ? "opacity-50" : ""}`}>
         <table className="w-full text-left">
           <thead>
             <tr className="border-b border-outline-variant">

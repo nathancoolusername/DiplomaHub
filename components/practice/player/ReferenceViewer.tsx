@@ -119,12 +119,12 @@ export function ReferenceViewer({
         role="dialog"
         aria-modal="true"
         aria-labelledby="reference-title"
-        className="periodic-panel overlay-pop relative w-full max-w-[1360px] h-full max-h-[920px] rounded-2xl border border-outline-variant shadow-2xl flex flex-col md:flex-row overflow-hidden"
+        className="periodic-panel overlay-pop relative w-full max-w-[1360px] h-full max-h-[920px] rounded-lg border border-outline-variant flex flex-col md:flex-row overflow-hidden"
       >
         {/* Sidebar (a dropdown on phones) */}
         <nav aria-label="Tables and diagrams" className="md:w-72 md:shrink-0 border-b md:border-b-0 md:border-r border-outline-variant flex flex-col min-h-0">
           <div className="p-md pb-sm flex flex-col gap-sm">
-            <p id="reference-title" className="font-serif font-bold text-on-surface">
+            <p id="reference-title" className="font-semibold tracking-[-0.02em] text-on-surface">
               {booklet.title.replace(/ data booklet$/, "")} reference
             </p>
             <label className="flex items-center gap-xs rounded-lg border border-outline-variant bg-surface px-sm py-xs focus-within:border-primary">
@@ -159,7 +159,7 @@ export function ReferenceViewer({
             {groups.length === 0 && <p className="px-sm text-label-md text-on-surface-variant">Nothing matches “{find}”.</p>}
             {groups.map((g) => (
               <div key={g.topic} className="pt-sm">
-                <p className="px-sm pb-xs text-label-sm font-semibold uppercase tracking-wide text-on-surface-variant truncate">
+                <p className="px-sm pb-xs text-label-sm font-semibold text-on-surface-variant truncate">
                   {g.topic} · {topicNames[g.topic] ?? ""}
                 </p>
                 <ul>
@@ -192,11 +192,11 @@ export function ReferenceViewer({
         <section className="flex-1 min-w-0 min-h-0 flex flex-col">
           <header className="flex items-start gap-sm px-md md:px-lg pt-md pb-sm">
             <div className="min-w-0 flex-1">
-              <p className="text-label-sm font-semibold uppercase tracking-wide text-on-surface-variant">
+              <p className="text-label-sm font-semibold text-on-surface-variant">
                 {item.topic} · {topicNames[item.topic] ?? ""}
                 {item.kind === "diagram" && item.diagram.hl && <span className="ml-xs text-primary">HL only</span>}
               </p>
-              <h2 className="font-serif font-bold text-headline-sm text-on-surface">{item.title}</h2>
+              <h2 className="font-semibold tracking-[-0.02em] text-headline-sm text-on-surface">{item.title}</h2>
             </div>
             <button type="button" onClick={onClose} aria-label="Close" className="p-xs text-on-surface-variant hover:text-primary cursor-pointer">
               <X size={20} />

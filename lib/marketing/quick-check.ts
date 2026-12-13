@@ -14,12 +14,14 @@ import { getSampleQuestions } from "./sample";
 // here when its questions join the bank. Pick short, verified,
 // diagram-free questions from different topics. Where the subject has a
 // multiple-choice paper (Biology, Chemistry, Physics, Maths AA), the first
-// question is multiple choice.
+// question is multiple choice. "id#b" shows only that part of a long
+// question (marks and markscheme trimmed to match), so every sheet stays short.
 const QUICK_CHECK: Partial<Record<SubjectId, string[]>> = {
   biology: ["gen-5130d598-5703-5ff0-a650-bceb7333f9aa", "gen-deb9f12d-322f-5317-858d-887480a3b3db", "gen-d06d0e18-9c4c-54cb-922c-0ae164c11e3c"],
   business: ["gen-34cba3e7-2a4e-5f86-a3df-8cddefd1dc4d", "gen-e25c7955-e63e-5090-ac7f-e79a39bde987", "gen-f718ca15-0774-5b35-9da9-495aee1a7a41"],
   chemistry: ["gen-7a431ea1-2a19-5613-9917-1f76fbfc2b99", "gen-02e9da15-d19a-5b5d-a7e7-118ca01703e9", "gen-25993c0f-0ded-5e8a-9e31-c9829d068daf"],
-  economics: ["gen-0746d7f9-7ad8-5db5-9691-0dfb2d00d527", "gen-2bcecee8-1ee9-5a84-bd04-887f8f9de0af", "gen-1eb5438e-43c3-5f19-9f96-a0922f41f8d7"],
+  // Every diagram-free Economics short answer is a three-part 8-10 marker, so one part each.
+  economics: ["gen-0746d7f9-7ad8-5db5-9691-0dfb2d00d527#a", "gen-2bcecee8-1ee9-5a84-bd04-887f8f9de0af#b", "gen-1eb5438e-43c3-5f19-9f96-a0922f41f8d7#c"],
   geography: ["gen-8b9ec674-a4c6-525d-b4af-963856e8f16b", "gen-50cb6a7f-8c36-58b4-a305-39ba33ff1ab9", "gen-14885cfe-e752-5144-9c02-88910508bb89"],
   math_aa: ["gen-d56d151a-40c2-582c-9761-a87384ac58e7", "gen-8d52cefa-939f-5e21-a4b3-688aebaeb144", "gen-120004c6-6f37-5e7d-8465-5ab6fe58a6db"],
   math_ai: ["gen-0d62f849-b2a4-56f8-bc8b-5126afe24db9", "gen-8e35b5e7-795a-5c5e-8f8d-8118239baaf3", "gen-87a4c69a-bbd7-583c-9490-b93b19e8dce2"],
@@ -33,7 +35,9 @@ const topic = (id: SubjectId, sub: string) => findSubtopic(id, sub)?.shortName ?
 export const getQuickCheckSubjects = unstable_cache(
   async (): Promise<CheckSubject[]> => {
     try {
-      const ids = Object.values(QUICK_CHECK).flat();
+      const ids = Object.values(QUICK_CHECK)
+        .flat()
+        .flatMap((k) => (k ? [k.split("#")[0]] : []));
       const { data, error } = await createAdminClient().from("questions").select("*").in("id", ids).eq("status", "verified");
       if (error || !data?.length) throw error ?? new Error("no questions");
       const byId = new Map(data.map((row) => [row.id as string, row]));
@@ -42,12 +46,22 @@ export const getQuickCheckSubjects = unstable_cache(
           id,
           label: label(id),
           questions: qids
-            .map((q) => byId.get(q))
-            .filter((row) => !!row)
-            .map((row) => {
-              const question = toQuestion(row);
-              return { question, markscheme: toMarkscheme({ ...row, question_id: row.id }), subjectLabel: label(id), topic: topic(id, question.subtopicId) };
-            }),
+            .map((key) => {
+              const [qid, only] = key.split("#");
+              const row = byId.get(qid);
+              if (!row) return null;
+              let question = toQuestion(row);
+              let markscheme = toMarkscheme({ ...row, question_id: row.id });
+              if (only) {
+                const parts = question.parts.filter((p) => p.label === only);
+                if (parts.length === 0) return null;
+                // One part on its own: no "(b)" heading, and the marks are that part's.
+                question = { ...question, parts: parts.map((p) => ({ ...p, label: "whole" })), totalMarks: parts[0].marks };
+                markscheme = { ...markscheme, parts: markscheme.parts.filter((p) => p.label === only).map((p) => ({ ...p, label: "whole" })) };
+              }
+              return { question, markscheme, subjectLabel: label(id), topic: topic(id, question.subtopicId) };
+            })
+            .filter((q) => q !== null),
         }))
         .filter((s) => s.questions.length > 0);
     } catch {
@@ -58,6 +72,6 @@ export const getQuickCheckSubjects = unstable_cache(
       });
     }
   },
-  ["homepage-quick-check-v2"],
+  ["homepage-quick-check-v3"],
   { revalidate: 86_400 },
 );

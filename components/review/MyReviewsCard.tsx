@@ -9,13 +9,13 @@ import { KIND_LABELS } from "@/lib/review/labels";
  */
 export function MyReviewsCard({ projects }: { projects: ReviewProject[] }) {
   return (
-    <section className="rounded-3xl bg-surface-container-lowest border border-outline-variant p-lg flex flex-col gap-sm" aria-labelledby="my-reviews">
+    <section className="rounded-xl bg-surface-container-lowest border border-outline-variant p-lg flex flex-col gap-sm" aria-labelledby="my-reviews">
       <div className="flex items-center gap-md">
         <span className="w-10 h-10 shrink-0 rounded-xl bg-primary-fixed text-on-primary-fixed flex items-center justify-center" aria-hidden="true">
           <FileCheck2 size={18} />
         </span>
         <div className="flex-1 min-w-0">
-          <h2 id="my-reviews" className="font-serif font-bold text-headline-md text-on-surface">
+          <h2 id="my-reviews" className="font-semibold tracking-[-0.02em] text-headline-md text-on-surface">
             Your coursework reviews
           </h2>
           <p className="text-label-md text-on-surface-variant">Your reviews stay here to read, whenever you want.</p>

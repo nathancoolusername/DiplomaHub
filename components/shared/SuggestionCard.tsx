@@ -24,8 +24,8 @@ export function SuggestionCard({
   const fromBro = suggestion.source === "bro";
   return (
     <div
-      className={`rounded-2xl flex gap-md items-start ${tone === "tinted" ? "bg-surface-container-low" : "bg-surface-container-lowest"} ${
-        compact ? "p-md" : "p-lg"
+      className={`rounded-xl border border-outline-variant flex items-start ${tone === "tinted" ? "bg-surface-container-low" : "bg-surface-container-lowest"} ${
+        compact ? "px-md py-sm gap-sm" : "p-lg gap-md"
       }`}
     >
       {fromBro ? (
@@ -33,12 +33,12 @@ export function SuggestionCard({
       ) : (
         <span
           aria-hidden="true"
-          className="inline-flex shrink-0 items-center justify-center rounded-[50%] bg-secondary-container text-on-secondary-container w-9 h-9"
+          className={`inline-flex shrink-0 items-center justify-center rounded-[50%] bg-secondary-container text-on-secondary-container ${compact ? "w-7 h-7" : "w-9 h-9"}`}
         >
-          <Lightbulb size={18} />
+          <Lightbulb size={compact ? 14 : 18} />
         </span>
       )}
-      <div className="flex flex-col gap-sm min-w-0 flex-1 h-full">
+      <div className={`flex flex-col min-w-0 flex-1 h-full ${compact ? "gap-xs" : "gap-sm"}`}>
         <p className="text-body-md text-on-surface">{suggestion.text}</p>
         {suggestion.action && (
           <Link

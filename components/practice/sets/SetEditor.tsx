@@ -120,7 +120,7 @@ export function SetEditor({
               setSaved(false);
               setTitle(e.target.value);
             }}
-            className="font-serif font-bold text-headline-md text-on-surface bg-surface-container-lowest border border-outline-variant rounded-lg px-sm py-xs"
+            className="font-semibold tracking-[-0.02em] text-headline-md text-on-surface bg-surface-container-lowest border border-outline-variant rounded-lg px-sm py-xs"
           />
         </label>
         <p className="text-label-md text-on-surface-variant tabular-nums">
@@ -134,7 +134,7 @@ export function SetEditor({
       </header>
 
       <section className="flex flex-col gap-md" aria-labelledby="set-settings">
-        <h2 id="set-settings" className="font-serif font-bold text-headline-sm text-on-surface">
+        <h2 id="set-settings" className="font-semibold tracking-[-0.02em] text-headline-sm text-on-surface">
           Settings
         </h2>
         <div className="grid sm:grid-cols-2 gap-md">
@@ -186,7 +186,7 @@ export function SetEditor({
 
       <section className="flex flex-col gap-md" aria-labelledby="set-questions">
         <div className="flex items-end justify-between gap-md flex-wrap">
-          <h2 id="set-questions" className="font-serif font-bold text-headline-sm text-on-surface">
+          <h2 id="set-questions" className="font-semibold tracking-[-0.02em] text-headline-sm text-on-surface">
             Questions
           </h2>
           {questionsLocked ? (
@@ -199,7 +199,7 @@ export function SetEditor({
         </div>
         <ol className="flex flex-col gap-sm">
           {kept.map((q, i) => (
-            <li key={q.id} className="rounded-2xl bg-surface-container-lowest border border-outline-variant p-md flex gap-md items-start">
+            <li key={q.id} className="rounded-lg bg-surface-container-lowest border border-outline-variant p-md flex gap-md items-start">
               <span className="shrink-0 w-7 text-label-lg font-bold text-on-surface-variant tabular-nums">{i + 1}</span>
               <div className="flex-1 min-w-0 flex flex-col gap-xs">
                 <p className="text-label-sm text-on-surface-variant">

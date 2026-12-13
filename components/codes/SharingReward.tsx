@@ -45,7 +45,7 @@ export function SharingReward({ stats, isUnlimited = false }: { stats: SharingRe
           <Gift size={20} aria-hidden="true" />
         </span>
         <div className="flex flex-col gap-xs min-w-0">
-          <h2 id="sharing-reward" className="font-serif font-bold text-headline-sm text-on-surface">
+          <h2 id="sharing-reward" className="font-semibold tracking-[-0.02em] text-headline-sm text-on-surface">
             {claimed ? "You earned a week of Pro" : `Share with ${stats.goal} students, get a week of Pro`}
           </h2>
           <p className="text-body-md text-on-surface-variant">

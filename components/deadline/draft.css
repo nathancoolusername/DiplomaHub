@@ -1,0 +1,97 @@
+/* Deadline's personality: the Draft (components/deadline/Draft.tsx), the
+   desk the game is played on, and answers as sticky notes.
+   The table carries data-mood (calm / worried / panic, from the clock) and
+   data-phase (new / ready / live, a new prompt's reveal); the Draft reads them. */
+
+/* ── The Draft's face ── */
+.dl-draft .df-face { display: none; }
+.dl-draft .df-face.df-calm { display: inline; }
+[data-mood="worried"] .dl-draft .df-face.df-calm,
+[data-mood="panic"] .dl-draft .df-face.df-calm { display: none; }
+[data-mood="worried"] .dl-draft .df-face.df-worried,
+[data-mood="panic"] .dl-draft .df-face.df-panic { display: inline; }
+/* A new prompt: excited, whatever the clock said before. */
+[data-phase="new"] .dl-draft .df-face,
+[data-phase="ready"] .dl-draft .df-face { display: none; }
+[data-phase="new"] .dl-draft .df-face.df-excited,
+[data-phase="ready"] .dl-draft .df-face.df-excited { display: inline; }
+
+/* Away from the table: its own mood (the lobby, the end screen). */
+[data-mood="party"] .dl-draft .df-face.df-calm { display: none; }
+[data-mood="party"] .dl-draft .df-face.df-party { display: inline; }
+
+/* Arms: down, up in a panic. */
+.dl-draft .df-arms-up { display: none; }
+[data-mood="panic"]:not([data-phase="new"]):not([data-phase="ready"]) .dl-draft .df-arms-up { display: inline; }
+[data-mood="panic"]:not([data-phase="new"]):not([data-phase="ready"]) .dl-draft .df-arms-down { display: none; }
+[data-mood="party"] .dl-draft .df-arms-up { display: inline; }
+[data-mood="party"] .dl-draft .df-arms-down { display: none; }
+
+/* ── How it moves: still, unless something happens ── */
+.dl-draft .df-body, .dl-draft .df-act { transform-box: view-box; transform-origin: 30px 70px; }
+[data-mood="panic"]:not([data-phase="new"]):not([data-phase="ready"]) .dl-draft .df-body { animation: df-shake 0.22s linear infinite; }
+/* The winner: one jump, then it stands there with its arms up. */
+[data-mood="party"] .dl-draft .df-body { animation: df-jump 0.5s cubic-bezier(0.3, 0, 0.3, 1) 300ms 2 both; }
+@keyframes df-shake { 0%, 100% { transform: translateX(0) rotate(0); } 25% { transform: translateX(-1.4px) rotate(-2deg); } 75% { transform: translateX(1.4px) rotate(2deg); } }
+.dl-draft .df-sweat { animation: df-drip 0.9s ease-in infinite; }
+@keyframes df-drip { 0% { transform: translateY(0); opacity: 1; } 100% { transform: translateY(9px); opacity: 0; } }
+
+/* ── Reactions: 1.5 s, then the mood comes back ── */
+.dl-draft .df-moods[data-hide="true"] { animation: df-after 1.5s step-end both; }
+.dl-draft .df-react { animation: df-during 1.5s step-end both; }
+@keyframes df-after { 0% { opacity: 0; } 100% { opacity: 1; } }
+@keyframes df-during { 0% { opacity: 1; } 100% { opacity: 0; } }
+.dl-draft .df-do-happy { animation: df-jump 0.55s cubic-bezier(0.3, 0, 0.3, 1) 1; }
+.dl-draft .df-do-star { animation: df-jump 0.5s cubic-bezier(0.3, 0, 0.3, 1) 2; }
+.dl-draft .df-do-dizzy { animation: df-wobble 0.5s ease-in-out 2; }
+@keyframes df-jump { 0%, 100% { transform: translateY(0) scale(1); } 15% { transform: translateY(0) scale(1.06, 0.92); } 50% { transform: translateY(-10px) scale(0.97, 1.05); } }
+@keyframes df-wobble { 0%, 100% { transform: rotate(0); } 25% { transform: rotate(-9deg); } 75% { transform: rotate(9deg); } }
+/* Arms up while celebrating. */
+.dl-draft .df-do-happy .df-arms-up, .dl-draft .df-do-star .df-arms-up { display: inline; animation: df-during 1.5s step-end both; }
+.dl-draft .df-do-happy .df-arms-down, .dl-draft .df-do-star .df-arms-down { animation: df-after 1.5s step-end both; }
+
+/* "Your turn, answer now!": the red pen, nudging. */
+@keyframes dl-nudge { 0%, 100% { transform: rotate(-1.5deg) scale(1); } 50% { transform: rotate(1deg) scale(1.06); } }
+.dl-yourturn { animation: dl-nudge 0.9s ease-in-out infinite; }
+
+/* ── The desk: grid paper under a desk lamp, the night before the deadline ── */
+/* A solid base (the page colour) under the tint: on phones the game is a
+   full-screen layer, and Midnight's surfaces are see-through glass, so without
+   it the page behind would show through the game. */
+.dl-desk {
+  --dl-grid: color-mix(in srgb, var(--color-primary) 8%, transparent);
+  background-color: var(--color-background);
+  background-image:
+    radial-gradient(ellipse 60% 45% at 12% 0%, color-mix(in srgb, #f5b942 14%, transparent), transparent 70%),
+    linear-gradient(var(--dl-grid) 1px, transparent 1px),
+    linear-gradient(90deg, var(--dl-grid) 1px, transparent 1px),
+    linear-gradient(var(--color-surface-container-low), var(--color-surface-container-low));
+  background-size: auto, 26px 26px, 26px 26px, auto;
+}
+
+/* The prompt card is a sheet of exam paper: a red margin down the left. */
+.dl-sheet::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 1.75rem;
+  width: 1.5px;
+  background: color-mix(in srgb, var(--color-pen) 45%, transparent);
+  pointer-events: none;
+}
+
+/* Paper that must hide what's under it (the stamps): the card colour over a
+   solid page-colour layer, since Midnight's card colour is see-through. */
+.dl-solid {
+  background: linear-gradient(var(--color-surface-container-lowest), var(--color-surface-container-lowest)), var(--color-background);
+}
+
+/* Answers: sticky notes, stuck on at a slight angle. */
+@keyframes dl-stick { from { opacity: 0; transform: translateY(-10px) rotate(var(--tilt)) scale(1.15); } }
+.dl-note { transform: rotate(var(--tilt)); animation: dl-stick 320ms cubic-bezier(0.2, 0.9, 0.3, 1.25) both; }
+
+@media (prefers-reduced-motion: reduce) {
+  .dl-draft .df-body, .dl-draft .df-act, .dl-draft .df-sweat, .dl-note, .dl-yourturn { animation: none !important; }
+  .dl-draft .df-moods[data-hide="true"], .dl-draft .df-react { animation-duration: 1.5s !important; }
+}

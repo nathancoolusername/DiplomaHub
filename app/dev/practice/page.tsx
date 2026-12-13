@@ -1,0 +1,193 @@
+import { notFound } from "next/navigation";
+import type { Metadata } from "next";
+import type { Attempt, AttemptAnswer, AttemptResult, PracticeSet, Question } from "@/lib/data/types";
+import { getSubject } from "@/lib/data";
+import { ResultsView } from "@/components/practice/results/ResultsView";
+import "@/components/design/desk.css";
+import { SetPlayer } from "@/components/practice/player/SetPlayer";
+import { MarkPointList } from "@/components/practice/MarkPointList";
+import Link from "next/link";
+import { CalendarDays, Dumbbell } from "lucide-react";
+import { SuggestionCard } from "@/components/shared/SuggestionCard";
+import { press, pressQuiet, sm } from "@/components/design/kit";
+
+export const metadata: Metadata = { title: "Practice player (demo)", robots: { index: false } };
+
+// Dev-only: the practice player with three made-up questions (not from the
+// bank), no sign-in needed. Saving and finishing call the real actions, so they
+// fail here. Not served in production.
+const QUESTIONS: Question[] = [
+  {
+    id: "demo-1",
+    subjectId: "math_aa",
+    subtopicId: "AHL1.1",
+    type: "mcq",
+    paper: "P1",
+    calculator: false,
+    hlOnly: false,
+    difficulty: 2,
+    totalMarks: 1,
+    stemMd: "",
+    parts: [{ label: "whole", marks: 1, textMd: "An arithmetic sequence has first term $u_1 = 3$ and common difference $d = 4$. What is $u_{10}$?" }],
+    options: [
+      { key: "A", textMd: "$36$" },
+      { key: "B", textMd: "$39$" },
+      { key: "C", textMd: "$40$" },
+      { key: "D", textMd: "$43$" },
+    ],
+  },
+  {
+    id: "demo-2",
+    subjectId: "math_aa",
+    subtopicId: "AHL2.1",
+    type: "short",
+    paper: "P1",
+    calculator: false,
+    hlOnly: false,
+    difficulty: 3,
+    totalMarks: 6,
+    stemMd: "Let $f(x) = 2x^2 - 8x + 5$.",
+    parts: [
+      { label: "a", marks: 2, textMd: "Write $f(x)$ in the form $a(x - h)^2 + k$." },
+      { label: "b", marks: 2, textMd: "Write down the coordinates of the vertex of the graph of $f$." },
+      { label: "c", marks: 2, textMd: "Solve $f(x) = 0$, giving your answers in exact form." },
+    ],
+    options: null,
+  },
+  {
+    id: "demo-3",
+    subjectId: "math_aa",
+    subtopicId: "AHL5.1",
+    type: "short",
+    paper: "P2",
+    calculator: true,
+    hlOnly: false,
+    difficulty: 3,
+    totalMarks: 4,
+    stemMd: "The curve $y = x^3 - 3x$ has two stationary points. Find their coordinates.",
+    parts: [{ label: "whole", marks: 4, textMd: "" }],
+    options: null,
+  },
+];
+
+const SET: PracticeSet = {
+  id: "demo-set",
+  title: "Sequences, quadratics and calculus",
+  subjectId: "math_aa",
+  practiceType: "mcq_short",
+  settings: { level: "SL", timer: "off", mcqFeedback: "each", answerOn: "screen" },
+  questionIds: QUESTIONS.map((q) => q.id),
+  shareCode: null,
+  saved: false,
+  build: null,
+};
+
+const ATTEMPT: Attempt = { id: "demo-attempt", setId: SET.id, startedAt: "2026-12-13T12:00:00Z", finishedAt: null, markedAt: null, status: "in_progress", timed: false };
+
+const blank = (questionId: string): AttemptAnswer => ({
+  questionId,
+  partAnswers: {},
+  selectedOption: null,
+  onPaper: false,
+  tickedPoints: {},
+  criterionMarks: {},
+  marksAwarded: null,
+  markedBy: null,
+  flagged: false,
+  timeSpentS: 0,
+  revealed: false,
+});
+
+// ?marks=1: a part's markscheme as the student ticks it.
+const SCHEME = {
+  label: "a",
+  answerMd: "$2(x-2)^2 - 3$",
+  markschemeMd: "",
+  markPoints: [
+    { code: "M1", marks: 1, implied: false, text: "attempt to complete the square, e.g. $2(x^2 - 4x) + 5$" },
+    { code: "A1", marks: 1, implied: false, text: "$2(x-2)^2 - 3$" },
+    { code: "R1", marks: 1, implied: true, text: "vertex read from the completed form" },
+  ],
+};
+
+// ?results=1: the results page for this set, marked.
+function sampleResult(): AttemptResult {
+  const marks = [1, 4, 0];
+  const sub = (id: string, code: string, name: string) => ({ id, code, name, shortName: name, hlOnly: false });
+  const subs = [sub("AHL1.1", "1.2", "Arithmetic sequences"), sub("AHL2.1", "2.6", "Quadratic functions"), sub("AHL5.1", "5.8", "Stationary points")];
+  return {
+    attempt: { ...ATTEMPT, status: "marked", finishedAt: "2026-12-13T12:18:00Z", markedAt: "2026-12-13T12:20:00Z" },
+    set: SET,
+    subject: getSubject("math_aa")!,
+    items: QUESTIONS.map((q, i) => ({
+      question: q,
+      subtopic: subs[i],
+      answer: { ...blank(q.id), marksAwarded: marks[i], markedBy: "self", revealed: true },
+      markscheme: { questionId: q.id, parts: [], correctOption: q.type === "mcq" ? "B" : null, workedSolutionMd: "", criteria: null, feedbackPoints: null },
+    })),
+    marksEarned: 5,
+    marksPossible: 11,
+    timeTakenS: 1080,
+    examPaceS: 990,
+    strengthChanges: [
+      { subtopic: subs[1], before: { score: 0.4, level: "developing" }, after: { score: 0.55, level: "solid" } },
+      { subtopic: subs[2], before: { score: 0.5, level: "developing" }, after: { score: 0.35, level: "weak" } },
+    ],
+    isFirstResult: false,
+  };
+}
+
+export default async function PracticePlayerDemo({ searchParams }: { searchParams: Promise<{ marks?: string; results?: string; home?: string }> }) {
+  if (process.env.NODE_ENV === "production") notFound();
+  const sp = await searchParams;
+  if (sp.results) {
+    return (
+      <div className="dh-page-bg bg-surface-container-low">
+        <ResultsView result={sampleResult()} isPro={false} points={42} />
+      </div>
+    );
+  }
+  if (sp.home) {
+    // Home's "do this next" row, as DiplomaProHome draws it.
+    return (
+      <div className="paper-desk py-14">
+        <section className="max-w-[1200px] mx-auto px-md md:px-xl grid md:grid-cols-[1fr_auto] gap-sm items-stretch">
+          <div className="grid gap-md items-stretch md:grid-cols-2">
+            <SuggestionCard compact suggestion={{ id: "a", source: "bro", text: "Your Chemistry test is in 4 days and Energetics is your weakest topic.", actionLabel: "Practise Energetics", action: { type: "subject", subjectId: "chemistry" } }} />
+            <SuggestionCard compact suggestion={{ id: "b", source: "rule", text: "You haven't touched Maths AA this week.", actionLabel: "Open Maths AA", action: { type: "subject", subjectId: "math_aa" } }} />
+          </div>
+          <div className="flex md:flex-col gap-sm md:w-36">
+            <Link href="/practice" className={`${press} ${sm} flex-1 justify-center`}>
+              <Dumbbell size={18} aria-hidden="true" /> Practice
+            </Link>
+            <Link href="/hub" className={`${pressQuiet} ${sm} flex-1 justify-center`}>
+              <CalendarDays size={18} aria-hidden="true" /> Hub
+            </Link>
+          </div>
+        </section>
+      </div>
+    );
+  }
+  if (sp.marks) {
+    return (
+      <div className="max-w-[720px] mx-auto px-md py-xl">
+        <MarkPointList part={SCHEME} ticked={[0, 1]} />
+      </div>
+    );
+  }
+  return (
+    <div className="dh-page-bg bg-surface-container-low">
+    <SetPlayer
+      set={SET}
+      attempt={ATTEMPT}
+      questions={QUESTIONS}
+      initialAnswers={QUESTIONS.map((q) => blank(q.id))}
+      initialSchemes={{}}
+      mcqKeys={{ "demo-1": "B" }}
+      examPaceS={0}
+      isPro={false}
+      level="SL"
+    />
+    </div>
+  );
+}

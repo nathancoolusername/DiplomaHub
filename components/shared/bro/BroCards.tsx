@@ -15,7 +15,7 @@ import { closeBro } from "./bro-visibility";
 // items). Clean, scannable, one obvious button. Links close the bar so the
 // page underneath is what the student sees next.
 
-const card = "w-full min-w-[260px] sm:min-w-[340px] max-w-[460px] rounded-2xl border border-outline-variant bg-surface-container-lowest overflow-hidden";
+const card = "w-full min-w-[260px] sm:min-w-[340px] max-w-[460px] rounded-lg border border-outline-variant bg-surface-container-lowest overflow-hidden";
 
 export function BroCardView({ card: c, messageId, index, onChange }: { card: BroCard; messageId?: number; index: number; onChange: (c: BroCard) => void }) {
   if (c.type === "set") return <SetCardView card={c} />;
@@ -31,8 +31,8 @@ function SetCardView({ card: c }: { card: SetCard }) {
   return (
     <div className={card}>
       <div className="px-md pt-sm pb-xs flex flex-col gap-xs">
-        <p className="text-label-sm font-semibold uppercase tracking-wide text-primary">{c.subjectName} · practice set</p>
-        <p className="font-serif font-bold text-body-lg text-on-surface leading-snug">{c.title}</p>
+        <p className="text-label-sm font-semibold text-primary">{c.subjectName} · practice set</p>
+        <p className="font-semibold tracking-[-0.02em] text-body-lg text-on-surface leading-snug">{c.title}</p>
         <p className="inline-flex flex-wrap items-center gap-x-sm text-label-md text-on-surface-variant">
           <span>{c.questionCount} questions</span>
           {c.timed && (
@@ -81,7 +81,7 @@ function SetCardView({ card: c }: { card: SetCard }) {
 function ResourcesCardView({ card: c }: { card: ResourcesCard }) {
   return (
     <div className={card}>
-      <p className="px-md pt-sm text-label-sm font-semibold uppercase tracking-wide text-primary">From DiplomaHub resources</p>
+      <p className="px-md pt-sm text-label-sm font-semibold text-primary">From DiplomaHub resources</p>
       <ul className="px-md py-xs flex flex-col">
         {c.items.map((r) => (
           <li key={r.id} className="flex items-center gap-sm py-xs border-b border-outline-variant last:border-b-0">
@@ -152,10 +152,10 @@ function HubCardView({ card: c, messageId, index, onChange }: { card: HubCard; m
     <div className={card}>
       <div className="px-md pt-sm flex items-start justify-between gap-sm">
         <div className="min-w-0">
-          <p className="text-label-sm font-semibold uppercase tracking-wide text-primary">{added ? "In your Hub" : isPlan ? "Plan for your Hub" : "For your Hub"}</p>
+          <p className="text-label-sm font-semibold text-primary">{added ? "In your Hub" : isPlan ? "Plan for your Hub" : "For your Hub"}</p>
           {isPlan && (
             <>
-              <p className="font-serif font-bold text-body-lg text-on-surface leading-snug">{c.title}</p>
+              <p className="font-semibold tracking-[-0.02em] text-body-lg text-on-surface leading-snug">{c.title}</p>
               <p className="text-label-sm text-on-surface-variant">
                 {c.items.length} items · {first.day} {first.month}
                 {first.day + first.month !== last.day + last.month ? ` – ${last.day} ${last.month}` : ""}
@@ -275,7 +275,7 @@ function ItemList({ items, added, onSave }: { items: HubCardItem[]; added: boole
           <li key={i} className="group flex items-center gap-md py-xs border-b border-outline-variant last:border-b-0">
             <div className="w-11 shrink-0 text-center leading-tight">
               <p className="text-label-sm text-on-surface-variant uppercase">{d.weekday}</p>
-              <p className="font-serif font-bold text-body-lg text-on-surface">{d.day}</p>
+              <p className="font-semibold tracking-[-0.02em] text-body-lg text-on-surface">{d.day}</p>
               <p className="text-label-sm text-on-surface-variant">{d.month}</p>
             </div>
             <div className="flex-1 min-w-0">
@@ -582,7 +582,7 @@ function SettingsCardView({ card: c, messageId, index, onChange }: { card: Setti
   };
   return (
     <div className={card}>
-      <p className="px-md pt-sm text-label-sm font-semibold uppercase tracking-wide text-primary">
+      <p className="px-md pt-sm text-label-sm font-semibold text-primary">
         {c.status === "applied" ? "Settings changed" : "Change your settings"}
       </p>
       <ul className={`px-md py-xs flex flex-col ${c.status === "cancelled" ? "opacity-60" : ""}`}>
@@ -641,8 +641,8 @@ function CodeCardView({ card: c }: { card: CodeCard }) {
     <div className={card}>
       <div className="px-md pt-sm pb-sm flex flex-col gap-sm">
         <div>
-          <p className="text-label-sm font-semibold uppercase tracking-wide text-primary">{CODE_LABEL[c.codeType]} · share code</p>
-          <p className="font-serif font-bold text-body-lg text-on-surface leading-snug">{c.title}</p>
+          <p className="text-label-sm font-semibold text-primary">{CODE_LABEL[c.codeType]} · share code</p>
+          <p className="font-semibold tracking-[-0.02em] text-body-lg text-on-surface leading-snug">{c.title}</p>
           <p className="text-label-sm text-on-surface-variant">
             {c.codeType === "hub_set"
               ? `${c.count ?? ""} items. Friends keep your dates or start it on a day they pick.`
@@ -678,12 +678,12 @@ function RedeemCardView({ card: c, messageId, index, onChange }: { card: RedeemC
       <div className="px-md pt-sm pb-xs flex items-start gap-sm">
         <Gift size={18} className="shrink-0 mt-0.5 text-primary" aria-hidden="true" />
         <div className="min-w-0">
-          <p className="text-label-sm font-semibold uppercase tracking-wide text-primary">Code {formatCode(c.code)}</p>
+          <p className="text-label-sm font-semibold text-primary">Code {formatCode(c.code)}</p>
           {c.status === "done" && c.result && <p className="text-body-md font-semibold text-on-surface">{c.result.text}</p>}
           {c.status === "failed" && <p className="text-body-md text-on-surface-variant">{c.error}</p>}
           {c.status === "needs_choice" && p && (
             <>
-              <p className="font-serif font-bold text-body-lg text-on-surface leading-snug">{p.name}</p>
+              <p className="font-semibold tracking-[-0.02em] text-body-lg text-on-surface leading-snug">{p.name}</p>
               <p className="text-label-sm text-on-surface-variant">
                 {p.count} items · {range}
               </p>
@@ -758,7 +758,7 @@ function HubChangesCardView({ card: c, messageId, index, onChange }: { card: Hub
   const done = c.status !== "proposed";
   return (
     <div className={card}>
-      <p className="px-md pt-sm text-label-sm font-semibold uppercase tracking-wide text-primary">Changes to your Hub</p>
+      <p className="px-md pt-sm text-label-sm font-semibold text-primary">Changes to your Hub</p>
       <ul className={`px-md py-xs flex flex-col ${c.status === "cancelled" ? "opacity-60" : ""}`}>
         {c.items.map((it) => (
           <li key={it.id} className="flex items-start gap-sm py-xs border-b border-outline-variant last:border-b-0">

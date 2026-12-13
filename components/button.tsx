@@ -1,9 +1,7 @@
+import type { ReactNode } from "react";
+import { press } from "./design/kit";
 
-
-export default function Button({ children, className = '' }: { children: React.ReactNode, className?: string }) {
-    return (
-        <button className={`bg-primary text-on-primary rounded-lg hover:opacity-90 transition-opacity cursor-pointer flex flex-row items-center justify-center gap-sm ${className} px-lg py-sm`}>
-              {children}
-            </button>
-    )
+/** The main button (the design kit's navy press button). */
+export default function Button({ children, className = "" }: { children: ReactNode; className?: string }) {
+  return <button className={`${press} gap-sm px-lg py-sm cursor-pointer ${className}`}>{children}</button>;
 }

@@ -162,10 +162,10 @@ export default function AddItemDialog({
         role="dialog"
         aria-modal="true"
         aria-labelledby="add-item-title"
-        className="relative bg-surface-raised glass rounded-xl border border-outline-variant shadow-xl w-full max-w-120 max-h-[90vh] overflow-y-auto p-lg flex flex-col gap-md"
+        className="relative bg-surface-raised glass rounded-xl border border-outline-variant w-full max-w-120 max-h-[90vh] overflow-y-auto p-lg flex flex-col gap-md"
       >
         <div className="flex items-center justify-between">
-          <h2 id="add-item-title" className="text-headline-sm font-serif font-bold text-on-surface">
+          <h2 id="add-item-title" className="text-headline-sm font-semibold tracking-[-0.02em] text-on-surface">
             {isEditing ? "Edit item" : "Add item"}
           </h2>
           <button

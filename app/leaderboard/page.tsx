@@ -11,6 +11,7 @@ import { HideToggle } from "@/components/leaderboard/HideToggle";
 import { FortyFiveBoard } from "@/components/leaderboard/FortyFiveBoard";
 import { DeadlineBoard } from "@/components/leaderboard/DeadlineBoard";
 import { FlagsBoard } from "@/components/leaderboard/FlagsBoard";
+import { pageLede, pageTitle } from "@/components/design/kit";
 
 export const metadata: Metadata = {
   title: "Leaderboard",
@@ -78,10 +79,10 @@ export default async function Leaderboard({ searchParams }: Props) {
   const href = (p: LeaderboardPeriod, n = 1) => boardHref(p, n);
 
   return (
-    <div className="max-w-[900px] mx-auto px-md py-xl flex flex-col gap-lg">
+    <div className="max-w-[900px] mx-auto px-md py-14 md:py-16 flex flex-col gap-lg">
       <header className="flex flex-col gap-sm">
-        <h1 className="font-serif font-bold text-headline-lg md:text-display-lg text-on-surface">Leaderboard</h1>
-        <p className="text-body-lg text-on-surface-variant">
+        <h1 className={pageTitle}>Leaderboard</h1>
+        <p className={pageLede}>
           Points come from practice: 1 for every mark you earn, plus 1 for every 5 minutes you practise. Only finished sets count.
         </p>
       </header>
@@ -102,10 +103,10 @@ export default async function Leaderboard({ searchParams }: Props) {
       </div>
 
       {standing ? (
-        <section className="rounded-2xl bg-surface-container-lowest border border-outline-variant p-lg flex flex-wrap items-center justify-between gap-md" aria-label="Your standing">
+        <section className="rounded-lg bg-surface-container-lowest border border-outline-variant p-lg flex flex-wrap items-center justify-between gap-md" aria-label="Your standing">
           <div className="flex flex-col">
             <span className="text-label-md text-on-surface-variant">{period === "week" ? "You this week" : "You, all time"}</span>
-            <span className="font-serif font-bold text-headline-md text-on-surface tabular-nums">
+            <span className="font-semibold tracking-[-0.02em] text-headline-md text-on-surface tabular-nums">
               {standing.hidden ? `${standing.points} points` : standing.rank ? `#${standing.rank} · ${standing.points} points` : "No points yet"}
             </span>
             {!standing.hidden && !standing.rank && (
@@ -130,7 +131,7 @@ export default async function Leaderboard({ searchParams }: Props) {
       {!board ? (
         <p className="text-body-md text-on-surface-variant">The leaderboard isn&apos;t available right now.</p>
       ) : board.rows.length === 0 ? (
-        <p className="rounded-2xl bg-surface-container-lowest border border-outline-variant p-xl text-center text-body-md text-on-surface-variant">
+        <p className="rounded-lg bg-surface-container-lowest border border-outline-variant p-xl text-center text-body-md text-on-surface-variant">
           {period === "week" ? "Nobody's on the board yet this week. Finish a set to be first." : "Nobody's on the board yet."}
         </p>
       ) : (
@@ -186,7 +187,7 @@ function BoardTabs({ current }: { current: Board }) {
 
 function Rows({ rows }: { rows: LeaderboardPage["rows"] }) {
   return (
-    <ol className="rounded-2xl bg-surface-container-lowest border border-outline-variant divide-y divide-outline-variant overflow-hidden">
+    <ol className="rounded-lg bg-surface-container-lowest border border-outline-variant divide-y divide-outline-variant overflow-hidden">
       {rows.map((r) => {
         const name = (
           <>
@@ -234,9 +235,9 @@ async function ContributionBoard({ page }: { page: number }) {
   const pages = board ? Math.max(1, Math.ceil(board.total / PAGE_SIZE)) : 1;
 
   return (
-    <div className="max-w-[900px] mx-auto px-md py-xl flex flex-col gap-lg">
+    <div className="max-w-[900px] mx-auto px-md py-14 md:py-16 flex flex-col gap-lg">
       <header className="flex flex-col gap-sm">
-        <h1 className="font-serif font-bold text-headline-lg md:text-display-lg text-on-surface">Leaderboard</h1>
+        <h1 className={pageTitle}>Leaderboard</h1>
         <p className="text-body-lg text-on-surface-variant">
           Contribution points come from sharing: posting resources and articles, and the likes, downloads and views they get.
         </p>
@@ -250,10 +251,10 @@ async function ContributionBoard({ page }: { page: number }) {
       </div>
 
       {me ? (
-        <section className="rounded-2xl bg-surface-container-lowest border border-outline-variant p-lg flex flex-wrap items-center justify-between gap-md" aria-label="Your standing">
+        <section className="rounded-lg bg-surface-container-lowest border border-outline-variant p-lg flex flex-wrap items-center justify-between gap-md" aria-label="Your standing">
           <div className="flex flex-col">
             <span className="text-label-md text-on-surface-variant">Your contribution</span>
-            <span className="font-serif font-bold text-headline-md text-on-surface tabular-nums">
+            <span className="font-semibold tracking-[-0.02em] text-headline-md text-on-surface tabular-nums">
               {me.hidden ? `${me.points.toLocaleString()} points` : me.rank ? `#${me.rank} · ${me.points.toLocaleString()} points` : "No points yet"}
             </span>
             {!me.hidden && !me.rank && (
@@ -278,7 +279,7 @@ async function ContributionBoard({ page }: { page: number }) {
       {!board ? (
         <p className="text-body-md text-on-surface-variant">The leaderboard isn&apos;t available right now.</p>
       ) : board.rows.length === 0 ? (
-        <p className="rounded-2xl bg-surface-container-lowest border border-outline-variant p-xl text-center text-body-md text-on-surface-variant">
+        <p className="rounded-lg bg-surface-container-lowest border border-outline-variant p-xl text-center text-body-md text-on-surface-variant">
           Nobody has contribution points yet.
         </p>
       ) : (

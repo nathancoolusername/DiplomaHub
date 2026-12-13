@@ -12,7 +12,7 @@ export function ReviewCard({ isPro, freeLeft, hasProjects = false }: { isPro: bo
   return (
     <Link
       href={open ? "/review" : "/pro"}
-      className="group rounded-2xl bg-surface-container-lowest border border-outline-variant px-lg py-md flex items-center gap-md hover:border-primary"
+      className="group rounded-lg bg-surface-container-lowest border border-outline-variant px-lg py-md flex items-center gap-md hover:border-primary"
     >
       <span className="w-10 h-10 shrink-0 rounded-xl bg-primary-fixed text-on-primary-fixed flex items-center justify-center" aria-hidden="true">
         <FileCheck2 size={18} />

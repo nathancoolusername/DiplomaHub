@@ -77,7 +77,7 @@ export default function StepPickSubjects({
   return (
     <div className="flex flex-col gap-lg">
       <div>
-        <h2 className="text-headline-md font-serif font-bold text-on-surface">Pick your subjects</h2>
+        <h2 className="text-headline-md font-semibold tracking-[-0.02em] text-on-surface">Pick your subjects</h2>
         <p className="text-body-md text-on-surface-variant mt-1">
           Choose the {MAX_SUBJECTS} subjects you&apos;re taking — TOK, EE, CAS, and General are already
           included for everyone. Don&apos;t see one? Add your own at the bottom. This sets your default

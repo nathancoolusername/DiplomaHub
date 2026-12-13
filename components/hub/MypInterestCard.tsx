@@ -28,8 +28,8 @@ export function MypInterestCard({ initial }: { initial: MypInterest | null }) {
   }
 
   return (
-    <section className="rounded-2xl bg-surface-container-lowest border border-outline-variant p-lg flex flex-col gap-md" aria-labelledby="myp-interest">
-      <h2 id="myp-interest" className="font-serif font-bold text-body-lg text-on-surface">
+    <section className="rounded-lg bg-surface-container-lowest border border-outline-variant p-lg flex flex-col gap-md" aria-labelledby="myp-interest">
+      <h2 id="myp-interest" className="font-semibold tracking-[-0.02em] text-body-lg text-on-surface">
         MYP tools are coming
       </h2>
       <p className="text-body-md text-on-surface-variant">

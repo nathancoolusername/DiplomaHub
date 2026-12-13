@@ -68,7 +68,7 @@ export function ProNudge({
 
   return (
     <aside
-      className={`relative rounded-2xl border border-primary/30 bg-primary/5 p-md pr-xl flex flex-col sm:flex-row sm:items-center gap-sm sm:gap-md ${className}`}
+      className={`relative rounded-lg border border-primary/30 bg-primary/5 p-md pr-xl flex flex-col sm:flex-row sm:items-center gap-sm sm:gap-md ${className}`}
       aria-label="DiplomaPro"
     >
       <span className="hidden sm:flex shrink-0 w-10 h-10 rounded-xl bg-primary text-on-primary items-center justify-center" aria-hidden="true">

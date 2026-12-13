@@ -69,7 +69,7 @@ export function ProjectView({
           {canStart ? (
             <UploadCard projectId={project.id} hasDrafts={project.drafts.length > 0} />
           ) : (
-            <div className="rounded-2xl bg-surface-container-lowest border border-outline-variant p-md flex flex-col gap-sm">
+            <div className="rounded-lg bg-surface-container-lowest border border-outline-variant p-md flex flex-col gap-sm">
               <p className="text-label-md text-on-surface-variant">You&apos;ve used your free review. DiplomaPro reviews every new draft, 6 a month.</p>
               <Link href={proPlansHref("review")} className="inline-flex items-center justify-center rounded-lg bg-primary text-on-primary px-md py-sm text-label-md font-semibold hover:opacity-90">
                 See DiplomaPro
@@ -77,7 +77,7 @@ export function ProjectView({
             </div>
           )}
           {project.drafts.length > 0 && (
-            <nav aria-label="Drafts" className="rounded-2xl bg-surface-container-lowest border border-outline-variant p-sm flex flex-col gap-0.5">
+            <nav aria-label="Drafts" className="rounded-lg bg-surface-container-lowest border border-outline-variant p-sm flex flex-col gap-0.5">
               {project.drafts.map((d) => {
                 const t = d.report ? reportTotal(d.report, maxById) : null;
                 const active = d.id === draft?.id;
@@ -111,9 +111,9 @@ export function ProjectView({
 
         <main className="min-w-0 flex flex-col gap-md">
           {!draft ? (
-            <section className="rounded-2xl border border-dashed border-outline-variant p-xl text-center flex flex-col items-center gap-sm">
+            <section className="rounded-lg border border-dashed border-outline-variant p-xl text-center flex flex-col items-center gap-sm">
               <FileUp size={28} className="text-primary" aria-hidden="true" />
-              <p className="font-serif font-bold text-headline-md text-on-surface">Upload your first draft</p>
+              <p className="font-semibold tracking-[-0.02em] text-headline-md text-on-surface">Upload your first draft</p>
               <p className="text-body-md text-on-surface-variant max-w-[460px]">
                 Save it as a PDF first (Word: File → Save as → PDF; Google Docs: File → Download → PDF). We check it for free before you use a review.
               </p>
@@ -146,7 +146,7 @@ function ProjectHeader({ project, subjectName }: { project: ReviewProject; subje
           });
         }}
       >
-        <input value={title} onChange={(e) => setTitle(e.target.value)} maxLength={120} aria-label="Name" className="rounded-lg border border-outline-variant bg-surface px-md py-sm text-headline-md font-serif font-bold text-on-surface" />
+        <input value={title} onChange={(e) => setTitle(e.target.value)} maxLength={120} aria-label="Name" className="rounded-lg border border-outline-variant bg-surface px-md py-sm text-headline-md font-semibold tracking-[-0.02em] text-on-surface" />
         <textarea value={question} onChange={(e) => setQuestion(e.target.value)} maxLength={400} aria-label={QUESTION_LABEL[project.kind]} placeholder={QUESTION_LABEL[project.kind]} className="rounded-lg border border-outline-variant bg-surface px-md py-sm text-body-md text-on-surface min-h-[64px]" />
         <div className="flex gap-sm">
           <button type="submit" disabled={pending} className="inline-flex items-center gap-xs rounded-lg bg-primary text-on-primary px-md py-xs text-label-md font-semibold">
@@ -166,7 +166,7 @@ function ProjectHeader({ project, subjectName }: { project: ReviewProject; subje
         {subjectName ? ` · ${subjectName}` : ""}
       </span>
       <div className="flex items-start gap-sm">
-        <h1 className="font-serif font-bold text-headline-lg text-on-surface flex-1">{project.title}</h1>
+        <h1 className="font-semibold tracking-[-0.02em] text-headline-lg text-on-surface flex-1">{project.title}</h1>
         <button type="button" onClick={() => setEditing(true)} className="p-xs rounded-lg text-on-surface-variant hover:text-primary" aria-label="Edit name and question">
           <Pencil size={16} />
         </button>
@@ -230,7 +230,7 @@ function UploadCard({ projectId, hasDrafts }: { projectId: string; hasDrafts: bo
   }
 
   return (
-    <div className="rounded-2xl bg-surface-container-lowest border border-outline-variant p-md flex flex-col gap-sm">
+    <div className="rounded-lg bg-surface-container-lowest border border-outline-variant p-md flex flex-col gap-sm">
       <input
         ref={input}
         type="file"
@@ -356,7 +356,7 @@ function DraftPanel({
 
   return (
     <Panel>
-      <h2 className="font-serif font-bold text-headline-md text-on-surface">
+      <h2 className="font-semibold tracking-[-0.02em] text-headline-md text-on-surface">
         Draft {draft.version} · {draft.status === "failed" ? "the review didn't finish" : "ready to review"}
       </h2>
       {draft.status === "failed" && (
@@ -411,7 +411,7 @@ function DraftPanel({
 }
 
 function Panel({ children }: { children: React.ReactNode }) {
-  return <section className="rounded-2xl bg-surface-container-lowest border border-outline-variant p-lg flex flex-col gap-md">{children}</section>;
+  return <section className="rounded-lg bg-surface-container-lowest border border-outline-variant p-lg flex flex-col gap-md">{children}</section>;
 }
 
 function CheckRow({ ok, text }: { ok: boolean; text: string }) {
@@ -450,12 +450,12 @@ function MarkingPanel({ claimedAt }: { claimedAt: string | null }) {
   const left = Math.max(0, Math.ceil((TYPICAL_SECONDS - secs) / 60));
 
   return (
-    <section aria-live="polite" className="rounded-2xl bg-surface-container-lowest border border-outline-variant p-lg md:p-xl flex flex-col gap-lg">
+    <section aria-live="polite" className="rounded-lg bg-surface-container-lowest border border-outline-variant p-lg md:p-xl flex flex-col gap-lg">
       <div className="flex flex-col gap-xs">
         <p className="flex items-center gap-sm text-label-md font-semibold text-primary">
           <Spinner size={16} /> Reviewing
         </p>
-        <h2 className="font-serif font-bold text-headline-lg text-on-surface">Bro is reviewing your draft</h2>
+        <h2 className="font-semibold tracking-[-0.02em] text-headline-lg text-on-surface">Bro is reviewing your draft</h2>
         <p className="text-body-md text-on-surface-variant">
           {secs < TYPICAL_SECONDS ? `About ${left} minute${left === 1 ? "" : "s"} left.` : "Almost there. Longer pieces take a little more time."}
         </p>

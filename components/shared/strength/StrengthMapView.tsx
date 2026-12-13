@@ -23,7 +23,7 @@ export function StrengthMapView({ map, size = "compact" }: { map: StrengthMap; s
       <div className={size === "compact" ? "grid sm:grid-cols-2 lg:grid-cols-3 gap-x-xl gap-y-lg" : "flex flex-col gap-md"}>
         {map.topics.map((topic) => (
           <section key={topic.code} className="flex flex-col gap-xs">
-            <h4 className="text-label-sm font-semibold text-on-surface-variant uppercase tracking-wide">
+            <h4 className="text-label-sm font-semibold text-on-surface-variant">
               {topic.name}
             </h4>
             <div

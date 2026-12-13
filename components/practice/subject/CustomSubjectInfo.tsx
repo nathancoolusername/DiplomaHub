@@ -12,7 +12,7 @@ const KIND_LABEL: Record<CalendarItem["kind"], string> = { deadline: "Deadline",
  */
 export function CustomSubjectInfo({ subject, custom, items }: { subject: Subject; custom: boolean; items: CalendarItem[] }) {
   return (
-    <section className="rounded-2xl bg-surface-container-lowest border border-outline-variant px-lg py-md flex flex-col gap-md" aria-label="About this subject">
+    <section className="rounded-lg bg-surface-container-lowest border border-outline-variant px-lg py-md flex flex-col gap-md" aria-label="About this subject">
       {custom && (
         <p className="flex gap-sm text-label-md text-on-surface-variant">
           <UserPen size={16} className="shrink-0 mt-px text-primary" aria-hidden="true" />
@@ -24,7 +24,7 @@ export function CustomSubjectInfo({ subject, custom, items }: { subject: Subject
       )}
 
       <div className="flex flex-col gap-xs">
-        <h2 className="font-serif font-bold text-body-lg text-on-surface flex items-center gap-xs">
+        <h2 className="font-semibold tracking-[-0.02em] text-body-lg text-on-surface flex items-center gap-xs">
           <CalendarDays size={16} className="text-primary" aria-hidden="true" /> Coming up
         </h2>
         {items.length === 0 ? (

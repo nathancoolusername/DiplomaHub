@@ -1,4 +1,4 @@
-import { Inter, Merriweather } from "next/font/google";
+import { Caveat, Figtree } from "next/font/google";
 import type { Metadata, Viewport } from "next";
 import { Suspense } from "react";
 import "./globals.css";
@@ -57,16 +57,14 @@ export const viewport: Viewport = {
   initialScale: 1,
 };
 
-const inter = Inter({
+// One family for everything: Figtree, clean like Inter but friendlier. Headings
+// (font-serif in the classes, a name kept from the old serif) use it too.
+const sans = Figtree({
   subsets: ["latin"],
   variable: "--font-sans",
 });
-
-const merriweather = Merriweather({
-  weight: ["400", "700"],
-  subsets: ["latin"],
-  variable: "--font-serif",
-});
+// Handwriting for the examiner's red-pen marks (the `hand` class), used across the site.
+const hand = Caveat({ subsets: ["latin"], weight: ["600", "700"], variable: "--font-hand", preload: false });
 
 export default function RootLayout({
   children,
@@ -76,7 +74,7 @@ export default function RootLayout({
   return (
     <html
       lang="en"
-      className={`${inter.variable} ${merriweather.variable} h-1/1`}
+      className={`${sans.variable} ${hand.variable} h-1/1`}
       suppressHydrationWarning
     >
       <head>

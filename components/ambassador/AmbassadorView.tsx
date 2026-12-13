@@ -4,6 +4,7 @@ import { CopyButton } from "@/components/codes/CopyButton";
 import { BadgeToggle } from "@/components/ambassador/BadgeToggle";
 import { AmbassadorCharts } from "@/components/ambassador/AmbassadorCharts";
 import { LETTER_AT, REVIEW_BONUS, REVIEW_BONUS_AT, type Ambassador, type AmbassadorStats, type AmbassadorWeeks } from "@/lib/ambassadors";
+import { pageTitle } from "@/components/design/kit";
 
 // What a signed-in ambassador sees on /ambassador (also /dev/ambassador with
 // made-up numbers): link and code, counts (never names), charts, milestones
@@ -22,20 +23,20 @@ export function AmbassadorView({ me, stats, weeks, link }: { me: Ambassador; sta
     <div className="max-w-[900px] mx-auto px-md py-xl flex flex-col gap-lg">
       <header className="flex flex-col gap-sm">
         <div className="flex flex-wrap items-center justify-between gap-sm">
-          <p className="text-label-md font-semibold text-primary uppercase tracking-wide">DiplomaHub ambassador</p>
+          <p className="text-label-md font-semibold text-primary">DiplomaHub ambassador</p>
           <Link href="/ambassadors" className="inline-flex items-center gap-xs rounded-lg border border-outline-variant px-sm py-xs text-label-md font-semibold text-on-surface hover:border-primary hover:text-primary">
             <Users className="w-4 h-4" aria-hidden />
             See all ambassadors
           </Link>
         </div>
-        <h1 className="font-serif font-bold text-headline-lg md:text-display-lg text-on-surface">Your ambassador page</h1>
+        <h1 className={pageTitle}>Your ambassador page</h1>
         <p className="text-body-lg text-on-surface-variant">
           Share your link or code. Everyone who signs up or joins DiplomaPro with it gets an extra IA, EE or TOK review, and counts for you here.
         </p>
       </header>
 
       {!me.confirmedAt && (
-        <section className="rounded-2xl bg-primary-fixed/50 border border-primary p-lg flex flex-col gap-xs" aria-labelledby="trial-heading">
+        <section className="rounded-lg bg-primary-fixed/50 border border-primary p-lg flex flex-col gap-xs" aria-labelledby="trial-heading">
           <h2 id="trial-heading" className="font-semibold text-on-surface">
             Your trial month runs until {new Date(me.trialEndsAt).toLocaleDateString("en-GB", { day: "numeric", month: "long", timeZone: "Europe/Dublin" })}
           </h2>
@@ -45,7 +46,7 @@ export function AmbassadorView({ me, stats, weeks, link }: { me: Ambassador; sta
         </section>
       )}
 
-      <section className="rounded-2xl bg-surface-container-lowest border border-outline-variant p-lg flex flex-col gap-md" aria-labelledby="share-heading">
+      <section className="rounded-lg bg-surface-container-lowest border border-outline-variant p-lg flex flex-col gap-md" aria-labelledby="share-heading">
         <h2 id="share-heading" className="font-semibold text-on-surface inline-flex items-center gap-sm">
           <Link2 size={18} className="text-primary" aria-hidden="true" /> Your link and code
         </h2>
@@ -62,8 +63,8 @@ export function AmbassadorView({ me, stats, weeks, link }: { me: Ambassador; sta
 
       <section className="grid gap-md grid-cols-2 md:grid-cols-4" aria-label="Students you brought in">
         {tiles.map((t) => (
-          <div key={t.label} className="rounded-2xl bg-surface-container-lowest border border-outline-variant p-md flex flex-col gap-xs">
-            <p className="font-serif font-bold text-display-lg leading-none tabular-nums text-on-surface">{t.value}</p>
+          <div key={t.label} className="rounded-lg bg-surface-container-lowest border border-outline-variant p-md flex flex-col gap-xs">
+            <p className="font-semibold tracking-[-0.02em] text-display-lg leading-none tabular-nums text-on-surface">{t.value}</p>
             <p className="text-label-md text-on-surface-variant">{t.label}</p>
           </div>
         ))}
@@ -71,7 +72,7 @@ export function AmbassadorView({ me, stats, weeks, link }: { me: Ambassador; sta
 
       <AmbassadorCharts weeks={weeks} />
 
-      <section className="rounded-2xl bg-surface-container-lowest border border-outline-variant p-lg flex flex-col gap-md" aria-labelledby="milestones-heading">
+      <section className="rounded-lg bg-surface-container-lowest border border-outline-variant p-lg flex flex-col gap-md" aria-labelledby="milestones-heading">
         <h2 id="milestones-heading" className="font-semibold text-on-surface">Milestones</h2>
         <Milestone
           icon={<FileText size={18} aria-hidden="true" />}
@@ -99,7 +100,7 @@ export function AmbassadorView({ me, stats, weeks, link }: { me: Ambassador; sta
         />
       </section>
 
-      <section className="rounded-2xl bg-surface-container-lowest border border-outline-variant p-lg flex flex-col gap-md">
+      <section className="rounded-lg bg-surface-container-lowest border border-outline-variant p-lg flex flex-col gap-md">
         <BadgeToggle shown={me.showBadge} />
         <p className="text-label-md text-on-surface-variant">
           {me.confirmedAt ? "You have DiplomaPro free while you're an ambassador." : "You have DiplomaPro free during your trial month."} You only see counts here, never who

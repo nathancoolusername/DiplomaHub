@@ -5,7 +5,7 @@ import { ChevronDown } from "lucide-react";
 import { SubjectTags, ActiveSubjectTags } from "@/components/pills";
 import { BROWSE_SUBJECT_TAGS, SUBJECT_TAG_GROUPS } from "@/lib/subjectTags";
 
-const ALL_PILL = "px-md py-sm rounded-xl text-label-md font-bold uppercase";
+const ALL_PILL = "px-md py-sm rounded-xl text-label-md font-semibold";
 
 /**
  * The subject filter on /resources and /articles: "All", the busiest

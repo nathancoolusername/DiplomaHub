@@ -59,7 +59,7 @@ export function ExtraClasses({
 
   return (
     <section className="flex flex-col gap-md" aria-labelledby="extra-classes">
-      <h2 id="extra-classes" className="font-serif font-bold text-headline-md text-on-surface">
+      <h2 id="extra-classes" className="font-semibold tracking-[-0.02em] text-headline-md text-on-surface">
         Extra classes
       </h2>
       <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-md">
@@ -81,7 +81,7 @@ export function ExtraClasses({
           type="button"
           onClick={openDialog}
           disabled={busy}
-          className={`rounded-2xl border-2 border-dashed border-outline-variant text-on-surface-variant hover:border-primary hover:text-primary flex flex-col items-center justify-center gap-xs p-md cursor-pointer disabled:opacity-50 ${
+          className={`rounded-lg border-2 border-dashed border-outline-variant text-on-surface-variant hover:border-primary hover:text-primary flex flex-col items-center justify-center gap-xs p-md cursor-pointer disabled:opacity-50 ${
             extras.length === 0 ? "col-span-2 sm:col-span-3 lg:col-span-2 items-start text-left" : ""
           }`}
         >

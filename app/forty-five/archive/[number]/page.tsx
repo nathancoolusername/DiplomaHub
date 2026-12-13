@@ -30,7 +30,7 @@ export default async function FortyFiveArchivePuzzle({ params }: Props) {
   return (
     <div className="max-w-[720px] mx-auto px-sm sm:px-md py-lg md:py-xl flex flex-col gap-lg">
       <header className="flex flex-col gap-xs text-center">
-        <p className="text-label-md font-semibold text-primary uppercase tracking-wide">
+        <p className="text-label-md font-semibold text-primary">
           <Link href="/forty-five/archive" className="hover:underline">
             Archive
           </Link>{" "}

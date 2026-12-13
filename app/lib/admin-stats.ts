@@ -1,5 +1,6 @@
 import "server-only";
 
+import { unstable_cache } from "next/cache";
 import { createAdminClient } from "@/app/lib/supabase/admin";
 import { getCurrentUserId } from "@/app/lib/get-current-user";
 import { isAdmin } from "@/app/lib/admin";
@@ -335,4 +336,62 @@ export async function getProSignupStats(days: number): Promise<Result<ProSignupS
       }),
     },
   };
+}
+
+export type AdminBandNumbers = {
+  users: number | null;
+  newToday: number | null;
+  active7d: number | null;
+  returning7d: number | null;
+  proActive: number | null;
+  proNewToday: number | null;
+  requests: number | null;
+  requesters: number | null;
+  runningLow: number | null;
+};
+
+/**
+ * Just the totals Home's admin band shows, cached for 5 minutes so the admin's
+ * Home doesn't wait on site-wide counts every visit. Only numbers go in the
+ * cache (no names or emails); the admin check happens outside it, in
+ * getAdminBandNumbers. Each part falls back to null on its own.
+ */
+const adminBandNumbersCached = unstable_cache(
+  async (): Promise<AdminBandNumbers> => {
+    const sb = createAdminClient();
+    const dayAgo = new Date(Date.now() - 86_400_000).toISOString();
+    const [overview, practice, low, pro, proNew] = await Promise.all([
+      sb.rpc("dp_admin_overview", { p_days: 7 }),
+      sb.rpc("dp_admin_practice", { p_days: 7 }),
+      sb.rpc("dp_admin_running_low", { p_pct: 0.8, p_left: 50 }),
+      sb.from("pro_signups").select("user_id", { count: "exact", head: true }).in("status", ACTIVE_SIGNUP),
+      sb.from("pro_signups").select("user_id", { count: "exact", head: true }).in("status", ACTIVE_SIGNUP).gte("created_at", dayAgo),
+    ]);
+    const o = overview.error ? null : (overview.data as OverviewStats);
+    const p = practice.error ? null : (practice.data as PracticeStats);
+    const l = low.error ? null : (low.data as RunningLowStats);
+    return {
+      users: o?.total_users ?? null,
+      newToday: o?.new_1d ?? null,
+      active7d: o?.active_7d ?? null,
+      returning7d: o?.returning_7d ?? null,
+      proActive: pro.error ? null : (pro.count ?? 0),
+      proNewToday: proNew.error ? null : (proNew.count ?? 0),
+      requests: p?.requests_total ?? null,
+      requesters: p?.requesters ?? null,
+      runningLow: l?.students_low ?? null,
+    };
+  },
+  ["admin-home-band-v1"],
+  { revalidate: 300 },
+);
+
+/** Home's admin band numbers (admin only; null for anyone else). */
+export async function getAdminBandNumbers(): Promise<AdminBandNumbers | null> {
+  if (!isAdmin(await getCurrentUserId())) return null;
+  try {
+    return await adminBandNumbersCached();
+  } catch {
+    return null;
+  }
 }

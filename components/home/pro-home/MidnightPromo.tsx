@@ -54,11 +54,11 @@ export function MidnightPromo({ isPro: viewerIsPro }: { isPro: boolean }) {
     // shows the Midnight look whatever theme is active.
     <section
       data-theme="midnight"
-      className="midnight-surface relative overflow-hidden rounded-2xl p-lg flex flex-wrap items-center gap-md text-on-surface"
+      className="midnight-surface relative overflow-hidden rounded-lg p-lg flex flex-wrap items-center gap-md text-on-surface"
       aria-labelledby="midnight-promo"
     >
       <div className="flex-1 min-w-60 flex flex-col gap-xs">
-        <h2 id="midnight-promo" className="font-serif font-bold text-body-lg flex items-center gap-sm">
+        <h2 id="midnight-promo" className="font-semibold tracking-[-0.02em] text-body-lg flex items-center gap-sm">
           <Sparkles size={16} className="text-primary" aria-hidden="true" /> Midnight
         </h2>
         <p className="text-body-md text-on-surface-variant">

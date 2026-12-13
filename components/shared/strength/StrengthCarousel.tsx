@@ -30,7 +30,7 @@ export function StrengthCarousel({
     <section className="flex flex-col gap-md" aria-label={title} aria-roledescription="carousel">
       <div className="flex items-end justify-between gap-md flex-wrap">
         <div className="flex flex-col gap-xs">
-          <h2 className="font-serif font-bold text-headline-md text-on-surface">{title}</h2>
+          <h2 className="font-semibold tracking-[-0.02em] text-headline-md text-on-surface">{title}</h2>
           <FirstTimeHint
             id="strength-map"
             pending={hintPending}
@@ -88,10 +88,10 @@ export function StrengthCarousel({
         key={map.subject.id}
         role="tabpanel"
         aria-label={`${map.subject.shortName} ${map.level}`}
-        className="rounded-2xl bg-surface-container-lowest border border-outline-variant p-lg md:p-xl flex flex-col gap-lg"
+        className="rounded-lg bg-surface-container-lowest border border-outline-variant p-lg md:p-xl flex flex-col gap-lg"
       >
         <header className="flex items-center gap-sm">
-          <Link href={links.subject(map.subject.id)} className="font-serif font-bold text-headline-md text-on-surface hover:text-primary">
+          <Link href={links.subject(map.subject.id)} className="font-semibold tracking-[-0.02em] text-headline-md text-on-surface hover:text-primary">
             {map.subject.name}
           </Link>
           <span className="rounded-full bg-primary text-on-primary px-sm py-px text-label-sm font-bold">{map.level}</span>

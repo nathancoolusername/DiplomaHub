@@ -12,7 +12,7 @@ import {
 import type { BankFile } from "@/lib/deadline/bank";
 
 const BTN = "inline-flex items-center gap-xs rounded-lg px-md py-xs text-label-md font-semibold disabled:opacity-50 cursor-pointer";
-const CARD = "rounded-2xl border border-outline-variant bg-surface-container-lowest p-lg flex flex-col gap-md";
+const CARD = "rounded-lg border border-outline-variant bg-surface-container-lowest p-lg flex flex-col gap-md";
 
 /**
  * Loads prompts in bulk from JSON files (the content/deadline format): upload
@@ -82,7 +82,7 @@ export function DeadlineBank() {
   return (
     <section className={CARD} aria-labelledby="dl-bank">
       <div className="flex flex-col gap-xs">
-        <h3 id="dl-bank" className="font-serif font-bold text-headline-sm text-on-surface">Load prompts from files</h3>
+        <h3 id="dl-bank" className="font-semibold tracking-[-0.02em] text-headline-sm text-on-surface">Load prompts from files</h3>
         <p className="text-body-md text-on-surface-variant max-w-160">
           For the first load, or a big batch of new prompts in the bank’s JSON format. You’ll see what changes before anything is saved;
           prompts and answers already here keep their stats.
@@ -151,7 +151,7 @@ export function DeadlineBank() {
                     ].map(([label, n]) => (
                       <li key={label} className="rounded-xl border border-outline-variant p-sm">
                         <p className="text-label-md text-on-surface-variant">{label}</p>
-                        <p className="font-serif font-bold text-headline-md tabular-nums">{n}</p>
+                        <p className="font-semibold tracking-[-0.02em] text-headline-md tabular-nums">{n}</p>
                       </li>
                     ))}
                   </ul>

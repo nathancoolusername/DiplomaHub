@@ -66,7 +66,7 @@ export function MidnightPreviewButton({
         createPortal(
           <div
             role="status"
-            className="fixed top-20 left-1/2 -translate-x-1/2 z-[60] rounded-full bg-surface-raised glass border border-outline-variant shadow-xl px-md py-xs flex items-center gap-sm overflow-hidden"
+            className="fixed top-20 left-1/2 -translate-x-1/2 z-[60] rounded-full bg-surface-raised glass border border-outline-variant px-md py-xs flex items-center gap-sm overflow-hidden"
           >
             <Sparkles size={14} className="text-primary" aria-hidden="true" />
             <span className="text-label-md font-semibold text-on-surface">Midnight preview</span>

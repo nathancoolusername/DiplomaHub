@@ -28,16 +28,16 @@ export function PlanCards({ price, session, endDate, checkoutOpen, signedIn }: P
   return (
     <div className="grid gap-lg md:grid-cols-2 items-stretch">
       {/* Monthly */}
-      <article className="rounded-3xl bg-surface-container-lowest border border-outline-variant p-lg md:p-xl flex flex-col gap-lg" aria-labelledby="plan-monthly">
+      <article className="rounded-xl bg-surface-container-lowest border border-outline-variant p-lg md:p-xl flex flex-col gap-lg" aria-labelledby="plan-monthly">
         <div className="flex flex-col gap-xs">
-          <h3 id="plan-monthly" className="font-serif font-bold text-headline-md text-on-surface">
+          <h3 id="plan-monthly" className="font-semibold tracking-[-0.02em] text-headline-md text-on-surface">
             Monthly
           </h3>
           <p className="text-body-md text-on-surface-variant">Flexible. Stop whenever you like.</p>
         </div>
         <div className="flex flex-col gap-xs">
           <p className="flex items-baseline gap-xs">
-            <span className="font-serif font-bold text-display-lg text-on-surface tabular-nums leading-none">{euros(price)}</span>
+            <span className="font-semibold tracking-[-0.02em] text-display-lg text-on-surface tabular-nums leading-none">{euros(price)}</span>
             <span className="text-body-lg text-on-surface-variant">/ month</span>
           </p>
           <p className="text-label-md text-on-surface-variant">{free} billed monthly. The launch price can still drop.</p>
@@ -52,14 +52,14 @@ export function PlanCards({ price, session, endDate, checkoutOpen, signedIn }: P
 
       {/* Until your exams */}
       <article
-        className="relative rounded-3xl border-2 border-primary bg-primary/5 p-lg md:p-xl flex flex-col gap-lg shadow-xl shadow-primary/10"
+        className="relative rounded-xl border-2 border-primary bg-primary/5 p-lg md:p-xl flex flex-col gap-lg shadow-primary/10"
         aria-labelledby="plan-exams"
       >
-        <span className="absolute -top-3.5 left-lg rounded-full bg-primary text-on-primary px-md py-xs text-label-sm font-bold uppercase tracking-wide">
+        <span className="absolute -top-3.5 left-lg rounded-full bg-primary text-on-primary px-md py-xs text-label-sm font-bold">
           Best value · save {off}
         </span>
         <div className="flex flex-col gap-xs">
-          <h3 id="plan-exams" className="font-serif font-bold text-headline-md text-on-surface">
+          <h3 id="plan-exams" className="font-semibold tracking-[-0.02em] text-headline-md text-on-surface">
             Until your exams
           </h3>
           <p className="text-body-md text-on-surface-variant">One payment that takes you all the way to your last paper.</p>
@@ -67,7 +67,7 @@ export function PlanCards({ price, session, endDate, checkoutOpen, signedIn }: P
         {session && total !== null && perMonth !== null ? (
           <div className="flex flex-col gap-xs">
             <p className="flex items-baseline gap-xs flex-wrap">
-              <span className="font-serif font-bold text-display-lg text-on-surface tabular-nums leading-none">{euros(total)}</span>
+              <span className="font-semibold tracking-[-0.02em] text-display-lg text-on-surface tabular-nums leading-none">{euros(total)}</span>
               <span className="text-body-lg text-on-surface-variant">once</span>
             </p>
             <p className="text-label-md text-on-surface-variant">
@@ -76,7 +76,7 @@ export function PlanCards({ price, session, endDate, checkoutOpen, signedIn }: P
           </div>
         ) : (
           <div className="flex flex-col gap-xs">
-            <p className="font-serif font-bold text-display-lg text-on-surface leading-none">{off} off</p>
+            <p className="font-semibold tracking-[-0.02em] text-display-lg text-on-surface leading-none">{off} off</p>
             <p className="text-label-md text-on-surface-variant">Every month up to your exams in one payment.</p>
           </div>
         )}

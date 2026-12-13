@@ -32,8 +32,9 @@ export default async function ProfilePage({ searchParams }: { searchParams: Prom
       : "You have unlimited Pro.";
 
   return (
-    <div className="space-y-6 bg-surface-container max-w-[600px] mx-auto px-md h-full py-20">
-      <h1 className="text-display-lg font-serif font-semibold">Your profile</h1>
+    <div className="dh-page-bg bg-surface-container-low min-h-[calc(100vh-4rem)]">
+    <div className="space-y-6 max-w-[600px] mx-auto px-md py-12 md:py-14">
+      <h1 className="text-display-lg font-semibold tracking-[-0.02em]">Your profile</h1>
 
       {!emailConfirmed && (
         <div className="flex items-center justify-between bg-tertiary-container border border-tertiary/30 rounded-lg p-4">
@@ -53,7 +54,7 @@ export default async function ProfilePage({ searchParams }: { searchParams: Prom
 
       <section className="flex flex-col gap-sm rounded-lg border border-outline-variant bg-surface-container-lowest p-md">
         <div>
-          <h2 className="font-serif font-semibold text-headline-sm text-on-surface">Leaderboards</h2>
+          <h2 className="font-semibold tracking-[-0.02em] text-headline-sm text-on-surface">Leaderboards</h2>
           <p className="text-body-md text-on-surface-variant">
             Hide your name from every leaderboard (practice, contribution and Forty-Five). You still see your own scores and stats.
           </p>
@@ -62,6 +63,7 @@ export default async function ProfilePage({ searchParams }: { searchParams: Prom
       </section>
 
       {pro.isPro && <ProBadgeToggle hidden={pro.badgeHidden} until={proUntil} />}
+    </div>
     </div>
   );
 }

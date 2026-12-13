@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Archive, ChevronRight, Flag, Timer, Users } from "lucide-react";
-import { FortyFiveMark } from "@/components/forty-five/FortyFiveMark";
+import { Archive, ChevronRight } from "lucide-react";
+import { card, h3, kicker, pageLede, pageTitle, wrap } from "@/components/design/kit";
+import { DeadlinePreview, FlagsPreview, FortyFivePreview } from "@/components/games/Previews";
 
 export const metadata: Metadata = {
   title: "Games",
@@ -10,75 +11,65 @@ export const metadata: Metadata = {
 };
 
 // /games: every game in one place (the menu's "Games" item). Static.
+const GAMES = [
+  {
+    href: "/forty-five",
+    name: "Forty-Five",
+    kind: "Daily puzzle · on your own",
+    text: "16 words from across the IB. Find the four hidden groups of four before you run out of lives. A new puzzle every day at midnight UTC.",
+    cta: "Play today's puzzle",
+    art: "grid",
+  },
+  {
+    href: "/play/deadline",
+    name: "Deadline",
+    kind: "Party game · with friends",
+    text: "Name an answer to an IB prompt before your deadline. Rarer answers score more, and the last one in wins. Share a code and play together.",
+    cta: "Start a game",
+    art: "deadline",
+  },
+  {
+    href: "/flags",
+    name: "Flags",
+    kind: "Daily sprint · against the clock",
+    text: "Type a country and its flag fills in. Twenty flags a day, the same for everyone, or all 197 in fifteen minutes.",
+    cta: "Play today's sprint",
+    art: "flags",
+  },
+] as const;
+
 export default function GamesPage() {
   return (
-    <div className="w-full max-w-[1200px] mx-auto px-md md:px-lg py-xl flex flex-col gap-lg">
+    <div className={`${wrap} w-full px-md py-14 md:py-16 flex flex-col gap-xl`}>
       <header className="flex flex-col gap-sm">
-        <h1 className="font-serif font-bold text-headline-lg md:text-display-lg text-on-surface">Games</h1>
-        <p className="text-body-lg text-on-surface-variant">A few minutes off, for a break between sets or a night with friends.</p>
+        <p className={kicker}>Five minutes off</p>
+        <h1 className={pageTitle}>Games</h1>
+        <p className={pageLede}>A few minutes off, for a break between sets or a night with friends. Every game has its own leaderboard.</p>
       </header>
 
-      <div className="grid gap-md md:grid-cols-2 lg:grid-cols-3">
-        <Link
-          href="/forty-five"
-          className="group rounded-3xl bg-surface-container-lowest border border-outline-variant p-lg md:p-xl flex flex-col gap-md hover:border-primary transition-colors"
-        >
-          <span className="w-12 h-12 rounded-2xl bg-surface-container flex items-center justify-center scale-150" aria-hidden="true">
-            <FortyFiveMark />
-          </span>
-          <span className="flex flex-col gap-xs">
-            <span className="font-serif font-bold text-headline-md text-on-surface group-hover:text-primary">Forty-Five</span>
-            <span className="text-label-md font-semibold text-on-surface-variant">Daily puzzle · on your own</span>
-          </span>
-          <span className="text-body-md text-on-surface-variant">
-            16 words from across the IB. Find the four hidden groups of four before you run out of lives. A new puzzle every day at midnight UTC.
-          </span>
-          <span className="mt-auto inline-flex items-center gap-xs text-label-md font-semibold text-primary">
-            Play today&apos;s puzzle <ChevronRight size={16} aria-hidden="true" />
-          </span>
-        </Link>
+      <ul className="grid gap-md md:grid-cols-2 lg:grid-cols-3">
+        {GAMES.map((g) => (
+          <li key={g.href}>
+            <Link href={g.href} className={`${card} group h-full overflow-hidden flex flex-col hover:border-on-surface-variant transition-colors`}>
+              <div className="h-52 px-lg bg-surface-container-low border-b border-outline-variant flex items-center justify-center">
+                {g.art === "grid" ? <FortyFivePreview /> : g.art === "deadline" ? <DeadlinePreview /> : <FlagsPreview />}
+              </div>
+              <div className="p-lg flex flex-col gap-sm flex-1">
+                <span className="flex flex-col gap-0.5">
+                  <span className={h3}>{g.name}</span>
+                  <span className="text-label-md text-on-surface-variant">{g.kind}</span>
+                </span>
+                <span className="text-body-md text-on-surface-variant">{g.text}</span>
+                <span className="mt-auto pt-sm inline-flex items-center gap-xs text-label-lg font-semibold text-primary">
+                  {g.cta} <ChevronRight size={16} aria-hidden="true" className="transition-transform group-hover:translate-x-0.5" />
+                </span>
+              </div>
+            </Link>
+          </li>
+        ))}
+      </ul>
 
-        <Link
-          href="/play/deadline"
-          className="group rounded-3xl bg-surface-container-lowest border border-outline-variant p-lg md:p-xl flex flex-col gap-md hover:border-primary transition-colors"
-        >
-          <span className="w-12 h-12 rounded-2xl bg-error-container text-on-error-container flex items-center justify-center" aria-hidden="true">
-            <Timer size={22} />
-          </span>
-          <span className="flex flex-col gap-xs">
-            <span className="font-serif font-bold text-headline-md text-on-surface group-hover:text-primary">Deadline</span>
-            <span className="inline-flex items-center gap-xs text-label-md font-semibold text-on-surface-variant">
-              <Users size={14} aria-hidden="true" /> Party game · with friends
-            </span>
-          </span>
-          <span className="text-body-md text-on-surface-variant">
-            Name an answer to an IB prompt before your deadline. Rarer answers score more, and the last one in wins. Share a code and play together.
-          </span>
-          <span className="mt-auto inline-flex items-center gap-xs text-label-md font-semibold text-primary">
-            Start a game <ChevronRight size={16} aria-hidden="true" />
-          </span>
-        </Link>
-        <Link
-          href="/flags"
-          className="group rounded-3xl bg-surface-container-lowest border border-outline-variant p-lg md:p-xl flex flex-col gap-md hover:border-primary transition-colors"
-        >
-          <span className="w-12 h-12 rounded-2xl bg-secondary-container text-on-secondary-container flex items-center justify-center" aria-hidden="true">
-            <Flag size={22} />
-          </span>
-          <span className="flex flex-col gap-xs">
-            <span className="font-serif font-bold text-headline-md text-on-surface group-hover:text-primary">Flags</span>
-            <span className="text-label-md font-semibold text-on-surface-variant">Daily sprint · against the clock</span>
-          </span>
-          <span className="text-body-md text-on-surface-variant">
-            Type a country and its flag fills in. Twenty flags a day, the same for everyone, or all 197 in fifteen minutes.
-          </span>
-          <span className="mt-auto inline-flex items-center gap-xs text-label-md font-semibold text-primary">
-            Play today&apos;s sprint <ChevronRight size={16} aria-hidden="true" />
-          </span>
-        </Link>
-      </div>
-
-      <Link href="/forty-five/archive" className="self-start inline-flex items-center gap-xs text-label-md text-on-surface-variant hover:text-primary">
+      <Link href="/forty-five/archive" className="self-start inline-flex items-center gap-xs text-label-md text-on-surface-variant hover:text-on-surface">
         <Archive size={14} aria-hidden="true" /> Forty-Five archive: every past puzzle
       </Link>
     </div>

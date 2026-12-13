@@ -384,11 +384,11 @@ export function Game({ board, userId, attempts = null }: { board: FlagBoard; use
 
   if (phase === "intro" || phase === "loading")
     return (
-      <section className="rounded-3xl border border-outline-variant bg-surface-container-lowest p-lg md:p-xl flex flex-col items-center gap-md text-center">
-        <span className="w-14 h-14 rounded-2xl bg-secondary-container text-on-secondary-container flex items-center justify-center" aria-hidden="true">
+      <section className="rounded-xl border border-outline-variant bg-surface-container-lowest p-lg md:p-xl flex flex-col items-center gap-md text-center">
+        <span className="w-14 h-14 rounded-lg bg-secondary-container text-on-secondary-container flex items-center justify-center" aria-hidden="true">
           <Flag size={26} />
         </span>
-        <h2 className="font-serif font-bold text-headline-md text-on-surface">{mode === "daily"
+        <h2 className="font-semibold tracking-[-0.02em] text-headline-md text-on-surface">{mode === "daily"
             ? `${total} flags, ${FLAGS.capSeconds.daily / 60} minutes`
             : mode === "hard"
               ? `Hard mode: ${total} flags, ${FLAGS.capSeconds.hard / 60} minutes`
@@ -434,9 +434,9 @@ export function Game({ board, userId, attempts = null }: { board: FlagBoard; use
     <div className="flex flex-col gap-lg">
       {done && local ? (
         <>
-        <section className="rounded-3xl border border-outline-variant bg-surface-container-lowest p-lg md:p-xl flex flex-col items-center gap-sm text-center" aria-live="polite">
-          <p className="text-label-md font-semibold text-primary uppercase tracking-wide">{mode === "daily" ? `Flags #${board.number}` : mode === "hard" ? "Hard mode" : "All flags"}</p>
-          <p className="font-serif font-bold text-display-lg text-on-surface tabular-nums">
+        <section className="rounded-xl border border-outline-variant bg-surface-container-lowest p-lg md:p-xl flex flex-col items-center gap-sm text-center" aria-live="polite">
+          <p className="text-label-md font-semibold text-primary">{mode === "daily" ? `Flags #${board.number}` : mode === "hard" ? "Hard mode" : "All flags"}</p>
+          <p className="font-semibold tracking-[-0.02em] text-display-lg text-on-surface tabular-nums">
             {local.correct}/{local.total}
           </p>
           <p className="text-body-lg text-on-surface-variant tabular-nums">
@@ -496,7 +496,7 @@ export function Game({ board, userId, attempts = null }: { board: FlagBoard; use
           {top && top.length > 0 && (
             <div className="w-full max-w-[420px] mt-sm text-left">
               <p className="text-label-md font-semibold text-on-surface mb-xs">{mode === "daily" ? "Today's top 10" : mode === "hard" ? "Best hard-mode runs" : "Best all-flags runs"}</p>
-              <ol className="rounded-2xl border border-outline-variant divide-y divide-outline-variant overflow-hidden">
+              <ol className="rounded-lg border border-outline-variant divide-y divide-outline-variant overflow-hidden">
                 {top.map((r) => (
                   <li key={`${r.rank}-${r.name}`} className={`flex items-center gap-sm px-md py-xs text-body-md ${r.isMe ? "bg-primary-fixed/40" : ""}`}>
                     <span className="w-6 text-label-md font-bold text-on-surface-variant tabular-nums">{r.rank}</span>
@@ -517,7 +517,7 @@ export function Game({ board, userId, attempts = null }: { board: FlagBoard; use
         <ProNudge spot="flags" title="Fast with flags. How fast are you with mark schemes?" body="Pro adds Bro on every page and your IA, EE and TOK marked against the criteria." />
         </>
       ) : (
-        <div className="sticky top-16 z-30 -mx-sm sm:mx-0 px-sm sm:px-md py-sm bg-surface/95 backdrop-blur border-b sm:border sm:rounded-2xl border-outline-variant flex flex-col gap-xs">
+        <div className="sticky top-16 z-30 -mx-sm sm:mx-0 px-sm sm:px-md py-sm bg-surface/95 backdrop-blur border-b sm:border sm:rounded-lg border-outline-variant flex flex-col gap-xs">
           <div className="flex items-center gap-sm">
             <input
               ref={inputRef}

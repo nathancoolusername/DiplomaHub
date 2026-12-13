@@ -22,12 +22,14 @@ export default async function NewReviewProjectPage() {
     .sort((a, b) => Number(b.mine) - Number(a.mine) || a.name.localeCompare(b.name));
 
   return (
-    <div className="max-w-[720px] mx-auto px-md py-xl flex flex-col gap-lg">
+    <div className="dh-page-bg bg-surface-container-low min-h-[calc(100vh-4rem)]">
+    <div className="max-w-[720px] mx-auto px-md md:px-xl py-12 md:py-14 flex flex-col gap-lg">
       <header className="flex flex-col gap-sm">
-        <h1 className="font-serif font-bold text-headline-lg text-on-surface">New project</h1>
+        <h1 className="font-semibold tracking-[-0.02em] text-headline-lg text-on-surface">New project</h1>
         <p className="text-body-md text-on-surface-variant">One project per piece of coursework. You&apos;ll upload drafts to it next.</p>
       </header>
       <NewProjectForm subjects={subjects} />
+    </div>
     </div>
   );
 }

@@ -12,6 +12,8 @@ import { Confetti, SoundToggle, useUnlockAudio } from "./fx";
 import { AnswerBar, AnswerChips, PromptClock, SeatRing } from "./Game";
 import { Lobby } from "./Lobby";
 import { ReactionBar } from "./Reactions";
+import { useTurnPhase } from "@/lib/deadline/useTurnPhase";
+import "./draft.css";
 
 /** On a phone, the visible height (it shrinks when the keyboard opens), so the answer bar stays above it. */
 function usePhoneViewportHeight(): number | null {
@@ -53,7 +55,11 @@ export function DeadlineRoom({ state, offset, messages, reactions, actions, onEv
   const meP = players.find((p) => p.user_id === me);
   const isHost = room.host_id === me;
   const playing = room.status === "playing" && !!round;
-  const myTurn = playing && round!.holder_id === me;
+  // A new prompt opens with a short reveal (New prompt → the prompt → Go); the
+  // holder's turn really starts at Go. holdsDraft: the draft is yours, live or not.
+  const phase = useTurnPhase(playing ? round : null, offset);
+  const holdsDraft = playing && round!.holder_id === me;
+  const myTurn = holdsDraft && phase === "live";
   const holder = playing ? players.find((p) => p.user_id === round!.holder_id) : undefined;
   // Whose turn comes next: the following seat that's still in (as dl_next_holder picks it).
   const inPlay = players.filter((p) => p.seat !== null && !p.is_out).sort((a, b) => a.seat! - b.seat!);
@@ -69,7 +75,14 @@ export function DeadlineRoom({ state, offset, messages, reactions, actions, onEv
   const [flash, setFlash] = useState<{ key: string; text: string } | null>(null);
   if ((round?.id ?? null) !== seenRound) {
     setSeenRound(round?.id ?? null);
-    if (round) setFlash({ key: round.id, text: !seenRound ? "Go!" : myTurn ? "Your turn!" : round.subject === "flags" ? "New flag" : "New prompt" });
+    // With a reveal, the card itself says "New prompt" and Go flashes when it ends.
+    if (round && phase === "live") setFlash({ key: round.id, text: !seenRound ? "Go!" : myTurn ? "Your turn!" : round.subject === "flags" ? "New flag" : "New prompt" });
+  }
+  // The reveal ends: Go! (Your turn! for the one who goes first).
+  const [seenPhase, setSeenPhase] = useState(phase);
+  if (phase !== seenPhase) {
+    setSeenPhase(phase);
+    if (phase === "live" && round) setFlash({ key: `${round.id}:go`, text: holdsDraft ? "Your turn!" : "Go!" });
   }
 
   // Phone chat sheet: closed by default, closes itself when your turn starts.
@@ -185,8 +198,8 @@ export function DeadlineRoom({ state, offset, messages, reactions, actions, onEv
         style={playing && vh ? { height: vh } : undefined}
         data-myturn={myTurn || undefined}
         className={playing
-          ? "max-lg:fixed max-lg:inset-x-0 max-lg:top-0 max-lg:z-[60] max-lg:bg-surface-container-low flex flex-col max-lg:px-md lg:gap-md"
-          : "flex flex-col gap-lg"}
+          ? "dl-desk max-lg:fixed max-lg:inset-x-0 max-lg:top-0 max-lg:z-[60] flex flex-col max-lg:px-md lg:gap-md lg:rounded-2xl lg:border lg:border-outline-variant lg:p-lg"
+          : "dl-desk flex flex-col gap-lg rounded-2xl border border-outline-variant px-md py-xl md:px-xl"}
       >
         {playing && round ? (
           <>
@@ -228,31 +241,41 @@ export function DeadlineRoom({ state, offset, messages, reactions, actions, onEv
                     <div key={moment?.kind === "miss" ? moment.key : "clock"} className={moment?.kind === "miss" ? "dl-shake" : ""}>
                       {/* A new prompt pops and glows at once, so the switch is seen even mid-typing. */}
                       <div key={round.id} className="dl-newprompt rounded-[1.25rem]">
-                        <PromptClock round={round} offset={offset} mine={myTurn} holderName={nameOf(holder)} typing={typing} />
+                        <PromptClock round={round} offset={offset} mine={myTurn} holderName={nameOf(holder)} typing={typing} phase={phase} holderIsMe={holdsDraft} />
                       </div>
                     </div>
                     {/* On the clock's edges, so the prompt itself stays readable. */}
                     {flash && (
                       <span className="pointer-events-none absolute left-1/2 top-0 -translate-x-1/2 -translate-y-1/2 z-20 whitespace-nowrap" aria-hidden="true">
-                        <span key={flash.key} className={`dl-flash block rounded-full px-lg py-xs font-black shadow-lg ${flash.text === "Go!" ? "bg-primary text-on-primary text-headline-lg px-xl" : flash.text === "Your turn!" || flash.text === "Overtime!" || flash.text === "Faster!" ? "bg-error text-on-error text-headline-md" : "bg-inverse-surface text-inverse-on-surface text-headline-md"}`}>
-                          {flash.text}
+                        {/* A rubber stamp: Go! in navy, your turn and overtime in red pen, a new prompt in ink. */}
+                        <span className="block -rotate-3">
+                          <span key={flash.key} className={`dl-flash dl-solid block rounded-md border-[3px] px-lg py-0.5 font-black tracking-[-0.01em] shadow-[0_6px_16px_-6px_rgb(0_0_0/0.35)] ${
+                            flash.text === "Go!" ? "border-primary text-primary text-[2.25rem] leading-tight px-xl"
+                              : flash.text === "Your turn!" || flash.text === "Overtime!" || flash.text === "Faster!" ? "border-pen text-pen text-headline-md"
+                              : "border-on-surface text-on-surface text-headline-md"}`}>
+                            {flash.text}
+                          </span>
                         </span>
                       </span>
                     )}
                     {moment && (
                       <span className="pointer-events-none absolute left-1/2 bottom-0 -translate-x-1/2 translate-y-1/2 z-20 whitespace-nowrap" aria-hidden="true">
                         {moment.kind === "answer" ? (
-                          <span key={moment.key} className="dl-burst flex flex-col items-center rounded-2xl bg-surface-container-lowest px-lg py-xs shadow-xl border-2" style={{ borderColor: TIERS[moment.points]?.color }}>
-                            <span className="font-serif font-black text-headline-md leading-tight text-on-surface">
-                              {moment.answer} <span style={{ color: TIERS[moment.points]?.color }}>+{moment.points}</span>
-                            </span>
-                            <span className="text-label-md font-semibold text-on-surface-variant" style={{ color: moment.points >= 5 ? TIERS[moment.points]?.color : undefined }}>
-                              {moment.points >= 5 ? `${TIERS[moment.points].label}!` : moment.mine ? "Nice." : moment.who}
+                          // The answer lands as a big sticky note in its tier's colour.
+                          <span className="block rotate-[-2deg]">
+                            <span key={moment.key} className="dl-burst flex flex-col items-center rounded-[3px] px-lg pt-xs pb-1 shadow-[0_8px_20px_-8px_rgb(0_0_0/0.4)]"
+                              style={{ background: `linear-gradient(color-mix(in srgb, ${TIERS[moment.points]?.color} 26%, var(--color-surface-container-lowest)), color-mix(in srgb, ${TIERS[moment.points]?.color} 26%, var(--color-surface-container-lowest))), var(--color-background)`, borderTop: `5px solid ${TIERS[moment.points]?.color}` }}>
+                              <span className="font-semibold tracking-[-0.02em] text-headline-md leading-tight text-on-surface">
+                                {moment.answer} <span className="font-black" style={{ color: TIERS[moment.points]?.color }}>+{moment.points}</span>
+                              </span>
+                              <span className="text-label-md font-semibold text-on-surface-variant" style={{ color: moment.points >= 5 ? TIERS[moment.points]?.color : undefined }}>
+                                {moment.points >= 5 ? `${TIERS[moment.points].label}!` : moment.mine ? "Nice." : moment.who}
+                              </span>
                             </span>
                           </span>
                         ) : (
-                          <span key={moment.key} className="dl-burst block rounded-full bg-error text-on-error px-md py-xs text-body-lg font-black shadow-lg">
-                            💥 {moment.mine ? (moment.out ? "You're out!" : "You missed!") : moment.out ? `${moment.who} is out!` : `${moment.who} missed!`}
+                          <span key={moment.key} className="dl-burst block rounded-lg bg-error text-on-error px-md py-xs text-body-lg font-black shadow-lg">
+                            {moment.mine ? (moment.out ? "No extensions left. You're out." : "Deadline missed. Extension used.") : moment.out ? `${moment.who} is out.` : `${moment.who} missed the deadline.`}
                           </span>
                         )}
                       </span>
@@ -265,7 +288,7 @@ export function DeadlineRoom({ state, offset, messages, reactions, actions, onEv
             </div>
             <div className="flex flex-col gap-xs pt-sm pb-[max(0.5rem,env(safe-area-inset-bottom))] lg:pb-0">
               <AnswerBar roundId={round.id} myTurn={myTurn} upNext={upNext} canPlay={!!meP && meP.seat !== null && !meP.is_out}
-                actions={actions} holderName={nameOf(holder)} onTyping={onTyping} />
+                actions={actions} holderName={nameOf(holder)} onTyping={onTyping} firstUp={holdsDraft && !myTurn} />
               <ReactionBar onReact={react} />
             </div>
           </>
@@ -282,23 +305,23 @@ export function DeadlineRoom({ state, offset, messages, reactions, actions, onEv
               <ReactionBar onReact={react} />
               <SoundToggle />
             </div>
-            <div className="h-80 rounded-2xl border border-outline-variant bg-surface-container-lowest overflow-hidden">{chat}</div>
+            <div className="h-80 rounded-lg border border-outline-variant bg-surface-container-lowest overflow-hidden">{chat}</div>
           </section>
         )}
       </div>
 
       {/* ── Laptop: chat on the right, every phase ── */}
       <aside data-myturn={myTurn || undefined}
-        className="hidden lg:flex flex-col sticky top-md h-[calc(100dvh-8rem)] min-h-[480px] rounded-2xl border border-outline-variant bg-surface-container-lowest overflow-hidden" aria-label="Room chat">
+        className="hidden lg:flex flex-col sticky top-md h-[calc(100dvh-8rem)] min-h-[480px] rounded-lg border border-outline-variant bg-surface-container-lowest overflow-hidden" aria-label="Room chat">
         {/* Chatting when the draft arrives: the chat says so too, and one click goes back to the answer box. */}
         {myTurn && (
           <button type="button" onClick={() => document.querySelector<HTMLInputElement>("[data-answer-input]")?.focus()}
-            className="m-xs rounded-full bg-error text-on-error px-md py-xs text-body-md font-black animate-pulse cursor-pointer">
+            className="m-xs rounded-lg bg-error text-on-error px-md py-xs text-body-md font-bold animate-pulse cursor-pointer">
             ← Your turn! Answer now
           </button>
         )}
         {upNext && (
-          <p className="m-xs rounded-full border-2 border-error text-error px-md py-xs text-center text-label-md font-bold">You&apos;re next, get one ready</p>
+          <p className="m-xs rounded-lg border-2 border-error text-error px-md py-xs text-center text-label-md font-bold">You&apos;re next, get one ready</p>
         )}
         <div className="flex items-center justify-between pl-md pr-xs pt-xs">
           <p className="font-semibold text-on-surface">Room chat</p>

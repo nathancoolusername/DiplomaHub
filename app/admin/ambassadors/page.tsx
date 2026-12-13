@@ -102,7 +102,7 @@ export default async function AdminAmbassadorsPage({ searchParams }: Props) {
         >
           <ul className="flex flex-col gap-md">
             {applications.map((a) => (
-              <li key={a.id} className="rounded-2xl border border-outline-variant p-md flex flex-col gap-sm min-w-0">
+              <li key={a.id} className="rounded-lg border border-outline-variant p-md flex flex-col gap-sm min-w-0">
                 <div className="flex flex-wrap items-start justify-between gap-sm">
                   <div className="min-w-0">
                     <p className="font-semibold text-on-surface">
@@ -161,7 +161,7 @@ export default async function AdminAmbassadorsPage({ searchParams }: Props) {
               return (
                 <li
                   key={r.userId}
-                  className={`rounded-2xl border p-md flex flex-col gap-md min-w-0 ${r.userId === selected ? "border-primary bg-primary-fixed/30" : "border-outline-variant"} ${r.endedAt || r.lapsed ? "opacity-60" : ""}`}
+                  className={`rounded-lg border p-md flex flex-col gap-md min-w-0 ${r.userId === selected ? "border-primary bg-primary-fixed/30" : "border-outline-variant"} ${r.endedAt || r.lapsed ? "opacity-60" : ""}`}
                 >
                   <div className="flex flex-wrap items-start justify-between gap-sm">
                     <div className="min-w-0">

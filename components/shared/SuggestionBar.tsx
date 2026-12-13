@@ -11,7 +11,7 @@ import { BroAvatar } from "./BroAvatar";
 export function SuggestionBar({ suggestion }: { suggestion: Suggestion }) {
   const fromBro = suggestion.source === "bro";
   return (
-    <div className="rounded-2xl bg-surface-container-lowest px-lg py-md flex flex-wrap md:flex-nowrap items-center gap-md">
+    <div className="rounded-lg bg-surface-container-lowest px-lg py-md flex flex-wrap md:flex-nowrap items-center gap-md">
       {fromBro ? (
         <BroAvatar size={36} />
       ) : (

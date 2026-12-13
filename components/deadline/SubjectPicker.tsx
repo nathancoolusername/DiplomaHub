@@ -150,7 +150,7 @@ export function SubjectPicker({ chosen: confirmed, isHost, actions, gameNo = 0 }
             : `${total} prompts. Tick or untick to change.`}
       </p>
       {outNote && (
-        <p className="rounded-2xl border-2 border-error/60 bg-error/5 px-md py-xs text-label-md font-semibold text-error" role="status">
+        <p className="rounded-lg border-2 border-error/60 bg-error/5 px-md py-xs text-label-md font-semibold text-error" role="status">
           {outNote}{mixed ? "" : " Tick another subject or switch to Mixed for fresh ones."}
         </p>
       )}

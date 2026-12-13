@@ -13,7 +13,7 @@ export function HomeNudge({ suggestion, broLine }: { suggestion: Suggestion | un
   if (!suggestion || !text) return null;
   return (
     <div className="flex flex-col sm:flex-row sm:flex-wrap sm:items-baseline gap-x-md gap-y-xs mt-sm">
-      <p className="font-serif text-headline-sm md:text-headline-md text-on-surface-variant leading-snug">{text}</p>
+      <p className="text-headline-sm md:text-headline-md text-on-surface-variant leading-snug">{text}</p>
       {suggestion.action && (
         <Link
           href={suggestionHref(suggestion.action)}

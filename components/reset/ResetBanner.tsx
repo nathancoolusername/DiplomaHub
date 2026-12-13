@@ -44,13 +44,13 @@ export function ResetBanner({ doneWeeks, previewDate }: { doneWeeks: string[]; /
   return (
     <Link
       href="/hub/reset"
-      className="group flex items-center gap-md rounded-2xl bg-primary-fixed text-on-primary-fixed border border-primary/20 px-lg py-md hover:border-primary"
+      className="group flex items-center gap-md rounded-lg bg-primary-fixed text-on-primary-fixed border border-primary/20 px-lg py-md hover:border-primary"
     >
-      <span className="w-11 h-11 shrink-0 rounded-2xl bg-primary text-on-primary flex items-center justify-center" aria-hidden="true">
+      <span className="w-11 h-11 shrink-0 rounded-lg bg-primary text-on-primary flex items-center justify-center" aria-hidden="true">
         <RotateCcw size={20} />
       </span>
       <span className="flex-1 min-w-0">
-        <span className="block font-serif font-bold text-headline-md">Sunday Reset</span>
+        <span className="block font-semibold tracking-[-0.02em] text-headline-md">Sunday Reset</span>
         <span className="block text-body-md opacity-90">Ten minutes: look back at last week, see what&apos;s coming, and put three short sessions where they count.</span>
       </span>
       <span className="shrink-0 rounded-lg bg-primary text-on-primary px-md py-sm text-label-lg font-semibold group-hover:bg-primary/90">Start</span>

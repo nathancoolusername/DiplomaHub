@@ -12,6 +12,7 @@ import { links } from "@/lib/practice/links";
 import { formatTime } from "@/lib/forty-five/dates";
 import { FortyFiveMark } from "@/components/forty-five/FortyFiveMark";
 import { useSquadPresence } from "@/lib/deadline/useSquadPresence";
+import { pageTitle } from "@/components/design/kit";
 
 const ghost = "inline-flex items-center gap-xs rounded-lg px-md py-xs text-label-md font-semibold text-on-surface-variant hover:text-primary cursor-pointer disabled:opacity-50";
 
@@ -69,7 +70,7 @@ export function SquadBoardView({ board }: { board: SquadBoard }) {
               maxLength={40}
               onChange={(e) => setRenaming(e.target.value)}
               aria-label="Squad name"
-              className="flex-1 min-w-0 rounded-lg border border-outline-variant bg-surface px-md py-sm font-serif font-bold text-headline-md text-on-surface"
+              className="flex-1 min-w-0 rounded-lg border border-outline-variant bg-surface px-md py-sm font-semibold tracking-[-0.02em] text-headline-md text-on-surface"
             />
             <button type="submit" disabled={busy} aria-label="Save name" className="p-sm rounded-lg text-primary hover:bg-primary/10 cursor-pointer">
               {busy ? <Spinner size={16} /> : <Check size={18} />}
@@ -79,7 +80,7 @@ export function SquadBoardView({ board }: { board: SquadBoard }) {
             </button>
           </form>
         ) : (
-          <h1 className="font-serif font-bold text-headline-lg md:text-display-lg text-on-surface flex items-center gap-sm">
+          <h1 className={`${pageTitle} flex items-center gap-sm`}>
             {board.name}
             {board.isOwner && (
               <button type="button" onClick={() => setRenaming(board.name)} aria-label="Rename the squad" title="Rename" className="p-xs rounded-lg text-on-surface-variant hover:text-primary cursor-pointer">
@@ -105,7 +106,7 @@ export function SquadBoardView({ board }: { board: SquadBoard }) {
       </header>
 
       {/* The board */}
-      <section className="rounded-2xl bg-surface-container-lowest border border-outline-variant p-lg flex flex-col gap-sm" aria-label={week ? "This week's board" : "All-time board"}>
+      <section className="rounded-lg bg-surface-container-lowest border border-outline-variant p-lg flex flex-col gap-sm" aria-label={week ? "This week's board" : "All-time board"}>
         <div className="flex items-center justify-between gap-sm pb-xs">
           <div role="tablist" aria-label="Period" className="inline-flex rounded-full border border-outline-variant p-0.5">
             {(["week", "all"] as const).map((p) => (
@@ -137,7 +138,7 @@ export function SquadBoardView({ board }: { board: SquadBoard }) {
         </div>
         <ol className="flex flex-col gap-xs">
           {board.members.map((m, i) => (
-            <li key={m.userId} className={`rounded-2xl px-sm py-sm flex flex-col gap-xs ${m.isMe ? "bg-primary-fixed" : ""}`}>
+            <li key={m.userId} className={`rounded-lg px-sm py-sm flex flex-col gap-xs ${m.isMe ? "bg-primary-fixed" : ""}`}>
               <div className="grid grid-cols-[1.5rem_1fr_auto] sm:grid-cols-[1.5rem_1fr_7rem_4rem_4.5rem_3.5rem] items-center gap-sm">
                 <span className="text-label-md font-bold text-on-surface-variant tabular-nums">{i + 1}</span>
                 <span className="flex items-center gap-sm min-w-0">

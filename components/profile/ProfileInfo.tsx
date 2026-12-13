@@ -82,15 +82,16 @@ export default function ProfileInfo({
   }
 
   return (
-    <div className="flex flex-col lg:flex-row dh-page-bg bg-surface-container-low grow h-full py-10 px-md md:px-10 xl:px-30 gap-margin">
-      <div className="flex flex-col lg:basis-1/4 gap-lg">
-        <div className="bg-surface-container-lowest p-md  border-1 border-outline-variant rounded-xl flex flex-col gap-lg">
-          <h2 className="font-serif text-headline-lg font-bold">Analytics</h2>
+    <div className="dh-page-bg bg-surface-container-low grow h-full py-10 px-md md:px-xl">
+    <div className="max-w-[1200px] mx-auto flex flex-col lg:flex-row gap-xl">
+      <div className="flex flex-col lg:w-72 lg:shrink-0 gap-lg">
+        <div className="bg-surface-container-lowest p-lg border border-outline-variant rounded-xl flex flex-col gap-md">
+          <h2 className="text-headline-md font-semibold tracking-[-0.02em]">Analytics</h2>
           <div className="flex flex-row justify-between border-b-1 border-outline-variant pb-3 cursor-pointer">
             <p className="text-on-surface-variant text-body-lg">
               <b>Resources</b> Uploaded
             </p>
-            <p className="text-primary text-body-lg font-bold">
+            <p className="text-on-surface text-body-lg font-semibold tabular-nums">
               {resources.length}
             </p>
           </div>
@@ -98,7 +99,7 @@ export default function ProfileInfo({
             <p className="text-on-surface-variant text-body-lg">
               <b>Downloads</b>
             </p>
-            <p className="text-primary text-body-lg font-bold">
+            <p className="text-on-surface text-body-lg font-semibold tabular-nums">
               {`${total_downloads}`}
             </p>
           </div>
@@ -106,7 +107,7 @@ export default function ProfileInfo({
             <p className="text-on-surface-variant text-body-lg">
               <b>Articles</b> Written
             </p>
-            <p className="text-primary text-body-lg font-bold">
+            <p className="text-on-surface text-body-lg font-semibold tabular-nums">
               {articles.length}
             </p>
           </div>
@@ -114,7 +115,7 @@ export default function ProfileInfo({
             <p className="text-on-surface-variant text-body-lg">
               <b>Likes</b> Received
             </p>
-            <p className="text-primary text-body-lg font-bold">
+            <p className="text-on-surface text-body-lg font-semibold tabular-nums">
               {final_like}
             </p>
           </div>
@@ -122,27 +123,27 @@ export default function ProfileInfo({
             <p className="text-on-surface-variant text-body-lg">
               <b>Comments</b> Written
             </p>
-            <p className="text-primary text-body-lg font-bold">
+            <p className="text-on-surface text-body-lg font-semibold tabular-nums">
               {commentsWritten.length}
             </p>
           </div>
         </div>
-        <div className="bg-surface-container-lowest p-md  border-1 border-outline-variant rounded-xl flex flex-col gap-lg">
+        <div className="bg-surface-container-lowest p-lg border border-outline-variant rounded-xl flex flex-col gap-md">
           {bio && (
             <div className="flex flex-col gap-lg">
-              <h2 className="font-serif text-headline-lg font-bold">About</h2>{" "}
+              <h2 className="text-headline-md font-semibold tracking-[-0.02em]">About</h2>{" "}
               <p className="text-body-lg text-on-surface-variant">{bio}</p>
             </div>
           )}
-          <h2 className="font-serif text-headline-lg font-bold self-center">
+          <h2 className="text-headline-md font-semibold tracking-[-0.02em] self-center">
             Community Trust
           </h2>
-          <p className="font-serif font-bold text-headline-lg text-primary self-center">
+          <p className="font-semibold tracking-[-0.02em] text-headline-lg text-primary self-center">
             {trust} %
           </p>
         </div>
       </div>
-      <div className="flex-col flex lg:basis-3/5 gap-margin">
+      <div className="flex-col flex flex-1 min-w-0 gap-lg">
         <div className="flex flex-row flex-wrap gap-margin border-b-1 border-outline-variant">
           <button
             onClick={() => handleClick("Resources")}
@@ -267,7 +268,7 @@ export default function ProfileInfo({
         )}
         {section == "Saves" && (
           <div className="flex flex-col gap-margin">
-            <h2 className="text-headline-md font-serif">Saved Resources</h2>
+            <h2 className="text-headline-md font-semibold tracking-[-0.02em]">Saved Resources</h2>
             <LoadMoreList
               items={savedItems?.resources ?? []}
               listClassName="grid grid-cols-1 sm:grid-cols-2 gap-gutter"
@@ -278,7 +279,7 @@ export default function ProfileInfo({
                 </div>
               )}
             />
-            <h2 className="text-headline-md font-serif">Saved Articles</h2>
+            <h2 className="text-headline-md font-semibold tracking-[-0.02em]">Saved Articles</h2>
             <LoadMoreList
               items={savedItems?.articles ?? []}
               listClassName="grid grid-cols-1 sm:grid-cols-2 gap-gutter items-center"
@@ -307,6 +308,7 @@ export default function ProfileInfo({
           />
         )}
       </div>
+    </div>
     </div>
   );
 }

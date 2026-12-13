@@ -7,7 +7,7 @@ export function Breadcrumb({
   parentLabel,
   parentHref,
   currentLabel,
-  currentClassName = "text-primary",
+  currentClassName = "text-on-surface",
 }: {
   parentLabel: string;
   parentHref: string;
@@ -15,16 +15,12 @@ export function Breadcrumb({
   currentClassName?: string;
 }) {
   return (
-    <div className="flex flex-row gap-sm items-center">
-      <Link href={parentHref}>
-        <span className="text-on-surface-variant text-headline-md uppercase">
-          {parentLabel}
-        </span>
+    <nav aria-label="Breadcrumb" className="flex flex-row gap-xs items-center text-label-lg font-semibold">
+      <Link href={parentHref} className="text-on-surface-variant hover:text-primary transition-colors">
+        {parentLabel}
       </Link>
-      <ChevronRight />
-      <span className={`${currentClassName} text-headline-md uppercase`}>
-        {currentLabel}
-      </span>
-    </div>
+      <ChevronRight size={16} className="text-on-surface-variant" aria-hidden="true" />
+      <span className={currentClassName}>{currentLabel}</span>
+    </nav>
   );
 }

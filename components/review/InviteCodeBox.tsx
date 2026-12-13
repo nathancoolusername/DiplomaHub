@@ -28,14 +28,14 @@ export function InviteCodeBox() {
 
   if (done) {
     return (
-      <p className="rounded-2xl bg-primary/10 px-lg py-md text-body-md text-on-surface inline-flex items-center gap-sm">
+      <p className="rounded-lg bg-primary/10 px-lg py-md text-body-md text-on-surface inline-flex items-center gap-sm">
         <Check size={18} className="text-primary shrink-0" aria-hidden="true" /> Done. Whoever invited you has been thanked.
       </p>
     );
   }
 
   return (
-    <section className="rounded-2xl bg-surface-container-lowest border border-outline-variant p-lg flex flex-col gap-sm">
+    <section className="rounded-lg bg-surface-container-lowest border border-outline-variant p-lg flex flex-col gap-sm">
       <div className="flex items-start gap-md">
         <span className="w-10 h-10 shrink-0 rounded-xl bg-primary-fixed text-on-primary-fixed flex items-center justify-center" aria-hidden="true">
           <Ticket size={18} />
@@ -56,7 +56,7 @@ export function InviteCodeBox() {
           autoComplete="off"
           spellCheck={false}
           placeholder="e.g. K7QM2XPA or SARAH"
-          className="min-w-0 flex-1 rounded-lg border border-outline-variant bg-surface-container-lowest px-md py-xs text-label-md uppercase tracking-wider text-on-surface"
+          className="min-w-0 flex-1 rounded-lg border border-outline-variant bg-surface-container-lowest px-md py-xs text-label-mdr text-on-surface"
         />
         <button
           type="submit"

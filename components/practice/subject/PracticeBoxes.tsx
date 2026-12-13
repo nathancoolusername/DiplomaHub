@@ -17,7 +17,7 @@ const ICONS: Record<PracticeType, React.ReactNode> = {
 };
 
 const box =
-  "relative h-full w-full rounded-2xl bg-surface-container-lowest border border-outline-variant p-lg flex flex-col gap-sm text-left hover:border-primary transition-colors";
+  "relative h-full w-full rounded-lg bg-surface-container-lowest border border-outline-variant p-lg flex flex-col gap-sm text-left hover:border-primary transition-colors";
 
 /**
  * The practice types this subject supports (Maths has no essays, Lang A
@@ -41,7 +41,7 @@ export function PracticeBoxes({
   const types = PRACTICE_TYPE_ORDER.filter((t) => subject.supportedTypes.includes(t));
   if (types.length === 0 || !hasPractice) {
     return (
-      <div className="rounded-2xl bg-surface-container-lowest border border-dashed border-outline-variant p-lg text-body-md text-on-surface-variant flex flex-col items-start gap-md">
+      <div className="rounded-lg bg-surface-container-lowest border border-dashed border-outline-variant p-lg text-body-md text-on-surface-variant flex flex-col items-start gap-md">
         <p>
           <span className="inline-flex items-center gap-xs font-semibold text-on-surface">
             <Clock size={16} aria-hidden="true" /> Practice for {subject.shortName} is coming soon
@@ -65,7 +65,7 @@ export function PracticeBoxes({
             <span className="w-11 h-11 rounded-xl bg-primary-fixed text-on-primary-fixed flex items-center justify-center" aria-hidden="true">
               {ICONS[type]}
             </span>
-            <span className="flex items-center gap-xs font-serif font-bold text-body-lg text-on-surface">
+            <span className="flex items-center gap-xs font-semibold tracking-[-0.02em] text-body-lg text-on-surface">
               {meta.title}
               {meta.pro && <ProBadge />}
             </span>

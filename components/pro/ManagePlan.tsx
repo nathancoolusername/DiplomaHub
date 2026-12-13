@@ -52,14 +52,14 @@ export function ManagePlan(props: ManagePlanProps) {
 
   return (
     <section
-      className="rounded-3xl bg-surface-container-lowest border border-outline-variant p-lg flex flex-col gap-md"
+      className="rounded-xl bg-surface-container-lowest border border-outline-variant p-lg flex flex-col gap-md"
       aria-labelledby="hub-plan"
     >
       <div className="flex flex-wrap items-start justify-between gap-md">
         <div className="flex flex-col gap-xs">
           <h2
             id="hub-plan"
-            className="font-serif font-bold text-headline-md text-on-surface"
+            className="font-semibold tracking-[-0.02em] text-headline-md text-on-surface"
           >
             Your plan
           </h2>
@@ -142,7 +142,7 @@ export function ManagePlan(props: ManagePlanProps) {
         <div
           role="alertdialog"
           aria-labelledby="cancel-sub-q"
-          className="rounded-2xl bg-surface-container-low p-md flex flex-col gap-sm"
+          className="rounded-lg bg-surface-container-low p-md flex flex-col gap-sm"
         >
           <p id="cancel-sub-q" className="font-semibold text-on-surface">
             Cancel your monthly plan?

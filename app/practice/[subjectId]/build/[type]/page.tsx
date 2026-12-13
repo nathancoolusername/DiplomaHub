@@ -8,6 +8,7 @@ import { links } from "@/lib/practice/links";
 import { PRACTICE_TYPES } from "@/lib/practice/practice-types";
 import { BuildSetForm } from "@/components/practice/build/BuildSetForm";
 import { ProBadge } from "@/components/shared/ProUpsell";
+import { pageTitle } from "@/components/design/kit";
 
 type Props = {
   params: Promise<{ subjectId: string; type: string }>;
@@ -89,23 +90,23 @@ export default async function BuildPage({ params, searchParams }: Props) {
 
 
   return (
-    <div className="max-w-[1200px] mx-auto px-md pt-xl flex flex-col gap-lg">
+    <div className="max-w-[1200px] mx-auto px-md md:px-xl pt-12 md:pt-14 flex flex-col gap-lg">
       <header className="flex flex-col gap-xs">
         <Link href={links.subject(subjectId)} className="self-start inline-flex items-center gap-xs text-label-md text-on-surface-variant hover:text-primary">
           <ChevronLeft size={14} aria-hidden="true" /> {us.subject.shortName}
         </Link>
-        <h1 className="font-serif font-bold text-headline-lg md:text-display-lg text-on-surface">{editing ? "Change your set" : "Build your set"}</h1>
+        <h1 className={pageTitle}>{editing ? "Change your set" : "Build your set"}</h1>
         <p className="text-body-lg text-on-surface-variant">
           {us.subject.shortName} {us.level} · {PRACTICE_TYPES[type].title}
         </p>
       </header>
 
       {type === "grade_own" ? (
-        <div className="rounded-2xl bg-surface-container-lowest border border-outline-variant p-xl flex flex-col items-start gap-md mb-xl">
+        <div className="rounded-lg bg-surface-container-lowest border border-outline-variant p-xl flex flex-col items-start gap-md mb-xl">
           <span className="w-12 h-12 rounded-xl bg-primary-fixed text-on-primary-fixed flex items-center justify-center" aria-hidden="true">
             <Camera size={24} />
           </span>
-          <p className="font-serif font-bold text-headline-md text-on-surface flex items-center gap-sm">
+          <p className="font-semibold tracking-[-0.02em] text-headline-md text-on-surface flex items-center gap-sm">
             Grade your own work {!viewer.isPro && <ProBadge />}
           </p>
           <p className="text-body-md text-on-surface-variant max-w-160">

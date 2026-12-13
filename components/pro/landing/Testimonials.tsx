@@ -25,17 +25,16 @@ export async function Testimonials() {
   return (
     <section className="flex flex-col gap-lg" aria-labelledby="testimonials-heading">
       <div className="flex flex-col gap-xs items-center text-center">
-        <span className="text-label-md font-bold uppercase tracking-wide text-primary">From students using it</span>
-        <h2 id="testimonials-heading" className="font-serif font-bold text-headline-lg text-on-surface">
+        <span className="text-label-md font-medium text-on-surface-variant">From students using it</span>
+        <h2 id="testimonials-heading" className="font-semibold tracking-[-0.02em] text-headline-lg text-on-surface">
           Don&apos;t take our word for it
         </h2>
       </div>
       <div className={`grid gap-md ${rest.length ? "lg:grid-cols-[1.2fr_1fr]" : ""}`}>
-        <figure className="relative overflow-hidden rounded-3xl bg-primary text-on-primary p-lg md:p-xl flex flex-col gap-lg justify-between">
-          <div className="absolute -right-16 -top-16 w-64 h-64 rounded-full bg-on-primary/10 blur-2xl" aria-hidden="true" />
+        <figure className="relative overflow-hidden rounded-xl bg-primary text-on-primary p-lg md:p-xl flex flex-col gap-lg justify-between">
           <Quote size={40} className="relative opacity-40" aria-hidden="true" />
           <div className="relative flex flex-col gap-md">
-            {featured.highlight && <p className="font-serif font-bold text-headline-md">{featured.highlight}</p>}
+            {featured.highlight && <p className="font-semibold tracking-[-0.02em] text-headline-md">{featured.highlight}</p>}
             <blockquote className="text-body-lg opacity-95">&ldquo;{featured.quote}&rdquo;</blockquote>
           </div>
           <Who t={featured} src={pic(featured)} inverse />
@@ -43,7 +42,7 @@ export async function Testimonials() {
         {rest.length > 0 && (
           <div className="grid gap-md content-start">
             {rest.map((t) => (
-              <figure key={t.name + t.quote} className="rounded-3xl bg-surface-container-lowest border border-outline-variant p-lg flex flex-col gap-md">
+              <figure key={t.name + t.quote} className="rounded-xl bg-surface-container-lowest border border-outline-variant p-lg flex flex-col gap-md">
                 {t.highlight && <p className="font-semibold text-on-surface">{t.highlight}</p>}
                 <blockquote className="text-body-md text-on-surface-variant">&ldquo;{t.quote}&rdquo;</blockquote>
                 <Who t={t} src={pic(t)} />

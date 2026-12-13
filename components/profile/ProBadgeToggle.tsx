@@ -12,7 +12,7 @@ export function ProBadgeToggle({ hidden, until }: { hidden: boolean; until: stri
   return (
     <section className="flex flex-col gap-sm rounded-lg border border-outline-variant bg-surface-container-lowest p-md">
       <div>
-        <h2 className="font-serif font-semibold text-headline-sm text-on-surface">DiplomaPro</h2>
+        <h2 className="font-semibold tracking-[-0.02em] text-headline-sm text-on-surface">DiplomaPro</h2>
         <p className="text-body-md text-on-surface-variant">{until}</p>
       </div>
       <Switch

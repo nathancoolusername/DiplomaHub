@@ -20,7 +20,7 @@ export default function HubError({
   return (
     <div className="flex flex-col items-center justify-center gap-margin py-20 px-md text-center min-h-[60vh]">
       <AlertTriangle size={48} className="text-primary" />
-      <h1 className="text-headline-lg font-serif font-bold">The Hub couldn&apos;t load</h1>
+      <h1 className="text-headline-lg font-semibold tracking-[-0.02em]">The Hub couldn&apos;t load</h1>
       <p className="text-on-surface-variant text-body-lg max-w-150">
         Your data is safe — this was just a hiccup loading the page. Try again.
       </p>

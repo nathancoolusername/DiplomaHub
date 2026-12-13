@@ -5,6 +5,7 @@ import { Pencil, Trash2 } from "lucide-react";
 import { addMemoryItem, deleteAllMemory, deleteMemoryItem, editMemoryItem, listMemory } from "@/app/lib/actions/bro-memory";
 import { MEMORY_KINDS, MEMORY_KIND_LABEL, MEMORY_MAX_ITEMS, MEMORY_MAX_LENGTH, type MemoryKind } from "@/lib/bro/memory-rules";
 import type { BroMemoryItem } from "@/lib/data/supabase/bro-memory";
+import { press, sm } from "@/components/design/kit";
 
 const HINT: Record<MemoryKind, string> = {
   goal: "e.g. Aiming for 38 points; wants to study medicine",
@@ -67,7 +68,7 @@ export function MemoryManager({ initial, compact = false, refreshKey = 0 }: { in
       ) : (
         MEMORY_KINDS.filter((k) => items.some((i) => i.kind === k)).map((k) => (
           <section key={k} className="flex flex-col gap-sm">
-            <h2 className={compact ? "text-label-md font-semibold text-on-surface-variant uppercase tracking-wide" : "font-serif font-bold text-headline-sm text-on-surface"}>
+            <h2 className={compact ? "text-label-md font-semibold text-on-surface-variant" : "font-semibold tracking-[-0.02em] text-headline-sm text-on-surface"}>
               {MEMORY_KIND_LABEL[k]}
             </h2>
             <ul className="flex flex-col gap-xs">
@@ -93,8 +94,8 @@ export function MemoryManager({ initial, compact = false, refreshKey = 0 }: { in
         </p>
       )}
 
-      <section className={`rounded-2xl border border-outline-variant bg-surface-container-lowest flex flex-col gap-sm ${compact ? "p-md" : "p-lg"}`}>
-        <h2 className={compact ? "text-label-lg font-semibold text-on-surface" : "font-serif font-bold text-headline-sm text-on-surface"}>Tell Bro something</h2>
+      <section className={`rounded-lg border border-outline-variant bg-surface-container-lowest flex flex-col gap-sm ${compact ? "p-md" : "p-lg"}`}>
+        <h2 className={compact ? "text-label-lg font-semibold text-on-surface" : "font-semibold tracking-[-0.02em] text-headline-sm text-on-surface"}>Tell Bro something</h2>
         <form
           className={`flex flex-col gap-sm ${compact ? "" : "sm:flex-row"}`}
           onSubmit={(e) => {
@@ -120,7 +121,7 @@ export function MemoryManager({ initial, compact = false, refreshKey = 0 }: { in
           <button
             type="submit"
             disabled={!text.trim() || busy || items.length >= MEMORY_MAX_ITEMS}
-            className="rounded-full bg-primary text-on-primary px-lg py-xs text-label-lg font-semibold disabled:opacity-40 cursor-pointer disabled:cursor-default"
+            className={`${press} ${sm} disabled:opacity-40 disabled:cursor-default`}
           >
             Add
           </button>
@@ -186,7 +187,7 @@ function MemoryRow({
         </select>
         <input value={text} onChange={(e) => setText(e.target.value)} maxLength={MEMORY_MAX_LENGTH} aria-label="Edit" className={`${input} flex-1 min-w-0`} />
         <div className="flex gap-sm">
-          <button type="button" onClick={save} disabled={busy || !text.trim()} className="rounded-full bg-primary text-on-primary px-md py-xs text-label-md font-semibold disabled:opacity-40 cursor-pointer">
+          <button type="button" onClick={save} disabled={busy || !text.trim()} className={`${press} ${sm} disabled:opacity-40`}>
             Save
           </button>
           <button type="button" onClick={() => setEditing(false)} className="text-label-md text-on-surface-variant hover:text-primary cursor-pointer px-sm">

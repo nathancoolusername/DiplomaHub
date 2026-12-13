@@ -64,13 +64,13 @@ export default async function HubPage({ searchParams }: { searchParams: Promise<
         hubSubjects={hubSubjects.subjectIds}
         initialCustomSubjects={hubSubjects.customSubjects}
         resourcesBySubject={resourcesBySubject}
+        proTop={pro && <ResetBanner doneWeeks={pro.doneWeeks} />}
         proRows={
           pro && (
             <>
               {/* Keys: a server fragment passed to a client component arrives as an array of children. */}
               <ProNudge key="pro-nudge" spot="hub" title="Let Bro plan these weeks for you" body="Pro turns your test dates into study sessions on this calendar, each one opening the right practice." />
               {isMyp && <MypInterestCard key="myp" initial={mypInterest} />}
-              <ResetBanner key="reset" doneWeeks={pro.doneWeeks} />
               <NextStepsRow key="next-steps" suggestions={pro.nextSteps} />
               <div key="pick-up-and-brief" className="grid md:grid-cols-2 gap-lg items-stretch">
                 <PickUpCard sessions={pro.sessions} />

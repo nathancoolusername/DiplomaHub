@@ -1,7 +1,7 @@
 "use client";
 
 import { useTheme } from "next-themes";
-import { useState, useSyncExternalStore } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { Monitor, Moon, Palette, Sparkles, Sun } from "lucide-react";
 import { StylePicker } from "./shared/StylePicker";
 import { StyleTip } from "./StyleTip";
@@ -17,6 +17,8 @@ import { access } from "@/lib/plans";
 // DiplomaPro theme (lib/plans.ts "midnight_theme"): everyone sees it, but
 // for free users it opens the upsell with a 3-second preview instead.
 // While Pro is coming soon, access() makes it free for everyone.
+// `compact` (the desktop nav): one button showing the current theme, which
+// opens the same row underneath, so the bar stays quiet.
 const OPTIONS = [
   { value: "system", label: "System", Icon: Monitor },
   { value: "light", label: "Light", Icon: Sun },
@@ -26,7 +28,15 @@ const OPTIONS = [
 
 const subscribe = () => () => {};
 
-export function ThemeSwitcher({ popoverAlign = "right", tip = false }: { popoverAlign?: "left" | "right"; tip?: boolean }) {
+export function ThemeSwitcher({
+  popoverAlign = "right",
+  tip = false,
+  compact = false,
+}: {
+  popoverAlign?: "left" | "right";
+  tip?: boolean;
+  compact?: boolean;
+}) {
   const { theme, setTheme } = useTheme();
   // The saved theme is only known on the client; render a neutral state on
   // the server so hydration matches.
@@ -39,9 +49,25 @@ export function ThemeSwitcher({ popoverAlign = "right", tip = false }: { popover
   const [previewing, setPreviewing] = useState(false);
   const [styles, setStyles] = useState(false);
   const current = pressed ?? theme;
+  const [open, setOpen] = useState(false);
+  const box = useRef<HTMLDivElement>(null);
+  // The compact row closes on a click outside or Escape.
+  useEffect(() => {
+    if (!open) return;
+    const away = (e: MouseEvent) => !box.current?.contains(e.target as Node) && setOpen(false);
+    const esc = (e: KeyboardEvent) => e.key === "Escape" && setOpen(false);
+    document.addEventListener("mousedown", away);
+    document.addEventListener("keydown", esc);
+    return () => {
+      document.removeEventListener("mousedown", away);
+      document.removeEventListener("keydown", esc);
+    };
+  }, [open]);
+  const shown = mounted && OPTIONS.some((o) => o.value === current) ? current : "system";
 
   const choose = (value: string) => {
     if (value === "midnight" && !hasMidnight) {
+      setOpen(false);
       setUpsell(true);
       return;
     }
@@ -53,12 +79,13 @@ export function ThemeSwitcher({ popoverAlign = "right", tip = false }: { popover
     });
   };
 
-  return (
-    <div className="relative">
+  const row = (
       <div
         role="radiogroup"
         aria-label="Theme"
-        className="flex items-center gap-0.5 p-0.5 rounded-full border border-outline-variant bg-surface-container-low"
+        className={`flex items-center gap-0.5 p-0.5 rounded-full border border-outline-variant ${
+          compact ? "bg-surface-raised shadow-lg absolute top-full right-0 mt-sm z-50" : "bg-surface-container-low"
+        }`}
       >
         {OPTIONS.map(({ value, label, Icon }) => {
           const active = mounted && current === value;
@@ -76,7 +103,7 @@ export function ThemeSwitcher({ popoverAlign = "right", tip = false }: { popover
                 active ? "bg-primary text-on-primary" : "text-on-surface-variant hover:text-primary"
               }`}
             >
-              <Icon size={14} aria-hidden="true" />
+              <Icon size={16} aria-hidden="true" />
               {locked && <span className="absolute top-0.5 right-0.5 w-1.5 h-1.5 rounded-[50%] bg-tertiary" aria-hidden="true" />}
             </button>
           );
@@ -86,6 +113,7 @@ export function ThemeSwitcher({ popoverAlign = "right", tip = false }: { popover
           type="button"
           onClick={() => {
             setUpsell(false);
+            setOpen(false);
             setStyles((v) => !v);
           }}
           aria-label="Colours and backgrounds"
@@ -93,9 +121,36 @@ export function ThemeSwitcher({ popoverAlign = "right", tip = false }: { popover
           title="Colours and backgrounds"
           className={`p-1.5 rounded-[50%] cursor-pointer transition-colors ${styles ? "bg-primary text-on-primary" : "text-on-surface-variant hover:text-primary"}`}
         >
-          <Palette size={14} aria-hidden="true" />
+          <Palette size={16} aria-hidden="true" />
         </button>
       </div>
+  );
+
+  return (
+    <div className="relative" ref={box}>
+      {compact ? (
+        <>
+          <button
+            type="button"
+            onClick={() => {
+              setStyles(false);
+              setUpsell(false);
+              setOpen((v) => !v);
+            }}
+            aria-label="Theme and colours"
+            aria-expanded={open}
+            title="Theme and colours"
+            className={`p-2 rounded-[50%] cursor-pointer transition-colors ${
+              open ? "bg-surface-container text-on-surface" : "text-on-surface-variant hover:text-on-surface hover:bg-surface-container"
+            }`}
+          >
+            {OPTIONS.map(({ value, Icon }) => (value === shown ? <Icon key={value} size={20} aria-hidden="true" /> : null))}
+          </button>
+          {open && row}
+        </>
+      ) : (
+        row
+      )}
       {/* The one-time "Make it yours" tip, its arrow on the palette button (the nav's desktop picker only). */}
       {tip && !styles && <StyleTip arrowClass="right-[9px]" />}
       {styles && (

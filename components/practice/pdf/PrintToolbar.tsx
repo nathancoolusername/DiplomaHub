@@ -19,7 +19,7 @@ export function PrintToolbar({ backHref, auto }: { backHref: string; auto: boole
   }, [auto]);
 
   return (
-    <div className="dh-print-hide sticky top-0 z-10 mb-lg flex items-center gap-sm rounded-2xl border border-outline-variant bg-surface-container-lowest px-md py-sm">
+    <div className="dh-print-hide sticky top-0 z-10 mb-lg flex items-center gap-sm rounded-lg border border-outline-variant bg-surface-container-lowest px-md py-sm">
       <Link href={backHref} className="inline-flex items-center gap-xs text-label-md font-semibold text-on-surface-variant hover:text-primary">
         <ArrowLeft size={16} aria-hidden="true" /> Back
       </Link>

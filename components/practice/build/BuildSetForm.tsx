@@ -308,7 +308,7 @@ export function BuildSetForm({
   return (
     <div className="flex flex-col gap-lg pb-xl">
       {editing && (
-        <div className="rounded-2xl bg-surface-container-low px-lg py-md flex flex-wrap items-center gap-md">
+        <div className="rounded-lg bg-surface-container-low px-lg py-md flex flex-wrap items-center gap-md">
           <p className="flex-1 min-w-0 text-body-md text-on-surface">
             {editing.locked
               ? "You've started this set. Finish or delete that attempt before changing its settings."
@@ -324,7 +324,7 @@ export function BuildSetForm({
       )}
       {/* Bro row (Pro) */}
       {isPro && suggestion && (
-        <div className="rounded-2xl bg-surface-container-lowest px-lg py-md flex flex-wrap md:flex-nowrap items-center gap-md">
+        <div className="rounded-lg bg-surface-container-lowest px-lg py-md flex flex-wrap md:flex-nowrap items-center gap-md">
           <BroAvatar size={32} />
           <p className="flex-1 min-w-0 text-body-md text-on-surface">{suggestion.text}</p>
           <button type="button" onClick={auto} className="shrink-0 inline-flex items-center gap-xs rounded-lg bg-primary text-on-primary px-md py-sm text-label-md font-semibold hover:bg-primary/90 cursor-pointer">
@@ -335,7 +335,7 @@ export function BuildSetForm({
       {note && <p className="-mt-sm text-label-md text-on-surface-variant">{note}</p>}
 
       {/* Form */}
-      <div className="rounded-2xl bg-surface-container-lowest border border-outline-variant p-lg md:p-xl grid lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)] gap-xl">
+      <div className="rounded-lg bg-surface-container-lowest border border-outline-variant p-lg md:p-xl grid lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)] gap-xl">
         {!isMock ? (
           <Field label="Topics">
             <TopicPicker map={map} selected={s.subtopicIds} onChange={(subtopicIds) => set({ subtopicIds })} includeHl={s.includeHl} weakIds={weakIds} />

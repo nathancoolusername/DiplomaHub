@@ -26,7 +26,10 @@ export function ShareButton({
   return (
     <div className="relative inline-block">
       <button
+        type="button"
         onClick={handleClick}
+        aria-label="Share this page"
+        title="Copy link"
         className={
           className ??
           "rounded-xl transition hover:text-primary hover:bg-surface-container cursor-pointer p-sm"

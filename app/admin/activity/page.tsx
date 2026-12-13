@@ -228,5 +228,5 @@ function FeatureChips({ counts }: { counts: Record<FeatureKey, number> }) {
 }
 
 function ProTag() {
-  return <span className="ml-xs inline-flex items-center rounded-full bg-primary-fixed text-primary px-1.5 py-px text-[10px] font-bold uppercase tracking-wide leading-4 align-middle">Pro</span>;
+  return <span className="ml-xs inline-flex items-center rounded-full bg-primary-fixed text-primary px-1.5 py-px text-[10px] font-bold leading-4 align-middle">Pro</span>;
 }

@@ -7,6 +7,7 @@ import { markPaperAction } from "@/app/practice/actions";
 import { links } from "@/lib/practice/links";
 import { MathMarkdown } from "@/components/shared/MathMarkdown";
 import { Spinner } from "@/components/spinner";
+import { pageTitle } from "@/components/design/kit";
 
 type Mcq = { id: string; n: number; stemMd: string; keys: string[] };
 
@@ -65,17 +66,17 @@ export function PaperMarking({ setId, title, mcqs, written }: { setId: string; t
 
   const chosen = mcqs.filter((q) => picks[q.id]).length;
   return (
-    <div className="max-w-[720px] mx-auto px-md py-xl flex flex-col gap-lg pb-32">
+    <div className="max-w-[720px] mx-auto px-md md:px-xl py-12 md:py-14 flex flex-col gap-lg pb-32">
       <header className="flex flex-col gap-xs">
         <p className="text-label-md text-on-surface-variant">{title}</p>
-        <h1 className="font-serif font-bold text-headline-lg text-on-surface">Mark your paper</h1>
+        <h1 className={pageTitle}>Mark your paper</h1>
         <p className="text-body-md text-on-surface-variant">
           Pick the letter you circled for each multiple-choice question; they&apos;re checked for you.
           {written > 0 && " Then you tick your written answers against the markscheme."}
         </p>
       </header>
 
-      <ul className="rounded-2xl bg-surface-container-lowest border border-outline-variant divide-y divide-outline-variant">
+      <ul className="rounded-lg bg-surface-container-lowest border border-outline-variant divide-y divide-outline-variant">
         {mcqs.map((q) => (
           <li key={q.id} className="flex flex-col sm:flex-row sm:items-center gap-sm px-lg py-md">
             <div className="flex-1 min-w-0">

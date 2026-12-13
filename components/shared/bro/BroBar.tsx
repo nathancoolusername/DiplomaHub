@@ -169,7 +169,7 @@ export function BroBar({ onClose, request = null, taste = false }: { onClose: ()
         e.preventDefault();
         send(input);
       }}
-      className={`flex flex-wrap items-end gap-sm rounded-2xl bg-surface-raised border border-outline-variant shadow-xl pl-[56px] pr-md py-sm ${big ? "" : "glass"}`}
+      className={`flex flex-wrap items-end gap-sm rounded-lg bg-surface-raised border border-outline-variant pl-[56px] pr-md py-sm ${big ? "" : "glass"}`}
     >
       {question && (
         <span className="basis-full inline-flex items-center gap-xs self-start rounded-full bg-surface-container px-sm py-0.5 text-label-sm text-on-surface-variant">
@@ -244,7 +244,7 @@ export function BroBar({ onClose, request = null, taste = false }: { onClose: ()
           {!big && form}
 
           <div
-            className={`rounded-2xl bg-surface-raised border border-outline-variant shadow-xl flex flex-col ${
+            className={`rounded-lg bg-surface-raised border border-outline-variant flex flex-col ${
               big ? "flex-1 min-h-0" : "glass"
             }`}
           >
@@ -254,12 +254,12 @@ export function BroBar({ onClose, request = null, taste = false }: { onClose: ()
                   <button
                     type="button"
                     onClick={() => setView("chat")}
-                    className="inline-flex items-center gap-xs font-serif font-bold text-body-lg text-on-surface hover:text-primary cursor-pointer"
+                    className="inline-flex items-center gap-xs font-semibold tracking-[-0.02em] text-body-lg text-on-surface hover:text-primary cursor-pointer"
                   >
                     <ArrowLeft size={16} /> Past chats
                   </button>
                 ) : (
-                  <p className="font-serif font-bold text-body-lg text-on-surface">DiplomaBro</p>
+                  <p className="font-semibold tracking-[-0.02em] text-body-lg text-on-surface">DiplomaBro</p>
                 )}
                 {taste ? (
                   <Link href="/pro" onClick={onClose} className="text-label-md font-semibold text-primary hover:underline">
@@ -317,7 +317,7 @@ export function BroBar({ onClose, request = null, taste = false }: { onClose: ()
               ) : messages.length === 0 ? (
                 loaded && (
                   <div className="m-auto text-center flex flex-col items-center gap-sm">
-                    <p className="font-serif font-bold text-body-lg text-on-surface">New chat</p>
+                    <p className="font-semibold tracking-[-0.02em] text-body-lg text-on-surface">New chat</p>
                     <BroStarters onPick={send} label="" starters={question ? QUESTION_STARTERS : undefined} />
                   </div>
                 )

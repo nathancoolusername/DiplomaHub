@@ -6,8 +6,8 @@ export function MarksWonBackCard({ data }: { data: MarksWonBack | null }) {
   if (!data || (data.wonTotal === 0 && data.open === 0)) return null;
   const topics = data.bySubtopic.filter((t) => t.open > 0).slice(0, 4);
   return (
-    <section aria-labelledby="won-back" className="rounded-2xl bg-surface-container-lowest border border-outline-variant p-lg flex flex-col gap-md">
-      <h2 id="won-back" className="font-serif font-bold text-headline-md text-on-surface flex items-center gap-sm">
+    <section aria-labelledby="won-back" className="rounded-lg bg-surface-container-lowest border border-outline-variant p-lg flex flex-col gap-md">
+      <h2 id="won-back" className="font-semibold tracking-[-0.02em] text-headline-md text-on-surface flex items-center gap-sm">
         <RotateCcw size={20} className="text-primary" aria-hidden="true" /> Marks won back
       </h2>
       <div className="flex flex-wrap gap-sm">
@@ -40,7 +40,7 @@ export function MarksWonBackCard({ data }: { data: MarksWonBack | null }) {
 function Stat({ value, label }: { value: number; label: string }) {
   return (
     <div className="rounded-xl bg-surface-container-low px-md py-sm">
-      <p className="font-serif font-bold text-headline-md text-primary tabular-nums leading-none">{value}</p>
+      <p className="font-semibold tracking-[-0.02em] text-headline-md text-primary tabular-nums leading-none">{value}</p>
       <p className="text-label-sm text-on-surface-variant">{label}</p>
     </div>
   );

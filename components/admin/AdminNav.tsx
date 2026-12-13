@@ -62,7 +62,7 @@ export function AdminNav({ badges: initial = {} }: { badges?: Record<string, num
       <ul className="flex flex-wrap gap-x-md gap-y-sm lg:flex-col lg:gap-md">
         {ADMIN_GROUPS.map((group) => (
           <li key={group.label} className="flex flex-col gap-px">
-            <p className="hidden lg:block px-sm pb-xs text-label-sm font-semibold uppercase tracking-wide text-on-surface-variant">{group.label}</p>
+            <p className="hidden lg:block px-sm pb-xs text-label-sm font-semibold text-on-surface-variant">{group.label}</p>
             <ul aria-label={group.label} className="flex flex-wrap gap-xs lg:flex-col lg:gap-px">
               {group.tabs.map(({ href, label, Icon }) => {
                 const index = ++n;

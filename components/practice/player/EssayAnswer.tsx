@@ -80,7 +80,7 @@ export function EssayAnswer({
             rows={18}
             placeholder="Write your essay here…"
             aria-label="Your essay"
-            className="w-full rounded-xl border border-outline-variant bg-surface-container-lowest px-lg py-md text-body-lg leading-relaxed text-on-surface placeholder:text-on-surface-variant resize-y focus:outline-2 focus:outline-primary"
+            className="w-full rounded-lg border border-outline-variant bg-surface-container-low px-lg py-md text-body-lg leading-relaxed text-on-surface placeholder:text-on-surface-variant resize-y focus:outline-2 focus:outline-primary"
           />
           <p className="self-end text-label-sm text-on-surface-variant tabular-nums" aria-live="polite">
             {wordCount(text)} words

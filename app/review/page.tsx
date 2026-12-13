@@ -17,6 +17,7 @@ import { InviteCard } from "@/components/review/InviteCard";
 import { InviteCodeBox } from "@/components/review/InviteCodeBox";
 import { canClaimInvite, canUseFree, freeReviewsOpen, getInviteUrl } from "@/lib/review/free";
 import { FreeReviewLanding } from "@/components/review/FreeReviewLanding";
+import { h2, press, sm } from "@/components/design/kit";
 
 export const metadata: Metadata = {
   title: "Free IA, EE and TOK review",
@@ -45,20 +46,21 @@ export default async function ReviewHomePage() {
   const contexts = Object.fromEntries(await Promise.all(projects.map(async (p) => [p.id, await reviewContext(uid, p.subjectId, p.level)] as const)));
 
   return (
-    <div className="max-w-[1100px] mx-auto px-md py-xl flex flex-col gap-lg">
+    <div className="dh-page-bg bg-surface-container-low min-h-[calc(100vh-4rem)]">
+    <div className="max-w-[1100px] mx-auto px-md md:px-xl py-12 md:py-14 flex flex-col gap-lg">
       <header className="flex flex-col gap-sm">
-        <h1 className="font-serif font-bold text-headline-lg md:text-display-lg text-on-surface">Coursework review</h1>
+        <h1 className={`${h2} md:text-[2.75rem] md:leading-[1.1]`}>Coursework review</h1>
         <p className="text-body-lg text-on-surface-variant max-w-[720px]">
           Upload a draft of your IA, extended essay or TOK work. Bro marks it against the official criteria like a moderator would, pins comments to your
           pages, and tracks what changes from draft to draft.
         </p>
         <div className="flex flex-wrap items-center gap-sm">
           {canStart ? (
-            <Link href="/review/new" className="inline-flex items-center gap-xs rounded-lg bg-primary text-on-primary px-md py-xs text-label-md font-semibold hover:opacity-90">
+            <Link href="/review/new" className={`${press} ${sm}`}>
               <Plus size={16} aria-hidden="true" /> New project
             </Link>
           ) : (
-            <Link href={links.plans()} className="inline-flex items-center gap-xs rounded-lg bg-primary text-on-primary px-md py-xs text-label-md font-semibold hover:opacity-90">
+            <Link href={links.plans()} className={`${press} ${sm}`}>
               Join DiplomaPro for 6 a month
             </Link>
           )}
@@ -71,9 +73,9 @@ export default async function ReviewHomePage() {
       {free?.open && inviteUrl && <InviteCard url={inviteUrl} friends={free.friends} max={free.inviteMax} />}
 
       {projects.length === 0 ? (
-        <section className="rounded-2xl border border-dashed border-outline-variant p-xl flex flex-col items-center text-center gap-sm">
+        <section className="rounded-lg border border-dashed border-outline-variant p-xl flex flex-col items-center text-center gap-sm">
           <FileText size={28} className="text-primary" aria-hidden="true" />
-          <p className="font-serif font-bold text-headline-md text-on-surface">Nothing here yet</p>
+          <p className="font-semibold tracking-[-0.02em] text-headline-md text-on-surface">Nothing here yet</p>
           <p className="text-body-md text-on-surface-variant max-w-[480px]">
             Start a project for each piece of coursework: your Maths IA, your EE, your TOK essay. Every draft you upload stays with it, so you can see your marks move.
           </p>
@@ -90,13 +92,13 @@ export default async function ReviewHomePage() {
               <li key={p.id}>
                 <Link
                   href={`/review/${p.id}`}
-                  className="h-full rounded-2xl bg-surface-container-lowest border border-outline-variant p-lg flex flex-col gap-xs hover:border-primary transition-colors"
+                  className="h-full rounded-lg bg-surface-container-lowest border border-outline-variant p-lg flex flex-col gap-xs hover:border-on-surface-variant transition-colors"
                 >
                   <span className="text-label-sm text-on-surface-variant">
                     {KIND_LABELS[p.kind]}
                     {subject ? ` · ${subject}` : ""}
                   </span>
-                  <span className="font-serif font-bold text-headline-md text-on-surface">{p.title}</span>
+                  <span className="font-semibold tracking-[-0.02em] text-headline-md text-on-surface">{p.title}</span>
                   {p.question && <span className="text-label-md text-on-surface-variant line-clamp-2">{p.question}</span>}
                   <span className="mt-auto pt-sm text-label-md text-on-surface-variant">
                     {!latest
@@ -113,6 +115,7 @@ export default async function ReviewHomePage() {
           })}
         </ul>
       )}
+    </div>
     </div>
   );
 }

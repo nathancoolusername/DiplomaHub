@@ -120,7 +120,7 @@ export function BroMessageList({
         }
         if (m.role === "user") {
           return (
-            <p key={i} className={`bro-in ${text} rounded-2xl rounded-br-md px-md py-sm max-w-[85%] self-end bg-primary text-on-primary whitespace-pre-wrap break-words`}>
+            <p key={i} className={`bro-in ${text} rounded-lg rounded-br-md px-md py-sm max-w-[85%] self-end bg-primary text-on-primary whitespace-pre-wrap break-words`}>
               {m.text}
             </p>
           );
@@ -131,7 +131,7 @@ export function BroMessageList({
             <BroAvatar size={size === "lg" ? 32 : 28} state={live ? (phase === "thinking" ? "thinking" : "answering") : "idle"} className="mt-0.5" />
             <div className="flex flex-col gap-xs min-w-0">
               <div
-                className={`${text} rounded-2xl rounded-tl-md px-md py-sm bg-surface-container ${
+                className={`${text} rounded-lg rounded-tl-md px-md py-sm bg-surface-container ${
                   m.error ? "text-on-surface-variant italic" : "text-on-surface"
                 } ${live && m.text ? "bro-streaming" : ""}`}
               >

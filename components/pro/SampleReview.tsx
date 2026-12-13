@@ -13,15 +13,15 @@ export function SampleReview() {
   const c = CRITERIA.find((x) => x.id === selected) ?? CRITERIA[0];
 
   return (
-    <div className="rounded-3xl bg-surface-container-lowest border border-outline-variant p-md md:p-lg grid lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] gap-lg">
+    <div className="rounded-xl bg-surface-container-lowest border border-outline-variant p-md md:p-lg grid lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] gap-lg">
       <div className="flex flex-col gap-md min-w-0">
         <div className="flex flex-col gap-xs">
           <p className="text-label-sm font-semibold text-on-surface-variant">Maths AA HL IA · Draft 1 · 17 pages</p>
-          <p className="font-serif font-semibold text-body-lg text-on-surface">Optimising the release angle for maximum range of a projectile on a sloped surface</p>
+          <p className="font-semibold tracking-[-0.02em] text-body-lg text-on-surface">Optimising the release angle for maximum range of a projectile on a sloped surface</p>
         </div>
         <div>
           <p className="text-label-md text-on-surface-variant">Estimated mark</p>
-          <p className="font-serif font-bold text-display-lg text-primary tabular-nums leading-none">
+          <p className="font-semibold tracking-[-0.02em] text-display-lg text-primary tabular-nums leading-none">
             {TOTAL}
             <span className="text-headline-md text-on-surface-variant"> / {MAX}</span>
           </p>
@@ -71,7 +71,7 @@ export function SampleReview() {
 
       <div className="flex flex-col gap-md min-w-0" aria-live="polite">
         <div className="flex flex-col gap-sm">
-          <h3 className="font-serif font-bold text-headline-md text-on-surface">
+          <h3 className="font-semibold tracking-[-0.02em] text-headline-md text-on-surface">
             {c.id}. {c.name}{" "}
             <span className="text-primary tabular-nums">
               {c.mark}

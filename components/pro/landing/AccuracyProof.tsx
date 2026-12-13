@@ -35,12 +35,12 @@ const shade = (off: number) =>
 export function AccuracyProof() {
   const total = SAMPLES.length;
   return (
-    <section className="rounded-3xl bg-surface-container-lowest border border-outline-variant p-lg md:p-xl grid gap-xl lg:grid-cols-[1fr_1.1fr] items-center" aria-labelledby="accuracy-heading">
+    <section className="rounded-xl bg-surface-container-lowest border border-outline-variant p-lg md:p-xl grid gap-xl lg:grid-cols-[1fr_1.1fr] items-center" aria-labelledby="accuracy-heading">
       <div className="flex flex-col gap-md">
-        <span className="self-start inline-flex items-center gap-xs text-label-md font-bold uppercase tracking-wide text-primary">
+        <span className="self-start inline-flex items-center gap-xs text-label-md font-bold text-primary">
           <Target size={14} aria-hidden="true" /> Tested against IB examiners
         </span>
-        <h2 id="accuracy-heading" className="font-serif font-bold text-headline-lg text-on-surface">
+        <h2 id="accuracy-heading" className="font-semibold tracking-[-0.02em] text-headline-lg text-on-surface">
           How close is Bro to the real mark?
         </h2>
         <p className="text-body-lg text-on-surface-variant">
@@ -58,7 +58,7 @@ export function AccuracyProof() {
           <Stat value={`${within(1)}/${total}`} label="within 1 mark" strong />
           <Stat value={`${within(2)}/${total}`} label="within 2 marks" />
         </div>
-        <div className="rounded-2xl bg-surface-container-low p-md flex flex-col gap-sm">
+        <div className="rounded-lg bg-surface-container-low p-md flex flex-col gap-sm">
           <p className="text-label-sm font-semibold text-on-surface-variant">Each square is one IB sample: how many marks Bro was from the examiner</p>
           <ul className="flex flex-wrap gap-xs" aria-label="Marks away from the examiner, per sample">
             {SAMPLES.map((s, i) => (
@@ -80,8 +80,8 @@ export function AccuracyProof() {
 
 function Stat({ value, label, strong = false }: { value: string; label: string; strong?: boolean }) {
   return (
-    <div className={`rounded-2xl p-md flex flex-col gap-xs ${strong ? "bg-primary text-on-primary" : "bg-surface-container-low"}`}>
-      <span className="font-serif font-bold text-headline-lg tabular-nums leading-none">{value}</span>
+    <div className={`rounded-lg p-md flex flex-col gap-xs ${strong ? "bg-primary text-on-primary" : "bg-surface-container-low"}`}>
+      <span className="font-semibold tracking-[-0.02em] text-headline-lg tabular-nums leading-none">{value}</span>
       <span className={`text-label-sm ${strong ? "opacity-90" : "text-on-surface-variant"}`}>{label}</span>
     </div>
   );

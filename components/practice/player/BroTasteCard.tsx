@@ -41,14 +41,14 @@ export function BroTasteCard({
   return (
     <aside
       aria-label="Ask Bro, free today"
-      className="relative rounded-2xl p-px bg-[linear-gradient(120deg,var(--color-primary),var(--color-tertiary),var(--color-primary))]"
+      className="relative rounded-xl border border-primary/30 bg-surface-container-low"
     >
-      <div className="rounded-[15px] bg-surface-raised px-md py-sm flex flex-wrap items-center gap-md">
+      <div className="px-md py-sm flex flex-wrap items-center gap-md">
         <BroAvatar size={36} state="notification" />
         <div className="flex-1 min-w-48 flex flex-col">
           <p className="text-body-md font-semibold text-on-surface">
             Stuck? Ask Bro{" "}
-            <span className="ml-xs align-middle inline-flex items-center rounded-full bg-primary text-on-primary px-1.5 py-px text-[10px] font-bold uppercase tracking-wide leading-4">
+            <span className="ml-xs align-middle inline-flex items-center rounded-full bg-primary text-on-primary px-1.5 py-px text-[10px] font-bold leading-4">
               Free today
             </span>
           </p>

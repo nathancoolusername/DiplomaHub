@@ -3,7 +3,7 @@ export function AmbassadorTag() {
   return (
     <span
       title="DiplomaHub ambassador"
-      className="ml-xs inline-flex items-center rounded-full bg-secondary-container text-on-secondary-container px-1.5 py-px text-[10px] font-bold uppercase tracking-wide leading-4 align-middle"
+      className="ml-xs inline-flex items-center rounded-full bg-secondary-container text-on-secondary-container px-1.5 py-px text-[10px] font-bold leading-4 align-middle"
     >
       <span aria-hidden="true">Ambassador</span>
       <span className="sr-only">DiplomaHub ambassador</span>

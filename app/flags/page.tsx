@@ -7,6 +7,7 @@ import { FLAGS } from "@/lib/flags/config";
 import { countRuns } from "@/lib/flags/server";
 import type { FlagBoard } from "@/lib/flags/types";
 import { Game } from "@/components/flags/Game";
+import { pageTitle } from "@/components/design/kit";
 
 export const metadata: Metadata = {
   title: "Flags: name every flag against the clock",
@@ -37,8 +38,8 @@ export default async function FlagsPage({ searchParams }: Props) {
   return (
     <div className="max-w-[1040px] mx-auto px-sm sm:px-md py-lg md:py-xl flex flex-col gap-lg">
       <header className="flex flex-col items-center gap-sm text-center">
-        <p className="text-label-md font-semibold text-primary uppercase tracking-wide">{mode === "daily" ? `Daily sprint #${board.number}` : mode === "hard" ? "Hard mode" : "All flags"}</p>
-        <h1 className="font-serif font-bold text-headline-lg md:text-display-lg text-on-surface">Flags</h1>
+        <p className="text-label-md font-semibold text-primary">{mode === "daily" ? `Daily sprint #${board.number}` : mode === "hard" ? "Hard mode" : "All flags"}</p>
+        <h1 className={pageTitle}>Flags</h1>
         <nav aria-label="Mode" className="inline-flex gap-0.5 rounded-xl bg-surface-container p-0.5">
           {(
             [
@@ -61,7 +62,7 @@ export default async function FlagsPage({ searchParams }: Props) {
 
       <Game key={`${mode}:${day}`} board={board} userId={userId} attempts={attempts} />
 
-      <details className="rounded-2xl border border-outline-variant bg-surface-container-lowest p-md text-body-md text-on-surface">
+      <details className="rounded-lg border border-outline-variant bg-surface-container-lowest p-md text-body-md text-on-surface">
         <summary className="cursor-pointer font-semibold">How to play</summary>
         <ul className="mt-sm flex flex-col gap-xs list-disc pl-lg text-on-surface-variant">
           <li>Name the ringed flag. When your typing matches it, the flag fills in, the box clears and the ring moves on.</li>

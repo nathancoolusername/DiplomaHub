@@ -14,9 +14,9 @@ export function SquadDeadlineCard({ squadId, deadline, members }: {
     .filter((m) => m.all > 0)
     .sort((a, b) => b.week - a.week || b.all - a.all);
   return (
-    <section className="rounded-2xl border border-outline-variant bg-surface-container-lowest p-lg flex flex-col gap-md" aria-labelledby="sq-deadline">
+    <section className="rounded-lg border border-outline-variant bg-surface-container-lowest p-lg flex flex-col gap-md" aria-labelledby="sq-deadline">
       <div className="flex flex-wrap items-center justify-between gap-sm">
-        <h2 id="sq-deadline" className="inline-flex items-center gap-xs font-serif font-bold text-headline-md text-on-surface">
+        <h2 id="sq-deadline" className="inline-flex items-center gap-xs font-semibold tracking-[-0.02em] text-headline-md text-on-surface">
           <Timer size={20} className="text-primary" aria-hidden="true" />Deadline
         </h2>
         <SquadGameButton squadId={squadId} />

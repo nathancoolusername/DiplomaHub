@@ -73,8 +73,8 @@ export function MarksDebrief({ result, isPro }: { result: AttemptResult; isPro: 
   }
 
   return (
-    <section className="rounded-2xl bg-surface-container-lowest border border-outline-variant p-lg flex flex-col gap-md" aria-labelledby="marks-debrief">
-      <h2 id="marks-debrief" className="font-serif font-bold text-headline-sm text-on-surface">
+    <section className="rounded-lg bg-surface-container-lowest border border-outline-variant p-lg flex flex-col gap-md" aria-labelledby="marks-debrief">
+      <h2 id="marks-debrief" className="font-semibold tracking-[-0.02em] text-headline-sm text-on-surface">
         {lost === 0 ? "Full marks" : "Where the marks went"}
       </h2>
       <p className="text-body-lg text-on-surface">{lines.join(" ")}</p>

@@ -15,6 +15,7 @@ import { ShareableTypes } from "@/components/codes/ShareableTypes";
 import { MyCodesList } from "@/components/codes/MyCodesList";
 import { CodesLanding } from "@/components/codes/CodesLanding";
 import { SharingReward } from "@/components/codes/SharingReward";
+import { pageLede, pageTitle } from "@/components/design/kit";
 
 type Props = { searchParams: Promise<{ c?: string; set?: string }> };
 
@@ -79,10 +80,10 @@ export default async function CodesPage({ searchParams }: Props) {
   const now = Date.now();
 
   return (
-    <div className="max-w-[900px] mx-auto px-md py-xl flex flex-col gap-xl">
+    <div className="max-w-[900px] mx-auto px-md py-14 md:py-16 flex flex-col gap-xl">
       <header className="flex flex-col gap-sm">
-        <h1 className="font-serif font-bold text-headline-lg md:text-display-lg text-on-surface">Codes</h1>
-        <p className="text-body-lg text-on-surface-variant">
+        <h1 className={pageTitle}>Codes</h1>
+        <p className={pageLede}>
           Every code goes in this box: shared sets and plans, a friend&apos;s or an ambassador&apos;s code, squads and Deadline rooms. Below are the ones
           you&apos;ve shared.
         </p>
@@ -93,7 +94,7 @@ export default async function CodesPage({ searchParams }: Props) {
       {stats && <SharingReward stats={stats} isUnlimited={isAdmin(userId)} />}
 
       <section className="flex flex-col gap-md" aria-labelledby="shareable">
-        <h2 id="shareable" className="font-serif font-bold text-headline-md text-on-surface">
+        <h2 id="shareable" className="font-semibold tracking-[-0.02em] text-headline-md text-on-surface">
           What you can share
         </h2>
         <ShareableTypes />
@@ -102,7 +103,7 @@ export default async function CodesPage({ searchParams }: Props) {
       {(inviteCode || myAmb) && (
         <section className="flex flex-col gap-md" aria-labelledby="review-codes">
           <div className="flex flex-col gap-xs">
-            <h2 id="review-codes" className="font-serif font-bold text-headline-md text-on-surface">
+            <h2 id="review-codes" className="font-semibold tracking-[-0.02em] text-headline-md text-on-surface">
               Your code for a free review
             </h2>
             <p className="text-body-md text-on-surface-variant">
@@ -124,7 +125,7 @@ export default async function CodesPage({ searchParams }: Props) {
       )}
 
       <section className="flex flex-col gap-md" aria-labelledby="other-codes">
-        <h2 id="other-codes" className="font-serif font-bold text-headline-md text-on-surface">
+        <h2 id="other-codes" className="font-semibold tracking-[-0.02em] text-headline-md text-on-surface">
           Other codes that work here
         </h2>
         <OtherCodes />
@@ -132,7 +133,7 @@ export default async function CodesPage({ searchParams }: Props) {
 
       <section className="flex flex-col gap-md" aria-labelledby="my-codes">
         <div className="flex items-end justify-between gap-md">
-          <h2 id="my-codes" className="font-serif font-bold text-headline-md text-on-surface">
+          <h2 id="my-codes" className="font-semibold tracking-[-0.02em] text-headline-md text-on-surface">
             My codes
           </h2>
           {codes.length > 0 && (

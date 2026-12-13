@@ -39,7 +39,7 @@ export default function TodayFocus({
   return (
     <div
       data-tour="today-focus"
-      className="bg-surface-container-lowest border border-outline-variant rounded-xl p-md flex flex-col gap-sm"
+      className="paper-sheet relative bg-surface-container-lowest border border-outline-variant rounded-xl py-md pr-md pl-14 flex flex-col gap-sm"
     >
       <div className="flex items-center gap-1.5">
         <Target size={16} className="text-primary-container" />

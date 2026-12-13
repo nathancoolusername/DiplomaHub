@@ -4,6 +4,7 @@ import { getCurrentUserId } from "@/app/lib/get-current-user";
 import { getBroBrief, getMySquads, getViewer, getWeeklyReset } from "@/lib/data";
 import { ResetFlow } from "@/components/reset/ResetFlow";
 import { BroBriefCard } from "@/components/hub/pro/BroBriefCard";
+import { pageTitle } from "@/components/design/kit";
 
 export const metadata: Metadata = { title: "Sunday Reset", robots: { index: false } };
 
@@ -17,8 +18,8 @@ export default async function SundayResetPage() {
     <div className="dh-page-bg bg-surface-container-low min-h-full">
       <div className="max-w-[860px] mx-auto px-md py-xl flex flex-col gap-lg">
         <header className="flex flex-col gap-xs">
-          <p className="text-label-md font-bold uppercase tracking-[0.15em] text-primary">Sunday Reset</p>
-          <h1 className="font-serif font-bold text-headline-lg md:text-display-lg text-on-surface">Ten minutes. A calm week after it.</h1>
+          <p className="text-label-md font-semibold text-primary">Sunday Reset</p>
+          <h1 className={pageTitle}>Ten minutes. A calm week after it.</h1>
           <p className="text-body-lg text-on-surface-variant">Look back, look ahead, and put a few short sessions where they count.</p>
         </header>
         <ResetFlow data={data} squads={squads.map((s) => ({ id: s.id, name: s.name }))} briefSlot={viewer.isPro && brief ? <BroBriefCard brief={brief} isPro /> : null} />

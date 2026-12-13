@@ -7,7 +7,7 @@ export function NextStepsRow({ suggestions }: { suggestions: Suggestion[] }) {
   if (suggestions.length === 0) return null;
   return (
     <section className="flex flex-col gap-sm" aria-labelledby="next-steps">
-      <h2 id="next-steps" className="font-serif font-bold text-body-lg text-on-surface">
+      <h2 id="next-steps" className="font-semibold tracking-[-0.02em] text-body-lg text-on-surface">
         Next steps for today
       </h2>
       <div className={`grid gap-md items-stretch ${suggestionGridCols(suggestions.length)}`}>

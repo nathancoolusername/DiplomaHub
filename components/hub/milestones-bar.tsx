@@ -26,12 +26,10 @@ export default function MilestonesBar({
   return (
     <div
       data-tour="milestones"
-      className="bg-surface-container-lowest border border-outline-variant rounded-xl p-md flex flex-col justify-between gap-sm h-full"
+      className="bg-surface-container-lowest border border-outline-variant rounded-xl px-md py-sm flex flex-col gap-sm"
     >
       <div data-tour="subject-filter" className="flex items-center gap-1.5 overflow-x-auto pb-1">
-        <span className="text-[11px] font-semibold text-outline mr-1 uppercase tracking-wider shrink-0">
-          Filter:
-        </span>
+        <span className="text-label-sm font-semibold text-on-surface-variant mr-1 shrink-0">Show</span>
         {subjects.map((subject) => {
           const color = getSubjectColor(subject.id);
           const active = activeSubjectIds.has(subject.id);
@@ -67,12 +65,9 @@ export default function MilestonesBar({
         </button>
       </div>
 
+      {/* This week's all-day milestones; nothing at all when there are none. */}
+      {allDayItems.length > 0 && (
       <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-sm pt-sm border-t border-outline-variant/40">
-        {allDayItems.length === 0 && (
-          <p className="text-label-sm text-on-surface-variant col-span-full">
-            No all-day milestones this week.
-          </p>
-        )}
         {allDayItems.map((item) => {
           const color = getSubjectColor(item.subjectId);
           const { Icon } = ITEM_TYPE_META[item.type];
@@ -106,6 +101,7 @@ export default function MilestonesBar({
           );
         })}
       </div>
+      )}
     </div>
   );
 }

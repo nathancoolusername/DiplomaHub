@@ -3,6 +3,9 @@
 import { useState, type FormEvent } from "react";
 import { submitFeedback } from "@/app/lib/actions/feedback";
 import { Spinner } from "@/components/spinner";
+import { Paper } from "@/components/design/Paper";
+import { kicker, md, pageLede, pageTitle, press } from "@/components/design/kit";
+import { PenMark } from "@/components/home/marked/pen";
 
 export default function FeedbackPage() {
   const [content, setContent] = useState("");
@@ -27,39 +30,40 @@ export default function FeedbackPage() {
   }
 
   return (
-    <div className="flex flex-col items-center py-20 px-md dh-page-bg bg-surface-container-low min-h-full">
-      <div className="bg-surface-container-lowest border-1 border-outline-variant rounded-xl p-margin w-full max-w-150 flex flex-col gap-margin">
-        <h1 className="text-display-lg font-serif font-bold">
-          Submit Feedback
-        </h1>
-        <p className="text-on-surface-variant text-body-lg">
-          Got a bug report, feature request, or something you&apos;d love to
-          see on DiplomaHub? Let us know below.
-        </p>
+    <div className="dh-page-bg bg-surface-container-low min-h-full px-md md:px-xl py-12 md:py-16">
+      <div className="max-w-[40rem] mx-auto flex flex-col gap-lg">
+        <header className="flex flex-col gap-sm">
+          <p className={kicker}>Feedback</p>
+          <h1 className={pageTitle}>Tell me what to fix</h1>
+          <p className={pageLede}>A bug, a missing feature, something that annoyed you. I read every one.</p>
+        </header>
 
         {submitted ? (
-          <div className="bg-secondary-container text-secondary rounded-xl p-lg text-body-lg font-semibold">
-            Thanks — your feedback has been submitted!
-          </div>
+          <Paper raised className="py-lg pr-lg flex items-center gap-md">
+            <PenMark right size={30} />
+            <p className="text-body-lg font-semibold text-on-surface">Got it, thanks. It&apos;s in the pile.</p>
+          </Paper>
         ) : (
-          <form onSubmit={handleSubmit} className="flex flex-col gap-md">
+          <Paper raised className="py-lg pr-lg">
+            <form onSubmit={handleSubmit} className="flex flex-col gap-md">
+            <label htmlFor="feedback" className="text-label-lg font-semibold text-on-surface">
+              Your note
+            </label>
             <textarea
+              id="feedback"
               value={content}
               onChange={(e) => setContent(e.target.value)}
               required
-              placeholder="Tell us what's on your mind..."
-              className="h-40 w-full border rounded-lg px-md py-sm text-body-lg"
+              placeholder="What happened, and where?"
+              className="h-44 w-full rounded-lg border border-outline-variant bg-surface-container-low px-md py-sm text-body-lg text-on-surface placeholder:text-on-surface-variant focus:outline-none focus:border-primary"
             />
             {error && <p className="text-error text-body-sm">{error}</p>}
-            <button
-              type="submit"
-              disabled={loading}
-              className="bg-primary text-on-primary rounded-lg py-sm font-semibold cursor-pointer hover:opacity-90 transition disabled:opacity-50 inline-flex items-center justify-center gap-sm"
-            >
+            <button type="submit" disabled={loading} className={`${press} ${md} self-start disabled:opacity-50`}>
               {loading && <Spinner size={16} />}
-              {loading ? "Submitting..." : "Submit Feedback"}
+              {loading ? "Sending…" : "Send feedback"}
             </button>
-          </form>
+            </form>
+          </Paper>
         )}
       </div>
     </div>

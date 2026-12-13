@@ -51,9 +51,9 @@ export function SquadStart({ first, initialCode = "" }: { first: boolean; initia
           e.preventDefault();
           create();
         }}
-        className="rounded-2xl bg-surface-container-lowest border border-outline-variant p-lg flex flex-col gap-sm"
+        className="rounded-lg bg-surface-container-lowest border border-outline-variant p-lg flex flex-col gap-sm"
       >
-        <h2 className="font-serif font-bold text-headline-md text-on-surface flex items-center gap-xs">
+        <h2 className="font-semibold tracking-[-0.02em] text-headline-md text-on-surface flex items-center gap-xs">
           <Plus size={20} className="text-primary" aria-hidden="true" /> {first ? "Start a squad" : "Start another"}
         </h2>
         <p className="text-body-md text-on-surface-variant">Name it, then send the code to your friends.</p>
@@ -71,9 +71,9 @@ export function SquadStart({ first, initialCode = "" }: { first: boolean; initia
           e.preventDefault();
           join();
         }}
-        className="rounded-2xl bg-surface-container-lowest border border-outline-variant p-lg flex flex-col gap-sm"
+        className="rounded-lg bg-surface-container-lowest border border-outline-variant p-lg flex flex-col gap-sm"
       >
-        <h2 className="font-serif font-bold text-headline-md text-on-surface flex items-center gap-xs">
+        <h2 className="font-semibold tracking-[-0.02em] text-headline-md text-on-surface flex items-center gap-xs">
           <UserPlus size={20} className="text-primary" aria-hidden="true" /> Join a squad
         </h2>
         <p className="text-body-md text-on-surface-variant">Got a 6-character code from a friend?</p>

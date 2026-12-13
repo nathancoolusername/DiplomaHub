@@ -120,7 +120,7 @@ export function DeadlineEditor({ initial }: { initial: DbPrompt[] }) {
   }
 
   return (
-    <section className="rounded-2xl border border-outline-variant bg-surface-container-lowest grid lg:grid-cols-[300px_1fr] min-h-[600px]" aria-label="Prompts">
+    <section className="rounded-lg border border-outline-variant bg-surface-container-lowest grid lg:grid-cols-[300px_1fr] min-h-[600px]" aria-label="Prompts">
       {/* ── The list ── */}
       <div className="border-b lg:border-b-0 lg:border-r border-outline-variant flex flex-col min-h-0">
         <div className="p-md flex flex-col gap-sm border-b border-outline-variant">
@@ -148,7 +148,7 @@ export function DeadlineEditor({ initial }: { initial: DbPrompt[] }) {
         <ul className="overflow-y-auto max-h-72 lg:max-h-[calc(100vh-260px)] py-xs">
           {groups.map(([subject, ps]) => (
             <li key={subject}>
-              <p className="px-md pt-sm pb-xs text-label-sm uppercase tracking-wide text-on-surface-variant">{subject}</p>
+              <p className="px-md pt-sm pb-xs text-label-sm text-on-surface-variant">{subject}</p>
               <ul>
                 {ps.map((p) => (
                   <li key={p.slug}>
@@ -240,7 +240,7 @@ function PromptForm({
         <label className="flex flex-col gap-xs">
           <span className="sr-only">Prompt</span>
           <input value={draft.text} onChange={(e) => edit((d) => { d.text = e.target.value; })} placeholder="Name a…"
-            className="font-serif font-bold text-headline-md text-on-surface bg-transparent border-b border-transparent hover:border-outline-variant focus:border-primary outline-none" />
+            className="font-semibold tracking-[-0.02em] text-headline-md text-on-surface bg-transparent border-b border-transparent hover:border-outline-variant focus:border-primary outline-none" />
         </label>
         <div className="flex flex-wrap items-center gap-md text-label-md text-on-surface-variant">
           <label className="inline-flex items-center gap-xs">
@@ -323,7 +323,7 @@ function PromptForm({
       <div className="overflow-x-auto -mx-md md:mx-0">
         <table className="w-full text-left min-w-[640px]">
           <thead>
-            <tr className="text-label-sm uppercase tracking-wide text-on-surface-variant border-b border-outline-variant">
+            <tr className="text-label-sm text-on-surface-variant border-b border-outline-variant">
               <th className="px-xs py-xs font-semibold w-[28%]">Answer</th>
               <th className="px-xs py-xs font-semibold">Other spellings (separate with ;)</th>
               <th className="px-xs py-xs font-semibold">Rarity</th>

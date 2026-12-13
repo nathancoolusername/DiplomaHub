@@ -18,6 +18,9 @@ import { ShareButton } from "@/components/codes/ShareButton";
 import { MathMarkdown } from "@/components/shared/MathMarkdown";
 import { QuestionFigures } from "@/components/shared/QuestionFigures";
 import { StrengthTile } from "@/components/shared/strength/StrengthTile";
+import { Paper } from "@/components/design/Paper";
+import { kicker } from "@/components/design/kit";
+import { hand, PenMark, PenScore } from "@/components/home/marked/pen";
 
 function ChangeTile({ change }: { change: StrengthChange }) {
   const { before, after, subtopic } = change;
@@ -86,20 +89,27 @@ export function ResultsView({
     });
 
   return (
-    <div className="max-w-[1000px] mx-auto px-md py-xl flex flex-col gap-lg">
-      {/* Score */}
-      <section className="rounded-2xl bg-surface-container-lowest border border-outline-variant p-lg md:p-xl flex flex-wrap items-end justify-between gap-lg">
-        <div className="flex flex-col gap-xs">
-          <p className="text-label-md text-on-surface-variant">{set.title}</p>
-          <p className="font-serif font-bold text-display-lg text-on-surface leading-none tabular-nums">
-            {marksEarned} / {marksPossible} <span className="text-headline-md text-on-surface-variant">({pct}%)</span>
+    <div className="max-w-[1000px] mx-auto px-md md:px-xl py-12 md:py-14 flex flex-col gap-lg">
+      {/* Score: the front of a marked paper, the total in the examiner's red pen. */}
+      <Paper as="section" raised className="py-lg pr-lg md:py-xl md:pr-xl flex flex-wrap items-end justify-between gap-lg">
+        <div className="flex flex-col gap-xs min-w-0">
+          <p className={kicker}>Your result</p>
+          <h1 className="text-headline-md font-semibold tracking-[-0.02em] text-on-surface">{set.title}</h1>
+          <p className="flex items-baseline gap-md tabular-nums">
+            <PenScore className="text-[4rem] md:text-[4.75rem]">
+              {marksEarned}/{marksPossible}
+            </PenScore>
+            <PenScore delay={520} className="text-[2rem]">{pct}%</PenScore>
+            <span className="sr-only">
+              {marksEarned} of {marksPossible} marks, {pct}%
+            </span>
           </p>
         </div>
         <div className="text-right">
           <p className="text-body-lg text-on-surface tabular-nums">{formatMinutes(result.timeTakenS)}</p>
           <p className="text-label-md text-on-surface-variant">exam pace {formatMinutes(result.examPaceS)}</p>
         </div>
-      </section>
+      </Paper>
 
       {points !== null && (
         <Link
@@ -120,8 +130,8 @@ export function ResultsView({
       )}
 
       {/* What changed */}
-      <section className="rounded-2xl bg-surface-container-lowest border border-outline-variant p-lg flex flex-col gap-md">
-        <h2 className="font-serif font-bold text-headline-md text-on-surface">What changed</h2>
+      <section className="rounded-xl bg-surface-container-lowest border border-outline-variant p-lg flex flex-col gap-md">
+        <h2 className="font-semibold tracking-[-0.02em] text-headline-md text-on-surface">What changed</h2>
         {result.isFirstResult && (
           <p className="text-body-md text-on-surface-variant">
             Each tile is a topic this set touched: its level before the set, then after. Five answered questions in a topic shows your level.
@@ -145,8 +155,8 @@ export function ResultsView({
       )}
 
       {/* Questions */}
-      <section className="rounded-2xl bg-surface-container-lowest border border-outline-variant overflow-hidden">
-        <h2 className="font-serif font-bold text-headline-md text-on-surface p-lg pb-sm">Questions</h2>
+      <section className="rounded-xl bg-surface-container-lowest border border-outline-variant overflow-hidden">
+        <h2 className="font-semibold tracking-[-0.02em] text-headline-md text-on-surface p-lg pb-sm">Questions</h2>
         <ol>
           {items.map(({ question, subtopic, answer, markscheme }, i) => {
             const earned = answer.marksAwarded ?? 0;
@@ -159,12 +169,12 @@ export function ResultsView({
                   <span className="flex-1 min-w-0 text-body-md text-on-surface truncate" title={subtopic.name}>
                     <span className="font-semibold">{subtopic.code}</span> {subtopic.shortName}
                   </span>
-                  <span
-                    className={`rounded-full px-sm py-px text-label-sm font-semibold tabular-nums ${
-                      full ? "bg-secondary-container text-on-secondary-container" : earned > 0 ? "bg-surface-container text-on-surface" : "bg-tertiary-container text-on-tertiary-container"
-                    }`}
-                  >
-                    {earned} / {question.totalMarks}
+                  {/* The examiner's mark: a tick for full marks, a cross for none, and the score in red pen. */}
+                  <span className="flex items-center gap-xs shrink-0">
+                    {(full || earned === 0) && <PenMark right={full} size={22} />}
+                    <span className={`${hand} text-[1.4rem] leading-none text-pen tabular-nums w-12 text-right`}>
+                      {earned}/{question.totalMarks}
+                    </span>
                   </span>
                   <button
                     type="button"

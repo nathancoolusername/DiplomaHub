@@ -7,8 +7,8 @@ import { DiscardSetButton } from "./DiscardSetButton";
 /** Unfinished sets, each with Resume or Delete, and finished sets still to mark (Hub and Practice). Marked sets never show here. */
 export function PickUpCard({ sessions }: { sessions: RecentSession[] }) {
   return (
-    <section className="rounded-2xl bg-surface-container-lowest border border-outline-variant p-lg flex flex-col gap-md" aria-labelledby="pick-up">
-      <h2 id="pick-up" className="font-serif font-bold text-body-lg text-on-surface flex items-center gap-sm">
+    <section className="rounded-lg bg-surface-container-lowest border border-outline-variant p-lg flex flex-col gap-md" aria-labelledby="pick-up">
+      <h2 id="pick-up" className="font-semibold tracking-[-0.02em] text-body-lg text-on-surface flex items-center gap-sm">
         <History size={18} className="text-primary" aria-hidden="true" /> Pick up where you left off
       </h2>
       {sessions.length === 0 ? (

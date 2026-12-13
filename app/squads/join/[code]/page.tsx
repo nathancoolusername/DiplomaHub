@@ -17,8 +17,8 @@ export default async function JoinSquadPage({ params }: { params: Promise<{ code
     <div className="dh-page-bg bg-surface-container-low min-h-full">
       <div className="max-w-[860px] mx-auto px-md py-xl flex flex-col gap-lg">
         <header className="flex flex-col gap-xs">
-          <p className="text-label-md font-bold uppercase tracking-[0.15em] text-primary">Squads</p>
-          <h1 className="font-serif font-bold text-headline-lg text-on-surface">A friend invited you to their squad</h1>
+          <p className="text-label-md font-semibold text-primary">Squads</p>
+          <h1 className="font-semibold tracking-[-0.02em] text-headline-lg text-on-surface">A friend invited you to their squad</h1>
           <p className="text-body-lg text-on-surface-variant">
             Squad members see your name, your weekly practice points, marks won back, whether you&apos;ve planned your week and which topics you
             practised. Never your grades or results.

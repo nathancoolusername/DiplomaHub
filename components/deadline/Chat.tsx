@@ -73,7 +73,7 @@ export function ChatPanel({
           return (
             <li key={m.id} className={`group relative flex flex-col max-w-[85%] ${mine ? "self-end items-end" : "self-start items-start"}`}>
               {!mine && <span className="text-label-sm font-semibold text-on-surface-variant px-xs">{who ? nameOf(who) : names[m.user_id] ?? "Someone"}</span>}
-              <span className={`rounded-2xl px-sm py-xs text-body-md break-words ${mine ? "bg-primary text-on-primary rounded-br-md" : "bg-surface-container text-on-surface rounded-bl-md"}`}>
+              <span className={`rounded-lg px-sm py-xs text-body-md break-words ${mine ? "bg-primary text-on-primary rounded-br-md" : "bg-surface-container text-on-surface rounded-bl-md"}`}>
                 {m.body}
               </span>
               {!mine && (
@@ -153,7 +153,7 @@ export function ChatSheet({ open, onClose, children }: { open: boolean; onClose:
   return (
     <div className="fixed inset-0 z-[70] lg:hidden" role="dialog" aria-modal="true" aria-label="Room chat">
       <button type="button" aria-label="Close chat" onClick={onClose} className="absolute inset-0 bg-scrim/40 cursor-default" />
-      <div className="absolute inset-x-0 bottom-0 h-[72dvh] rounded-t-3xl bg-surface-container-lowest shadow-2xl flex flex-col">
+      <div className="absolute inset-x-0 bottom-0 h-[72dvh] rounded-t-3xl bg-surface-container-lowest flex flex-col">
         <div className="flex items-center justify-between px-md pt-sm">
           <span className="mx-auto h-1 w-10 rounded-full bg-outline-variant" aria-hidden="true" />
           <button type="button" onClick={onClose} aria-label="Close chat" className="absolute right-sm top-sm p-xs text-on-surface-variant cursor-pointer"><X size={18} /></button>
