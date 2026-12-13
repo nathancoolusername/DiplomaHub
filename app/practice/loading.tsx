@@ -3,12 +3,12 @@ import { Bone, CardBone, SkeletonPage } from "@/components/shared/Skeleton";
 // Practice (app/practice/page.tsx): greeting, plan banner, your six subjects, strength maps.
 export default function PracticeLoading() {
   return (
-    <SkeletonPage className="max-w-[1200px] mx-auto px-md py-xl flex flex-col gap-xl">
+    <SkeletonPage desk className="max-w-[1200px] mx-auto px-md md:px-xl py-12 md:py-14 flex flex-col gap-xl">
       <div className="flex flex-col gap-sm">
         <Bone className="h-10 w-64" />
         <Bone className="h-5 w-80 max-w-full" />
       </div>
-      <Bone className="h-14" />
+      <Bone sheet className="h-14" />
       <div className="flex flex-col gap-md">
         <div className="flex items-end justify-between">
           <Bone className="h-7 w-40" />
@@ -29,7 +29,7 @@ export default function PracticeLoading() {
           ))}
         </div>
       </div>
-      <Bone className="h-56" />
+      <Bone sheet className="h-56" />
     </SkeletonPage>
   );
 }

@@ -5,6 +5,7 @@ import { BadgeToggle } from "@/components/ambassador/BadgeToggle";
 import { AmbassadorCharts } from "@/components/ambassador/AmbassadorCharts";
 import { LETTER_AT, REVIEW_BONUS, REVIEW_BONUS_AT, type Ambassador, type AmbassadorStats, type AmbassadorWeeks } from "@/lib/ambassadors";
 import { pageTitle } from "@/components/design/kit";
+import { PenMark } from "@/components/home/marked/pen";
 
 // What a signed-in ambassador sees on /ambassador (also /dev/ambassador with
 // made-up numbers): link and code, counts (never names), charts, milestones
@@ -36,7 +37,7 @@ export function AmbassadorView({ me, stats, weeks, link }: { me: Ambassador; sta
       </header>
 
       {!me.confirmedAt && (
-        <section className="rounded-lg bg-primary-fixed/50 border border-primary p-lg flex flex-col gap-xs" aria-labelledby="trial-heading">
+        <section className="rounded-xl bg-primary-fixed/50 border border-primary p-lg flex flex-col gap-xs" aria-labelledby="trial-heading">
           <h2 id="trial-heading" className="font-semibold text-on-surface">
             Your trial month runs until {new Date(me.trialEndsAt).toLocaleDateString("en-GB", { day: "numeric", month: "long", timeZone: "Europe/Dublin" })}
           </h2>
@@ -46,7 +47,7 @@ export function AmbassadorView({ me, stats, weeks, link }: { me: Ambassador; sta
         </section>
       )}
 
-      <section className="rounded-lg bg-surface-container-lowest border border-outline-variant p-lg flex flex-col gap-md" aria-labelledby="share-heading">
+      <section className="rounded-xl bg-surface-container-lowest border border-outline-variant p-lg flex flex-col gap-md" aria-labelledby="share-heading">
         <h2 id="share-heading" className="font-semibold text-on-surface inline-flex items-center gap-sm">
           <Link2 size={18} className="text-primary" aria-hidden="true" /> Your link and code
         </h2>
@@ -63,7 +64,7 @@ export function AmbassadorView({ me, stats, weeks, link }: { me: Ambassador; sta
 
       <section className="grid gap-md grid-cols-2 md:grid-cols-4" aria-label="Students you brought in">
         {tiles.map((t) => (
-          <div key={t.label} className="rounded-lg bg-surface-container-lowest border border-outline-variant p-md flex flex-col gap-xs">
+          <div key={t.label} className="rounded-xl bg-surface-container-lowest border border-outline-variant p-md flex flex-col gap-xs">
             <p className="font-semibold tracking-[-0.02em] text-display-lg leading-none tabular-nums text-on-surface">{t.value}</p>
             <p className="text-label-md text-on-surface-variant">{t.label}</p>
           </div>
@@ -72,7 +73,7 @@ export function AmbassadorView({ me, stats, weeks, link }: { me: Ambassador; sta
 
       <AmbassadorCharts weeks={weeks} />
 
-      <section className="rounded-lg bg-surface-container-lowest border border-outline-variant p-lg flex flex-col gap-md" aria-labelledby="milestones-heading">
+      <section className="rounded-xl bg-surface-container-lowest border border-outline-variant p-lg flex flex-col gap-md" aria-labelledby="milestones-heading">
         <h2 id="milestones-heading" className="font-semibold text-on-surface">Milestones</h2>
         <Milestone
           icon={<FileText size={18} aria-hidden="true" />}
@@ -100,7 +101,7 @@ export function AmbassadorView({ me, stats, weeks, link }: { me: Ambassador; sta
         />
       </section>
 
-      <section className="rounded-lg bg-surface-container-lowest border border-outline-variant p-lg flex flex-col gap-md">
+      <section className="rounded-xl bg-surface-container-lowest border border-outline-variant p-lg flex flex-col gap-md">
         <BadgeToggle shown={me.showBadge} />
         <p className="text-label-md text-on-surface-variant">
           {me.confirmedAt ? "You have DiplomaPro free while you're an ambassador." : "You have DiplomaPro free during your trial month."} You only see counts here, never who
@@ -121,7 +122,11 @@ function Milestone({ icon, title, detail, have, need, doneText }: { icon: React.
     <div className="flex items-start gap-md">
       <span className={`w-10 h-10 shrink-0 rounded-xl flex items-center justify-center ${done ? "bg-primary text-on-primary" : "bg-primary-fixed text-on-primary-fixed"}`}>{icon}</span>
       <div className="flex-1 min-w-0 flex flex-col gap-xs">
-        <p className="font-semibold text-on-surface">{title}</p>
+        <p className="font-semibold text-on-surface inline-flex items-center gap-sm">
+          {title}
+          {/* Unlocked: ticked in the examiner's red pen. */}
+          {done && <PenMark right size={26} />}
+        </p>
         <p className="text-body-md text-on-surface-variant">{done ? doneText : detail}</p>
         {!done && (
           <div className="flex items-center gap-sm">

@@ -33,3 +33,8 @@
 [data-bg]:not([data-theme="midnight"]) .paper-desk {
   background-color: transparent;
 }
+
+/* Loading skeletons on the desk: text lines a shade darker so they show on the grid. */
+.paper-desk [data-bone="line"] {
+  background-color: var(--color-surface-container-high);
+}

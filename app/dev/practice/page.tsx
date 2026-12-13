@@ -6,6 +6,8 @@ import { ResultsView } from "@/components/practice/results/ResultsView";
 import "@/components/design/desk.css";
 import { SetPlayer } from "@/components/practice/player/SetPlayer";
 import { MarkPointList } from "@/components/practice/MarkPointList";
+import HomeLoading from "@/app/dashboard/loading";
+import HubLoading from "@/app/hub/loading";
 import Link from "next/link";
 import { CalendarDays, Dumbbell } from "lucide-react";
 import { SuggestionCard } from "@/components/shared/SuggestionCard";
@@ -137,7 +139,7 @@ function sampleResult(): AttemptResult {
   };
 }
 
-export default async function PracticePlayerDemo({ searchParams }: { searchParams: Promise<{ marks?: string; results?: string; home?: string }> }) {
+export default async function PracticePlayerDemo({ searchParams }: { searchParams: Promise<{ marks?: string; results?: string; home?: string; skeleton?: string }> }) {
   if (process.env.NODE_ENV === "production") notFound();
   const sp = await searchParams;
   if (sp.results) {
@@ -147,6 +149,7 @@ export default async function PracticePlayerDemo({ searchParams }: { searchParam
       </div>
     );
   }
+  if (sp.skeleton) return sp.skeleton === "hub" ? <HubLoading /> : <HomeLoading />;
   if (sp.home) {
     // Home's "do this next" row, as DiplomaProHome draws it.
     return (
