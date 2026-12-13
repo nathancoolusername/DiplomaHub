@@ -7,6 +7,12 @@ import { addAmbassador, confirmAmbassador, declineApplication, endAmbassador, ma
 
 const input = "border border-outline-variant rounded-lg px-md py-sm bg-surface-container-lowest";
 
+/** The personal note that goes out with "Make ambassador", ready to edit. */
+function welcomeDraft(displayName: string) {
+  const first = displayName.trim().split(/\s+/)[0] || "there";
+  return `Hi ${first}, thank you for joining as an ambassador. I started DiplomaHub on my own, so having you on board means a lot. Share your code with your friends, and tell me what students at your school actually need. Any questions, DM me on Instagram @the_diplomahub. – Nathan`;
+}
+
 /**
  * Make a student an ambassador: find them, pick their code, school and country.
  * From an application, `initial` fills in the student and what they wrote.
@@ -42,9 +48,10 @@ export function AddAmbassador({ initial }: { initial?: { user: ProUserHit; schoo
         school: String(formData.get("school") ?? ""),
         country: String(formData.get("country") ?? ""),
         note: String(formData.get("note") ?? ""),
+        welcome: String(formData.get("welcome") ?? ""),
       });
       if (!res.success) return setMessage({ ok: false, text: res.error });
-      setMessage({ ok: true, text: `${picked.displayName} is on their ambassador trial month, with a month of Pro. They've been notified.` });
+      setMessage({ ok: true, text: `${picked.displayName} is on their ambassador trial month, with a month of Pro. They've been thanked${String(formData.get("welcome") ?? "").trim() ? ", with your note" : ""}.` });
       if (!initial) setPicked(null);
       setQuery("");
       router.refresh();
@@ -100,6 +107,10 @@ export function AddAmbassador({ initial }: { initial?: { user: ProUserHit; schoo
           <label className="flex flex-col gap-xs">
             <span className="text-label-md font-semibold text-on-surface-variant">Note (only you see it)</span>
             <input name="note" maxLength={300} defaultValue={initial?.note} className={`${input} w-56`} />
+          </label>
+          <label className="flex flex-col gap-xs basis-full max-w-160">
+            <span className="text-label-md font-semibold text-on-surface-variant">Your note to them (a notification from you; clear it to send none)</span>
+            <textarea key={picked.id} name="welcome" rows={4} maxLength={700} defaultValue={welcomeDraft(picked.displayName)} className={`${input} w-full`} />
           </label>
           <button type="submit" disabled={pending} className="rounded-lg bg-primary text-on-primary px-md py-sm text-label-md font-semibold hover:opacity-90 disabled:opacity-60 cursor-pointer">
             {pending ? "Adding…" : "Make ambassador"}
