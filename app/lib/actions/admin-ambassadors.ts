@@ -128,7 +128,18 @@ export async function getAmbassadorBrought(ambassadorId: string): Promise<Action
 }
 
 /** Makes a student an ambassador (or brings one back) on a trial month, with a month of Pro. */
-export async function addAmbassador(input: { userId: string; code: string; school?: string; country?: string; note?: string }): Promise<ActionResult<null>> {
+/** Longest personal note from the admin that goes out with "Make ambassador". */
+const WELCOME_MAX = 700;
+
+export async function addAmbassador(input: {
+  userId: string;
+  code: string;
+  school?: string;
+  country?: string;
+  note?: string;
+  /** A personal note from the admin, sent as its own notification (from their account, with their photo). Empty sends none. */
+  welcome?: string;
+}): Promise<ActionResult<null>> {
   const ctx = await requireAdmin();
   if (!ctx) return { success: false, error: "Not authorized" };
   const code = input.code.trim().toLowerCase();
@@ -186,9 +197,15 @@ export async function addAmbassador(input: { userId: string; code: string; schoo
     userId: input.userId,
     actorId: ctx.user.id,
     type: "admin_pro_upgrade",
-    message: "You're a DiplomaHub ambassador for a trial month, with DiplomaPro on us. Your link, code and numbers are on your ambassador page.",
+    message: "Welcome aboard, and thank you! You're a DiplomaHub ambassador for a trial month, with DiplomaPro on us. Your link, code and numbers are on your ambassador page.",
     link: "/ambassador",
   });
+
+  // Sent second so it sits on top in their bell.
+  const welcome = (input.welcome ?? "").replace(/\s+/g, " ").trim().slice(0, WELCOME_MAX);
+  if (welcome) {
+    await createNotification({ userId: input.userId, actorId: ctx.user.id, type: "admin_pro_upgrade", message: welcome, link: "/ambassador" });
+  }
 
   revalidatePath("/admin/ambassadors");
   revalidatePath("/ambassadors");
