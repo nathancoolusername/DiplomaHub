@@ -63,6 +63,8 @@
   transition: transform 0.15s ease, box-shadow 0.15s ease;
 }
 .desk-note[data-editing] { cursor: text; }
+/* Left in the box while its copy is dragged (see DeskNotes): there, but not seen. */
+.desk-note[data-ghost] { opacity: 0; transition: none; }
 
 /* Small screens: a row you scroll sideways; notes keep their tilt but don't move. */
 .desk-row { --nw: 10rem; --nh: 9.75rem; display: flex; gap: 1rem; overflow-x: auto; scroll-snap-type: x mandatory; padding: 0.75rem 0.25rem 1.25rem; }
