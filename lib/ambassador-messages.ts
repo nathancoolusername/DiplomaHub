@@ -35,8 +35,12 @@ export async function getAmbassadorThread(userId: string, limit = 40): Promise<A
 
 export type AmbConversation = { userId: string; displayName: string; avatarUrl: string | null; lastAt: string; messages: AmbMessage[] };
 
-/** Admin: every ambassador who has written, newest conversation first. Call only after the admin check. */
-export async function getAmbassadorConversations(limit = 25): Promise<AmbConversation[]> {
+/**
+ * Admin: every current ambassador (`currentIds`, so you can write first) plus
+ * anyone who has written, newest conversation first, the silent ones last.
+ * Call only after the admin check.
+ */
+export async function getAmbassadorConversations(currentIds: readonly string[] = [], limit = 60): Promise<AmbConversation[]> {
   const admin = createAdminClient();
   const { data } = await admin
     .from("feedback")
@@ -47,6 +51,7 @@ export async function getAmbassadorConversations(limit = 25): Promise<AmbConvers
     .limit(300);
   const ids: string[] = [];
   for (const r of data ?? []) if (!ids.includes(r.user_id as string)) ids.push(r.user_id as string);
+  for (const id of currentIds) if (!ids.includes(id)) ids.push(id);
   const top = ids.slice(0, limit);
   if (top.length === 0) return [];
   const [profiles, threads] = await Promise.all([
@@ -54,7 +59,7 @@ export async function getAmbassadorConversations(limit = 25): Promise<AmbConvers
     Promise.all(top.map((id) => getAmbassadorThread(id, 12))),
   ]);
   const byId = new Map((profiles.data ?? []).map((p) => [p.id as string, p]));
-  return top.map((id, i) => {
+  const all = top.map((id, i) => {
     const p = byId.get(id);
     const messages = threads[i];
     return {
@@ -65,4 +70,5 @@ export async function getAmbassadorConversations(limit = 25): Promise<AmbConvers
       messages,
     };
   });
+  return all.sort((a, b) => (b.lastAt || "").localeCompare(a.lastAt || ""));
 }
