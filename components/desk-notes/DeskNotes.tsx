@@ -254,18 +254,25 @@ export function DeskNotes({
     drag.current = { id: note.id, sx: e.clientX, sy: e.clientY, cx: e.clientX, cy: e.clientY, gx: e.clientX - left, gy: e.clientY - top, w, h, moved: false };
     // No text selection or focus jump while dragging; a tap still opens the note for writing.
     e.preventDefault();
+    // Touch (iPad): hold the page still from the first move, or Safari starts scrolling
+    // and cancels the drag. Added here, not in the effect, so no early touchmove slips by.
+    if (e.pointerType !== "mouse") window.addEventListener("touchmove", holdPage, { passive: false });
     setPressing(note.id);
   };
 
   useEffect(() => {
     if (!pressing) return;
     let raf = 0;
+    let last = "";
     const place = () => {
       const d = drag.current;
       if (!d?.moved) return;
       const docW = document.documentElement.clientWidth;
       const left = Math.min(Math.max(0, d.cx - d.gx + window.scrollX), docW - d.w);
       const top = Math.max(0, d.cy - d.gy + window.scrollY);
+      const key = `${left},${top}`;
+      if (key === last) return;
+      last = key;
       setDragPos({ id: d.id, left, top });
     };
     const move = (e: globalThis.PointerEvent) => {
@@ -280,9 +287,10 @@ export function DeskNotes({
         setSelected(d.id);
         setEditing(null);
         live.current.patch(d.id, { z: live.current.topZ() });
+        place();
         raf = requestAnimationFrame(tick);
       }
-      place();
+      // After that the note follows once a frame (tick), not on every move: iPads send 120 a second.
     };
     // Near the top or bottom of the window, the page scrolls (faster the closer it gets).
     const tick = () => {
@@ -290,10 +298,8 @@ export function DeskNotes({
       if (!d) return;
       const edge = 70;
       const speed = d.cy < edge ? -(edge - d.cy) / 3 : d.cy > window.innerHeight - edge ? (d.cy - (window.innerHeight - edge)) / 3 : 0;
-      if (speed) {
-        window.scrollBy(0, speed);
-        place();
-      }
+      if (speed) window.scrollBy(0, speed);
+      place();
       raf = requestAnimationFrame(tick);
     };
     const up = (e: globalThis.PointerEvent) => {
@@ -338,6 +344,7 @@ export function DeskNotes({
     return () => {
       cancelAnimationFrame(raf);
       document.body.style.userSelect = "";
+      window.removeEventListener("touchmove", holdPage);
       window.removeEventListener("pointermove", move);
       window.removeEventListener("pointerup", up);
       window.removeEventListener("pointercancel", up);
@@ -382,7 +389,9 @@ export function DeskNotes({
   const dragId = dragPos?.id ?? null;
   // Phones: the box's notes and this page's pinned ones, newest first, in one row.
   const rowNotes = [...inBox, ...pinnedHere].sort((a, b) => b.createdAt.localeCompare(a.createdAt));
-  const boxNotes = inBox.filter((n) => n.id !== dragId).sort(byZ);
+  // A note dragged out of the box stays there, invisible, while its copy follows the finger:
+  // removing the element a touch started on makes iPad Safari drop the drag and scroll instead.
+  const boxNotes = [...inBox].sort(byZ);
   // The page layer: this page's pinned notes (unless hidden), and whichever note is being dragged.
   const layerNotes = pageWidth > 0 && !narrow ? [...(hidden ? [] : pinnedHere), ...notes.filter((n) => n.id === dragId && !(n.pin?.page === page && !hidden))].sort(byZ) : [];
   const full = notes.length >= NOTE_MAX_COUNT;
@@ -475,7 +484,7 @@ export function DeskNotes({
           if (e.target === e.currentTarget) setSelected(null);
         }}
       >
-        {!narrow && boxNotes.length === 0 && !dragId && (
+        {!narrow && boxNotes.length === 0 && (
           <button
             type="button"
             onClick={newNote}
@@ -489,9 +498,13 @@ export function DeskNotes({
             Nothing stuck here yet. Tap for your first note.
           </button>
         )}
-        {(narrow ? rowNotes : boxNotes).map((note, i) => (
-          <Note key={note.id} {...noteProps(note, i + 1)} />
-        ))}
+        {(narrow ? rowNotes : boxNotes).map((note, i) =>
+          !narrow && note.id === dragId ? (
+            <Note key={note.id} {...noteProps(note, i + 1)} dragging={false} ghost />
+          ) : (
+            <Note key={note.id} {...noteProps(note, i + 1)} />
+          ),
+        )}
       </div>
 
       <div className="min-h-5 text-label-md" aria-live="polite">
@@ -541,6 +554,7 @@ function Note({
   onColour,
   onPeel,
   pos,
+  ghost = false,
 }: {
   note: DeskNote;
   layer: number;
@@ -558,6 +572,8 @@ function Note({
   onPeel: () => void;
   /** On the page layer: where it sits on the page, in pixels. */
   pos?: { left: number; top: number };
+  /** Left behind in the box while its copy is dragged: invisible, but still under the finger. */
+  ghost?: boolean;
 }) {
   const paper = NOTE_PAPER[note.colour];
 
@@ -572,6 +588,8 @@ function Note({
       data-dragging={dragging || undefined}
       data-new={isNew || undefined}
       data-leaving={isLeaving || undefined}
+      data-ghost={ghost || undefined}
+      aria-hidden={ghost || undefined}
       style={
         {
           "--x": note.x,
@@ -734,6 +752,11 @@ function subscribeWidth(cb: () => void) {
 }
 function usePageWidth() {
   return useSyncExternalStore(subscribeWidth, () => document.documentElement.clientWidth, () => 0);
+}
+
+/** While a note is held on a touch screen, the page doesn't scroll. */
+function holdPage(e: TouchEvent) {
+  if (e.cancelable) e.preventDefault();
 }
 
 const NARROW = "(max-width: 639px)";
