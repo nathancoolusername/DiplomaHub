@@ -1,5 +1,9 @@
+import Image from "next/image";
 import Link from "next/link";
 import type { Metadata } from "next";
+import { ArrowRight } from "lucide-react";
+import { initialsFor } from "@/app/lib/initials";
+import { getPublicAmbassadors } from "@/lib/ambassadors";
 
 export const metadata: Metadata = {
   title: "About",
@@ -12,7 +16,16 @@ export const metadata: Metadata = {
 // static — /login already sends anyone who's signed in straight to "/".
 const ctaHref = "/login";
 
-export default function About() {
+// The ambassador list is public (no cookies), so the page stays ISR.
+export const revalidate = 3600;
+
+// Faces shown in the ambassadors link; the rest become "+N".
+const MAX_AMBASSADOR_FACES = 5;
+
+export default async function About() {
+  const ambassadors = await getPublicAmbassadors().catch(() => []);
+  const faces = ambassadors.slice(0, MAX_AMBASSADOR_FACES);
+  const more = ambassadors.length - faces.length;
 
   return (
     <div className="flex flex-col gap-[70px] dh-page-bg bg-surface-container-low ">
@@ -136,6 +149,40 @@ export default function About() {
             </p>
           </div>
         </div>
+        {ambassadors.length > 0 && (
+          <Link
+            href="/ambassadors"
+            className="group flex flex-col sm:flex-row sm:items-center gap-md rounded-xl p-lg bg-surface-container-lowest border border-outline-variant hover:border-primary hover:drop-shadow-xl/10 transition"
+          >
+            <span className="flex items-center shrink-0" aria-hidden="true">
+              {faces.map((a, i) => (
+                <span key={a.userId} className={`rounded-full ring-2 ring-surface-container-lowest ${i > 0 ? "-ml-3" : ""}`}>
+                  {a.avatarUrl ? (
+                    <Image src={a.avatarUrl} alt="" width={48} height={48} className="w-12 h-12 rounded-full object-cover" />
+                  ) : (
+                    <span className="w-12 h-12 rounded-full bg-surface-container flex items-center justify-center text-primary font-bold text-label-md">
+                      {initialsFor(a.displayName)}
+                    </span>
+                  )}
+                </span>
+              ))}
+              {more > 0 && (
+                <span className="-ml-3 w-12 h-12 rounded-full ring-2 ring-surface-container-lowest bg-primary text-on-primary flex items-center justify-center font-bold text-label-md">
+                  +{more}
+                </span>
+              )}
+            </span>
+            <span className="flex flex-col gap-xs min-w-0 flex-1">
+              <span className="uppercase text-primary text-label-lg font-semibold">Ambassadors</span>
+              <span className="text-body-lg text-on-surface">
+                {ambassadors.length === 1 ? "An IB student bringing" : `${ambassadors.length} IB students bringing`} DiplomaHub to their school.
+              </span>
+            </span>
+            <span className="inline-flex items-center gap-xs font-semibold text-primary shrink-0">
+              Meet them <ArrowRight size={18} aria-hidden="true" className="group-hover:translate-x-0.5 transition-transform" />
+            </span>
+          </Link>
+        )}
       </div>
 
       <div className="flex flex-col gap-margin justify-content-center items-center place-content-center bg-primary min-h-[300px] md:h-[400px] px-md md:px-[60px] py-[40px] ">
