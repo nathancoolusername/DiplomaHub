@@ -21,8 +21,8 @@ export function ProfileTip({ demo = false }: { demo?: boolean }) {
           Make your profile yours <span className="font-normal text-on-surface-variant">(optional)</span>
         </h2>
         <p className="text-body-md text-on-surface-variant">
-          Your name and photo are what students see on the ambassadors page. A casual name (your first name is plenty) and a photo help people at your school
-          recognise you. Totally up to you.
+          Your name and picture are what students see on the ambassadors page. A casual name (your first name is plenty) and a picture you like (it doesn&apos;t
+          have to be you) help people at your school spot you. Totally up to you.
         </p>
       </div>
       <Link href="/profile/edit" className="text-label-lg font-semibold text-primary hover:underline">

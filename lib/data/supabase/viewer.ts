@@ -262,3 +262,33 @@ export async function getGettingStarted(): Promise<GettingStarted> {
     saveOrEnterCode: now.saveOrEnterCode || ever.includes("saveOrEnterCode"),
   };
 }
+
+/** Whether this student still has the picture or name every account starts with. */
+export type ProfileDefaults = { defaultPhoto: boolean; defaultName: boolean; name: string };
+
+/**
+ * For the one-time "make your profile yours" tip (app/actions/viewer.ts): the
+ * student still has the sign-up picture (avatars/<id>/defaultprofile.png) or
+ * the name taken from their email, is past setup and has practised at least
+ * once. Null when none of that applies, or when anything can't be read.
+ */
+export async function getProfileDefaults(): Promise<ProfileDefaults | null> {
+  try {
+    const u = await userRow();
+    if (u.diplomapro_onboarded_at === null) return null;
+    const sb = await db();
+    const { data, error } = await sb.from("users").select("email, avatar_url").eq("id", u.id).maybeSingle();
+    if (error || !data) return null;
+    const row = data as { email: string | null; avatar_url: string | null };
+    const name = (u.display_name ?? "").trim();
+    const fromEmail = (row.email ?? "").split("@")[0].trim().toLowerCase();
+    const defaultPhoto = !row.avatar_url || row.avatar_url.includes("defaultprofile");
+    const defaultName = !name || (!!fromEmail && name.toLowerCase() === fromEmail);
+    if (!defaultPhoto && !defaultName) return null;
+    const { count, error: e2 } = await sb.from("attempts").select("id", { count: "exact", head: true }).eq("user_id", u.id);
+    if (e2 || !count) return null;
+    return { defaultPhoto, defaultName, name };
+  } catch {
+    return null;
+  }
+}

@@ -1,9 +1,9 @@
 "use server";
 
 import { getCurrentUserId } from "@/app/lib/get-current-user";
-import { getAppearancePreference, getDismissedHints, getThemePreference, getViewer, setAppearancePreference, setExamSession, setThemePreference, type ThemePreference } from "@/lib/data";
+import { getAppearancePreference, getDismissedHints, getProfileDefaults, getThemePreference, getViewer, setAppearancePreference, setExamSession, setThemePreference, type ThemePreference } from "@/lib/data";
 import { isAccent, isBackdrop, type Appearance } from "@/lib/appearance";
-import { pendingAnnouncement, type Announcement } from "@/lib/announcements";
+import { PROFILE_NEWS_ID, pendingAnnouncement, profileAnnouncement, type Announcement } from "@/lib/announcements";
 import { access } from "@/lib/plans";
 import { sessionIdFromLabel } from "@/lib/exam-sessions";
 
@@ -34,7 +34,12 @@ export async function getViewerPrefsAction(): Promise<ViewerPrefs> {
   // If the dismissed list can't be read, show neither rather than risk repeating them.
   const midnightTip = !!dismissed && !dismissed.includes("midnight") && access("midnight_theme", viewer.isPro).allowed && theme !== "midnight";
   const styleTip = !!dismissed && !dismissed.includes("style") && (appearance?.accent ?? "blue") === "blue";
-  const news = dismissed ? pendingAnnouncement(dismissed) : null;
+  let news = dismissed ? pendingAnnouncement(dismissed) : null;
+  // Once the dated news is seen: the one-time profile tip (default picture or email name, after practising once).
+  if (dismissed && !news && !dismissed.includes(PROFILE_NEWS_ID)) {
+    const defaults = await getProfileDefaults();
+    if (defaults) news = profileAnnouncement(defaults);
+  }
   return { signedIn: true, isPro: viewer.isPro, theme, appearance, midnightTip, styleTip, news };
 }
 

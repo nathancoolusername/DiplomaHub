@@ -64,3 +64,19 @@ export const ANNOUNCEMENTS: Announcement[] = [
 export function pendingAnnouncement(dismissed: readonly string[], today = new Date().toISOString().slice(0, 10)): Announcement | null {
   return ANNOUNCEMENTS.find((a) => a.until >= today && !dismissed.includes(a.id)) ?? null;
 }
+
+/** The one-time profile tip's id (dismissed_hints accepts any "news-…" id). */
+export const PROFILE_NEWS_ID = "news-profile";
+
+/**
+ * The profile tip as a news card, for students still on the sign-up picture or
+ * their email as a name (lib/data getProfileDefaults). Optional by design: many
+ * students are under 18, so it asks for a nickname and "a picture you like",
+ * never a photo of themselves.
+ */
+export function profileAnnouncement(p: { defaultPhoto: boolean; defaultName: boolean; name: string }): Announcement {
+  const body = p.defaultName
+    ? `Friends and leaderboards see you as "${p.name || "your email name"}", taken from your email. A first name or nickname is friendlier${p.defaultPhoto ? ", and you can add a picture you like (it doesn't have to be you)" : ""}. Totally optional.`
+    : "You still have the default picture. Add one you like (it doesn't have to be you) so friends can spot you on leaderboards. Totally optional.";
+  return { id: PROFILE_NEWS_ID, title: "Make your profile yours", body, href: "/profile/edit", cta: "Edit profile", until: "2099-12-31" };
+}
