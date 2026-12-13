@@ -1,16 +1,36 @@
 import Link from "next/link";
-import { Award, FileText, Link2, Users } from "lucide-react";
+import { Award, FileText, Link2, UserRound, Users } from "lucide-react";
 import { CopyButton } from "@/components/codes/CopyButton";
 import { BadgeToggle } from "@/components/ambassador/BadgeToggle";
 import { AmbassadorCharts } from "@/components/ambassador/AmbassadorCharts";
 import { LETTER_AT, REVIEW_BONUS, REVIEW_BONUS_AT, type Ambassador, type AmbassadorStats, type AmbassadorWeeks } from "@/lib/ambassadors";
 import { pageTitle } from "@/components/design/kit";
 import { PenMark } from "@/components/home/marked/pen";
+import { AmbassadorMessages } from "@/components/ambassador/AmbassadorMessages";
+import type { AmbMessage } from "@/lib/ambassador-messages";
 
 // What a signed-in ambassador sees on /ambassador (also /dev/ambassador with
 // made-up numbers): link and code, counts (never names), charts, milestones
 // and the badge switch.
-export function AmbassadorView({ me, stats, weeks, link }: { me: Ambassador; stats: AmbassadorStats | null | undefined; weeks: AmbassadorWeeks; link: string }) {
+export function AmbassadorView({
+  me,
+  stats,
+  weeks,
+  link,
+  thread = [],
+  hasPhoto = true,
+  demo = false,
+}: {
+  me: Ambassador;
+  stats: AmbassadorStats | null | undefined;
+  weeks: AmbassadorWeeks;
+  link: string;
+  /** Their messages with Nathan (lib/ambassador-messages.ts). */
+  thread?: AmbMessage[];
+  /** Without a profile photo they get the optional "make your profile yours" tip. */
+  hasPhoto?: boolean;
+  demo?: boolean;
+}) {
   const s = stats ?? { accounts: 0, active7d: 0, pro: 0, paying: 0, brought: 0, proNow: 0, active30d: 0 };
 
   const tiles = [
@@ -62,6 +82,26 @@ export function AmbassadorView({ me, stats, weeks, link }: { me: Ambassador; sta
         </div>
       </section>
 
+      {!hasPhoto && (
+        <section className="rounded-xl bg-surface-container-lowest border border-dashed border-outline-variant p-lg flex flex-wrap items-center gap-md" aria-labelledby="profile-tip-heading">
+          <span className="w-10 h-10 shrink-0 rounded-[50%] bg-surface-container text-primary flex items-center justify-center" aria-hidden="true">
+            <UserRound size={18} />
+          </span>
+          <div className="flex-1 min-w-[14rem] flex flex-col gap-0.5">
+            <h2 id="profile-tip-heading" className="font-semibold text-on-surface">
+              Make your profile yours <span className="font-normal text-on-surface-variant">(optional)</span>
+            </h2>
+            <p className="text-body-md text-on-surface-variant">
+              Your name and photo are what students see on the ambassadors page. A casual name (your first name is plenty) and a photo help people at your
+              school recognise you. Totally up to you.
+            </p>
+          </div>
+          <Link href="/profile/edit" className="text-label-lg font-semibold text-primary hover:underline">
+            Edit profile →
+          </Link>
+        </section>
+      )}
+
       <section className="grid gap-md grid-cols-2 md:grid-cols-4" aria-label="Students you brought in">
         {tiles.map((t) => (
           <div key={t.label} className="rounded-xl bg-surface-container-lowest border border-outline-variant p-md flex flex-col gap-xs">
@@ -100,6 +140,8 @@ export function AmbassadorView({ me, stats, weeks, link }: { me: Ambassador; sta
           doneText={me.letterSentAt ? "Sent. Thank you!" : "Unlocked. We'll be in touch to write it."}
         />
       </section>
+
+      <AmbassadorMessages thread={thread} demo={demo} />
 
       <section className="rounded-xl bg-surface-container-lowest border border-outline-variant p-lg flex flex-col gap-md">
         <BadgeToggle shown={me.showBadge} />

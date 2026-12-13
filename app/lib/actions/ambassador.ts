@@ -5,6 +5,7 @@ import { revalidatePath } from "next/cache";
 import { adminUserIds } from "@/app/lib/admin";
 import { getCurrentUserId } from "@/app/lib/get-current-user";
 import { createNotification } from "./notifications";
+import { AMB_MESSAGE_MAX, AMB_MESSAGE_PREFIX } from "@/lib/ambassador-messages";
 import { checkRateLimit } from "@/app/lib/ratelimit";
 import { resolveOrigin } from "@/app/lib/resolveOrigin";
 import { createAdminClient } from "@/app/lib/supabase/admin";
@@ -124,4 +125,44 @@ async function notifyAdminsOfApplication(uid: string, school: string, country: s
       }),
     ),
   );
+}
+
+/**
+ * An ambassador writes to Nathan from /ambassador. Saved as a feedback row
+ * (lib/ambassador-messages.ts) and sent to every admin's bell in full.
+ */
+export async function sendAmbassadorMessage(text: string): Promise<ActionResult<null>> {
+  const uid = await getCurrentUserId();
+  if (!uid) return { success: false, error: "Log in first." };
+  if (!(await getMyAmbassador(uid))) return { success: false, error: "Only ambassadors can send messages here. DM @the_diplomahub on Instagram instead." };
+  const limit = await checkRateLimit("write", `amb-msg:${uid}`);
+  if (!limit.allowed) return { success: false, error: limit.error };
+  const body = (typeof text === "string" ? text : "").trim().slice(0, AMB_MESSAGE_MAX);
+  if (!body) return { success: false, error: "Write a message first." };
+
+  const admin = createAdminClient();
+  const { error } = await admin.from("feedback").insert({ user_id: uid, content: AMB_MESSAGE_PREFIX + body });
+  if (error) {
+    console.error("[ambassador message]", error.message);
+    return { success: false, error: "Couldn't send it. Try again, or DM @the_diplomahub on Instagram." };
+  }
+
+  const { data } = await admin.from("public_profiles").select("display_name").eq("id", uid).maybeSingle();
+  const name = data?.display_name?.trim() || "An ambassador";
+  const preview = body.replace(/\s+/g, " ");
+  await Promise.all(
+    adminUserIds().map((adminId) =>
+      createNotification({
+        userId: adminId,
+        actorId: uid,
+        type: "admin_pro_upgrade",
+        message: `${name} (ambassador): ${preview.length > 600 ? `${preview.slice(0, 600)}…` : preview}`,
+        link: "/admin/ambassadors#messages",
+      }),
+    ),
+  ).catch((e) => console.error("[ambassador message] notify", e));
+
+  revalidatePath("/ambassador");
+  revalidatePath("/admin/ambassadors");
+  return { success: true, data: null };
 }

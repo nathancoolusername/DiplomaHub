@@ -5,6 +5,8 @@ import { getCurrentUserId } from "@/app/lib/get-current-user";
 import { resolveOrigin } from "@/app/lib/resolveOrigin";
 import { getAmbassadorStats, getAmbassadorWeeks, getMyAmbassador } from "@/lib/ambassadors";
 import { AmbassadorView } from "@/components/ambassador/AmbassadorView";
+import { getAmbassadorThread } from "@/lib/ambassador-messages";
+import { createAdminClient } from "@/app/lib/supabase/admin";
 
 export const metadata: Metadata = { title: "Your ambassador page", robots: { index: false } };
 
@@ -14,7 +16,12 @@ export default async function AmbassadorPage() {
   if (!uid) redirect(`/login?next=${encodeURIComponent("/ambassador")}`);
   const me = await getMyAmbassador(uid);
   if (!me) redirect("/ambassadors");
-  const [[stats], weeks] = await Promise.all([getAmbassadorStats(uid), getAmbassadorWeeks(uid, 12)]);
+  const [[stats], weeks, thread, profile] = await Promise.all([
+    getAmbassadorStats(uid),
+    getAmbassadorWeeks(uid, 12),
+    getAmbassadorThread(uid).catch(() => []),
+    createAdminClient().from("public_profiles").select("avatar_url").eq("id", uid).maybeSingle(),
+  ]);
   const link = `${resolveOrigin(await headers())}/a/${me.code}`;
-  return <AmbassadorView me={me} stats={stats} weeks={weeks} link={link} />;
+  return <AmbassadorView me={me} stats={stats} weeks={weeks} link={link} thread={thread} hasPhoto={!!profile.data?.avatar_url} />;
 }

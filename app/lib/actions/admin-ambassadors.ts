@@ -6,6 +6,7 @@ import { createAdminClient } from "../supabase/admin";
 import { isAdmin } from "../admin";
 import { createNotification } from "./notifications";
 import type { ActionResult } from "../types";
+import { AMB_MESSAGE_MAX, AMB_THREAD_LINK } from "@/lib/ambassador-messages";
 import { AMBASSADOR_PRO_DAYS, AMBASSADOR_TRIAL_DAYS, AMB_CODE_RE, getAmbassadorStats, type AmbassadorStats } from "@/lib/ambassadors";
 
 // Admin → Ambassadors (migrations 20270110120000 + 20270111120000).
@@ -204,7 +205,7 @@ export async function addAmbassador(input: {
   // Sent second so it sits on top in their bell.
   const welcome = (input.welcome ?? "").replace(/\s+/g, " ").trim().slice(0, WELCOME_MAX);
   if (welcome) {
-    await createNotification({ userId: input.userId, actorId: ctx.user.id, type: "admin_pro_upgrade", message: welcome, link: "/ambassador" });
+    await createNotification({ userId: input.userId, actorId: ctx.user.id, type: "admin_pro_upgrade", message: welcome, link: AMB_THREAD_LINK });
   }
 
   revalidatePath("/admin/ambassadors");
@@ -369,6 +370,19 @@ export async function declineApplication(id: string): Promise<ActionResult<null>
       link: "/ambassadors",
     });
   }
+  revalidatePath("/admin/ambassadors");
+  return { success: true, data: null };
+}
+
+/** Admin → Ambassadors → Messages: a reply lands in their bell (from your account) and in their conversation on /ambassador. */
+export async function replyToAmbassador(userId: string, text: string): Promise<ActionResult<null>> {
+  const ctx = await requireAdmin();
+  if (!ctx) return { success: false, error: "Not authorized" };
+  const body = (typeof text === "string" ? text : "").replace(/\s+/g, " ").trim().slice(0, AMB_MESSAGE_MAX);
+  if (!body) return { success: false, error: "Write a reply first." };
+  if (userId === ctx.user.id) return { success: false, error: "That's your own account." };
+  const { error } = await ctx.admin.from("notifications").insert({ user_id: userId, actor_id: ctx.user.id, type: "admin_pro_upgrade", message: body, link: AMB_THREAD_LINK });
+  if (error) return { success: false, error: error.message };
   revalidatePath("/admin/ambassadors");
   return { success: true, data: null };
 }
