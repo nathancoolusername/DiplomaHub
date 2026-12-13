@@ -87,11 +87,20 @@ export default function Panel({ resource }: Props) {
               target={{ resource_id: resource.id }}
               initiallySaved={resource.isSaved ?? false}
             />
-            <DownloadButton
-              resourceId={resource.id}
-              fileName={resource.title}
-              kind={resource.file_url ? "file" : "link"}
-            />
+            {resource.file_url || resource.link_url ? (
+              <DownloadButton
+                resourceId={resource.id}
+                fileName={resource.title}
+                kind={resource.file_url ? "file" : "link"}
+              />
+            ) : (
+              <Link
+                href={`/resources/${resource.id}`}
+                className="p-sm rounded-xl text-label-md font-semibold hover:bg-surface-container transition"
+              >
+                Read
+              </Link>
+            )}
           </div>
         </div>
       </div>

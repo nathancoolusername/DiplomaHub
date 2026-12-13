@@ -89,6 +89,16 @@ export type ArticleSort = "newest" | "oldest" | "most_liked" | "most_viewed";
 
 // Filters/sorts/paginates in the query itself instead of fetching every
 // published article and slicing client-side — used by the /articles grid.
+/** Published articles per topic, for the subject filter row. */
+export async function getArticleTopicCounts(): Promise<ActionResult<Record<string, number>>> {
+  const supabase = await createClient();
+  const { data, error } = await supabase.from("articles").select("topic").eq("published", true).limit(10000);
+  if (error) return { success: false, error: error.message };
+  const counts: Record<string, number> = {};
+  for (const r of data ?? []) if (r.topic) counts[r.topic] = (counts[r.topic] ?? 0) + 1;
+  return { success: true, data: counts };
+}
+
 // The UI's "subject" filter actually maps to the `topic` column (topic is
 // itself constrained to the same SubjectTags option set in the write form).
 export async function getArticlesPage(filters: {

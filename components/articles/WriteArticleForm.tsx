@@ -28,8 +28,7 @@ import {
 } from "lucide-react";
 import { createArticle, updateArticle } from "@/app/lib/actions/articles";
 import { uploadArticleCoverImage } from "@/app/lib/actions/upload";
-import SortDropdown from "@/components/articles/drop-down";
-import { SubjectTags } from "@/components/pills";
+import { SubjectTagPicker } from "@/components/shared/SubjectTagPicker";
 import { Spinner } from "@/components/spinner";
 import { Breadcrumb } from "@/components/Breadcrumb";
 
@@ -43,7 +42,6 @@ type EditableArticle = {
   cover_image_url: string | null;
 };
 
-const topicOptions = Object.keys(SubjectTags);
 
 function toolbarBtnClass(active?: boolean) {
   return `p-sm rounded cursor-pointer ${active ? "bg-primary text-on-primary" : "hover:bg-surface-container-high"}`;
@@ -232,17 +230,7 @@ export default function WriteArticleForm({
               />
             </div>
 
-            <div>
-              <label className="block text-body-md text-on-surface-variant mb-1 font-semibold">
-                Category
-              </label>
-              <SortDropdown
-                selected={topic}
-                handleClick={setTopic}
-                options={topicOptions}
-                placeholder="Select Category"
-              />
-            </div>
+            <SubjectTagPicker value={topic} onChange={setTopic} label="Category" />
 
             <div>
               <label className="block text-body-md text-on-surface-variant mb-1 font-semibold">

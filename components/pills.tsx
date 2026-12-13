@@ -1,233 +1,30 @@
 import { JSX } from "react";
-export const SubjectTags: Record<string, JSX.Element> = {
-  "Math AA": (
-    <span
-      className={`px-md py-sm rounded-xl text-label-md bg-surface-container text-primary font-bold uppercase`}
-    >
-      math aa
-    </span>
-  ),
-  "Math AI": (
-    <span
-      className={`px-md py-sm rounded-xl text-label-md bg-surface-container text-primary font-bold uppercase`}
-    >
-      math ai
-    </span>
-  ),
-  Physics: (
-    <span
-      className={`px-md py-sm rounded-xl text-label-md bg-secondary-container text-secondary font-bold uppercase`}
-    >
-      physics
-    </span>
-  ),
-  Chemistry: (
-    <span
-      className={`px-md py-sm rounded-xl text-label-md bg-secondary-container text-secondary font-bold uppercase`}
-    >
-      chemistry
-    </span>
-  ),
-  Biology: (
-    <span
-      className={`px-md py-sm rounded-xl text-label-md bg-secondary-container text-secondary font-bold uppercase`}
-    >
-      biology
-    </span>
-  ),
-  English: (
-    <span
-      className={`px-md py-sm rounded-xl text-label-md bg-tertiary-container text-tertiary font-bold uppercase`}
-    >
-      english
-    </span>
-  ),
-  French: (
-    <span
-      className={`px-md py-sm rounded-xl text-label-md bg-tertiary-container text-tertiary font-bold uppercase`}
-    >
-      french
-    </span>
-  ),
-  History: (
-    <span
-      className={`px-md py-sm rounded-xl text-label-md bg-tertiary-container text-tertiary font-bold uppercase`}
-    >
-      history
-    </span>
-  ),
-  Economics: (
-    <span
-      className={`px-md py-sm rounded-xl text-label-md bg-tertiary-container text-tertiary font-bold uppercase`}
-    >
-      economics
-    </span>
-  ),
-  Geography: (
-    <span
-      className={`px-md py-sm rounded-xl text-label-md bg-tertiary-container text-tertiary font-bold uppercase`}
-    >
-      geography
-    </span>
-  ),
-  Business: (
-    <span
-      className={`px-md py-sm rounded-xl text-label-md bg-tertiary-container text-tertiary font-bold uppercase`}
-    >
-      business
-    </span>
-  ),
-  Theatre: (
-    <span
-      className={`px-md py-sm rounded-xl text-label-md bg-tertiary-container text-tertiary font-bold uppercase`}
-    >
-      theatre
-    </span>
-  ),
-  TOK: (
-    <span
-      className={`px-md py-sm rounded-xl text-label-md bg-surface-container text-primary font-bold uppercase`}
-    >
-      tok
-    </span>
-  ),
-  EE: (
-    <span
-      className={`px-md py-sm rounded-xl text-label-md bg-surface-container text-primary font-bold uppercase`}
-    >
-      ee
-    </span>
-  ),
-  General: (
-    <span
-      className={`px-md py-sm rounded-xl text-label-md bg-surface-container text-primary font-bold uppercase`}
-    >
-      general
-    </span>
-  ),
-  CAS: (
-    <span
-      className={`px-md py-sm rounded-xl text-label-md bg-surface-container text-primary font-bold uppercase`}
-    >
-      cas
-    </span>
-  ),
+import { BROWSE_SUBJECT_TAGS, subjectTagInfo, type SubjectTagTone } from "@/lib/subjectTags";
+
+// Subject pills, built from lib/subjectTags.ts (every IB subject). Keys are
+// in browse order (maths, sciences, languages, humanities, arts, core).
+const IDLE_TONE: Record<SubjectTagTone, string> = {
+  primary: "bg-surface-container text-primary",
+  secondary: "bg-secondary-container text-secondary",
+  tertiary: "bg-tertiary-container text-tertiary",
+};
+const ACTIVE_TONE: Record<SubjectTagTone, string> = {
+  primary: "bg-primary text-on-primary",
+  secondary: "bg-secondary text-on-primary",
+  tertiary: "bg-tertiary text-on-primary",
 };
 
-export const ActiveSubjectTags: Record<string, JSX.Element> = {
-  "Math AA": (
-    <span
-      className={`px-md py-sm rounded-xl text-label-md bg-primary text-on-primary font-bold uppercase`}
-    >
-      math aa
+function subjectPill(tag: string, active: boolean): JSX.Element {
+  const tone = subjectTagInfo(tag)?.tone ?? "primary";
+  return (
+    <span className={`px-md py-sm rounded-xl text-label-md ${active ? ACTIVE_TONE[tone] : IDLE_TONE[tone]} font-bold uppercase`}>
+      {tag.toLowerCase()}
     </span>
-  ),
-  "Math AI": (
-    <span
-      className={`px-md py-sm rounded-xl text-label-md bg-primary text-on-primary font-bold uppercase`}
-    >
-      math ai
-    </span>
-  ),
-  Physics: (
-    <span
-      className={`px-md py-sm rounded-xl text-label-md bg-secondary text-on-primary font-bold uppercase`}
-    >
-      physics
-    </span>
-  ),
-  Chemistry: (
-    <span
-      className={`px-md py-sm rounded-xl text-label-md bg-secondary text-on-primary font-bold uppercase`}
-    >
-      chemistry
-    </span>
-  ),
-  Biology: (
-    <span
-      className={`px-md py-sm rounded-xl text-label-md bg-secondary text-on-primary font-bold uppercase`}
-    >
-      biology
-    </span>
-  ),
-  English: (
-    <span
-      className={`px-md py-sm rounded-xl text-label-md bg-tertiary text-on-primary font-bold uppercase`}
-    >
-      english
-    </span>
-  ),
-  French: (
-    <span
-      className={`px-md py-sm rounded-xl text-label-md bg-tertiary text-on-primary font-bold uppercase`}
-    >
-      french
-    </span>
-  ),
-  History: (
-    <span
-      className={`px-md py-sm rounded-xl text-label-md bg-tertiary text-on-primary font-bold uppercase`}
-    >
-      history
-    </span>
-  ),
-  Economics: (
-    <span
-      className={`px-md py-sm rounded-xl text-label-md bg-tertiary text-on-primary font-bold uppercase`}
-    >
-      economics
-    </span>
-  ),
-  Geography: (
-    <span
-      className={`px-md py-sm rounded-xl text-label-md bg-tertiary text-on-primary font-bold uppercase`}
-    >
-      geography
-    </span>
-  ),
-  Business: (
-    <span
-      className={`px-md py-sm rounded-xl text-label-md bg-tertiary text-on-primary font-bold uppercase`}
-    >
-      business
-    </span>
-  ),
-  Theatre: (
-    <span
-      className={`px-md py-sm rounded-xl text-label-md bg-tertiary text-on-primary font-bold uppercase`}
-    >
-      theatre
-    </span>
-  ),
-  TOK: (
-    <span
-      className={`px-md py-sm rounded-xl text-label-md bg-primary text-on-primary font-bold uppercase`}
-    >
-      tok
-    </span>
-  ),
-  EE: (
-    <span
-      className={`px-md py-sm rounded-xl text-label-md bg-primary text-on-primary font-bold uppercase`}
-    >
-      ee
-    </span>
-  ),
-  General: (
-    <span
-      className={`px-md py-sm rounded-xl text-label-md bg-primary text-on-primary font-bold uppercase`}
-    >
-      general
-    </span>
-  ),
-  CAS: (
-    <span
-      className={`px-md py-sm rounded-xl text-label-md bg-primary text-on-primary font-bold uppercase`}
-    >
-      cas
-    </span>
-  ),
-};
+  );
+}
+
+export const SubjectTags: Record<string, JSX.Element> = Object.fromEntries(BROWSE_SUBJECT_TAGS.map((tag) => [tag, subjectPill(tag, false)]));
+export const ActiveSubjectTags: Record<string, JSX.Element> = Object.fromEntries(BROWSE_SUBJECT_TAGS.map((tag) => [tag, subjectPill(tag, true)]));
 
 export const ResourceTypeTag: Record<string, JSX.Element> = {
   "Exemplar - IA": (

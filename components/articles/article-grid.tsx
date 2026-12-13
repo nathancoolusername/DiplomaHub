@@ -3,13 +3,16 @@ import { useEffect, useRef, useState } from "react";
 import SortDropdown from "./drop-down";
 import Panel from "./article-panel";
 import { ChevronLeft, ChevronRight, Search } from "lucide-react";
-import { SubjectTags, ActiveSubjectTags } from "../pills";
+import { SubjectTags } from "../pills";
+import { SubjectFilterRow } from "@/components/shared/SubjectFilterRow";
 import { getArticlesPage, type ArticleSort } from "@/app/lib/actions/articles";
 import type { Article } from "@/app/lib/types";
 
 type Props = {
   initialItems: Article[];
   initialTotalCount: number;
+  /** Published articles per topic (for the filter row); null = unknown. */
+  topicCounts?: Record<string, number> | null;
 };
 
 const PAGE_SIZE = 6;
@@ -22,7 +25,7 @@ const SORT_MAP: Record<string, ArticleSort> = {
   "Most Viewed": "most_viewed",
 };
 
-export default function ArticleGrid({ initialItems, initialTotalCount }: Props) {
+export default function ArticleGrid({ initialItems, initialTotalCount, topicCounts = null }: Props) {
   const [selected, setSelected] = useState("Newest");
   const [active, setActive] = useState("All");
   const [search, setSearch] = useState("");
@@ -122,38 +125,14 @@ export default function ArticleGrid({ initialItems, initialTotalCount }: Props) 
           />
         </div>
         <div className="flex flex-row gap-sm flex-wrap">
-          <button
-            onClick={() => {
-              setActive("All");
+          <SubjectFilterRow
+            counts={topicCounts}
+            active={active}
+            onSelect={(pill) => {
+              setActive(pill);
               setNum(1);
             }}
-            className="cursor-pointer"
-          >
-            {active == "All" ? (
-              <span className="px-md py-sm rounded-xl text-label-md bg-primary text-on-primary font-bold uppercase">
-                All
-              </span>
-            ) : (
-              <span className="px-md py-sm rounded-xl text-label-md bg-surface-container text-primary font-bold uppercase">
-                All
-              </span>
-            )}
-          </button>
-          {Object.keys(SubjectTags).map((pill) => {
-            const isActive = active === pill;
-            return (
-              <button
-                onClick={() => {
-                  setActive(pill);
-                  setNum(1);
-                }}
-                key={pill}
-                className="cursor-pointer my-1"
-              >
-                {isActive ? ActiveSubjectTags[pill] : SubjectTags[pill]}
-              </button>
-            );
-          })}
+          />
         </div>
         <div className="flex flex-row gap-sm items-center">
           <p className="text-on-surface-variant">Sort by:</p>

@@ -2,7 +2,7 @@ import { Upload } from "lucide-react";
 import type { Metadata } from "next";
 import Button from "../../components/button";
 import ResourceGrid from "@/components/resources/resources-grid";
-import { getResourcesPage } from "../lib/actions/resources";
+import { getResourceCountsBySubject, getResourcesPage } from "../lib/actions/resources";
 import Link from "next/link";
 
 export const metadata: Metadata = {
@@ -18,7 +18,10 @@ export default async function ResourcesPage({
   searchParams: Promise<{ subject?: string }>;
 }) {
   const { subject } = await searchParams;
-  const result = await getResourcesPage({ subject, sort: "most_downloaded" });
+  const [result, counts] = await Promise.all([
+    getResourcesPage({ subject, sort: "most_downloaded" }),
+    getResourceCountsBySubject(),
+  ]);
 
   if (!result.success) {
     return (
@@ -51,6 +54,7 @@ export default async function ResourcesPage({
         initialItems={result.data.items}
         initialTotalCount={result.data.totalCount}
         initialSubject={subject}
+        subjectCounts={counts.success ? counts.data : null}
       />
     </div>
   );

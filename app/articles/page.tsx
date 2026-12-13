@@ -3,7 +3,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import Button from "../../components/button";
 import ArticleGrid from "../../components/articles/article-grid";
-import { getArticlesPage } from "@/app/lib/actions/articles";
+import { getArticlesPage, getArticleTopicCounts } from "@/app/lib/actions/articles";
 
 export const metadata: Metadata = {
   title: "Articles",
@@ -13,7 +13,7 @@ export const metadata: Metadata = {
 };
 
 export default async function Articles() {
-  const result = await getArticlesPage({});
+  const [result, topics] = await Promise.all([getArticlesPage({}), getArticleTopicCounts()]);
 
   if (!result.success) {
     return (
@@ -46,6 +46,7 @@ export default async function Articles() {
       <ArticleGrid
         initialItems={result.data.items}
         initialTotalCount={result.data.totalCount}
+        topicCounts={topics.success ? topics.data : null}
       />
     </div>
   );

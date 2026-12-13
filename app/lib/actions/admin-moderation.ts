@@ -92,6 +92,26 @@ export async function adminSetArticlePublished(id: string, published: boolean): 
   return { success: true, data: null };
 }
 
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/** Approves several waiting resources or articles at once (up to 100). Returns how many went live. */
+export async function adminApproveMany(kind: "resources" | "articles", ids: string[]): Promise<ActionResult<{ approved: number }>> {
+  if (!(await requireAdminId())) return NOT_AUTHORIZED;
+  if (kind !== "resources" && kind !== "articles") return { success: false, error: "Unknown kind" };
+  const clean = [...new Set(ids)].filter((id) => typeof id === "string" && UUID.test(id));
+  if (clean.length === 0) return { success: false, error: "Nothing selected" };
+  if (clean.length > 100) return { success: false, error: "Approve at most 100 at a time" };
+  const { data, error } = await createAdminClient()
+    .from(kind)
+    .update({ published: true, pending_review: false })
+    .in("id", clean)
+    .eq("pending_review", true)
+    .select("id");
+  if (error) return { success: false, error: error.message };
+  refreshPublic();
+  return { success: true, data: { approved: data?.length ?? 0 } };
+}
+
 export type ReviewPreview = {
   title: string;
   author_display_name: string;

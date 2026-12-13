@@ -9,7 +9,8 @@ import {
   getResourcesPage,
   type ResourceSort,
 } from "@/app/lib/actions/resources";
-import { SubjectTags, ActiveSubjectTags, ResourceTypeTag, YEAR_OPTIONS } from "../pills";
+import { ResourceTypeTag, YEAR_OPTIONS } from "../pills";
+import { SubjectFilterRow } from "@/components/shared/SubjectFilterRow";
 
 export type FileType = "PDF" | "DOCX" | "PPTX" | "XLSX" | "Link" | "Other";
 
@@ -22,6 +23,8 @@ type Props = {
   // this component reading the URL itself, so the first paint is already
   // correctly filtered instead of flashing "All" then re-fetching.
   initialSubject?: string;
+  /** Published resources per subject (for the filter row); null = unknown. */
+  subjectCounts?: Record<string, number> | null;
 };
 
 const PAGE_SIZE = 6;
@@ -49,7 +52,7 @@ const opttionsType = [
 ];
 const optionsYear = ["Any Year", ...YEAR_OPTIONS];
 
-export default function ResourceGrid({ initialItems, initialTotalCount, initialSubject }: Props) {
+export default function ResourceGrid({ initialItems, initialTotalCount, initialSubject, subjectCounts = null }: Props) {
   const [type, setType] = useState("All Types");
   const [year, setYear] = useState("Any Year");
   const [selected, setSelected] = useState("Most Downloaded");
@@ -209,42 +212,18 @@ export default function ResourceGrid({ initialItems, initialTotalCount, initialS
         <div className="flex flex-col gap-md">
           <h2>Subject Areas</h2>
           <div className="flex flex-row gap-sm flex-wrap">
-            <button
-              onClick={() => {
-                setActive("All");
+            <SubjectFilterRow
+              counts={subjectCounts}
+              active={active}
+              onSelect={(pill) => {
+                setActive(pill);
                 setNum(1);
+                if (pill === "EE") {
+                  setShowEENotice(true);
+                  setTimeout(() => setShowEENotice(false), 4000);
+                }
               }}
-              className="cursor-pointer m-1"
-            >
-              {active == "All" ? (
-                <span className="px-md py-sm rounded-xl text-label-md bg-primary text-on-primary font-bold uppercase">
-                  All
-                </span>
-              ) : (
-                <span className="px-md py-sm rounded-xl text-label-md bg-surface-container text-primary font-bold uppercase">
-                  All
-                </span>
-              )}
-            </button>
-            {Object.keys(SubjectTags).map((pill) => {
-              const isActive = active === pill;
-              return (
-                <button
-                  onClick={() => {
-                    setActive(pill);
-                    setNum(1);
-                    if (pill === "EE") {
-                      setShowEENotice(true);
-                      setTimeout(() => setShowEENotice(false), 4000);
-                    }
-                  }}
-                  key={pill}
-                  className="cursor-pointer my-1"
-                >
-                  {isActive ? ActiveSubjectTags[pill] : SubjectTags[pill]}
-                </button>
-              );
-            })}
+            />
           </div>
         </div>
 

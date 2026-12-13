@@ -8,6 +8,7 @@ import {
   adminDeleteComment,
   adminDeleteDiscussion,
   adminDeleteResource,
+  adminApproveMany,
   adminSetArticlePublished,
   adminSetResourcePublished,
   getAdminCommentsPage,
@@ -72,6 +73,10 @@ export function ModerationTable({ initialCounts }: { initialCounts: ModerationCo
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const [confirming, setConfirming] = useState<Row | null>(null);
+  // Waiting rows ticked for "Approve selected" (ids on the current page).
+  const [selected, setSelected] = useState<Set<string>>(new Set());
+  const [reloadKey, setReloadKey] = useState(0);
+  const [notice, setNotice] = useState<string | null>(null);
 
   // Debounced fetch: Server Actions have no abort signal, so stale answers are dropped instead.
   const first = useRef(true);
@@ -87,6 +92,7 @@ export function ModerationTable({ initialCounts }: { initialCounts: ModerationCo
           setError(null);
           setRows(res.rows);
           setTotal(res.total);
+          setSelected(new Set());
         }
         setLoading(false);
       },
@@ -97,7 +103,38 @@ export function ModerationTable({ initialCounts }: { initialCounts: ModerationCo
       cancelled = true;
       clearTimeout(t);
     };
-  }, [tab, search, page, pendingOnly]);
+  }, [tab, search, page, pendingOnly, reloadKey]);
+
+  const waitingOnPage = rows.filter((r) => r.kind === "content" && r.item.pending_review).map((r) => r.id);
+  const allWaitingTicked = waitingOnPage.length > 0 && waitingOnPage.every((id) => selected.has(id));
+
+  function toggleSelected(id: string) {
+    setSelected((s) => {
+      const next = new Set(s);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  }
+
+  async function approveSelected() {
+    if (tab !== "resources" && tab !== "articles") return;
+    const ids = [...selected];
+    if (ids.length === 0) return;
+    setBusy("batch");
+    const res = await adminApproveMany(tab, ids);
+    setBusy(null);
+    if (!res.success) {
+      setError(res.error);
+      return;
+    }
+    setError(null);
+    setNotice(`Approved and published ${res.data.approved} ${res.data.approved === 1 ? LABELS[tab].singular : LABELS[tab].plural.toLowerCase()}.`);
+    setCounts((c) => ({ ...c, [PENDING_KEY[tab]]: Math.max(0, c[PENDING_KEY[tab]] - res.data.approved) }));
+    setSelected(new Set());
+    // Reload the page: in the waiting list the next ones move up.
+    setReloadKey((k) => k + 1);
+  }
 
   async function setPublished(row: Row & { kind: "content" }, next: boolean) {
     setBusy(row.id);
@@ -156,6 +193,8 @@ export function ModerationTable({ initialCounts }: { initialCounts: ModerationCo
               setTab(t);
               setSearch("");
               setPage(1);
+              setSelected(new Set());
+              setNotice(null);
             }}
             className={`rounded-full px-md py-xs text-label-md font-semibold cursor-pointer transition-colors ${
               tab === t ? "bg-primary text-on-primary" : "bg-surface-container text-on-surface-variant hover:bg-surface-container-high"
@@ -205,10 +244,43 @@ export function ModerationTable({ initialCounts }: { initialCounts: ModerationCo
         </p>
       )}
 
+      {canHide && waitingOnPage.length > 0 && (
+        <div className="flex flex-wrap items-center gap-sm rounded-xl border border-outline-variant bg-surface-container-low px-md py-sm">
+          <label className="inline-flex items-center gap-sm text-label-md font-semibold text-on-surface-variant cursor-pointer">
+            <input
+              type="checkbox"
+              checked={allWaitingTicked}
+              onChange={() => setSelected(allWaitingTicked ? new Set() : new Set(waitingOnPage))}
+            />
+            Select all {waitingOnPage.length} waiting on this page
+          </label>
+          <span className="text-label-md text-on-surface-variant tabular-nums">{selected.size} selected</span>
+          <button
+            type="button"
+            onClick={approveSelected}
+            disabled={selected.size === 0 || busy !== null}
+            className="ml-auto inline-flex items-center gap-xs rounded-lg bg-primary text-on-primary px-md py-xs text-label-md font-semibold hover:opacity-90 disabled:opacity-50 cursor-pointer disabled:cursor-not-allowed"
+          >
+            {busy === "batch" ? <Spinner size={14} /> : <Check size={14} aria-hidden="true" />} Approve selected
+          </button>
+        </div>
+      )}
+
+      {notice && (
+        <p role="status" className="text-label-md text-secondary">
+          {notice}
+        </p>
+      )}
+
       <div className={`overflow-x-auto rounded-2xl border border-outline-variant bg-surface-container-lowest transition-opacity ${loading ? "opacity-50" : ""}`}>
         <table className="w-full text-left">
           <thead>
             <tr className="border-b border-outline-variant">
+              {canHide && (
+                <th className={`${th} w-px`}>
+                  <span className="sr-only">Select</span>
+                </th>
+              )}
               <th className={th}>{tab === "comments" ? "Comment" : "Title"}</th>
               <th className={th}>Author</th>
               {tab === "comments" ? <th className={th}>On</th> : <th className={th}>Likes</th>}
@@ -225,6 +297,19 @@ export function ModerationTable({ initialCounts }: { initialCounts: ModerationCo
               const m = row.kind === "comment" ? row.item : null;
               return (
                 <tr key={row.id} className="border-b border-outline-variant last:border-b-0 align-top">
+                  {canHide && (
+                    <td className="pl-md py-sm">
+                      {c?.pending_review && (
+                        <input
+                          type="checkbox"
+                          checked={selected.has(row.id)}
+                          onChange={() => toggleSelected(row.id)}
+                          aria-label={`Select “${c.title}”`}
+                          className="mt-1 cursor-pointer"
+                        />
+                      )}
+                    </td>
+                  )}
                   <td className="px-md py-sm max-w-120">
                     {c ? (
                       <Link href={contentLink(tab, c)} className="font-semibold text-primary hover:underline">
@@ -298,7 +383,7 @@ export function ModerationTable({ initialCounts }: { initialCounts: ModerationCo
             })}
             {!loading && rows.length === 0 && (
               <tr>
-                <td className="px-md py-lg text-center text-on-surface-variant" colSpan={6}>
+                <td className="px-md py-lg text-center text-on-surface-variant" colSpan={canHide ? 7 : 6}>
                   {pendingOnly && canHide ? `No ${LABELS[tab].plural.toLowerCase()} waiting for review.` : `No ${LABELS[tab].plural.toLowerCase()} found.`}
                 </td>
               </tr>

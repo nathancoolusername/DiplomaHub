@@ -101,6 +101,8 @@ export default async function resourcePage({
       : resource.like_count;
   const hasFile = !!resource.file_url;
   const hasLink = !!resource.link_url;
+  // No file and no link: the description is the resource itself.
+  const textOnly = !hasFile && !hasLink;
   const fileExtension = hasFile
     ? resource.file_url?.split("?")[0].split(".").pop()?.toUpperCase()
     : undefined;
@@ -182,15 +184,18 @@ export default async function resourcePage({
               </div>
             </div>
             <div className="pb-10 border-b-1 border-outline-variant flex flex-col gap-lg mt-md">
-              <h2 className="font-serif text-headline-lg font-bold">
-                Abstract
-              </h2>
-              <p className="text-on-surface-variant text-body-lg">
+              {!textOnly && (
+                <h2 className="font-serif text-headline-lg font-bold">
+                  Abstract
+                </h2>
+              )}
+              <p className={`text-body-lg whitespace-pre-wrap break-words ${textOnly ? "text-on-surface" : "text-on-surface-variant"}`}>
                 {resource.description}
               </p>
               <div className="flex flex-row flex-wrap p-margin rounded-xl bg-surface-container-low border-1 border-outline-variant gap-lg">
-                <FileText size={100} />
+                {!textOnly && <FileText size={100} />}
                 <div className="flex flex-col gap-lg self-start">
+                  {!textOnly && (
                   <div className="flex flex-col">
                     <p className="font-bold">
                       {hasFile && `Resource ${fileExtension ?? "File"}`}
@@ -198,6 +203,7 @@ export default async function resourcePage({
                       {hasLink && (linkHostname ?? "Link")}
                     </p>
                   </div>
+                  )}
                   <div className="ml-auto text-primary flex flex-row flex-wrap items-center">
                     {hasFile && (
                       <DownloadButton

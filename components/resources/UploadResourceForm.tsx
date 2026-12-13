@@ -28,7 +28,8 @@ import {
   FormEvent,
 } from "react";
 import SortDropdown from "@/components/articles/drop-down";
-import { SubjectTags, ResourceTypeTag, YEAR_OPTIONS } from "@/components/pills";
+import { ResourceTypeTag, YEAR_OPTIONS } from "@/components/pills";
+import { SubjectTagPicker } from "@/components/shared/SubjectTagPicker";
 
 type UploadStatus = "idle" | "uploading" | "success" | "pending" | "error";
 
@@ -43,7 +44,6 @@ type EditableResource = {
   link_url: string | null;
 };
 
-const optionsSubject = Object.keys(SubjectTags);
 const optionsType = Object.keys(ResourceTypeTag);
 const optionsYear = YEAR_OPTIONS;
 
@@ -58,13 +58,13 @@ export default function UploadResourceForm({
   const [year, setYear] = useState(resource?.year_tag ?? "");
   const [file, setFile] = useState<File | null>(null);
   const [linkUrl, setLinkUrl] = useState(resource?.link_url ?? "");
+  const [description, setDescription] = useState(resource?.description ?? "");
   const [existingFileUrl, setExistingFileUrl] = useState(
     resource?.file_url ?? null,
   );
   const [isDragging, setIsDragging] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [status, setStatus] = useState<UploadStatus>("idle");
-  const handleClickS = (select: string) => setSubject(select);
   const handleClickT = (select: string) => setType(select);
   const handleClickY = (select: string) => setYear(select);
   const router = useRouter();
@@ -112,8 +112,8 @@ export default function UploadResourceForm({
       return;
     }
 
-    if (!file && !existingFileUrl && !linkUrl) {
-      setError("Attach a file or a link to the resource");
+    if (!file && !existingFileUrl && !linkUrl && description.trim().length < 20) {
+      setError("Attach a file or a link, or write the resource as text (at least 20 characters)");
       setStatus("error");
       return;
     }
@@ -208,7 +208,7 @@ export default function UploadResourceForm({
           <p className="text-on-surface-variant text-body-md mb-5">
             Contribute to the IB community with high-quality resources. All
             submissions will be reviewed for academic integrity. Attach a file,
-            a link, or both.
+            a link, or both, or just write it as text.
           </p>
           <form onSubmit={onSubmit} className="space-y-4">
             <div>
@@ -225,30 +225,27 @@ export default function UploadResourceForm({
             </div>
 
             <div>
-              <label className="block text-body-md text-on-surface-variant mb-1 font-semibold">
-                Description
+              <label htmlFor="resource-description" className="block text-body-md text-on-surface-variant mb-1 font-semibold">
+                Description or text
               </label>
+              <p className="text-label-md text-on-surface-variant mb-sm">
+                A short overview of your file or link. No file or link? Write the whole resource here instead.
+              </p>
               <textarea
+                id="resource-description"
                 name="description"
-                rows={3}
-                defaultValue={resource?.description ?? ""}
+                rows={description.length > 300 ? 12 : 4}
+                maxLength={20000}
+                value={description}
+                onChange={(e) => setDescription(e.target.value)}
                 className="w-full border-1 border-outline-variant rounded-lg px-3 py-4"
-                placeholder="Provide a brief overview of the content and how it helped you..."
+                placeholder="Provide a brief overview of the content and how it helped you, or write the resource itself..."
               />
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-              <div>
-                <label className="block text-body-md text-on-surface-variant mb-1 font-semibold">
-                  Subject Tag
-                </label>
-                <SortDropdown
-                  selected={subject}
-                  handleClick={handleClickS}
-                  options={optionsSubject}
-                  placeholder="Select Subject"
-                />
-              </div>
+            <SubjectTagPicker value={subject} onChange={setSubject} />
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div className="mb-7">
                 <label className="block text-body-md text-on-surface-variant mb-1 font-semibold">
                   Resource Type
@@ -275,7 +272,7 @@ export default function UploadResourceForm({
 
             <div>
               <label className="block text-body-md text-on-surface-variant mb-1 font-semibold">
-                File Upload
+                File Upload <span className="font-normal">(optional)</span>
               </label>
               <div
                 onClick={() => fileInputRef.current?.click()}
@@ -357,7 +354,7 @@ export default function UploadResourceForm({
 
             <div>
               <label className="block text-body-md text-on-surface-variant mb-1 font-semibold">
-                Resource Link
+                Resource Link <span className="font-normal">(optional)</span>
               </label>
               <div className="flex flex-row items-center gap-sm border-1 border-outline-variant rounded-lg px-3 py-4">
                 <Link2 className="text-on-surface-variant shrink-0" size={20} />

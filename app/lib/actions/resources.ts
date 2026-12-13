@@ -14,7 +14,8 @@ import {
   splitKeywords,
 } from "../validation";
 import { checkRateLimit } from "../ratelimit";
-import { SubjectTags, ResourceTypeTag, YEAR_OPTIONS } from "@/components/pills";
+import { ResourceTypeTag, YEAR_OPTIONS } from "@/components/pills";
+import { ALL_SUBJECT_TAGS } from "@/lib/subjectTags";
 import { LOGIN_REQUIRED_TO_DOWNLOAD } from "../authMessages";
 import type { ActionResult, Resource } from "../types";
 
@@ -24,7 +25,8 @@ const DOWNLOAD_MILESTONES = [
   10, 25, 50, 100, 250, 500, 1000, 2500, 5000, 10000,
 ];
 
-const SUBJECT_OPTIONS = Object.keys(SubjectTags);
+const SUBJECT_OPTIONS = ALL_SUBJECT_TAGS;
+const RESOURCE_TEXT_MAX_LENGTH = 20_000;
 const RESOURCE_TYPE_OPTIONS = Object.keys(ResourceTypeTag);
 
 // "Exemplar" isn't a real type_tag value (Exemplar - IA/EE/TOK are, so a
@@ -39,10 +41,11 @@ function validateResourceFields(formData: FormData) {
   const title = requireField(formData.get("title"), "Title", 200);
   if ("error" in title) return title;
 
+  // Long enough to hold the whole resource when it's just text.
   const description = optionalField(
     formData.get("description"),
     "Description",
-    3000,
+    RESOURCE_TEXT_MAX_LENGTH,
   );
   if ("error" in description) return description;
 
@@ -69,8 +72,9 @@ function validateResourceFields(formData: FormData) {
   const link_url = optionalField(formData.get("link_url"), "Link", 2000);
   if ("error" in link_url) return link_url;
 
-  if (!file_url.value && !link_url.value) {
-    return { error: "Attach a file or a link to the resource" };
+  // A resource is a file, a link, or just text (the description is then the resource).
+  if (!file_url.value && !link_url.value && (description.value?.trim().length ?? 0) < 20) {
+    return { error: "Attach a file or a link, or write the resource as text (at least 20 characters)" };
   }
 
   return {
