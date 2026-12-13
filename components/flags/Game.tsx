@@ -89,6 +89,10 @@ function untilReset(iso: string | null): string {
   return h ? `${h}h ${m}m` : `${m}m`;
 }
 
+/** How the clock reads: time left (default) or time taken. Display only: the cap still ends the run. */
+type Clock = "down" | "up";
+const CLOCK_KEY = "flags:clock";
+
 /** "1 go", "3 goes". */
 const goes = (n: number) => `${n} ${n === 1 ? "go" : "goes"}`;
 
@@ -128,6 +132,23 @@ export function Game({ board, userId, attempts = null }: { board: FlagBoard; use
     }, 0);
     return () => clearTimeout(t);
   }, [signedIn, mode, triesKey]);
+
+  const [clock, setClockState] = useState<Clock>("down");
+  useEffect(() => {
+    const t = setTimeout(() => {
+      try {
+        if (localStorage.getItem(CLOCK_KEY) === "up") setClockState("up");
+      } catch {}
+    }, 0);
+    return () => clearTimeout(t);
+  }, []);
+  const setClock = useCallback((c: Clock) => {
+    setClockState(c);
+    try {
+      if (c === "up") localStorage.setItem(CLOCK_KEY, "up");
+      else localStorage.removeItem(CLOCK_KEY);
+    } catch {}
+  }, []);
 
   const [phase, setPhase] = useState<Phase>("intro");
   const [answers, setAnswers] = useState<Answer[]>([]);
@@ -402,6 +423,24 @@ export function Game({ board, userId, attempts = null }: { board: FlagBoard; use
               : "Most flags wins; the faster run breaks a tie."}
         </p>
         {mode === "daily" && <p className="text-label-md text-on-surface-variant">One go a day. The clock starts when you press Start.</p>}
+        <div role="radiogroup" aria-label="Clock" className="inline-flex items-center gap-xs text-label-md text-on-surface-variant">
+          <Timer size={14} aria-hidden="true" />
+          <span>Clock:</span>
+          <span className="inline-flex rounded-full border border-outline-variant p-0.5">
+            {(["down", "up"] as const).map((c) => (
+              <button
+                key={c}
+                type="button"
+                role="radio"
+                aria-checked={clock === c}
+                onClick={() => setClock(c)}
+                className={`rounded-full px-sm py-0.5 font-semibold cursor-pointer ${clock === c ? "bg-secondary-container text-on-secondary-container" : "hover:text-on-surface"}`}
+              >
+                {c === "down" ? "Time left" : "Time taken"}
+              </button>
+            ))}
+          </span>
+        </div>
         {mode !== "daily" && !!tries && (
           <p className="text-label-md text-on-surface-variant">
             You&apos;ve had <span className="font-semibold text-on-surface tabular-nums">{goes(tries)}</span> at this{signedIn ? "" : " on this browser"}.
@@ -543,9 +582,19 @@ export function Game({ board, userId, attempts = null }: { board: FlagBoard; use
               enterKeyHint="done"
               className="flex-1 min-w-0 rounded-xl border border-outline bg-surface-container-lowest px-md py-sm text-body-lg text-on-surface outline-none focus:border-primary focus:ring-2 focus:ring-primary/30"
             />
-            <span className={`inline-flex items-center gap-1 tabular-nums text-body-md font-semibold ${leftMs < 30_000 ? "text-error" : "text-on-surface"}`} aria-label="Time left">
-              <Timer size={16} aria-hidden="true" /> {formatTime(Math.ceil(leftMs / 1000))}
-            </span>
+            <button
+              type="button"
+              onClick={() => {
+                setClock(clock === "up" ? "down" : "up");
+                inputRef.current?.focus();
+              }}
+              className={`inline-flex items-center gap-1 tabular-nums text-body-md font-semibold cursor-pointer ${leftMs < 30_000 ? "text-error" : "text-on-surface"}`}
+              aria-label={clock === "up" ? "Time taken. Switch to time left" : "Time left. Switch to time taken"}
+              title={clock === "up" ? `Time taken (cap ${formatTime(FLAGS.capSeconds[mode])}). Click for time left` : "Time left. Click for time taken"}
+            >
+              <Timer size={16} aria-hidden="true" />{" "}
+              {clock === "up" ? formatTime(Math.floor(Math.max(0, capMs - leftMs) / 1000)) : formatTime(Math.ceil(leftMs / 1000))}
+            </button>
           </div>
           <div className="flex items-center justify-between gap-sm text-label-md">
             <span className="text-on-surface-variant tabular-nums" aria-live="polite">
