@@ -17,6 +17,15 @@ export type Announcement = {
 
 export const ANNOUNCEMENTS: Announcement[] = [
   {
+    // Desk notes (migration 20270118120000, 2026-12-13).
+    id: "news-desk-notes",
+    title: "New: sticky notes on your desk",
+    body: "Leave yourself notes on Home, the Hub and Practice. Pick a colour, drag them anywhere on the page, or stick one on a practice question you want to redo. Pro students can ask Bro to leave one too. Only you see them.",
+    href: "/hub",
+    cta: "Open the Hub",
+    until: "2027-01-31",
+  },
+  {
     // Ambassador recruiting, with the Instagram carousel (2026-12-13).
     id: "news-ambassadors",
     title: "Wanted: one student at every IB school",

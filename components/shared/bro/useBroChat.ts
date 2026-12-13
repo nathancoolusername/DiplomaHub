@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { BroOpenRequest, BroQuestion, BroReviewRef } from "./bro-visibility";
 import { readCards, type BroCard } from "@/lib/bro/cards";
+import { DESK_NOTE_ADDED, type DeskNote } from "@/lib/desk-notes";
 
 // The chat itself, shared by the Bro bar (BroBar) and the full page (/bro).
 // Talks to app/api/bro/chat: GET opens a chat (default: the latest) and lists
@@ -26,7 +27,9 @@ export type BroChatMessage =
   /** Bro remembered (memoryId set) or forgot something. Shown in the chat only, not saved with it. */
   | { role: "memory"; text: string; memoryId?: number; undone?: boolean }
   /** Bro logged a test result on the Progress page. Shown in the chat only. */
-  | { role: "result"; text: string; resultId: string; undone?: boolean };
+  | { role: "result"; text: string; resultId: string; undone?: boolean }
+  /** Bro stuck a note on the desk. Shown in the chat only. */
+  | { role: "desknote"; text: string; noteId: string; undone?: boolean };
 
 /** idle, waiting for the first words, or words streaming in. */
 export type BroPhase = "idle" | "thinking" | "answering";
@@ -54,6 +57,7 @@ type Line =
   | { t: "memory"; id: number; kind: string; content: string }
   | { t: "forgot"; content: string }
   | { t: "result"; id: string; text: string }
+  | { t: "note"; note: DeskNote }
   | { t: "card"; card: BroCard }
   | { t: "status"; text: string }
   | { t: "error"; message: string };
@@ -261,6 +265,10 @@ export function useBroChat(request: BroOpenRequest | null = null, attemptId: str
               setReply((r) => (r.role === "bro" ? { ...r, cards: [...(r.cards ?? []), line.card], status: undefined } : r));
             } else if (line.t === "result") {
               addNote({ role: "result", text: line.text, resultId: line.id });
+            } else if (line.t === "note") {
+              addNote({ role: "desknote", text: line.note.body, noteId: line.note.id });
+              // A desk on this page (Home, Hub, Practice) sticks it on straight away.
+              window.dispatchEvent(new CustomEvent(DESK_NOTE_ADDED, { detail: line.note }));
             } else if (line.t === "done") {
               setRemaining(line.remaining);
               setReply((r) => ({ ...r, id: line.id, status: undefined }));

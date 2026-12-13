@@ -1,0 +1,150 @@
+/* Desk notes: sticky notes lying on the desk. Component CSS (not globals.css),
+   so the shared dev server picks it up. Paper colours come from the note
+   (--paper, --fold), fixed in every theme: real sticky notes don't go dark. */
+
+.desk-board {
+  --nw: 11.5rem;
+  --nh: 11rem;
+  position: relative;
+  height: 22rem;
+  border-radius: 0.75rem;
+  border: 1.5px dashed color-mix(in srgb, var(--color-outline-variant) 80%, transparent);
+  touch-action: pan-y;
+}
+@media (max-width: 767px) {
+  .desk-board { --nw: 10rem; --nh: 9.75rem; height: 20rem; }
+}
+
+.desk-note {
+  position: absolute;
+  width: var(--nw);
+  height: var(--nh);
+  left: calc((100% - var(--nw)) * var(--x));
+  top: calc((100% - var(--nh)) * var(--y));
+  display: flex;
+  flex-direction: column;
+  padding: 0.85rem 0.85rem 0.6rem;
+  color: #26232e;
+  background:
+    linear-gradient(to bottom, color-mix(in srgb, var(--fold) 55%, transparent) 0, transparent 1.4rem),
+    var(--paper);
+  border-radius: 2px 2px 2px 2px / 2px 2px 2px 2px;
+  border-bottom-right-radius: 1.4rem 0.5rem;
+  transform: rotate(var(--tilt));
+  box-shadow: 0 1px 1px rgb(30 20 0 / 0.08), 0 14px 20px -14px rgb(30 20 0 / 0.5);
+  cursor: grab;
+  user-select: none;
+  touch-action: none;
+  transition:
+    transform 0.2s cubic-bezier(0.2, 0.9, 0.3, 1.25),
+    box-shadow 0.2s ease,
+    left 0.28s cubic-bezier(0.2, 0.8, 0.2, 1),
+    top 0.28s cubic-bezier(0.2, 0.8, 0.2, 1);
+  outline: none;
+}
+/* The curled corner: a fold of darker paper bottom right. */
+.desk-note::after {
+  content: "";
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  width: 1.4rem;
+  height: 0.9rem;
+  background: linear-gradient(135deg, transparent 45%, var(--fold) 50%, color-mix(in srgb, var(--fold) 70%, white) 100%);
+  border-bottom-right-radius: 1.4rem 0.5rem;
+  pointer-events: none;
+}
+.desk-note:hover { transform: rotate(var(--tilt)) translateY(-2px); box-shadow: 0 1px 1px rgb(30 20 0 / 0.08), 0 18px 24px -14px rgb(30 20 0 / 0.5); }
+.desk-note:focus-visible { box-shadow: 0 0 0 2px var(--color-primary), 0 14px 20px -14px rgb(30 20 0 / 0.5); }
+.desk-note[data-dragging] {
+  cursor: grabbing;
+  transform: rotate(calc(var(--tilt) * 0.3)) scale(1.06);
+  box-shadow: 0 2px 2px rgb(30 20 0 / 0.06), 0 30px 40px -20px rgb(30 20 0 / 0.55);
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+.desk-note[data-editing] { cursor: text; }
+
+/* Small screens: a row you scroll sideways; notes keep their tilt but don't move. */
+.desk-row { --nw: 10rem; --nh: 9.75rem; display: flex; gap: 1rem; overflow-x: auto; scroll-snap-type: x mandatory; padding: 0.75rem 0.25rem 1.25rem; }
+.desk-row .desk-note { position: relative; left: auto; top: auto; flex: 0 0 auto; scroll-snap-align: start; cursor: default; }
+
+.desk-note-text {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  scrollbar-width: none;
+  font-family: var(--font-hand), cursive;
+  font-weight: 600;
+  line-height: 1.12;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.desk-note-text::-webkit-scrollbar { display: none; }
+textarea.desk-note-text { background: transparent; border: 0; outline: none; resize: none; padding: 0; margin: 0; color: inherit; width: 100%; user-select: text; }
+textarea.desk-note-text::placeholder { color: rgb(38 35 46 / 0.4); }
+
+/* The tools (colours, peel off) show on hover, focus or the note that was tapped. */
+.desk-note-tools { opacity: 0; transition: opacity 0.15s ease; }
+.desk-note:hover .desk-note-tools,
+.desk-note:focus-within .desk-note-tools,
+.desk-note[data-selected] .desk-note-tools { opacity: 1; }
+@media (hover: none) { .desk-row .desk-note-tools { opacity: 1; } }
+
+.desk-swatch { width: 0.95rem; height: 0.95rem; border-radius: 999px; border: 1.5px solid rgb(38 35 46 / 0.25); cursor: pointer; transition: transform 0.12s ease; }
+.desk-swatch:hover { transform: scale(1.2); }
+.desk-swatch[aria-pressed="true"] { border-color: #26232e; box-shadow: 0 0 0 1.5px var(--paper), 0 0 0 3px #26232e; }
+
+/* New notes peel off the pad; peeled notes fly off. */
+@keyframes desk-note-in {
+  from { opacity: 0; transform: translate(1.5rem, -1rem) rotate(-10deg) scale(0.6); }
+}
+@keyframes desk-note-out {
+  to { opacity: 0; transform: translateY(0.75rem) rotate(14deg) scale(0.55); }
+}
+.desk-note[data-new] { animation: desk-note-in 0.35s cubic-bezier(0.2, 0.9, 0.3, 1.2) both; }
+.desk-note[data-leaving] { animation: desk-note-out 0.22s ease-in forwards; pointer-events: none; }
+
+/* The pad: a stack of blank notes; the top one lifts on hover. */
+.desk-pad { position: relative; width: 3.25rem; height: 3rem; flex: none; }
+.desk-pad span { position: absolute; inset: 0; border-radius: 2px; background: #fff1a8; box-shadow: 0 1px 1px rgb(30 20 0 / 0.1); }
+.desk-pad span:nth-child(1) { transform: translate(4px, 4px) rotate(4deg); background: #f4dc6a; }
+.desk-pad span:nth-child(2) { transform: translate(2px, 2px) rotate(-3deg); background: #fae38a; }
+.desk-pad span:nth-child(3) { display: grid; place-items: center; color: #26232e; transition: transform 0.2s cubic-bezier(0.2, 0.9, 0.3, 1.25); }
+.desk-pad-button:hover .desk-pad span:nth-child(3),
+.desk-pad-button:focus-visible .desk-pad span:nth-child(3) { transform: translate(-2px, -4px) rotate(-6deg); }
+
+@media (prefers-reduced-motion: reduce) {
+  .desk-note, .desk-note[data-dragging], .desk-pad span { transition: none; }
+  .desk-note[data-new], .desk-note[data-leaving] { animation: none; }
+}
+
+/* The page layer: notes pinned on the page. Above the page's content (the Hub
+   calendar is z-30), under the Bro button (40), the header (50) and dialogs. */
+.desk-layer {
+  --nw: 11.5rem;
+  --nh: 11rem;
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 0;
+  z-index: 35;
+  pointer-events: none;
+}
+@media (max-width: 767px) {
+  .desk-layer { --nw: 10rem; --nh: 9.75rem; }
+}
+.desk-layer .desk-note { pointer-events: auto; }
+
+/* While a note is dragged, the box shows it can take it back. */
+.desk-board[data-drop] {
+  border-color: color-mix(in srgb, var(--color-primary) 45%, transparent);
+  background-color: color-mix(in srgb, var(--color-primary) 3%, transparent);
+}
+.desk-board { transition: border-color 0.15s ease, background-color 0.15s ease; }
+
+/* The Hub's box: one row of notes high, so the calendar stays close. */
+.desk-board.desk-board-compact { height: 14rem; }
+@media (max-width: 767px) {
+  .desk-board.desk-board-compact { height: 13rem; }
+}

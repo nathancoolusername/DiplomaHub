@@ -6,6 +6,7 @@ import { chartGrade, describeResult, RESULT_KIND_LABEL } from "@/lib/results";
 import { boundariesFor } from "@/lib/grade-boundaries";
 import { db, requireUserId } from "@/lib/data/supabase/client";
 import { MEMORY_KIND_LABEL } from "./memory-rules";
+import { getDeskNoteLines } from "@/lib/data/supabase/desk-notes";
 import { getMyDailyStanding } from "@/lib/forty-five/server";
 import { gameDay } from "@/lib/forty-five/dates";
 
@@ -147,7 +148,7 @@ async function fortyFive() {
 
 export async function buildBroContext(timeZone = "UTC"): Promise<string> {
   // Every query at once: each one is a round trip to the database in Ireland.
-  const [viewer, subjects, session, items, weakest, memory, routine, practice, results, overrides, sets, ff, pSets, theme, sessions, pro] = await Promise.all([
+  const [viewer, subjects, session, items, weakest, memory, routine, practice, results, overrides, sets, ff, pSets, theme, sessions, pro, deskNotes] = await Promise.all([
     getViewer(),
     getUserSubjects(),
     getExamSession(),
@@ -164,6 +165,7 @@ export async function buildBroContext(timeZone = "UTC"): Promise<string> {
     getThemePreference().catch(() => null),
     getExamSessions().catch(() => []),
     getProStatus().catch(() => null),
+    requireUserId().then(getDeskNoteLines).catch(() => []),
   ]);
 
   const lines: string[] = [];
@@ -286,6 +288,11 @@ export async function buildBroContext(timeZone = "UTC"): Promise<string> {
   }
 
   if (routine) lines.push(`Study routine (from their practice): ${routine}`);
+
+  if (deskNotes.length) {
+    lines.push(`Sticky notes on their desk (${deskNotes.length} of 12; leave_note adds one):`);
+    for (const n of deskNotes) lines.push(`- ${n.body.replace(/\s+/g, " ")}${n.author === "bro" ? " (from you)" : ""}`);
+  }
 
   if (memory.length) {
     lines.push(`What you remember about them (${memory.length} of 30; [id] for forget):`);

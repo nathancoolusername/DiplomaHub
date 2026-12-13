@@ -110,6 +110,7 @@ export { NotSignedInError } from "./supabase/client";
 // DiplomaBro ─ bro_messages (migration 37; writes only in app/api/bro/chat), bro_flags + flag_bro_message (38)
 export { getBroHistory, getRecentBroTurns, getBroConversations, getAttemptConversationId, getConversationAttempt, deleteBroConversation, flagBroMessage, type BroMessage, type BroConversation, type BroFlagReason } from "./supabase/bro";
 // DiplomaBro memory ─ bro_memory (migration 39); writes go through checkMemory (lib/bro/memory-rules.ts)
+export { getDeskNotes } from "./supabase/desk-notes";
 export { getBroMemory, updateBroMemory, deleteBroMemory, clearBroMemory, type BroMemoryItem, type MemoryWrite } from "./supabase/bro-memory";
 // Progress ─ student_results (migration 41): results students log, "How did it go?" for past Hub tests
 export { getResults, addResult, updateResult, deleteResult, getTestsToLog, getPracticeProgress, getBoundaryOverrides, setBoundaryOverride, type ResultWrite, type PastTest, type PracticeSubject } from "./supabase/results";
