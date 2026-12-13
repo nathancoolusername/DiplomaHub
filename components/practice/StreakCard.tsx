@@ -11,7 +11,8 @@ import type { PracticeStreak } from "@/lib/data";
 /**
  * The practice streak (Practice and Home): days in a row with at least one
  * question answered. Games don't count. Before today's practice it says the
- * streak ends at midnight and offers 3 quick questions to keep it.
+ * streak ends at midnight and offers 3 quick questions to keep it, in today's
+ * subject (it rotates daily through the student's subjects, no languages).
  */
 export function StreakCard({ streak }: { streak: PracticeStreak }) {
   const [starting, start] = useTransition();
@@ -46,7 +47,15 @@ export function StreakCard({ streak }: { streak: PracticeStreak }) {
       {!today && (
         <button type="button" disabled={starting} onClick={() => start(() => streakSetAction())} className={`${press} ${sm} shrink-0 disabled:opacity-60`}>
           {starting && <Spinner size={14} />}
-          {starting ? "Building…" : current > 0 ? "Keep it: 3 questions" : "3 quick questions"}
+          {starting
+            ? "Building…"
+            : streak.subject
+              ? current > 0
+                ? `Keep it: 3 ${streak.subject} questions`
+                : `3 quick ${streak.subject} questions`
+              : current > 0
+                ? "Keep it: 3 questions"
+                : "3 quick questions"}
         </button>
       )}
     </section>

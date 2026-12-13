@@ -36,6 +36,7 @@ import {
   getUserSubjects,
   getSubjectsWithQuestions,
   getPastSets,
+  getStreakSubject,
   type SubjectChoice,
 } from "@/lib/data";
 import { links } from "@/lib/practice/links";
@@ -238,23 +239,16 @@ export async function goAction(subjectId: SubjectId, practiceType: PracticeType,
 }
 
 /**
- * "Keep your streak": 3 quick questions, no setup. Takes the subject of the
- * student's latest set (else their first core subject with questions), every
- * topic, multiple choice when there are enough (else mixed), feedback after
- * each, and opens the player.
+ * "Keep your streak": 3 quick questions, no setup. The subject rotates daily
+ * through the student's own subjects, languages and essay-only subjects left
+ * out (getStreakSubject); with none of those, it takes the subject of their
+ * latest set (else their first core subject with questions). Every topic,
+ * multiple choice when there are enough (else mixed), feedback after each,
+ * and opens the player.
  */
 export async function streakSetAction(): Promise<never> {
   await getViewer();
-  const [subjects, withQuestions, recent] = await Promise.all([
-    getUserSubjects(),
-    getSubjectsWithQuestions().catch(() => null),
-    getPastSets({ limit: 5 }).catch(() => []),
-  ]);
-  const usable = subjects.filter(
-    (us) => us.subject.supportedTypes.includes("mcq_short") && (!withQuestions || withQuestions.includes(us.subject.id)),
-  );
-  const lastId = recent.map((p) => p.set.subjectId).find((id) => usable.some((us) => us.subject.id === id));
-  const us = usable.find((u) => u.subject.id === lastId) ?? usable.find((u) => u.isCore) ?? usable[0];
+  const us = (await getStreakSubject().catch(() => null)) ?? (await fallbackStreakSubject());
   if (!us) redirect(links.practice());
   const base: BuildSettings = {
     subtopicIds: [],
@@ -275,6 +269,20 @@ export async function streakSetAction(): Promise<never> {
   const built = await buildSet(us.subject.id, "mcq_short", us.level, settings, { writtenCap: null, save: false });
   const set = await applyName(built, `Streak set: ${us.subject.shortName}`);
   redirect(links.play(set.id));
+}
+
+/** The streak set's subject before the daily rotation: latest set's, else first core. */
+async function fallbackStreakSubject() {
+  const [subjects, withQuestions, recent] = await Promise.all([
+    getUserSubjects(),
+    getSubjectsWithQuestions().catch(() => null),
+    getPastSets({ limit: 5 }).catch(() => []),
+  ]);
+  const usable = subjects.filter(
+    (us) => us.subject.supportedTypes.includes("mcq_short") && (!withQuestions || withQuestions.includes(us.subject.id)),
+  );
+  const lastId = recent.map((p) => p.set.subjectId).find((id) => usable.some((us) => us.subject.id === id));
+  return usable.find((u) => u.subject.id === lastId) ?? usable.find((u) => u.isCore) ?? usable[0] ?? null;
 }
 
 export async function saveBuiltSetAction(
