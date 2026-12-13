@@ -17,6 +17,15 @@ export type Announcement = {
 
 export const ANNOUNCEMENTS: Announcement[] = [
   {
+    // Ambassador recruiting, with the Instagram carousel (2026-12-13).
+    id: "news-ambassadors",
+    title: "Wanted: one student at every IB school",
+    body: "Become a DiplomaHub ambassador: DiplomaPro free, the Ambassador badge, and something real for CAS and your uni applications. Apply on the site or DM @the_diplomahub.",
+    href: "/ambassadors",
+    cta: "See how it works",
+    until: "2027-01-31",
+  },
+  {
     // The launch campaign moved from 14 December to 4 January (lib/campaign.ts, 2026-12-09).
     id: "news-launch-extended",
     title: "DiplomaPro launch extended to 4 January",
