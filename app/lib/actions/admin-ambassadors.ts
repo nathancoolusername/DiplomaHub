@@ -144,17 +144,8 @@ export async function addAmbassador(input: {
   const ctx = await requireAdmin();
   if (!ctx) return { success: false, error: "Not authorized" };
   const code = input.code.trim().toLowerCase();
-  if (!AMB_CODE_RE.test(code)) return { success: false, error: "The code must be 3–16 letters and digits, starting with a letter (e.g. sarah or sarahparis)." };
-
-  // /codes checks ambassador codes first, so a set or Hub code with the same letters would stop working.
-  const { data: shared } = await ctx.admin.from("share_codes").select("code").eq("code", code.toUpperCase()).maybeSingle();
-  if (shared) return { success: false, error: "That's already a shared set or Hub code. Pick another." };
-
-  // A friend's invite code is 8 letters/digits too: the two must never clash.
-  const { data: clash } = await ctx.admin.from("invite_links").select("user_id").eq("code", code).maybeSingle();
-  if (clash) return { success: false, error: "That code is already a student's invite code. Pick another." };
-  const { data: taken } = await ctx.admin.from("ambassadors").select("user_id").eq("code", code).neq("user_id", input.userId).maybeSingle();
-  if (taken) return { success: false, error: "Another ambassador has that code." };
+  const problem = await codeProblem(ctx.admin, code, input.userId);
+  if (problem) return { success: false, error: problem };
 
   const { error } = await ctx.admin.from("ambassadors").upsert(
     {
@@ -211,6 +202,52 @@ export async function addAmbassador(input: {
   revalidatePath("/admin/ambassadors");
   revalidatePath("/ambassadors");
   return { success: true, data: null };
+}
+
+/** Why `code` can't be this ambassador's code, or null when it can. */
+async function codeProblem(admin: ReturnType<typeof createAdminClient>, code: string, userId: string): Promise<string | null> {
+  if (!AMB_CODE_RE.test(code)) return "The code must be 3–16 letters and digits, starting with a letter (e.g. sarah or sarahparis).";
+  // /codes checks ambassador codes first, so a set or Hub code with the same letters would stop working.
+  const { data: shared } = await admin.from("share_codes").select("code").eq("code", code.toUpperCase()).maybeSingle();
+  if (shared) return "That's already a shared set or Hub code. Pick another.";
+  // A friend's invite code is 8 letters/digits too: the two must never clash.
+  const { data: clash } = await admin.from("invite_links").select("user_id").eq("code", code).maybeSingle();
+  if (clash) return "That code is already a student's invite code. Pick another.";
+  const { data: taken } = await admin.from("ambassadors").select("user_id").eq("code", code).neq("user_id", userId).maybeSingle();
+  if (taken) return "Another ambassador has that code.";
+  return null;
+}
+
+/**
+ * Gives an ambassador a new code. Everyone they already brought in stays
+ * counted (referrals are kept by ambassador, not by code); links and codes
+ * with the old one stop working. They get a notification with the new one.
+ */
+export async function changeAmbassadorCode(userId: string, newCode: string): Promise<ActionResult<{ code: string }>> {
+  const ctx = await requireAdmin();
+  if (!ctx) return { success: false, error: "Not authorized" };
+  const code = (typeof newCode === "string" ? newCode : "").trim().toLowerCase();
+  const { data: row } = await ctx.admin.from("ambassadors").select("code").eq("user_id", userId).maybeSingle();
+  if (!row) return { success: false, error: "Not an ambassador." };
+  if (row.code === code) return { success: false, error: "That's already their code." };
+  const problem = await codeProblem(ctx.admin, code, userId);
+  if (problem) return { success: false, error: problem };
+
+  const { error } = await ctx.admin.from("ambassadors").update({ code }).eq("user_id", userId);
+  if (error) return { success: false, error: error.code === "23505" ? "Another ambassador has that code." : error.message };
+
+  await createNotification({
+    userId,
+    actorId: ctx.user.id,
+    type: "admin_pro_upgrade",
+    message: `Your ambassador code is now ${code.toUpperCase()} (link: diplomahub.org/a/${code}). The old one no longer works, and everyone you brought in still counts.`,
+    link: "/ambassador",
+  });
+
+  revalidatePath("/admin/ambassadors");
+  revalidatePath("/ambassadors");
+  revalidatePath("/ambassador");
+  return { success: true, data: { code } };
 }
 
 export async function updateAmbassador(userId: string, input: { school?: string; country?: string; note?: string }): Promise<ActionResult<null>> {

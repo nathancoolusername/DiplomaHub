@@ -3,7 +3,7 @@
 import { useEffect, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { searchUsersForPro, type ProUserHit } from "@/app/lib/actions/admin-pro";
-import { addAmbassador, confirmAmbassador, declineApplication, endAmbassador, markLetterSent, renewAmbassadorPro, updateAmbassador } from "@/app/lib/actions/admin-ambassadors";
+import { addAmbassador, changeAmbassadorCode, confirmAmbassador, declineApplication, endAmbassador, markLetterSent, renewAmbassadorPro, updateAmbassador } from "@/app/lib/actions/admin-ambassadors";
 
 const input = "border border-outline-variant rounded-lg px-md py-sm bg-surface-container-lowest";
 
@@ -126,6 +126,7 @@ export function AddAmbassador({ initial }: { initial?: { user: ProUserHit; schoo
 export function AmbassadorActions({
   userId,
   name,
+  code,
   ended,
   confirmed,
   letterSent,
@@ -135,6 +136,7 @@ export function AmbassadorActions({
 }: {
   userId: string;
   name: string;
+  code: string;
   ended: boolean;
   confirmed: boolean;
   letterSent: boolean;
@@ -200,6 +202,23 @@ export function AmbassadorActions({
           <input name="note" defaultValue={note ?? ""} placeholder="Note" maxLength={300} className={`${input} py-xs`} aria-label="Note" />
           <button type="submit" disabled={pending} className={`${btn} self-start`}>
             Save
+          </button>
+        </form>
+        <form
+          action={(fd) => {
+            const next = String(fd.get("code") ?? "").trim().toLowerCase();
+            if (!next || next === code) return;
+            if (confirm(`Change ${name}'s code from ${code.toUpperCase()} to ${next.toUpperCase()}? Links and codes with ${code.toUpperCase()} stop working. Everyone they brought in still counts, and they get a notification.`))
+              run(() => changeAmbassadorCode(userId, next));
+          }}
+          className="mt-sm flex flex-col gap-xs"
+        >
+          <label className="flex flex-col gap-xs text-label-sm font-semibold text-on-surface-variant">
+            Code
+            <input name="code" key={code} defaultValue={code} required maxLength={16} autoComplete="off" spellCheck={false} className={`${input} py-xs lowercase`} />
+          </label>
+          <button type="submit" disabled={pending} className={`${btn} self-start`}>
+            Change code
           </button>
         </form>
       </details>

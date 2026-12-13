@@ -226,6 +226,7 @@ export default async function AdminAmbassadorsPage({ searchParams }: Props) {
                     <AmbassadorActions
                       userId={r.userId}
                       name={r.displayName}
+                      code={r.code}
                       ended={!!r.endedAt}
                       confirmed={!!r.confirmedAt}
                       letterSent={!!r.letterSentAt}
