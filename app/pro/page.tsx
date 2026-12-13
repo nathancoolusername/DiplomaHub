@@ -348,7 +348,8 @@ export default async function ProPage({ searchParams }: { searchParams: Promise<
       <section className="flex flex-col gap-lg" aria-labelledby="review-heading">
         <SectionHead eyebrow="Coursework reviews" id="review-heading" title="Your IA, marked like a moderator would">
           A mark for every criterion with the reasons, comments pinned to the exact lines, and the three changes most likely to gain marks. Your teacher can comment on one
-          draft; Bro marks every one. This is a real review of a Maths IA. Tap a criterion.
+          draft; Bro marks every one. Your drafts stay private: never published, never sent to plagiarism checkers like Turnitin. This is a real review of a Maths IA. Tap
+          a criterion.
         </SectionHead>
         <SampleReview />
       </section>

@@ -4,7 +4,7 @@ import { proPlansHref } from "@/lib/ref";
 import { useEffect, useRef, useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { AlertTriangle, ArrowLeft, Check, Dumbbell, FileUp, Flag, Pencil, RotateCcw, Timer, Trash2 } from "lucide-react";
+import { AlertTriangle, ArrowLeft, Check, Dumbbell, FileUp, Flag, Lock, Pencil, RotateCcw, Timer, Trash2 } from "lucide-react";
 import { FortyFiveMark } from "@/components/forty-five/FortyFiveMark";
 import { Spinner } from "@/components/spinner";
 import { createClient } from "@/app/lib/supabase/client";
@@ -116,6 +116,9 @@ export function ProjectView({
               <p className="font-semibold tracking-[-0.02em] text-headline-md text-on-surface">Upload your first draft</p>
               <p className="text-body-md text-on-surface-variant max-w-[460px]">
                 Save it as a PDF first (Word: File → Save as → PDF; Google Docs: File → Download → PDF). We check it for free before you use a review.
+              </p>
+              <p className="inline-flex items-center gap-xs text-label-md text-on-surface-variant max-w-[460px]">
+                <Lock size={14} className="shrink-0" aria-hidden="true" /> Private to you: never published or sent to plagiarism checkers.
               </p>
             </section>
           ) : (
@@ -256,9 +259,16 @@ function UploadCard({ projectId, hasDrafts }: { projectId: string; hasDrafts: bo
           {error}
         </p>
       )}
+      <p className="flex gap-xs text-label-sm text-on-surface-variant">
+        <Lock size={12} className="mt-[3px] shrink-0" aria-hidden="true" />
+        <span>{PRIVACY_NOTE}</span>
+      </p>
     </div>
   );
 }
+
+/** Students ask whether uploading could get their work flagged later. */
+const PRIVACY_NOTE = "Only you can see your file. It's never published, never sent to plagiarism checkers like Turnitin, and never used to train AI. Delete it any time.";
 
 async function runCheck(draftId: string): Promise<boolean> {
   const res = await fetch(`/api/review/${draftId}/check`, { method: "POST", headers: { "content-type": "application/json" }, body: "{}" });

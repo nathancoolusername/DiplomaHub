@@ -15,7 +15,10 @@ export function FreeReviewLanding({ open }: { open: boolean }) {
   const signup = `/signup?next=${encodeURIComponent("/review")}`;
   const login = `/login?next=${encodeURIComponent("/review")}`;
   const steps = [
-    { title: "Upload a draft", body: "Your IA, extended essay or TOK essay, as a PDF. We check it's readable and anonymous first." },
+    {
+      title: "Upload a draft",
+      body: "Your IA, extended essay or TOK essay, as a PDF. We check it's readable and anonymous first. Only you can see it: it's never published or sent to plagiarism checkers like Turnitin.",
+    },
     { title: "Get it marked", body: "A mark for every criterion with the reasons, like a moderator would, in 2–4 minutes." },
     { title: "Win the marks back", body: "Comments on the exact lines that cost you marks, and the three changes most likely to gain them." },
   ];
