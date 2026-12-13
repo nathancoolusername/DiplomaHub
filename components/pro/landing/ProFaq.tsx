@@ -66,6 +66,16 @@ export function ProFaq(p: Props) {
       ),
     },
     {
+      q: "Could uploading my IA get it flagged for plagiarism?",
+      a: (
+        <>
+          No. Checkers like Turnitin only match your work against their own database: public web pages, published sources and work submitted to them. Your drafts are
+          stored privately, only you can open them, and they&apos;re never published, never sent to a plagiarism checker and never used to train AI. Delete a draft and
+          its file goes with it. Just don&apos;t post your own IA publicly anywhere, here or elsewhere, before you submit it.
+        </>
+      ),
+    },
+    {
       q: "What stays free?",
       a: (
         <>

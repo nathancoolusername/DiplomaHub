@@ -291,7 +291,8 @@ export async function ProSection({ freeReview = false }: { freeReview?: boolean 
             </h2>
             <p className="text-body-lg text-on-surface-variant">
               <span className="font-semibold text-on-surface">The most detailed coursework reviewer in the world.</span> Upload a draft of your IA, EE or TOK and get a mark for every criterion with the reasons, comments on the exact lines that cost you marks, and the three
-              changes most likely to win them back. Feedback, never a rewrite: the work stays yours.
+              changes most likely to win them back. Feedback, never a rewrite: the work stays yours. Your drafts stay private too: never published, never sent to plagiarism
+              checkers.
             </p>
             {freeReview ? (
               <div className="flex flex-wrap items-center gap-md">
