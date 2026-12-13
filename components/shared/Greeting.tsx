@@ -1,6 +1,7 @@
 "use client";
 
 import { useNow } from "./use-now";
+import { pageTitle } from "@/components/design/kit";
 
 // Morning 05:00–11:59, afternoon 12:00–17:59, evening 18:00–04:59, in the
 // student's local time — hence a client component.
@@ -29,7 +30,7 @@ export function Greeting({
         : `Good ${period(new Date(now).getHours())}, ${firstName}`;
 
   return (
-    <h1 className={`font-serif font-bold text-headline-lg md:text-display-lg text-on-surface ${className}`}>
+    <h1 className={`${pageTitle} ${className}`}>
       {/* Invisible placeholder keeps the height until the local time is known. */}
       {text ?? <span className="invisible">Good afternoon, {firstName}</span>}
     </h1>

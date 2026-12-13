@@ -27,7 +27,7 @@ export function SendResourceToSquad({ resourceId, size = 36, className = "" }: {
         <Users size={size * 0.8} aria-hidden="true" />
       </button>
       {open && (
-        <div role="dialog" aria-label="Send to your squad" className="absolute right-0 top-full mt-xs z-50 w-72 max-w-[calc(100vw-2rem)] rounded-xl border border-outline-variant bg-surface-raised shadow-xl p-md">
+        <div role="dialog" aria-label="Send to your squad" className="absolute right-0 top-full mt-xs z-50 w-72 max-w-[calc(100vw-2rem)] rounded-xl border border-outline-variant bg-surface-raised p-md">
           <SendToSquad resourceId={resourceId} bare />
         </div>
       )}

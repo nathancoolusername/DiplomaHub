@@ -172,7 +172,7 @@ export default function FocusMode({
         </span>
 
         <div className="flex flex-col items-center gap-sm">
-          <span className="font-serif text-[clamp(4.5rem,16vw,9rem)] leading-none font-bold tracking-tight text-on-surface tabular-nums">
+          <span className="text-[clamp(4.5rem,16vw,9rem)] leading-none font-semibold tracking-[-0.02em] tracking-tight text-on-surface tabular-nums">
             {formatTimer(remainingMs)}
           </span>
           <span
@@ -192,7 +192,7 @@ export default function FocusMode({
           </span>
           {subject && color && (
             <span
-              className="inline-flex items-center gap-1.5 text-label-sm font-bold uppercase tracking-wide"
+              className="inline-flex items-center gap-1.5 text-label-sm font-bold"
               style={{ color: color.base }}
             >
               <span className="w-2 h-2 rounded-full" style={{ backgroundColor: color.base }} aria-hidden="true" />
@@ -246,7 +246,7 @@ export default function FocusMode({
                         href={`/resources/${resource.id}`}
                         className="flex flex-col min-w-0 gap-1 group"
                       >
-                        <span className="text-label-sm font-bold uppercase tracking-wide text-secondary">
+                        <span className="text-label-sm font-bold text-secondary">
                           {resource.type_tag}
                         </span>
                         <span className="text-body-lg font-semibold text-on-surface leading-snug group-hover:text-primary transition-colors">

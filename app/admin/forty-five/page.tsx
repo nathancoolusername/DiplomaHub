@@ -38,7 +38,7 @@ export default async function AdminFortyFiveInsightsPage() {
     <>
       {header}
       {!feedbackReady && (
-        <p role="status" className="rounded-2xl border border-outline-variant bg-surface-container p-md text-body-md text-on-surface">
+        <p role="status" className="rounded-lg border border-outline-variant bg-surface-container p-md text-body-md text-on-surface">
           Run migration 36 (<code>20261115120000_forty_five_feedback.sql</code>) to count guests and likes. Until then, only signed-in games show here.
         </p>
       )}

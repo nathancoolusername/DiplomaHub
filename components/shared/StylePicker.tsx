@@ -78,7 +78,7 @@ export function StylePicker({ isPro, onClose, className = "" }: { isPro: boolean
     );
 
   return (
-    <div ref={ref} role="dialog" aria-label="Colours and backgrounds" className={`z-50 w-84 max-w-[calc(100vw-2rem)] rounded-xl border border-outline-variant bg-surface-raised glass shadow-xl p-md flex flex-col gap-md ${className}`}>
+    <div ref={ref} role="dialog" aria-label="Colours and backgrounds" className={`z-50 w-84 max-w-[calc(100vw-2rem)] rounded-xl border border-outline-variant bg-surface-raised glass p-md flex flex-col gap-md ${className}`}>
       <div className="flex flex-col gap-sm">
         <p className="text-label-md font-semibold text-on-surface">Accent colour</p>
         <div role="radiogroup" aria-label="Accent colour" className="grid grid-cols-6 gap-xs">

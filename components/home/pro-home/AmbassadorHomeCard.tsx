@@ -22,7 +22,7 @@ export async function AmbassadorHomeCard() {
   ];
 
   return (
-    <section aria-labelledby="home-ambassador" className="rounded-2xl bg-surface-container-lowest border border-primary/50 px-lg py-md flex flex-col gap-md">
+    <section aria-labelledby="home-ambassador" className="rounded-lg bg-surface-container-lowest border border-primary/50 px-lg py-md flex flex-col gap-md">
       <div className="flex flex-wrap items-center justify-between gap-sm">
         <h2 id="home-ambassador" className="flex items-center gap-sm font-semibold text-on-surface">
           <Globe2 size={18} className="text-primary" aria-hidden="true" />
@@ -37,7 +37,7 @@ export async function AmbassadorHomeCard() {
         <div className="grid grid-cols-3 gap-md">
           {numbers.map((n) => (
             <div key={n.label} className="min-w-0">
-              <p className="font-serif font-bold text-headline-md text-on-surface tabular-nums">{n.value}</p>
+              <p className="font-semibold tracking-[-0.02em] text-headline-md text-on-surface tabular-nums">{n.value}</p>
               <p className="text-label-sm text-on-surface-variant">{n.label}</p>
             </div>
           ))}

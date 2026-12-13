@@ -83,7 +83,7 @@ function Usage({ u }: { u: UsageStats }) {
   const r = u.returnBy;
   return (
     <>
-      <h2 className="font-serif font-bold text-headline-md text-on-surface pt-md">What people use</h2>
+      <h2 className="font-semibold tracking-[-0.02em] text-headline-md text-on-surface pt-md">What people use</h2>
       {u.missing.length > 0 && <p className="text-label-md text-on-surface-variant">Not counted (table missing): {u.missing.join(", ")}</p>}
 
       <Panel

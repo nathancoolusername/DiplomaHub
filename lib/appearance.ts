@@ -13,7 +13,7 @@ export const ACCENTS = [
 ] as const;
 
 export const BACKDROPS = [
-  { id: "plain", name: "Plain", preview: "linear-gradient(180deg, #f8f9ff, #eef1fb)" },
+  { id: "plain", name: "Plain", preview: "linear-gradient(180deg, #fafafb, #eef0f3)" },
   { id: "dawn", name: "Dawn", preview: "linear-gradient(180deg, #ffffff 15%, #ffe2d6 60%, #ffc3d8 100%)" },
   { id: "aurora", name: "Aurora", preview: "radial-gradient(80% 70% at 20% 100%, #a6ebe2, transparent 75%), radial-gradient(80% 70% at 80% 100%, #b7c4ff, transparent 75%), linear-gradient(180deg, #ffffff, #eef6fb)" },
   { id: "dusk", name: "Dusk", preview: "linear-gradient(180deg, #ffffff 15%, #e4dcff 60%, #c3b2ff 100%)" },

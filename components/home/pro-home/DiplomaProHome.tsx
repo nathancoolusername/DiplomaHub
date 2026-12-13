@@ -27,6 +27,7 @@ import { CodesCard } from "./CodesCard";
 import { AmbassadorHomeCard } from "./AmbassadorHomeCard";
 import { HomeNudge } from "./HomeNudge";
 import { OnboardingGate } from "@/components/onboarding/OnboardingGate";
+import { kicker, press, pressQuiet, sm } from "@/components/design/kit";
 
 /**
  * The DiplomaPro Home: what's coming and what to do about it, top to bottom.
@@ -39,23 +40,68 @@ import { OnboardingGate } from "@/components/onboarding/OnboardingGate";
  * one after the other.
  */
 export function loadDiplomaProHome() {
-  return Promise.all([
+  // Two batches, both started now. The page draws as soon as `top` is in;
+  // `lower` (below the fold) streams into its own Suspense boundary, so a
+  // slow strength map or leaderboard never holds up the first screen.
+  const top = Promise.all([
     getViewer(),
     getExamSession(),
     getNextTimedItem(),
     getSuggestions("home"),
-    getStrengthMaps(),
     getGettingStarted(),
     getPendingHints(),
-    getMyStanding("week").catch(() => null), // null until the leaderboard migration runs
-    getSharingStats(), // null until migration 33 runs
     getBroBrief().catch(() => null), // Pro: Bro's line under the greeting (cached)
     getDoneWeeks(), // Sunday Reset: weeks already planned (none before migration 50)
-    getMySquads(), // [] before migration 52
     getMyFreeReviews().catch(() => null), // free coursework reviews; null before migration 20270105120000
     countMyReviewProjects().catch(() => 0),
     getMyStreak(), // null before migration 20270113120000
   ]);
+  const lower = Promise.all([
+    getStrengthMaps(),
+    getMyStanding("week").catch(() => null), // null until the leaderboard migration runs
+    getMySquads(), // [] before migration 52
+    getSharingStats(), // null until migration 33 runs
+  ]);
+  // Marked handled now; each is still awaited (and throws) where it's used.
+  top.catch(() => {});
+  lower.catch(() => {});
+  return { top, lower };
+}
+
+/** Strength maps, With friends and codes: below the fold, streamed in. */
+async function HomeLower({ lower, hintPending }: { lower: ReturnType<typeof loadDiplomaProHome>["lower"]; hintPending: boolean }) {
+  const [maps, standing, squads, sharing] = await lower;
+  return (
+    <>
+      <StrengthCarousel maps={maps} hintPending={hintPending} />
+
+      {/* With friends: where you stand, your squads. */}
+      <section className="flex flex-col gap-md" aria-labelledby="home-friends">
+        <h2 id="home-friends" className={kicker}>
+          With friends
+        </h2>
+        <div className="grid gap-md lg:grid-cols-2 items-stretch">
+          {standing && <RankCard standing={standing} />}
+          <SquadsCard squads={squads} />
+        </div>
+      </section>
+
+      <CodesCard stats={sharing} />
+    </>
+  );
+}
+
+/** Keeps the page's height while HomeLower loads, so nothing below jumps much. */
+function HomeLowerSkeleton() {
+  return (
+    <div aria-hidden="true" className="flex flex-col gap-xl">
+      <div className="h-56 rounded-xl border border-outline-variant bg-surface-container-lowest animate-pulse" />
+      <div className="grid gap-md lg:grid-cols-2">
+        <div className="h-40 rounded-xl border border-outline-variant bg-surface-container-lowest animate-pulse" />
+        <div className="h-40 rounded-xl border border-outline-variant bg-surface-container-lowest animate-pulse" />
+      </div>
+    </div>
+  );
 }
 
 export async function DiplomaProHome({
@@ -67,88 +113,94 @@ export async function DiplomaProHome({
   hubSubjects: string[] | null;
   data: ReturnType<typeof loadDiplomaProHome>;
 }) {
-  const [viewer, session, nextItem, suggestions, maps, gettingStarted, hints, standing, sharing, brief, doneWeeks, squads, freeReviews, reviewProjects, streak] = await data;
+  const [viewer, session, nextItem, suggestions, gettingStarted, hints, brief, doneWeeks, freeReviews, reviewProjects, streak] = await data.top;
   const moreSuggestions = suggestions[0]?.headline ? suggestions.slice(1) : suggestions;
 
   return (
-    <div className="dh-page-bg bg-surface-container-low">
-      <div className="max-w-[1200px] mx-auto px-md py-xl flex flex-col gap-xl">
+    // Home sits on the desk (app/dashboard/page.tsx paints it, under the admin band too).
+    <div>
+      <div className="max-w-[1200px] mx-auto px-md md:px-xl py-12 md:py-14 flex flex-col gap-xl">
         {/* 1. Greeting (with the top suggestion in a line) + countdown */}
         <header className="flex flex-col md:flex-row md:items-start md:justify-between gap-lg">
-          <div className="min-w-0">
+          <div className="min-w-0 flex flex-col gap-1">
+            <p className={kicker}>Home</p>
             <Greeting firstName={viewer.firstName} />
             <HomeNudge suggestion={suggestions[0]} broLine={brief?.nudge ?? null} />
           </div>
           <Countdown nextItem={nextItem} session={session} />
         </header>
 
-        <ProNudge spot="home" title="DiplomaPro: your IA marked like a moderator would" body="Plus Bro on every page for hints, practice built for you and your weeks planned." />
+        {/* Time-sensitive, shown only when they apply: new-student checklist, the Sunday Reset. */}
+        <GettingStartedCard progress={gettingStarted} />
+        <ResetBanner doneWeeks={doneWeeks} />
 
-        {/* 2. Suggestions + the two ways in */}
-        <section className="grid md:grid-cols-[1fr_auto] gap-md items-stretch" aria-label="Suggestions">
+        {/* Do this next: the suggestions and the two ways in. */}
+        <section className="grid md:grid-cols-[1fr_auto] gap-sm items-stretch" aria-label="Suggestions">
           {/* The first suggestion is the line under the greeting; the cards are the next ones. */}
           <div className={`grid gap-md items-stretch ${suggestionGridCols(moreSuggestions.length)}`}>
             {moreSuggestions.map((s) => (
-              <SuggestionCard key={s.id} suggestion={s} />
+              <SuggestionCard key={s.id} suggestion={s} compact />
             ))}
           </div>
-          <div className="flex md:flex-col gap-sm md:w-48">
+          <div className="flex md:flex-col gap-sm md:w-36">
             <Link
               href={links.practice()}
-              className="flex-1 inline-flex items-center justify-center gap-sm rounded-2xl bg-primary text-on-primary px-lg py-md font-semibold hover:bg-primary/90"
+              className={`${press} ${sm} flex-1 justify-center`}
             >
               <Dumbbell size={18} aria-hidden="true" /> Practice
             </Link>
             <Link
               href={links.hub()}
               prefetch={false}
-              className="flex-1 inline-flex items-center justify-center gap-sm rounded-2xl border-2 border-primary text-primary px-lg py-md font-semibold hover:bg-primary-fixed"
+              className={`${pressQuiet} ${sm} flex-1 justify-center`}
             >
               <CalendarDays size={18} aria-hidden="true" /> Hub
             </Link>
           </div>
         </section>
 
-        {streak && <StreakCard streak={streak} />}
+        {/* Your week: what's due, then the streak. */}
+        <section className="flex flex-col gap-md" aria-label="Your week">
+          <DashboardNextDays items={nextDaysItems} />
+          {streak && <StreakCard streak={streak} />}
+        </section>
 
-        <WrappedHomeCard />
-
-        <ResetBanner doneWeeks={doneWeeks} />
-
+        {/* Coursework review and the games: up here, they're what students come back for. */}
+        <ReviewCard isPro={viewer.isPro} freeLeft={freeReviews?.open ? freeReviews.left : 0} hasProjects={reviewProjects > 0} />
         <GamesCard />
 
-        <GettingStartedCard progress={gettingStarted} />
-
-        <ReviewCard isPro={viewer.isPro} freeLeft={freeReviews?.open ? freeReviews.left : 0} hasProjects={reviewProjects > 0} />
-
-        {standing && <RankCard standing={standing} />}
-
-        <SquadsCard squads={squads} />
-
-        <Suspense fallback={null}>
-          <AmbassadorHomeCard />
+        <Suspense fallback={<HomeLowerSkeleton />}>
+          <HomeLower lower={data.lower} hintPending={hints.includes("strength-map")} />
         </Suspense>
 
-        <CodesCard stats={sharing} />
-
-        <MidnightPromo isPro={viewer.isPro} />
-
-        {/* 3. Next 3 days (existing) */}
-        <DashboardNextDays items={nextDaysItems} />
-
-        {/* 4. Strength maps */}
-        <StrengthCarousel maps={maps} hintPending={hints.includes("strength-map")} />
+        {/* Everything else, quieter: Pro, seasonal cards, ambassadors. */}
+        <section className="flex flex-col gap-md" aria-labelledby="home-more">
+          <h2 id="home-more" className={kicker}>
+            Also on DiplomaHub
+          </h2>
+          <ProNudge spot="home" title="DiplomaPro: your IA marked like a moderator would" body="Plus Bro on every page for hints, practice built for you and your weeks planned." />
+          <WrappedHomeCard />
+          <Suspense fallback={null}>
+            <AmbassadorHomeCard />
+          </Suspense>
+          <MidnightPromo isPro={viewer.isPro} />
+        </section>
       </div>
 
       {/* 5. Resources (existing) */}
       <div className="bg-surface-container-lowest px-md py-xl">
         <div className="max-w-[1200px] mx-auto w-full">
-          <DashboardResources hubSubjects={hubSubjects} />
+          {/* Its own query: streamed, so it doesn't wait for (or hold up) the rest. */}
+          <Suspense fallback={<div aria-hidden="true" className="h-72" />}>
+            <DashboardResources hubSubjects={hubSubjects} />
+          </Suspense>
         </div>
       </div>
 
       <BroButton isPro={viewer.isPro} hintPending={hints.includes("bro-button")} />
-      <OnboardingGate />
+      <Suspense fallback={null}>
+        <OnboardingGate />
+      </Suspense>
     </div>
   );
 }

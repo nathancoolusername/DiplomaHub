@@ -6,6 +6,7 @@ import { initialsFor } from "@/app/lib/initials";
 import { ambassadorPhoto, getMyAmbassador, getMyAmbassadorApplication, getPublicAmbassadors } from "@/lib/ambassadors";
 import { getCurrentUserId } from "@/app/lib/get-current-user";
 import { ApplyForm, Sent } from "@/components/ambassador/ApplyForm";
+import { pageLede, pageTitle } from "@/components/design/kit";
 
 // How students ask to become an ambassador. ig.me opens a DM in the app on phones.
 const INSTAGRAM_HANDLE = "the_diplomahub";
@@ -24,13 +25,13 @@ export default async function AmbassadorsPage() {
   const countries = new Set(ambassadors.map((a) => a.country).filter(Boolean)).size;
 
   return (
-    <div className="max-w-[1100px] mx-auto px-md py-xl flex flex-col gap-lg">
+    <div className="max-w-[1120px] mx-auto px-md py-14 md:py-16 flex flex-col gap-lg">
       <header className="flex flex-col gap-sm">
-        <p className="text-label-md font-semibold text-primary uppercase tracking-wide inline-flex items-center gap-xs">
+        <p className="text-label-md font-semibold text-primary inline-flex items-center gap-xs">
           <Globe2 size={14} aria-hidden="true" /> DiplomaHub ambassadors
         </p>
-        <h1 className="font-serif font-bold text-headline-lg md:text-display-lg text-on-surface">IB students helping IB students</h1>
-        <p className="text-body-lg text-on-surface-variant max-w-[720px]">
+        <h1 className={pageTitle}>IB students helping IB students</h1>
+        <p className={pageLede}>
           Ambassadors bring DiplomaHub to their school. Got a code from one of them? Use it when you sign up or join DiplomaPro and you get an extra IA, EE
           or TOK review.
         </p>
@@ -42,7 +43,7 @@ export default async function AmbassadorsPage() {
       </header>
 
       {ambassadors.length === 0 ? (
-        <p className="rounded-2xl border border-dashed border-outline-variant p-xl text-center text-body-lg text-on-surface-variant">
+        <p className="rounded-lg border border-dashed border-outline-variant p-xl text-center text-body-lg text-on-surface-variant">
           Our first ambassadors are starting soon.
         </p>
       ) : (
@@ -51,7 +52,7 @@ export default async function AmbassadorsPage() {
             <li key={a.userId} className="min-w-0">
               <Link
                 href={`/profile/${a.userId}`}
-                className="h-full min-w-0 flex items-center gap-md rounded-2xl bg-surface-container-lowest border border-outline-variant p-lg hover:border-primary transition-colors"
+                className="h-full min-w-0 flex items-center gap-md rounded-lg bg-surface-container-lowest border border-outline-variant p-lg hover:border-primary transition-colors"
               >
                 {ambassadorPhoto(a) ? (
                   <Image src={ambassadorPhoto(a)!} alt="" width={56} height={56} className="w-14 h-14 rounded-[50%] object-cover shrink-0" />
@@ -77,7 +78,7 @@ export default async function AmbassadorsPage() {
 
       <section
         id="join"
-        className="scroll-mt-24 rounded-2xl bg-surface-container-lowest border border-outline-variant p-lg flex flex-col gap-md"
+        className="scroll-mt-24 rounded-lg bg-surface-container-lowest border border-outline-variant p-lg flex flex-col gap-md"
         aria-labelledby="join-heading"
       >
         <div className="flex flex-col gap-xs">

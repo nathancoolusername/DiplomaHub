@@ -31,8 +31,8 @@ export function FlagsResult({ gameNo, actions }: { gameNo: number; actions: Pick
   const all = s.shown >= s.total;
 
   return (
-    <section className="w-full max-w-[32rem] rounded-2xl border border-outline-variant bg-surface-container-lowest p-md flex flex-col gap-sm" aria-labelledby="dl-flags-result">
-      <h3 id="dl-flags-result" className="inline-flex items-center justify-center gap-xs font-serif font-bold text-headline-md text-on-surface tabular-nums">
+    <section className="w-full max-w-[32rem] rounded-lg border border-outline-variant bg-surface-container-lowest p-md flex flex-col gap-sm" aria-labelledby="dl-flags-result">
+      <h3 id="dl-flags-result" className="inline-flex items-center justify-center gap-xs font-semibold tracking-[-0.02em] text-headline-md text-on-surface tabular-nums">
         <Timer size={20} className="text-primary" aria-hidden="true" />
         {all ? `All ${s.total} flags in ${formatTime(s.seconds)}` : `${s.shown} flag${s.shown === 1 ? "" : "s"} in ${formatTime(s.seconds)}`}
       </h3>

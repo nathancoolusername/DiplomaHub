@@ -68,7 +68,7 @@ export function BroChatsMenu({
         <div
           role="menu"
           aria-label="Your chats with Bro"
-          className={`absolute top-full mt-xs z-20 w-72 max-h-80 overflow-y-auto rounded-xl border border-outline-variant bg-surface-raised shadow-xl py-xs ${
+          className={`absolute top-full mt-xs z-20 w-72 max-h-80 overflow-y-auto rounded-xl border border-outline-variant bg-surface-raised py-xs ${
             align === "right" ? "right-0" : "left-0"
           }`}
         >

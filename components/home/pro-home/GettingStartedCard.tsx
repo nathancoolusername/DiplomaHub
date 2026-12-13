@@ -16,9 +16,9 @@ export function GettingStartedCard({ progress }: { progress: GettingStarted }) {
   if (done === STEPS.length) return null;
 
   return (
-    <section className="rounded-2xl bg-surface-container-lowest border border-outline-variant p-lg flex flex-col gap-md" aria-labelledby="getting-started">
+    <section className="rounded-lg bg-surface-container-lowest border border-outline-variant p-lg flex flex-col gap-md" aria-labelledby="getting-started">
       <div className="flex items-center justify-between gap-md">
-        <h2 id="getting-started" className="font-serif font-bold text-headline-md text-on-surface">
+        <h2 id="getting-started" className="font-semibold tracking-[-0.02em] text-headline-md text-on-surface">
           Getting started
         </h2>
         <span className="text-label-md text-on-surface-variant tabular-nums">

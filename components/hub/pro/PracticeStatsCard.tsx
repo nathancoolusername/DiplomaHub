@@ -37,9 +37,9 @@ export function PracticeStatsCard({ stats }: { stats: PracticeStats }) {
   const ticks = [max, max / 2, 0];
 
   return (
-    <section className="rounded-2xl bg-surface-container-lowest border border-outline-variant p-lg flex flex-col gap-md" aria-labelledby="your-practice">
+    <section className="rounded-lg bg-surface-container-lowest border border-outline-variant p-lg flex flex-col gap-md" aria-labelledby="your-practice">
       <div className="flex items-baseline justify-between gap-sm">
-        <h2 id="your-practice" className="font-serif font-bold text-body-lg text-on-surface flex items-center gap-sm">
+        <h2 id="your-practice" className="font-semibold tracking-[-0.02em] text-body-lg text-on-surface flex items-center gap-sm">
           <BarChart3 size={18} className="text-primary" aria-hidden="true" /> Your practice
         </h2>
         <span className="text-label-sm text-on-surface-variant">Questions per day · 14 days</span>
@@ -115,17 +115,17 @@ export function PracticeStatsCard({ stats }: { stats: PracticeStats }) {
       <dl className="grid grid-cols-3 gap-sm border-t border-outline-variant pt-md">
         <div>
           <dt className="text-label-sm text-on-surface-variant">Accuracy</dt>
-          <dd className="font-serif font-bold text-headline-md text-on-surface tabular-nums">
+          <dd className="font-semibold tracking-[-0.02em] text-headline-md text-on-surface tabular-nums">
             {stats.accuracy === null ? "–" : `${Math.round(stats.accuracy * 100)}%`}
           </dd>
         </div>
         <div>
           <dt className="text-label-sm text-on-surface-variant">Practised</dt>
-          <dd className="font-serif font-bold text-headline-md text-on-surface tabular-nums">{empty ? "–" : compactTime(stats.practisedS)}</dd>
+          <dd className="font-semibold tracking-[-0.02em] text-headline-md text-on-surface tabular-nums">{empty ? "–" : compactTime(stats.practisedS)}</dd>
         </div>
         <div>
           <dt className="text-label-sm text-on-surface-variant">Questions</dt>
-          <dd className="font-serif font-bold text-headline-md text-on-surface tabular-nums">{stats.answered}</dd>
+          <dd className="font-semibold tracking-[-0.02em] text-headline-md text-on-surface tabular-nums">{stats.answered}</dd>
         </div>
       </dl>
     </section>

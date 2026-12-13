@@ -53,6 +53,7 @@ import {
 import { hubItemToRow, rowToHubItem, type HubItemRow } from "./hub-row";
 import { getWeekDates, isSameDay, toDateInputValue } from "./calendar/calendar-utils";
 import { INITIAL_TIMER_STATE, SESSIONS_PER_CYCLE, TIMER_DURATION_MS, type TimerState } from "./timer";
+import "@/components/design/desk.css";
 
 type StudyLogEntry = { log_date: string; hours: number };
 
@@ -125,6 +126,7 @@ export default function Hub({
   hubSubjects,
   initialCustomSubjects,
   resourcesBySubject,
+  proTop,
   proRows,
   practiceCard,
   practiceBySubject = {},
@@ -143,9 +145,11 @@ export default function Hub({
   hubSubjects: SubjectId[] | null;
   initialCustomSubjects: CustomSubject[];
   resourcesBySubject: Record<SubjectId, Resource[]>;
-  /** DiplomaPro rows under the top bar: next steps, "Pick up where you left off", Bro's brief. */
+  /** Time-sensitive rows that belong above the calendar (the Sunday Reset banner). */
+  proTop?: React.ReactNode;
+  /** Practice rows (next steps, pick up, Bro's brief): below the calendar, since Home and Practice lead with them. */
   proRows?: React.ReactNode;
-  /** DiplomaPro "Your practice" card, beside the upcoming deadlines. */
+  /** DiplomaPro "Your practice" card, at the bottom. */
   practiceCard?: React.ReactNode;
   /** "Suggested for this task" in the task panel, keyed by subject id. */
   practiceBySubject?: Record<SubjectId, TaskPracticeSuggestion>;
@@ -786,7 +790,9 @@ export default function Hub({
   }
 
   return (
-    <div className="flex flex-col gap-lg px-md md:px-lg xl:px-20 py-lg max-w-[1600px] mx-auto w-full">
+    // The Hub is the student's desk: grid paper, the lamp, sheets lying on it.
+    <div className="paper-desk w-full border-b border-outline-variant">
+    <div className="flex flex-col gap-lg px-md md:px-xl py-10 max-w-[1400px] mx-auto w-full">
       <HubHeader
         firstName={firstName}
         isGuest={!userId}
@@ -808,29 +814,19 @@ export default function Hub({
         shareSetHint={shareSetHintPending && items.length >= 5}
       />
 
-      {proRows}
+      {proTop}
 
-      <TodayFocus
-        items={items}
-        onSelect={selectItem}
-        onToggleStatus={handleToggleStatus}
-        onStartFocus={startFocus}
-        onAddItem={() => setIsAddDialogOpen(true)}
-      />
-
-      <div className="flex flex-col lg:grid lg:grid-cols-12 gap-lg items-stretch">
-        <div className="lg:col-span-9">
-          <MilestonesBar
-            subjects={mySubjects}
-            activeSubjectIds={activeSubjectIds}
-            onToggleSubject={toggleSubject}
-            onEditSubjects={() => setIsEditSubjectsOpen(true)}
-            allDayItems={allDayItemsThisWeek}
-            selectedItemId={selectedItemId}
-            onSelect={selectItem}
-          />
-        </div>
-        <div className="lg:col-span-3">
+      {/* Today at a glance: what's on, what's due, the timer. */}
+      <div className="grid gap-lg items-stretch md:grid-cols-2 xl:grid-cols-[1.1fr_1fr_auto]">
+        <TodayFocus
+          items={items}
+          onSelect={selectItem}
+          onToggleStatus={handleToggleStatus}
+          onStartFocus={startFocus}
+          onAddItem={() => setIsAddDialogOpen(true)}
+        />
+        <UpcomingDeadlinesCard items={items} onSelect={selectItem} limit={4} />
+        <div className="md:col-span-2 xl:col-span-1 xl:w-64">
           <FocusTimerCard
             timerState={timer}
             taskTitle={timerTaskTitle}
@@ -841,6 +837,17 @@ export default function Hub({
           />
         </div>
       </div>
+
+      {/* The calendar, with its subject filter and this week's all-day milestones right above it. */}
+      <MilestonesBar
+        subjects={mySubjects}
+        activeSubjectIds={activeSubjectIds}
+        onToggleSubject={toggleSubject}
+        onEditSubjects={() => setIsEditSubjectsOpen(true)}
+        allDayItems={allDayItemsThisWeek}
+        selectedItemId={selectedItemId}
+        onSelect={selectItem}
+      />
 
       {view === "month" ? (
         <MonthView
@@ -886,10 +893,9 @@ export default function Hub({
         </>
       )}
 
-      <section className="grid grid-cols-1 md:grid-cols-2 gap-lg">
-        <UpcomingDeadlinesCard items={items} onSelect={selectItem} />
-        {practiceCard}
-      </section>
+      {proRows}
+
+      {practiceCard}
 
       {selectedItem && panelVariant === "sheet" && (
         <TaskDetailsPanel variant="sheet" item={selectedItem} onClose={closePanel} {...panelActions} />
@@ -955,7 +961,7 @@ export default function Hub({
         // narrow shrink-to-fit pill that wrapped every couple of words;
         // sm:w-auto brings back the original compact single-line pill once
         // there's enough width for it to actually fit on one line.
-        <div className="fixed bottom-8 left-1/2 -translate-x-1/2 z-100 w-[calc(100%-2rem)] max-w-[28rem] sm:w-auto flex flex-wrap items-center justify-center gap-sm sm:gap-md bg-surface-container-lowest border border-outline-variant rounded-2xl sm:rounded-full shadow-lg px-lg py-sm">
+        <div className="fixed bottom-8 left-1/2 -translate-x-1/2 z-100 w-[calc(100%-2rem)] max-w-[28rem] sm:w-auto flex flex-wrap items-center justify-center gap-sm sm:gap-md bg-surface-container-lowest border border-outline-variant rounded-lg sm:rounded-full shadow-lg px-lg py-sm">
           <span className="text-label-md text-on-surface text-center">
             Imported {importToast.count} item{importToast.count === 1 ? "" : "s"}.
           </span>
@@ -997,7 +1003,7 @@ export default function Hub({
       )}
 
       {actionError && (
-        <div className="fixed bottom-8 left-1/2 -translate-x-1/2 z-100 w-[calc(100%-2rem)] max-w-[28rem] sm:w-auto flex flex-wrap items-center justify-center gap-sm bg-error-container border border-error/30 rounded-2xl sm:rounded-full shadow-lg px-lg py-sm">
+        <div className="fixed bottom-8 left-1/2 -translate-x-1/2 z-100 w-[calc(100%-2rem)] max-w-[28rem] sm:w-auto flex flex-wrap items-center justify-center gap-sm bg-error-container border border-error/30 rounded-lg sm:rounded-full shadow-lg px-lg py-sm">
           <span className="text-label-md text-on-error-container text-center">{actionError}</span>
           <button
             type="button"
@@ -1027,7 +1033,7 @@ export default function Hub({
       )}
 
       {showGuestSaveBanner && (
-        <div className="fixed bottom-8 left-1/2 -translate-x-1/2 z-100 w-[calc(100%-2rem)] max-w-[28rem] sm:w-auto flex flex-wrap items-center justify-center gap-sm sm:gap-md bg-surface-container-lowest border border-outline-variant rounded-2xl sm:rounded-full shadow-lg px-lg py-sm">
+        <div className="fixed bottom-8 left-1/2 -translate-x-1/2 z-100 w-[calc(100%-2rem)] max-w-[28rem] sm:w-auto flex flex-wrap items-center justify-center gap-sm sm:gap-md bg-surface-container-lowest border border-outline-variant rounded-lg sm:rounded-full shadow-lg px-lg py-sm">
           <span className="text-label-md text-on-surface text-center">
             Planning as a guest — sign in to save your progress.
           </span>
@@ -1047,6 +1053,7 @@ export default function Hub({
           </button>
         </div>
       )}
+    </div>
     </div>
   );
 }

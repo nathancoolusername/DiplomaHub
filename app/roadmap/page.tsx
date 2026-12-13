@@ -1,9 +1,11 @@
-import { Check, WandSparkles, Clock, Medal, type LucideIcon } from "lucide-react";
 import Link from "next/link";
 import type { Metadata } from "next";
 import { getRoadmapItems } from "@/app/lib/actions/roadmap";
 import { ROADMAP_TAG_ICONS } from "@/components/roadmap/icons";
 import type { RoadmapItem, RoadmapStatus } from "@/app/lib/types";
+import { h3, kicker, md, pageLede, pageTitle, pressQuiet, wrap } from "@/components/design/kit";
+import { Paper } from "@/components/design/Paper";
+import { PenMark } from "@/components/home/marked/pen";
 
 // Served statically and regenerated at most hourly; admin roadmap edits
 // also refresh it immediately via revalidatePath("/roadmap").
@@ -26,105 +28,61 @@ const STATUS_PRIORITY: Record<RoadmapStatus, number> = {
   planned: 2,
 };
 
-const STATUS_META: Record<
-  RoadmapStatus,
-  {
-    icon: LucideIcon;
-    railIconClass: string;
-    labelClass: string;
-    medalClass: string;
-    cardClass: string;
-    gapClass: string;
-    titleClass: string;
-    descriptionClass: string;
-  }
-> = {
-  completed: {
-    icon: Check,
-    railIconClass: "p-1 bg-secondary rounded-xl text-on-primary",
-    labelClass: "text-headline-md text-secondary uppercase rounded-xl",
-    medalClass: "text-secondary ml-auto",
-    cardClass:
-      "bg-surface-container-lowest border-1 border-outline-variant hover:border-primary hover:drop-shadow-xl/10",
-    gapClass: "gap-md",
-    titleClass: "text-headline-lg font-serif font-bold",
-    descriptionClass: "text-on-surface-container text-body-lg",
-  },
-  in_progress: {
-    icon: WandSparkles,
-    railIconClass: "p-1 bg-primary rounded-xl text-on-primary",
-    labelClass: "text-headline-md text-primary uppercase rounded-xl",
-    medalClass: "text-primary ml-auto",
-    cardClass:
-      "bg-surface-container-lowest border-1 border-outline-variant border-l-5 border-l-primary hover:border-primary hover:drop-shadow-xl/10",
-    gapClass: "gap-gutter",
-    titleClass: "text-headline-lg font-serif font-bold",
-    descriptionClass: "text-on-surface-container text-body-lg",
-  },
-  planned: {
-    icon: Clock,
-    railIconClass:
-      "p-1 bg-inverse-on-surface rounded-xl text-on-surface-variant",
-    labelClass: "text-headline-md text-on-surface-variant uppercase rounded-xl",
-    medalClass: "text-on-surface-variant ml-auto",
-    cardClass:
-      "bg-inverse-on-surface border-1 border-outline-variant hover:bg-surface-container-lowest hover:drop-shadow-xl/10",
-    gapClass: "gap-md",
-    titleClass: "text-headline-lg font-serif text-on-surface-variant font-bold",
-    descriptionClass: "text-on-surface-variant text-body-lg",
-  },
+const STATUS_LABEL: Record<RoadmapStatus, string> = {
+  completed: "Done",
+  in_progress: "Building now",
+  planned: "Planned",
 };
 
+/** One roadmap item as a sheet of paper; the margin says where it stands (a red tick when done). */
 function RoadmapCard({ item }: { item: RoadmapItem }) {
-  const meta = STATUS_META[item.status];
-
+  const done = item.status === "completed";
+  const now = item.status === "in_progress";
   return (
-    <div
-      className={`flex flex-col w-full p-lg rounded-xl ${meta.gapClass} transition ${meta.cardClass}`}
+    <Paper
+      as="li"
+      raised={now}
+      margin={
+        done ? (
+          <PenMark right size={26} />
+        ) : now ? (
+          <span className="mt-1 w-3 h-3 rounded-[50%] bg-primary" aria-hidden="true" />
+        ) : (
+          <span className="mt-1 w-3 h-3 rounded-[50%] border-2 border-outline-variant" aria-hidden="true" />
+        )
+      }
+      className="pr-lg py-lg flex flex-col gap-sm"
     >
-      <div className="justify-between flex flex-row items-center">
-        <p className={meta.labelClass}>{item.release_label}</p>
-        <Medal size={30} className={meta.medalClass} />
-      </div>
-      <h3 className={meta.titleClass}>{item.title}</h3>
-      {item.description && (
-        <p className={meta.descriptionClass}>{item.description}</p>
-      )}
+      <p className="flex flex-wrap items-baseline gap-x-sm text-label-md">
+        <span className={`font-semibold ${done ? "text-secondary" : now ? "text-primary" : "text-on-surface-variant"}`}>{STATUS_LABEL[item.status]}</span>
+        {item.release_label && <span className="text-on-surface-variant">· {item.release_label}</span>}
+      </p>
+      <h2 className={`${h3} ${item.status === "planned" ? "text-on-surface-variant" : ""}`}>{item.title}</h2>
+      {item.description && <p className="text-body-md text-on-surface-variant">{item.description}</p>}
 
-      {item.status === "in_progress" && item.completion_percentage !== null && (
-        <div className="flex flex-col gap-sm">
-          <div className="flex flex-row justify-between text-body-lg">
-            <p className="font-bold">Project Completion</p>
-            <p className="text-primary font-bold">
-              {item.completion_percentage}%
-            </p>
+      {now && item.completion_percentage !== null && (
+        <div className="flex items-center gap-sm pt-xs">
+          <div className="flex-1 h-1.5 rounded-full bg-surface-container overflow-hidden">
+            <div className="h-full rounded-full bg-primary" style={{ width: `${item.completion_percentage}%` }} />
           </div>
-          <div className="bg-surface-container-low h-3 rounded-xl">
-            <div
-              className="h-full rounded-l-xl bg-primary"
-              style={{ width: `${item.completion_percentage}%` }}
-            />
-          </div>
+          <span className="text-label-md font-semibold text-on-surface tabular-nums">{item.completion_percentage}%</span>
         </div>
       )}
 
       {item.tags.length > 0 && (
-        <div className="gap-md flex flex-row flex-wrap items-center">
+        <ul className="flex flex-wrap gap-xs pt-xs">
           {item.tags.map((tag) => {
             const Icon = ROADMAP_TAG_ICONS[tag.icon];
             return (
-              <div
-                key={tag.label}
-                className="rounded-xl p-md bg-surface-container-low flex flex-row gap-sm items-center"
-              >
-                <p className="text-primary text-body-lg">{tag.label}</p>
-                {Icon && <Icon size={30} className="text-primary" />}
-              </div>
+              <li key={tag.label} className="inline-flex items-center gap-xs rounded-lg bg-surface-container px-sm py-xs text-label-md font-semibold text-primary">
+                {Icon && <Icon size={14} aria-hidden="true" />}
+                {tag.label}
+              </li>
             );
           })}
-        </div>
+        </ul>
       )}
-    </div>
+    </Paper>
   );
 }
 
@@ -142,83 +100,31 @@ export default async function Roadmap() {
     .slice(0, VISIBLE_COUNT);
 
   return (
-    <div className="flex flex-col px-md lg:px-[60px] py-margin dh-page-bg bg-surface-container-low gap-gutter">
-      <div className="pb-20 border-b-1 border-outline-variant flex flex-col gap-gutter">
-        <h1 className="text-display-lg font-serif text-primary font-bold">
-          Our Direction
-        </h1>
-        <p className="text-on-surface-variant text-body-lg w-full lg:w-170">
-          Transparency and shared purpose drive DiplomaHub. Explore our public
-          roadmap to see how we are evolving the platform for the international
-          community.{" "}
-        </p>
-      </div>
+    <div className={`${wrap} w-full px-md py-14 md:py-16 flex flex-col gap-xl`}>
+      <header className="flex flex-col gap-sm">
+        <p className={kicker}>Roadmap</p>
+        <h1 className={pageTitle}>What we&apos;re building</h1>
+        <p className={pageLede}>What just shipped, what&apos;s being built now and what&apos;s next. Most of it started as an idea from a student.</p>
+      </header>
 
-      <div className="flex flex-col lg:flex-row gap-margin">
-        <div className="w-full lg:w-90 flex flex-col gap-margin">
-          <div className="flex flex-col bg-surface-container-lowest border-1 border-outline-variant p-lg rounded-xl gap-5">
-            <h2 className="font-serif text-headline-md font-bold border-b-1 border-outline-variant pb-5">
-              Milestone Keys
-            </h2>
-            <div className="flex flex-row gap-sm items-center">
-              <Check
-                size={30}
-                className="p-1 bg-secondary rounded-xl text-on-primary"
-              />
-              <p className="text-body-lg text-on-surface-variant">Completed</p>
-            </div>
-            <div className="flex flex-row gap-sm items-center">
-              <WandSparkles
-                size={30}
-                className="p-1 bg-primary rounded-xl text-on-primary"
-              />
-              <p className="text-body-lg text-on-surface-variant">
-                In Progress
-              </p>
-            </div>
-            <div className="flex flex-row gap-sm items-center">
-              <Clock
-                size={30}
-                className="p-1 bg-surface-container-low rounded-xl text-on-surface-variant"
-              />
-              <p className="text-body-lg text-on-surface-variant">Planned</p>
-            </div>
-          </div>
-          <div className="flex flex-col bg-primary p-lg rounded-xl gap-5">
-            <h2 className="font-serif text-on-primary text-headline-lg">
-              Help us shape the future
-            </h2>
-            <p className="text-on-primary text-body-lg">
-              DiplomaHub is built by the community. Share your ideas for new
-              features or tools you&apos;d love to see.
-            </p>
-            <Link href="/feedback">
-              <button className="py-sm px-lg bg-surface-container-lowest text-primary rounded-xl text-body-lg cursor-pointer hover:border-primary">
-                Submit Feedback
-              </button>
-            </Link>
-          </div>
-        </div>
-        <div className="flex flex-row gap-margin grow">
-          <div className="hidden lg:flex flex-col gap-[300px]">
-            {items.map((item, i) => {
-              const meta = STATUS_META[item.status];
-              return (
-                <meta.icon
-                  key={item.id}
-                  size={30}
-                  className={`${meta.railIconClass}${i === 1 ? " mb-12" : ""}`}
-                />
-              );
-            })}
-          </div>
-          <div className="hidden lg:block w-0 border-l-5 border-outline-variant border-dotted h-240 " />
-          <div className="flex flex-col gap-margin grow">
+      <div className="grid lg:grid-cols-[1fr_20rem] gap-xl items-start">
+        {items.length > 0 ? (
+          <ol className="flex flex-col gap-md">
             {items.map((item) => (
               <RoadmapCard key={item.id} item={item} />
             ))}
-          </div>
-        </div>
+          </ol>
+        ) : (
+          <p className="text-body-md text-on-surface-variant">The roadmap is being updated. Check back soon.</p>
+        )}
+
+        <aside className="rounded-xl bg-primary text-on-primary p-lg flex flex-col gap-sm lg:sticky lg:top-24">
+          <h2 className="font-semibold text-headline-md tracking-[-0.01em]">Help us shape it</h2>
+          <p className="text-body-md text-on-primary/80">DiplomaHub is built with its students. Tell us the feature or tool you&apos;d love to see.</p>
+          <Link href="/feedback" className={`${pressQuiet} ${md} self-start text-primary`}>
+            Share an idea
+          </Link>
+        </aside>
       </div>
     </div>
   );

@@ -15,13 +15,15 @@ export default function StreakDemoPage() {
   if (process.env.NODE_ENV === "production") notFound();
   return (
     <div className="max-w-[900px] mx-auto px-md py-xl flex flex-col gap-lg">
-      <h1 className="font-serif font-bold text-headline-lg text-on-surface">Streak and Bro taste</h1>
+      <h1 className="font-semibold tracking-[-0.02em] text-headline-lg text-on-surface">Streak and Bro taste</h1>
 
       <h2 className="font-serif font-bold text-body-lg text-on-surface">Streak card</h2>
-      <StreakCard streak={{ current: 0, best: 0, today: false }} />
-      <StreakCard streak={{ current: 0, best: 6, today: false }} />
-      <StreakCard streak={{ current: 4, best: 9, today: false }} />
-      <StreakCard streak={{ current: 5, best: 9, today: true }} />
+      <StreakCard streak={{ current: 0, best: 0, today: false, week: [false, false, false, false, false, false, false], todayIndex: 2 }} />
+      <StreakCard streak={{ current: 0, best: 6, today: false, week: [true, false, false, false, false, false, false], todayIndex: 3 }} />
+      <StreakCard streak={{ current: 2, best: 9, today: false, week: [true, false, true, true, false, false, false], todayIndex: 4 }} />
+      <StreakCard streak={{ current: 5, best: 9, today: true, week: [true, true, true, true, true, false, false], todayIndex: 4 }} />
+      <p className="text-label-md text-on-surface-variant">Before migration 20270117120000 (last 7 days, current run only):</p>
+      <StreakCard streak={{ current: 4, best: 9, today: false, week: null, todayIndex: null }} />
 
       <h2 className="font-serif font-bold text-body-lg text-on-surface">Leaderboard row</h2>
       <ul className="rounded-2xl bg-surface-container-lowest border border-outline-variant divide-y divide-outline-variant">

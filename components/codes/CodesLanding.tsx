@@ -3,6 +3,7 @@ import { Ticket } from "lucide-react";
 import { formatCode } from "@/lib/codes";
 import { ShareableTypes } from "./ShareableTypes";
 import { OtherCodes } from "./OtherCodes";
+import { pageLede, pageTitle } from "@/components/design/kit";
 
 /**
  * /codes for signed-out visitors: usually a friend who opened a shared link.
@@ -17,13 +18,13 @@ export function CodesLanding({ code }: { code: string }) {
   const login = `/login?next=${encodeURIComponent(back)}`;
 
   return (
-    <div className="max-w-[900px] mx-auto px-md py-xl flex flex-col gap-xl">
+    <div className="max-w-[900px] mx-auto px-md py-14 md:py-16 flex flex-col gap-xl">
       <section className="flex flex-col items-start gap-md rounded-xl border border-outline-variant bg-surface-container-lowest p-lg md:p-xl">
         <span className="inline-flex items-center gap-xs rounded-full bg-primary-fixed text-primary px-md py-1 text-label-md font-semibold">
           <Ticket size={14} aria-hidden="true" />
           {code ? "You've been sent a code" : "Codes"}
         </span>
-        <h1 className="font-serif font-bold text-headline-lg md:text-display-lg text-on-surface">
+        <h1 className={pageTitle}>
           {code ? "Someone shared something with you" : "One box for every code"}
         </h1>
         {code && (
@@ -31,7 +32,7 @@ export function CodesLanding({ code }: { code: string }) {
             {formatCode(code)}
           </p>
         )}
-        <p className="text-body-lg text-on-surface-variant max-w-[60ch]">
+        <p className={pageLede}>
           {code
             ? "It could be a practice set, a Hub deadline or a whole revision plan. Make a free DiplomaHub account (or log in) and it's added to yours. The code stays filled in."
             : "Practice sets, Hub deadlines and revision plans from friends, a friend's or an ambassador's code for a free IA, EE or TOK review, squads and Deadline rooms: they all go in the same box. Sign up or log in to use one, or to share your own."}
@@ -47,14 +48,14 @@ export function CodesLanding({ code }: { code: string }) {
       </section>
 
       <section className="flex flex-col gap-md" aria-labelledby="shareable">
-        <h2 id="shareable" className="font-serif font-bold text-headline-md text-on-surface">
+        <h2 id="shareable" className="font-semibold tracking-[-0.02em] text-headline-md text-on-surface">
           What can be shared
         </h2>
         <ShareableTypes />
       </section>
 
       <section className="flex flex-col gap-md" aria-labelledby="other-codes">
-        <h2 id="other-codes" className="font-serif font-bold text-headline-md text-on-surface">
+        <h2 id="other-codes" className="font-semibold tracking-[-0.02em] text-headline-md text-on-surface">
           Other codes that work here
         </h2>
         <OtherCodes />

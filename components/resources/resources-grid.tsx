@@ -11,6 +11,7 @@ import {
 } from "@/app/lib/actions/resources";
 import { ResourceTypeTag, YEAR_OPTIONS } from "../pills";
 import { SubjectFilterRow } from "@/components/shared/SubjectFilterRow";
+import { pressQuiet, sm } from "@/components/design/kit";
 
 export type FileType = "PDF" | "DOCX" | "PPTX" | "XLSX" | "Link" | "Other";
 
@@ -263,16 +264,15 @@ export default function ResourceGrid({ initialItems, initialTotalCount, initialS
             </div>
           </div>
           <button
-            className="self-end cursor-pointer"
+            type="button"
+            className={`${pressQuiet} ${sm} self-end`}
             onClick={() => {
               setType(opttionsType[0]);
               setYear(optionsYear[0]);
               setNum(1);
             }}
           >
-            <div className="bg-on-primary-fixed-variant items-center flex justify-center h-10 w-20 self-end rounded-xl hover:drop-shadow-xl/10">
-              <span className="text-on-primary text-body-md">Clear</span>
-            </div>
+            Clear
           </button>
         </div>
       </div>

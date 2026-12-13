@@ -14,7 +14,7 @@ export function CodesCard({ stats }: { stats: SharingStats | null }) {
   return (
     <section
       aria-labelledby="home-codes"
-      className="rounded-2xl bg-surface-container-lowest border border-outline-variant px-lg py-md grid md:grid-cols-2 gap-md md:gap-xl items-center"
+      className="rounded-lg bg-surface-container-lowest border border-outline-variant px-lg py-md grid md:grid-cols-2 gap-md md:gap-xl items-center"
     >
       <form action="/codes" method="get" className="flex flex-col gap-xs min-w-0">
         <label htmlFor="home-code" id="home-codes" className="flex items-center gap-sm text-label-md text-on-surface-variant">

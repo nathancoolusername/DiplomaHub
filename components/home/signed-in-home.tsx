@@ -8,9 +8,8 @@ import { DiplomaProHome, loadDiplomaProHome } from "./pro-home/DiplomaProHome";
 
 export default async function SignedInHome() {
   // Nearly everyone has set up the Hub, so Home's own data starts now, alongside this.
+  // Both batches are marked handled inside; DiplomaProHome still throws any error when it awaits them.
   const homeData = loadDiplomaProHome();
-  // Marked handled now; DiplomaProHome still gets (and throws) any error when it awaits it.
-  homeData.catch(() => {});
   const [profile, itemsResult, hubSubjects] = await Promise.all([getCurrentUserProfile(), getHubItems(), getMyHubSubjects()]);
 
   const firstName = profile?.display_name?.split(" ")[0] ?? null;

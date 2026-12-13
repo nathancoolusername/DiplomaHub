@@ -28,7 +28,7 @@ export function BoundariesPanel({
   const [editing, setEditing] = useState<string | null>(null);
 
   return (
-    <section className="rounded-2xl border border-outline-variant bg-surface-container-lowest">
+    <section className="rounded-lg border border-outline-variant bg-surface-container-lowest">
       <button
         type="button"
         onClick={() => setOpen((o) => !o)}
@@ -36,7 +36,7 @@ export function BoundariesPanel({
         className="w-full flex items-center justify-between gap-md px-lg py-md text-left cursor-pointer"
       >
         <span>
-          <span className="block font-serif font-bold text-headline-sm text-on-surface">Grade boundaries</span>
+          <span className="block font-semibold tracking-[-0.02em] text-headline-sm text-on-surface">Grade boundaries</span>
           <span className="block text-label-md text-on-surface-variant">
             The % you need for each grade in your subjects. Used to estimate grades from percentages and marks.
           </span>

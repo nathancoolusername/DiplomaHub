@@ -8,6 +8,8 @@ import type { RoomActions, RoomState } from "@/lib/deadline/types";
 import { nameOf, WinsBadge } from "./bits";
 import { SubjectPicker } from "./SubjectPicker";
 import { playerColors, seatAvatarClass } from "./fx";
+import { Draft } from "./Draft";
+import { press, pressQuiet, sm } from "@/components/design/kit";
 
 /** Waiting room: the code to share, who's in (with their wins), and Start for the host. */
 export function Lobby({ state, actions, onInvite }: { state: RoomState; actions: Pick<RoomActions, "start" | "leave" | "listSubjects" | "setSubjects" | "unseenPrompts" | "kick">; onInvite?: () => void }) {
@@ -40,13 +42,16 @@ export function Lobby({ state, actions, onInvite }: { state: RoomState; actions:
 
   return (
     <div className="flex flex-col gap-lg items-center text-center">
-      <div className="flex flex-col items-center gap-xs">
-        <p className="text-label-md font-semibold uppercase tracking-wide text-on-surface-variant">Room code</p>
+      {/* The room code on a slip of exam paper. */}
+      <div className="dl-sheet relative mt-lg rounded-xl border border-outline-variant bg-surface-container-lowest pl-xl pr-lg py-md flex flex-col items-center gap-xs shadow-[0_18px_40px_-24px_rgb(12_18_34/0.35)]">
+        <p className="text-label-md font-semibold text-on-surface-variant">Room code</p>
         <p className="font-mono font-black text-[3.25rem] leading-none tracking-[0.25em] pl-[0.25em] text-on-surface select-all">{room.code}</p>
-        <button type="button" onClick={copy} className="mt-xs inline-flex items-center gap-xs rounded-full border border-outline-variant px-md py-xs text-label-md font-semibold text-on-surface hover:border-primary cursor-pointer">
+        <button type="button" onClick={copy} className={`${pressQuiet} ${sm} mt-xs cursor-pointer`}>
           {copied ? <Check size={14} aria-hidden="true" /> : <Copy size={14} aria-hidden="true" />}
           {copied ? "Link copied" : "Invite friends"}
         </button>
+        {/* The Draft, sitting on the slip, waiting like everyone else. */}
+        <span className="pointer-events-none absolute -top-12 -right-7"><Draft size={48} /></span>
       </div>
 
       <section className="w-full max-w-[28rem] flex flex-col gap-sm" aria-labelledby="dl-who">
@@ -56,7 +61,7 @@ export function Lobby({ state, actions, onInvite }: { state: RoomState; actions:
         <ul className="grid grid-cols-2 sm:grid-cols-4 gap-sm">
           {players.map((p) => (
             <li key={p.user_id} style={{ "--seat": colors.get(p.user_id) } as React.CSSProperties}
-              className="dl-in relative flex flex-col items-center gap-0.5 rounded-2xl border-2 border-(--seat)/40 bg-surface-container-lowest p-sm">
+              className="dl-in relative flex flex-col items-center gap-0.5 rounded-lg border-2 border-(--seat)/40 bg-surface-container-lowest p-sm">
               {isHost && p.user_id !== me && (
                 <button type="button" aria-label={`Remove ${nameOf(p)} from the room`} title="Remove from room"
                   onClick={() => { if (confirm(`Remove ${nameOf(p)} from the room? They can't come back in.`)) void actions.kick(p.user_id); }}
@@ -76,7 +81,7 @@ export function Lobby({ state, actions, onInvite }: { state: RoomState; actions:
             </li>
           ))}
           {Array.from({ length: Math.max(0, Math.min(2, MAX_PLAYERS - players.length)) }, (_, i) => (
-            <li key={`empty-${i}`} className="rounded-2xl border border-dashed border-outline-variant p-sm flex items-center justify-center text-label-md text-on-surface-variant min-h-24">
+            <li key={`empty-${i}`} className="rounded-lg border border-dashed border-outline-variant p-sm flex items-center justify-center text-label-md text-on-surface-variant min-h-24">
               <span className="sr-only">Waiting for a player</span>
               <span className="dl-dots flex gap-1" aria-hidden="true"><span className="h-2 w-2 rounded-full bg-on-surface-variant" /><span className="h-2 w-2 rounded-full bg-on-surface-variant" /><span className="h-2 w-2 rounded-full bg-on-surface-variant" /></span>
             </li>
@@ -89,17 +94,17 @@ export function Lobby({ state, actions, onInvite }: { state: RoomState; actions:
       <div className="flex flex-col items-center gap-xs">
         {isHost ? (
           <button type="button" onClick={start} disabled={starting || players.length < 2}
-            className="inline-flex items-center gap-sm rounded-2xl bg-primary text-on-primary px-xl py-sm text-body-lg font-bold disabled:opacity-50 cursor-pointer">
+            className={`${press} px-xl py-3 text-body-lg cursor-pointer`}>
             <Play size={18} aria-hidden="true" />{starting ? "Starting…" : "Start game"}
           </button>
         ) : (
-          <p className="text-body-md text-on-surface-variant">Waiting for {nameOf(host)} to start…</p>
+          <p className="text-body-md text-on-surface-variant">{nameOf(host)} starts the game.</p>
         )}
         {isHost && players.length < 2 && <p className="text-label-md text-on-surface-variant">Share the code: you need one more player.</p>}
         {error && <p className="text-label-md text-error">{error}</p>}
       </div>
 
-      <details className="w-full max-w-[28rem] rounded-2xl border border-outline-variant bg-surface-container-lowest text-left">
+      <details className="w-full max-w-[28rem] rounded-xl border border-outline-variant bg-surface-container-lowest text-left">
         <summary className="cursor-pointer px-md py-sm font-semibold text-on-surface">How to play</summary>
         <ul className="px-md pb-md flex flex-col gap-xs text-body-md text-on-surface-variant list-disc pl-xl">
           <li>Everyone gets a prompt like “Name an organelle”. Pass the draft by typing a right answer before your deadline.</li>

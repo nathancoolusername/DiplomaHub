@@ -29,7 +29,7 @@ export default async function AdminSystemPage({ searchParams }: Props) {
       {header}
       {missing.length > 0 && <StatsError error={`Not set up yet: ${missing.join(", ")} (a migration from 50–55 hasn't run).`} />}
 
-      <h2 className="font-serif font-bold text-headline-md text-on-surface">Sunday Reset</h2>
+      <h2 className="font-semibold tracking-[-0.02em] text-headline-md text-on-surface">Sunday Reset</h2>
       <StatGrid>
         <StatCard accent label="Resets done" value={resets.total} hint={`${resets.window.toLocaleString()} in the last ${range} days`} />
         <StatCard label="Students who've done one" value={resets.students} hint={`${resets.studentsWindow.toLocaleString()} in the last ${range} days`} />
@@ -40,7 +40,7 @@ export default async function AdminSystemPage({ searchParams }: Props) {
         {resets.byWeek.length ? <BarChart data={bars(resets.byWeek)} color={CHART_1} /> : <Empty>No Resets yet.</Empty>}
       </Panel>
 
-      <h2 className="font-serif font-bold text-headline-md text-on-surface pt-md">Squads</h2>
+      <h2 className="font-semibold tracking-[-0.02em] text-headline-md text-on-surface pt-md">Squads</h2>
       <StatGrid>
         <StatCard accent label="Squads" value={squads.total} hint={`${squads.window.toLocaleString()} new in the last ${range} days`} />
         <StatCard label="Students in a squad" value={squads.inASquad} hint={`${squads.members.toLocaleString()} memberships`} />

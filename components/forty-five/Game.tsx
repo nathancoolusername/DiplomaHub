@@ -329,7 +329,7 @@ export function Game({ puzzle, signedIn, api = "/api/forty-five" }: { puzzle: To
 
   if (loadError) {
     return (
-      <p role="alert" className="rounded-2xl border border-outline-variant bg-surface-container-lowest p-lg text-body-md text-on-surface">
+      <p role="alert" className="rounded-lg border border-outline-variant bg-surface-container-lowest p-lg text-body-md text-on-surface">
         {loadError}{" "}
         {loadError.includes("Log in") && (
           <Link href={`/login?next=${here}`} className="font-semibold text-primary hover:underline">
@@ -351,7 +351,7 @@ export function Game({ puzzle, signedIn, api = "/api/forty-five" }: { puzzle: To
         <div className={`flex flex-col gap-md transition-[filter] ${intro || !ready ? "blur-sm pointer-events-none select-none" : ""}`} aria-hidden={intro ? true : undefined} inert={intro ? true : undefined}>
           <div className="flex items-center justify-between gap-md text-body-md">
             <p className="tabular-nums">
-              <span className="font-serif font-bold text-headline-md text-on-surface">{liveScore(play)}</span>
+              <span className="font-semibold tracking-[-0.02em] text-headline-md text-on-surface">{liveScore(play)}</span>
               <span className="text-on-surface-variant"> / {FORTY_FIVE.startScore}</span>
             </p>
             <Clock startMs={intro ? null : startMs} offset={signedIn ? clockOffset : 0} finalSeconds={play.finished ? seconds : null} />
@@ -441,10 +441,10 @@ export function Game({ puzzle, signedIn, api = "/api/forty-five" }: { puzzle: To
 function Intro({ number, date, returning, signedIn, starting, onStart }: { number: number; date: string | null; returning: boolean; signedIn: boolean; starting: boolean; onStart: () => void }) {
   return (
     <div className="absolute inset-0 z-10 flex items-center justify-center p-sm">
-      <div role="dialog" aria-modal="false" aria-labelledby="ff-intro-title" className="w-full max-w-[440px] rounded-2xl border border-outline-variant bg-surface-container-lowest p-lg shadow-lg flex flex-col gap-md ff-solve">
+      <div role="dialog" aria-modal="false" aria-labelledby="ff-intro-title" className="w-full max-w-[440px] rounded-lg border border-outline-variant bg-surface-container-lowest p-lg shadow-lg flex flex-col gap-md ff-solve">
         <div className="text-center flex flex-col gap-xs">
-          <p className="text-label-md font-semibold text-primary uppercase tracking-wide">{returning ? "Ready?" : "First time? Here's how it works"}</p>
-          <h2 id="ff-intro-title" className="font-serif font-bold text-headline-md text-on-surface">
+          <p className="text-label-md font-semibold text-primary">{returning ? "Ready?" : "First time? Here's how it works"}</p>
+          <h2 id="ff-intro-title" className="font-semibold tracking-[-0.02em] text-headline-md text-on-surface">
             {returning ? (date ? `Forty-Five #${number}` : `Today's Forty-Five #${number}`) : "Find the four hidden groups"}
           </h2>
         </div>
@@ -506,11 +506,11 @@ function SolvedRow({ group, animate, missed = false }: { group: PublicGroup; ani
   const t = TIERS[group.difficulty];
   return (
     <div className={`rounded-xl px-md py-sm text-center ${t.bg} ${t.text} ${animate ? "ff-solve" : ""}`}>
-      <p className="text-label-sm font-semibold uppercase tracking-wide opacity-90">
+      <p className="text-label-sm font-semibold opacity-90">
         {t.name}
         {missed ? " · missed" : ""}
       </p>
-      <p className="font-serif font-bold text-body-lg">{group.label}</p>
+      <p className="font-semibold tracking-[-0.02em] text-body-lg">{group.label}</p>
       <p className="text-body-md font-semibold">{group.words.join(", ")}</p>
       <p className="text-label-md opacity-90 mt-0.5">{group.explanation}</p>
     </div>
@@ -527,8 +527,8 @@ function HintRows({ hints }: { hints: PublicHint[] }) {
         return (
           <li key={h.difficulty} className="flex items-center gap-sm rounded-xl border border-outline-variant bg-surface-container-lowest px-md py-xs ff-solve">
             <span aria-hidden="true" className={`h-3 w-3 shrink-0 rounded-full ${t.bg}`} />
-            <span className="text-label-sm font-semibold uppercase tracking-wide text-on-surface-variant">Hint · {t.name}</span>
-            <span className="font-serif font-bold text-body-md text-on-surface">{h.subject}</span>
+            <span className="text-label-sm font-semibold text-on-surface-variant">Hint · {t.name}</span>
+            <span className="font-semibold tracking-[-0.02em] text-body-md text-on-surface">{h.subject}</span>
           </li>
         );
       })}
@@ -582,10 +582,10 @@ function EndScreen({ puzzle, play, seconds, signedIn, api, here }: { puzzle: Tod
   };
 
   return (
-    <section aria-label="Result" className="flex flex-col gap-md rounded-2xl border border-outline-variant bg-surface-container-lowest p-lg ff-solve">
+    <section aria-label="Result" className="flex flex-col gap-md rounded-lg border border-outline-variant bg-surface-container-lowest p-lg ff-solve">
       <div className="text-center flex flex-col gap-xs">
-        <p className="text-label-md font-semibold text-on-surface-variant uppercase tracking-wide">{play.won ? (play.mistakes === 0 && !hintsOf(play).length ? "Flawless" : "Solved") : "Out of lives"}</p>
-        <p className="font-serif font-bold text-display-lg text-on-surface tabular-nums">
+        <p className="text-label-md font-semibold text-on-surface-variant">{play.won ? (play.mistakes === 0 && !hintsOf(play).length ? "Flawless" : "Solved") : "Out of lives"}</p>
+        <p className="font-semibold tracking-[-0.02em] text-display-lg text-on-surface tabular-nums">
           {play.score}
           <span className="text-headline-md text-on-surface-variant">/{FORTY_FIVE.startScore}</span>
         </p>
@@ -642,7 +642,7 @@ function EndScreen({ puzzle, play, seconds, signedIn, api, here }: { puzzle: Tod
 
       <div className="flex flex-col gap-xs">
         <div className="flex items-center justify-between">
-          <h2 className="font-serif font-bold text-body-lg text-on-surface flex items-center gap-xs">
+          <h2 className="font-semibold tracking-[-0.02em] text-body-lg text-on-surface flex items-center gap-xs">
             <Trophy size={18} aria-hidden="true" /> {archive ? `Top 10 on ${dayLabel(puzzle.date)}` : "Today's top 10"}
           </h2>
           <Link href="/leaderboard?period=forty-five" className="text-label-md font-semibold text-primary hover:underline">
@@ -774,7 +774,7 @@ function Stats({ stats, today }: { stats: MyStats; today: number | null }) {
           ["Best streak", stats.maxStreak],
         ].map(([k, v]) => (
           <div key={k as string} className="rounded-xl bg-surface-container p-xs">
-            <dd className="font-serif font-bold text-headline-md text-on-surface tabular-nums">{v}</dd>
+            <dd className="font-semibold tracking-[-0.02em] text-headline-md text-on-surface tabular-nums">{v}</dd>
             <dt className="text-label-sm text-on-surface-variant">{k}</dt>
           </div>
         ))}
@@ -810,7 +810,7 @@ function SquadToday({ rows }: { rows: NonNullable<Summary["squad"]> }) {
   return (
     <div className="flex flex-col gap-xs">
       <div className="flex items-center justify-between">
-        <h2 className="font-serif font-bold text-body-lg text-on-surface">Your squads today</h2>
+        <h2 className="font-semibold tracking-[-0.02em] text-body-lg text-on-surface">Your squads today</h2>
         <Link href="/squads" className="text-label-md font-semibold text-primary hover:underline">
           Squads →
         </Link>

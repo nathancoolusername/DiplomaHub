@@ -54,8 +54,8 @@ export function FreeReviewNext({
   return (
     <section className="mt-xl flex flex-col gap-md print:hidden">
       {offer && <ProCard offer={offer} />}
-      <div className="rounded-2xl bg-primary-fixed text-on-primary-fixed p-lg flex flex-col gap-sm">
-        <h2 className="font-serif font-bold text-headline-md">{freeLeft > 0 ? `You have ${freeLeft} free review${freeLeft === 1 ? "" : "s"} left` : "What about the rest of your coursework?"}</h2>
+      <div className="rounded-lg bg-primary-fixed text-on-primary-fixed p-lg flex flex-col gap-sm">
+        <h2 className="font-semibold tracking-[-0.02em] text-headline-md">{freeLeft > 0 ? `You have ${freeLeft} free review${freeLeft === 1 ? "" : "s"} left` : "What about the rest of your coursework?"}</h2>
         {todo.length > 0 && (
           <ul className="flex flex-wrap gap-xs" aria-label="Coursework not reviewed yet">
             {todo.map((t) => (
@@ -96,9 +96,9 @@ function ProCard({ offer }: { offer: ProOffer }) {
     "Ask Bro about any comment, on the page it's about",
   ];
   return (
-    <div id="pro-offer" className="scroll-mt-24 rounded-3xl bg-primary text-on-primary p-lg md:p-xl flex flex-col gap-md">
-      <p className="text-label-md font-bold uppercase tracking-[0.15em] opacity-90">DiplomaPro · free until {offer.endDate}</p>
-      <h2 className="font-serif font-bold text-headline-md md:text-headline-lg">
+    <div id="pro-offer" className="scroll-mt-24 rounded-xl bg-primary text-on-primary p-lg md:p-xl flex flex-col gap-md">
+      <p className="text-label-md font-bold opacity-90">DiplomaPro · free until {offer.endDate}</p>
+      <h2 className="font-semibold tracking-[-0.02em] text-headline-md md:text-headline-lg">
         {offer.mark !== null && offer.toWin > 0
           ? `${offer.mark} / ${offer.max} now. Up to ${offer.toWin} more mark${offer.toWin === 1 ? "" : "s"} are still there to win.`
           : "Now see what your next draft is worth."}

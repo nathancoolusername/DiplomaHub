@@ -267,7 +267,7 @@ export default function OnboardingWizard({
         role="dialog"
         aria-modal="true"
         aria-labelledby="onboarding-title"
-        className="fixed bg-surface-raised glass rounded-xl border border-outline-variant shadow-xl max-h-[85vh] overflow-y-auto p-lg flex flex-col gap-lg transition-all duration-500 ease-in-out"
+        className="fixed bg-surface-raised glass rounded-xl border border-outline-variant max-h-[85vh] overflow-y-auto p-lg flex flex-col gap-lg transition-all duration-500 ease-in-out"
         style={{
           top: panelPos?.top ?? "50%",
           left: panelPos?.left ?? "50%",

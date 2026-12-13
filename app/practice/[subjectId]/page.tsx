@@ -12,6 +12,8 @@ import { CustomSubjectInfo } from "@/components/practice/subject/CustomSubjectIn
 import { SetLevel } from "@/components/practice/SetLevel";
 import { PracticeBoxes } from "@/components/practice/subject/PracticeBoxes";
 import { PastSets } from "@/components/shared/PastSets";
+import { pageTitle } from "@/components/design/kit";
+import "@/components/design/desk.css";
 
 type Props = { params: Promise<{ subjectId: string }> };
 
@@ -41,14 +43,15 @@ export default async function SubjectPage({ params }: Props) {
   const custom = subject.id.startsWith("custom:");
 
   return (
-    <div className="max-w-[1200px] mx-auto px-md py-xl flex flex-col gap-xl">
+    <div className="paper-desk min-h-[calc(100vh-4rem)]">
+    <div className="max-w-[1200px] mx-auto px-md md:px-xl py-12 md:py-14 flex flex-col gap-xl">
       <div className="grid lg:grid-cols-[1fr_380px] gap-lg items-start">
         <header className="flex flex-col gap-sm">
           <Link href={links.practice()} className="self-start inline-flex items-center gap-xs text-label-md text-on-surface-variant hover:text-primary">
             <ChevronLeft size={14} aria-hidden="true" /> Practice
           </Link>
           <div className="flex items-center gap-sm flex-wrap">
-            <h1 className="font-serif font-bold text-headline-lg md:text-display-lg text-on-surface">{subject.name}</h1>
+            <h1 className={pageTitle}>{subject.name}</h1>
             {us.levelSet ? (
               <span className="rounded-full bg-primary text-on-primary px-md py-xs text-label-md font-bold">{level}</span>
             ) : (
@@ -76,7 +79,7 @@ export default async function SubjectPage({ params }: Props) {
       )}
 
       <section className="flex flex-col gap-md" aria-labelledby="practise">
-        <h2 id="practise" className="font-serif font-bold text-headline-md text-on-surface">
+        <h2 id="practise" className="font-semibold tracking-[-0.02em] text-headline-md text-on-surface">
           Practise
         </h2>
         <PracticeBoxes
@@ -91,18 +94,19 @@ export default async function SubjectPage({ params }: Props) {
       {map && hasPractice && (
         <section className="flex flex-col gap-md" aria-labelledby="strength-map">
           <div className="flex flex-col gap-xs">
-            <h2 id="strength-map" className="font-serif font-bold text-headline-md text-on-surface">
+            <h2 id="strength-map" className="font-semibold tracking-[-0.02em] text-headline-md text-on-surface">
               {subject.shortName} strength map
             </h2>
             <StrengthLegend />
           </div>
-          <div className="rounded-2xl bg-surface-container-lowest border border-outline-variant p-lg md:p-xl">
+          <div className="rounded-lg bg-surface-container-lowest border border-outline-variant p-lg md:p-xl">
             <StrengthMapView map={map} size="full" />
           </div>
         </section>
       )}
 
       {pastSets.length > 0 && <PastSets sets={pastSets} note={pastSets.length === 20 ? "Latest 20" : undefined} />}
+    </div>
     </div>
   );
 }

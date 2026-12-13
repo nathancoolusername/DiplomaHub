@@ -1,11 +1,12 @@
 "use client";
 
 import Link from "next/link";
-import { CalendarRange, CalendarSync, ChevronLeft, ChevronRight, Flag, Plus, Share2, Upload, UserRound } from "lucide-react";
+import { CalendarRange, CalendarSync, ChevronLeft, ChevronRight, Flag, MoreHorizontal, Plus, Share2, Ticket, Upload, UserRound } from "lucide-react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import SessionPicker from "./session-picker";
-import { CodesLink } from "@/components/codes/CodesLink";
 import { FirstTimeHint } from "@/components/shared/FirstTimeHint";
 import { getGreeting } from "./format";
+import { kicker, press, pressQuiet, sm } from "@/components/design/kit";
 
 export default function HubHeader({
   firstName,
@@ -56,12 +57,13 @@ export default function HubHeader({
       : currentDate.toLocaleDateString(undefined, { month: "long", year: "numeric" });
 
   return (
-    <header className="flex flex-col 2xl:flex-row 2xl:items-center justify-between gap-md bg-surface-container-lowest p-lg rounded-xl border border-outline-variant">
+    <header className="flex flex-col md:flex-row md:items-end justify-between gap-md pt-sm pb-xs">
       {/* The greeting keeps its line (from sm up). The controls sit under it,
           left-aligned, until the screen is wide enough for both side by side. */}
-      <div className="flex flex-col gap-1 min-w-0 2xl:shrink-0">
+      <div className="flex flex-col gap-1 min-w-0 md:shrink-0">
+        <p className={kicker}>Your Hub</p>
         <div className="flex items-center gap-sm flex-wrap">
-          <h1 className="text-headline-lg font-serif font-bold text-on-surface sm:whitespace-nowrap">
+          <h1 className="text-[clamp(1.9rem,3vw,2.5rem)] leading-tight font-semibold tracking-[-0.03em] text-on-surface sm:whitespace-nowrap">
             {getGreeting(now)}{firstName ? `, ${firstName}` : ""}
           </h1>
           {isGuest && (
@@ -88,33 +90,71 @@ export default function HubHeader({
         </div>
       </div>
 
-      {/* Two rows: the calendar and Add item on the first; sharing, import/sync and feedback on the second. */}
-      <div className="flex flex-col gap-sm">
+      {/* Add item and Share a set up front; the rest in More. The week controls
+          live in the calendar's own toolbar from md up, so here they show on
+          phones only (the day list there has none). */}
+      <div className="flex flex-col gap-sm items-start xl:items-end">
         <div className="flex flex-wrap items-center gap-sm">
-          <div className="inline-flex p-1 rounded-lg bg-surface-container text-on-surface-variant text-label-md">
-            <button
-              type="button"
-              onClick={() => onChangeView("week")}
-              aria-pressed={view === "week"}
-              className={`px-sm py-1 rounded-md font-semibold transition-all cursor-pointer ${
-                view === "week" ? "bg-surface-container-lowest text-primary shadow-xs" : "hover:text-primary"
-              }`}
+          {!isGuest && onShareSet && (
+            <FirstTimeHint
+              id="share-set"
+              pending={shareSetHint}
+              placement="bottom-start"
+              text="Revising with friends? Share a date range of your Hub as one code: they get a copy, on your dates or starting the day they pick."
             >
-              Week
-            </button>
-            <button
-              type="button"
-              onClick={() => onChangeView("month")}
-              aria-pressed={view === "month"}
-              className={`px-sm py-1 rounded-md font-semibold transition-all cursor-pointer ${
-                view === "month" ? "bg-surface-container-lowest text-primary shadow-xs" : "hover:text-primary"
-              }`}
-            >
-              Month
-            </button>
-          </div>
+              <button type="button" onClick={onShareSet} className={`${pressQuiet} ${sm} cursor-pointer`}>
+                <Share2 size={16} />
+                Share a set
+              </button>
+            </FirstTimeHint>
+          )}
 
-          <div className="flex items-center gap-1 bg-surface-container-low px-1 py-1 rounded-lg border border-outline-variant/50">
+          <MoreMenu>
+            {!isGuest && onSets && (
+              <MenuItem onClick={onSets}>
+                <CalendarRange size={16} /> Your sets
+              </MenuItem>
+            )}
+            <MenuItem onClick={onImport}>
+              <Upload size={16} /> Import
+            </MenuItem>
+            <MenuItem onClick={onSyncCalendar}>
+              <CalendarSync size={16} /> Sync to calendar
+            </MenuItem>
+            {!isGuest && (
+              <Link href="/codes" role="menuitem" className={menuItem}>
+                <Ticket size={16} /> Codes
+              </Link>
+            )}
+            {/* The Hub is the newest, least-tested part of the app: a visible way to report a problem. */}
+            <Link href="/feedback" role="menuitem" className={menuItem}>
+              <Flag size={16} /> Feedback
+            </Link>
+          </MoreMenu>
+
+          <button type="button" onClick={onAddItem} className={`${press} ${sm} cursor-pointer`}>
+            <Plus size={18} />
+            Add item
+          </button>
+        </div>
+
+        <div className="md:hidden flex flex-wrap items-center gap-sm">
+          <div className="inline-flex p-1 rounded-lg bg-surface-container text-on-surface-variant text-label-md">
+            {(["week", "month"] as const).map((v) => (
+              <button
+                key={v}
+                type="button"
+                onClick={() => onChangeView(v)}
+                aria-pressed={view === v}
+                className={`px-sm py-1 rounded-md font-semibold capitalize transition-all cursor-pointer ${
+                  view === v ? "bg-surface-container-lowest text-primary shadow-xs" : "hover:text-primary"
+                }`}
+              >
+                {v}
+              </button>
+            ))}
+          </div>
+          <div className="flex items-center gap-1 bg-surface-container-lowest px-1 py-1 rounded-lg border border-outline-variant">
             <button
               type="button"
               onClick={onPrev}
@@ -142,79 +182,63 @@ export default function HubHeader({
               {rangeLabel}
             </span>
           </div>
-
-          <button
-            type="button"
-            onClick={onAddItem}
-            className="flex items-center gap-1.5 bg-primary hover:opacity-90 text-on-primary px-md py-2 rounded-lg text-label-md font-semibold shadow-sm transition-opacity cursor-pointer"
-          >
-            <Plus size={18} />
-            Add item
-          </button>
-        </div>
-
-        <div className="flex flex-wrap items-center gap-sm">
-          {!isGuest && onShareSet && (
-            <FirstTimeHint
-              id="share-set"
-              pending={shareSetHint}
-              placement="bottom-start"
-              text="Revising with friends? Share a date range of your Hub as one code: they get a copy, on your dates or starting the day they pick."
-            >
-              <button
-                type="button"
-                onClick={onShareSet}
-                className="flex items-center gap-1.5 bg-surface-container hover:bg-surface-container-high text-on-surface-variant px-md py-2 rounded-lg text-label-md font-semibold transition-colors cursor-pointer"
-              >
-                <Share2 size={16} />
-                Share a set
-              </button>
-            </FirstTimeHint>
-          )}
-
-          {!isGuest && onSets && (
-            <button
-              type="button"
-              onClick={onSets}
-              className="flex items-center gap-1.5 bg-surface-container hover:bg-surface-container-high text-on-surface-variant px-md py-2 rounded-lg text-label-md font-semibold transition-colors cursor-pointer"
-            >
-              <CalendarRange size={16} />
-              Sets
-            </button>
-          )}
-
-          {!isGuest && <CodesLink />}
-
-          <button
-            type="button"
-            onClick={onImport}
-            className="flex items-center gap-1.5 bg-surface-container hover:bg-surface-container-high text-on-surface-variant px-md py-2 rounded-lg text-label-md font-semibold transition-colors cursor-pointer"
-          >
-            <Upload size={18} />
-            Import
-          </button>
-
-          <button
-            type="button"
-            onClick={onSyncCalendar}
-            className="flex items-center gap-1.5 bg-surface-container hover:bg-surface-container-high text-on-surface-variant px-md py-2 rounded-lg text-label-md font-semibold transition-colors cursor-pointer"
-          >
-            <CalendarSync size={18} />
-            Sync to calendar
-          </button>
-
-          {/* The Hub is the newest, least-tested part of the app — a visible
-              way to report a problem, same link as Roadmap's "Submit
-              Feedback" button. */}
-          <Link
-            href="/feedback"
-            className="flex items-center gap-1.5 text-on-surface-variant hover:text-primary px-sm py-2 text-label-md font-medium transition-colors"
-          >
-            <Flag size={16} />
-            Feedback
-          </Link>
         </div>
       </div>
     </header>
+  );
+}
+
+const menuItem =
+  "flex w-full items-center gap-sm rounded-md px-sm py-2 text-left text-label-lg font-medium text-on-surface hover:bg-surface-container cursor-pointer";
+
+function MenuItem({ onClick, children }: { onClick: () => void; children: ReactNode }) {
+  return (
+    <button type="button" role="menuitem" onClick={onClick} className={menuItem}>
+      {children}
+    </button>
+  );
+}
+
+/** "More": the Hub's less-used tools in one small menu. Closes on a pick, outside click or Escape. */
+function MoreMenu({ children }: { children: ReactNode }) {
+  const [open, setOpen] = useState(false);
+  const box = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!open) return;
+    const away = (e: MouseEvent) => {
+      if (!box.current?.contains(e.target as Node)) setOpen(false);
+    };
+    const esc = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setOpen(false);
+    };
+    document.addEventListener("mousedown", away);
+    document.addEventListener("keydown", esc);
+    return () => {
+      document.removeEventListener("mousedown", away);
+      document.removeEventListener("keydown", esc);
+    };
+  }, [open]);
+  return (
+    <div className="relative" ref={box}>
+      <button
+        type="button"
+        onClick={() => setOpen((o) => !o)}
+        aria-haspopup="menu"
+        aria-expanded={open}
+        className={`${pressQuiet} ${sm} cursor-pointer`}
+      >
+        <MoreHorizontal size={18} />
+        More
+      </button>
+      {open && (
+        <div
+          role="menu"
+          onClick={() => setOpen(false)}
+          className="absolute right-0 md:right-0 top-full mt-xs z-40 w-56 rounded-xl border border-outline-variant bg-surface-raised glass p-1 shadow-[0_18px_40px_-20px_rgb(12_18_34/0.4)]"
+        >
+          {children}
+        </div>
+      )}
+    </div>
   );
 }

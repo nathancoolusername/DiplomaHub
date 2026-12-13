@@ -19,7 +19,7 @@ export function PageHeader({
   return (
     <div className="flex flex-wrap items-end justify-between gap-md">
       <div className="flex flex-col gap-xs">
-        <h2 className="font-serif font-bold text-headline-lg text-on-surface">{title}</h2>
+        <h2 className="font-semibold tracking-[-0.02em] text-headline-lg text-on-surface">{title}</h2>
         {description && <p className="text-body-md text-on-surface-variant max-w-160">{description}</p>}
       </div>
       {right}
@@ -61,12 +61,12 @@ export function StatCard({
 }) {
   return (
     <div
-      className={`flex flex-col gap-xs rounded-2xl border p-lg min-w-0 ${
+      className={`flex flex-col gap-xs rounded-xl border p-lg min-w-0 ${
         accent ? "bg-primary text-on-primary border-primary" : "bg-surface-container-lowest border-outline-variant text-on-surface"
       }`}
     >
       <p className={`text-label-md font-semibold ${accent ? "text-on-primary/80" : "text-on-surface-variant"}`}>{label}</p>
-      <p className="font-serif font-bold text-display-lg leading-none tabular-nums">
+      <p className="font-semibold tracking-[-0.02em] text-display-lg leading-none tabular-nums">
         {typeof value === "number" ? value.toLocaleString() : value}
       </p>
       {hint && <p className={`text-label-md ${accent ? "text-on-primary/80" : "text-on-surface-variant"}`}>{hint}</p>}
@@ -90,9 +90,9 @@ export function Panel({
   className?: string;
 }) {
   return (
-    <section className={`flex flex-col gap-md rounded-2xl border border-outline-variant bg-surface-container-lowest p-lg min-w-0 ${className}`}>
+    <section className={`flex flex-col gap-md rounded-xl border border-outline-variant bg-surface-container-lowest p-lg min-w-0 ${className}`}>
       <div>
-        <h3 className="font-serif font-bold text-headline-md text-on-surface">{title}</h3>
+        <h3 className="font-semibold tracking-[-0.02em] text-headline-md text-on-surface">{title}</h3>
         {description && <p className="text-label-md text-on-surface-variant">{description}</p>}
       </div>
       {children}
@@ -107,7 +107,7 @@ export function Empty({ children }: { children: React.ReactNode }) {
 /** Shown when a stats call fails: nearly always because migration 19 (or 17/18) hasn't been run yet. */
 export function StatsError({ error }: { error: string }) {
   return (
-    <div role="alert" className="rounded-2xl border border-error bg-error-container text-on-error-container p-lg flex flex-col gap-xs">
+    <div role="alert" className="rounded-xl border border-error bg-error-container text-on-error-container p-lg flex flex-col gap-xs">
       <p className="font-semibold">Couldn&apos;t load these numbers.</p>
       <p className="text-body-md">
         {error}. If it says a function doesn&apos;t exist, run the latest migrations in <code>supabase/migrations</code> (see the README).

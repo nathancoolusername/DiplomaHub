@@ -1,5 +1,6 @@
 "use client";
 
+import { md, pressQuiet } from "@/components/design/kit";
 import { useFormStatus } from "react-dom";
 import { signInWithGoogle } from "@/app/auth/actions";
 import { Spinner } from "@/components/spinner";
@@ -14,7 +15,7 @@ function Submit() {
     <button
       type="submit"
       disabled={pending}
-      className="w-full inline-flex items-center justify-center gap-sm py-2.5 rounded-lg border border-outline-variant bg-surface-container-lowest text-on-surface font-semibold hover:bg-surface-container-low disabled:opacity-60 cursor-pointer"
+      className={`${pressQuiet} ${md} w-full cursor-pointer`}
     >
       {pending ? <Spinner size={18} /> : <GoogleMark />}
       Continue with Google

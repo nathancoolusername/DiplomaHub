@@ -19,7 +19,6 @@ const NO_PREFETCH = new Set(["/hub"]);
 
 // `also`: other routes that light up this item (Pro covers Bro and reviews; Games covers every game).
 const navLinks: { label: string; href: string; also?: string[] }[] = [
-  { label: "Home", href: "/" },
   { label: "Hub", href: "/hub" },
   { label: "Practice", href: "/practice" },
   { label: "Pro", href: "/pro", also: ["/bro", "/review"] },
@@ -27,7 +26,7 @@ const navLinks: { label: string; href: string; also?: string[] }[] = [
   { label: "Games", href: "/games", also: ["/forty-five", "/play", "/flags"] },
   { label: "Resources", href: "/resources" },
   { label: "Articles", href: "/articles" },
-  // Roadmap and About live in the footer.
+  // The logo is the way home. Roadmap and About live in the footer.
 ];
 
 function isActiveLink(link: (typeof navLinks)[number], pathname: string): boolean {
@@ -55,10 +54,9 @@ export default function Navbar({ authSlot }: { authSlot: React.ReactNode }) {
                     key={link.href}
                     href={link.href}
                     prefetch={NO_PREFETCH.has(link.href) ? false : undefined}
+                    aria-current={isActive ? "page" : undefined}
                     className={`text-body-md transition-colors ${
-                      isActive
-                        ? "text-primary font-bold border-b-2 border-primary pb-1"
-                        : "text-on-surface-variant hover:text-primary"
+                      isActive ? "text-on-surface font-semibold" : "text-on-surface-variant hover:text-on-surface"
                     }`}
                   >
                     {link.label}
@@ -76,7 +74,7 @@ export default function Navbar({ authSlot }: { authSlot: React.ReactNode }) {
             <MidnightTip />
             {/* On phones the theme picker lives in the menu, away from the logo. */}
             <div className="hidden lg:block">
-              <ThemeSwitcher tip />
+              <ThemeSwitcher tip compact />
             </div>
             {authSlot}
             <button

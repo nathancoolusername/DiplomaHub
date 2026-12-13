@@ -1,6 +1,6 @@
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
-import { FinalCta, Hero, LibrarySection, Loop, ProSection, Stats, StayOnTrack, TryIt } from "@/components/home/system/sections";
+import { FinalCta, Hero, LibrarySection, Loop, MarkedFan, ProSection } from "@/components/home/system/sections";
 import { WrappedSection } from "@/components/home/system/WrappedSection";
 
 export const metadata: Metadata = { title: "Homepage preview (dev)", robots: { index: false } };
@@ -12,11 +12,9 @@ export default function HomePreviewPage() {
   return (
     <main className="bg-surface">
       <Hero />
-      <Stats />
-      <TryIt />
+      <MarkedFan />
       <Loop />
       <LibrarySection />
-      <StayOnTrack />
       <WrappedSection />
       <ProSection />
       <FinalCta />

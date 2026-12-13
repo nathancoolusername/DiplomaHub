@@ -35,14 +35,14 @@ export function SubjectCard({
 
   return (
     <article
-      className={`group relative rounded-2xl bg-surface-container-lowest border border-outline-variant flex flex-col gap-sm hover:border-primary transition-colors ${
+      className={`group relative rounded-lg bg-surface-container-lowest border border-outline-variant flex flex-col gap-sm hover:border-primary transition-colors ${
         compact ? "p-md" : "p-lg min-h-40"
       }`}
     >
       <header className="flex items-start justify-between gap-sm">
-        <h3 className={`font-serif font-bold text-on-surface leading-snug ${compact ? "text-body-md" : "text-body-lg"}`}>
+        <h3 className={`font-semibold tracking-[-0.02em] text-on-surface leading-snug ${compact ? "text-body-md" : "text-body-lg"}`}>
           {/* Stretched link: the whole card opens the subject page. */}
-          <Link href={links.subject(us.subject.id)} className="after:absolute after:inset-0 after:rounded-2xl focus-visible:outline-none">
+          <Link href={links.subject(us.subject.id)} className="after:absolute after:inset-0 after:rounded-lg focus-visible:outline-none">
             {compact ? us.subject.shortName : us.subject.name}
           </Link>
         </h3>

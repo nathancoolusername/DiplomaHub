@@ -13,6 +13,7 @@ import { partHeading } from "../player/question-format";
 import { EssayMarking } from "./EssayMarking";
 import { McqReview } from "./McqReview";
 import { Spinner } from "@/components/spinner";
+import { pageTitle } from "@/components/design/kit";
 
 /**
  * After finishing: every written answer that wasn't marked during the set
@@ -80,10 +81,10 @@ export function MarkingStep({ result, isPro = false }: { result: AttemptResult; 
   const possible = toMark.reduce((s, i) => s + i.question.totalMarks, 0);
 
   return (
-    <div className="max-w-[900px] mx-auto px-md py-xl flex flex-col gap-lg pb-32">
+    <div className="max-w-[900px] mx-auto px-md md:px-xl py-12 md:py-14 flex flex-col gap-lg pb-32">
       <header className="flex flex-col gap-xs">
         <p className="text-label-md text-on-surface-variant">{result.set.title}</p>
-        <h1 className="font-serif font-bold text-headline-lg text-on-surface">Mark your answers</h1>
+        <h1 className={pageTitle}>Mark your answers</h1>
         <p className="text-body-md text-on-surface-variant">
           Tick each mark your working earns, and for essays pick the band and mark that fit best, like an examiner would.
           {mcqCount > 0 && ` ${plural(mcqCount, "multiple-choice question was", "multiple-choice questions were")} marked automatically.`}
@@ -92,8 +93,8 @@ export function MarkingStep({ result, isPro = false }: { result: AttemptResult; 
       </header>
 
       {mcqs.length > 0 && (
-        <section aria-labelledby="mcq-marked" className="rounded-2xl bg-surface-container-lowest border border-outline-variant">
-          <h2 id="mcq-marked" className="px-lg pt-md pb-xs font-serif font-bold text-on-surface">
+        <section aria-labelledby="mcq-marked" className="rounded-lg bg-surface-container-lowest border border-outline-variant">
+          <h2 id="mcq-marked" className="px-lg pt-md pb-xs font-semibold tracking-[-0.02em] text-on-surface">
             Multiple choice{" "}
             <span className="font-sans text-label-md font-normal text-on-surface-variant">
               {mcqs.filter((i) => (i.answer.marksAwarded ?? 0) > 0).length} of {mcqs.length} right
@@ -153,9 +154,9 @@ export function MarkingStep({ result, isPro = false }: { result: AttemptResult; 
         const { question, answer, markscheme } = item;
         const n = result.items.findIndex((i) => i.question.id === question.id) + 1;
         return (
-          <article key={question.id} className="rounded-2xl bg-surface-container-lowest border border-outline-variant p-lg flex flex-col gap-md">
+          <article key={question.id} className="rounded-lg bg-surface-container-lowest border border-outline-variant p-lg flex flex-col gap-md">
             <div className="flex items-center justify-between">
-              <h2 className="font-serif font-bold text-on-surface">Question {n}</h2>
+              <h2 className="font-semibold tracking-[-0.02em] text-on-surface">Question {n}</h2>
               <div className="flex items-center gap-sm">
                 <AskBroButton attemptId={result.attempt.id} questionId={question.id} label={`Question ${n}`} isPro={isPro} />
                 <span className="text-label-md font-semibold tabular-nums text-on-surface">

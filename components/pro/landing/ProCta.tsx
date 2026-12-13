@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 import type { SignupPlan } from "@/lib/campaign";
+import { press, pressQuiet } from "@/components/design/kit";
 
 // One call to action for the whole /pro page: same size, colour and words
 // everywhere it appears (hero, plans, final band, the sticky bar on phones),
@@ -12,11 +13,10 @@ export function joinHref(signedIn: boolean, plan?: SignupPlan): string {
   return signedIn ? path : `/login?next=${encodeURIComponent(path)}`;
 }
 
-export const ctaClass =
-  "inline-flex items-center justify-center gap-sm text-center sm:whitespace-nowrap rounded-xl bg-primary text-on-primary px-lg sm:px-xl py-md text-body-lg font-bold shadow-lg shadow-primary/25 transition hover:opacity-95 hover:-translate-y-px active:translate-y-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary";
+/** The kit's navy press button, at the page's one big size. */
+export const ctaClass = `${press} gap-sm text-center sm:whitespace-nowrap px-lg sm:px-xl py-3 text-body-lg`;
 
-export const ctaSecondaryClass =
-  "inline-flex items-center justify-center gap-sm text-center sm:whitespace-nowrap rounded-xl border border-outline-variant bg-surface-container-lowest text-on-surface px-lg sm:px-xl py-md text-body-lg font-bold transition hover:bg-surface-container focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary";
+export const ctaSecondaryClass = `${pressQuiet} gap-sm text-center sm:whitespace-nowrap px-lg sm:px-xl py-3 text-body-lg`;
 
 export function ProCta({
   href,

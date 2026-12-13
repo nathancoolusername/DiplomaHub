@@ -2,10 +2,12 @@
 
 import type { McqOption } from "@/lib/data/types";
 import { MathMarkdown } from "@/components/shared/MathMarkdown";
+import { hand, PenMark, vars } from "@/components/home/marked/pen";
 
 /**
- * Four option cards. With instant feedback (once the right option is known),
- * the right answer turns teal and a wrong pick turns amber, and choices lock.
+ * Four options, like an answer sheet: the picked letter is circled in ink. With
+ * instant feedback (once the right option is known) the examiner's red pen ticks
+ * the right answer and crosses a wrong pick, and choices lock.
  */
 export function McqAnswer({
   options,
@@ -28,13 +30,15 @@ export function McqAnswer({
         const isSelected = selected === option.key;
         const isCorrect = locked && option.key === correct;
         const isWrongPick = locked && isSelected && option.key !== correct;
+        // Quiet rows; the marks do the talking: the student's ink ring on their
+        // letter, then the examiner's red tick or cross once feedback shows.
         const tone = isCorrect
-          ? "border-secondary bg-secondary-container text-on-secondary-container"
+          ? "border-secondary/70 bg-secondary-container/40"
           : isWrongPick
-            ? "border-tertiary bg-tertiary-container text-on-tertiary-container"
+            ? "border-pen/50 bg-pen/5"
             : isSelected
-              ? "border-primary bg-primary-fixed text-on-primary-fixed"
-              : "border-outline-variant bg-surface-container-lowest text-on-surface hover:border-primary";
+              ? "border-primary bg-primary/5"
+              : "border-outline-variant bg-surface-container-lowest hover:border-primary/60 hover:bg-surface-container-low";
         return (
           <button
             key={option.key}
@@ -43,20 +47,34 @@ export function McqAnswer({
             aria-checked={isSelected}
             disabled={locked}
             onClick={() => onSelect(option.key)}
-            className={`flex items-center gap-md rounded-xl border-2 px-md py-sm text-left transition-colors cursor-pointer disabled:cursor-default ${tone}`}
+            className={`flex items-center gap-md rounded-lg border px-md py-sm text-left text-on-surface transition-colors cursor-pointer disabled:cursor-default ${tone}`}
           >
-            <span
-              className={`w-8 h-8 shrink-0 rounded-[50%] flex items-center justify-center font-bold text-label-md ${
-                isSelected || isCorrect ? "bg-current/15" : "bg-surface-container"
-              }`}
-            >
+            <span className={`relative w-8 h-8 shrink-0 flex items-center justify-center font-semibold text-body-md ${isSelected ? "text-primary" : "text-on-surface-variant"}`}>
               {option.key}
+              {isSelected && (
+                <svg key={option.key} className="absolute -inset-1 overflow-visible" viewBox="0 0 40 40" aria-hidden="true">
+                  <path
+                    className="dm-draw"
+                    style={vars({ "--t": "420ms" })}
+                    pathLength={1}
+                    d="M21 5 C 10 4, 4 12, 5 21 C 6 31, 14 36, 22 35 C 31 34, 36 27, 35 18 C 34 10, 27 5, 17 6"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="2.2"
+                    strokeLinecap="round"
+                  />
+                </svg>
+              )}
             </span>
             <span className="text-body-lg">
               <MathMarkdown inline>{option.textMd}</MathMarkdown>
             </span>
-            {isCorrect && <span className="ml-auto text-label-sm font-bold">Correct answer</span>}
-            {isWrongPick && <span className="ml-auto text-label-sm font-bold">Your answer</span>}
+            {(isCorrect || isWrongPick) && (
+              <span className="ml-auto flex items-center gap-xs shrink-0">
+                <span className={`${hand} text-[1.3rem] leading-none text-pen`}>{isCorrect ? "correct answer" : "your answer"}</span>
+                <PenMark right={isCorrect} size={28} />
+              </span>
+            )}
           </button>
         );
       })}

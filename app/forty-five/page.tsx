@@ -5,6 +5,7 @@ import { getTodayPuzzle, publicPuzzle } from "@/lib/forty-five/server";
 import { FORTY_FIVE } from "@/lib/forty-five/config";
 import { TIERS, type Tier } from "@/lib/forty-five/tiers";
 import { Game } from "@/components/forty-five/Game";
+import { pageLede, pageTitle } from "@/components/design/kit";
 
 export const metadata: Metadata = {
   title: "Forty-Five: the daily IB word puzzle",
@@ -25,9 +26,9 @@ export default async function FortyFivePage() {
   return (
     <div className="max-w-[720px] mx-auto px-sm sm:px-md py-lg md:py-xl flex flex-col gap-lg">
       <header className="flex flex-col gap-xs text-center">
-        <p className="text-label-md font-semibold text-primary uppercase tracking-wide">Daily puzzle</p>
-        <h1 className="font-serif font-bold text-headline-lg md:text-display-lg text-on-surface">{puzzle ? `Forty-Five #${puzzle.number}` : "Forty-Five"}</h1>
-        <p className="text-body-md text-on-surface-variant">Sixteen words from across the IB hide four groups of four. Some words fit more than one subject.</p>
+        <p className="text-label-md font-semibold text-primary">Daily puzzle</p>
+        <h1 className={pageTitle}>{puzzle ? `Forty-Five #${puzzle.number}` : "Forty-Five"}</h1>
+        <p className={pageLede}>Sixteen words from across the IB hide four groups of four. Some words fit more than one subject.</p>
         <p>
           <Link href="/forty-five/archive" className="text-label-md font-semibold text-primary hover:underline">
             Missed a day? Play past puzzles →
@@ -38,7 +39,7 @@ export default async function FortyFivePage() {
       {puzzle ? (
         <Game key={puzzle.id} puzzle={publicPuzzle(puzzle)} signedIn={!!userId} />
       ) : (
-        <p className="rounded-2xl border border-outline-variant bg-surface-container-lowest p-xl text-center text-body-md text-on-surface-variant">
+        <p className="rounded-lg border border-outline-variant bg-surface-container-lowest p-xl text-center text-body-md text-on-surface-variant">
           No puzzle today, sorry. Check back after 00:00 UTC.
         </p>
       )}
@@ -51,7 +52,7 @@ export default async function FortyFivePage() {
         and we&apos;ll fix it. Not affiliated with the IB.
       </p>
 
-      <details className="rounded-2xl border border-outline-variant bg-surface-container-lowest p-md text-body-md text-on-surface">
+      <details className="rounded-lg border border-outline-variant bg-surface-container-lowest p-md text-body-md text-on-surface">
         <summary className="cursor-pointer font-semibold">How to play</summary>
         <ul className="mt-sm flex flex-col gap-xs list-disc pl-lg text-on-surface-variant">
           <li>Pick four words you think share a link, then press Check.</li>

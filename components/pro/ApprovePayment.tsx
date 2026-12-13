@@ -55,13 +55,13 @@ export function ApprovePayment({ amount, deadline, method, declined }: Props) {
   }
 
   return (
-    <section className="rounded-3xl border-2 border-primary bg-primary/5 p-lg md:p-xl flex flex-col gap-md" aria-labelledby="approve-heading">
+    <section className="rounded-xl border-2 border-primary bg-primary/5 p-lg md:p-xl flex flex-col gap-md" aria-labelledby="approve-heading">
       <div className="flex items-start gap-md">
-        <span className="shrink-0 w-11 h-11 rounded-2xl bg-primary text-on-primary flex items-center justify-center" aria-hidden="true">
+        <span className="shrink-0 w-11 h-11 rounded-lg bg-primary text-on-primary flex items-center justify-center" aria-hidden="true">
           <ShieldCheck size={22} />
         </span>
         <div className="flex flex-col gap-xs">
-          <h2 id="approve-heading" className="font-serif font-bold text-headline-md text-on-surface">
+          <h2 id="approve-heading" className="font-semibold tracking-[-0.02em] text-headline-md text-on-surface">
             {declined ? "Your payment didn't go through" : "Approve your payment"}
           </h2>
           <p className="text-body-md text-on-surface-variant">

@@ -50,26 +50,28 @@
   --color-error-container: #ffdad6;
   --color-on-error-container: #93000a;
 
-  --color-background: #f8f9ff;
+  /* Light surfaces are neutral greys (were Material's blue tints), so the
+     accent colour is the only colour that carries meaning. */
+  --color-background: #fafafb;
   --color-on-background: #0b1c30;
   --color-page: #ffffff;
-  --color-surface: #f8f9ff;
+  --color-surface: #fafafb;
   --color-on-surface: #0b1c30;
-  --color-surface-dim: #cbdbf5;
-  --color-surface-bright: #f8f9ff;
-  --color-surface-variant: #d3e4fe;
+  --color-surface-dim: #dcdfe5;
+  --color-surface-bright: #fafafb;
+  --color-surface-variant: #e6e8ed;
   --color-on-surface-variant: #444654;
   --color-surface-container-lowest: #ffffff;
-  --color-surface-container-low: #eff4ff;
-  --color-surface-container: #e5eeff;
-  --color-surface-container-high: #dce9ff;
-  --color-surface-container-highest: #d3e4fe;
+  --color-surface-container-low: #f4f5f7;
+  --color-surface-container: #eef0f3;
+  --color-surface-container-high: #e7e9ed;
+  --color-surface-container-highest: #e0e3e8;
   --color-surface-raised: #ffffff;
   --color-inverse-surface: #213145;
-  --color-inverse-on-surface: #eaf1ff;
+  --color-inverse-on-surface: #eef0f3;
 
   --color-outline: #747685;
-  --color-outline-variant: #c4c5d6;
+  --color-outline-variant: #d8dbe1;
   --color-surface-tint: #2f53ce;
 
   /* Shadows and modal backdrops are mixed from this (e.g. 70% scrim). */
@@ -84,20 +86,36 @@
 
   /* One-off accents */
   --color-like: #f50707;
+  /* The examiner's red pen (homepage marking) and the exam booklet's margin line. */
+  --color-pen: #d93a2f;
+  --color-margin: #f3c9c5;
   --color-chart-1: #2f53ce;
   --color-chart-2: #00a294;
   --color-chart-3: #c9820a;
 }
 
 @theme inline {
-  --font-sans: "Inter", sans-serif;
-  --font-serif: "Merriweather", serif;
+  --font-sans: "Figtree", "Figtree Fallback", sans-serif;
+  /* "serif" is a legacy name: headings now use the same family as text. */
+  --font-serif: "Figtree", "Figtree Fallback", sans-serif;
 
+  /* One short radius scale: 4 / 8 / 12 / 16. 2xl and 3xl used to be 16 and
+     24px, which made every panel a soft pillow; they now top out at 16. */
   --radius: 0.125rem;
   --radius-lg: 0.25rem;
   --radius-xl: 0.5rem;
   --radius-full: 0.75rem;
+  --radius-2xl: 0.75rem;
+  --radius-3xl: 1rem;
   /* Note: rounded-full is 12px here, not a circle; use rounded-[50%] for circles. */
+
+  /* Soft, low shadows: a panel should sit on the page, not float above it. */
+  --shadow-sm: 0 1px 2px 0 rgb(11 28 48 / 0.05);
+  --shadow-md: 0 2px 6px -1px rgb(11 28 48 / 0.07);
+  --shadow-lg: 0 4px 12px -2px rgb(11 28 48 / 0.08);
+  --shadow-xl: 0 8px 24px -6px rgb(11 28 48 / 0.10);
+  --shadow-2xl: 0 16px 40px -12px rgb(11 28 48 / 0.16);
+  --drop-shadow-xl: 0 6px 10px rgb(11 28 48 / 0.10);
 
   --spacing-xs: 0.25rem;
   --spacing-sm: 0.5rem;
@@ -128,6 +146,13 @@ body {
   color: var(--color-on-surface);
   font-family: var(--font-sans);
   overflow-x: hidden;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+/* Headings: slightly tighter spacing at large sizes. */
+.font-serif {
+  letter-spacing: -0.02em;
 }
 
 /* light-dark() (used by the subject colours) follows color-scheme. */
@@ -198,6 +223,8 @@ body {
   --color-surface-tint: #5b8cff;
 
   --color-scrim: #000000;
+  --color-pen: #ff8a7f;
+  --color-margin: rgb(255 138 127 / 0.28);
   --color-switch-thumb: #e6eaf2;
 
   --color-strength-base: #5b8cff;
@@ -253,20 +280,20 @@ body {
   --color-background: #020a2a;
   --color-on-background: #eef2ff;
   --color-page: transparent;
-  --color-surface: rgba(2, 8, 32, 0.6);
+  --color-surface: rgba(2, 8, 32, 0.74);
   --color-on-surface: #eef2ff;
   --color-surface-dim: #020a2a;
   --color-surface-bright: rgba(255, 255, 255, 0.1);
   --color-surface-variant: rgba(255, 255, 255, 0.1);
   --color-on-surface-variant: #a9b4d6;
-  --color-surface-container-lowest: rgba(255, 255, 255, 0.05);
-  --color-surface-container-low: rgba(255, 255, 255, 0.04);
-  --color-surface-container: rgba(255, 255, 255, 0.07);
-  --color-surface-container-high: rgba(255, 255, 255, 0.09);
-  --color-surface-container-highest: rgba(255, 255, 255, 0.12);
+  --color-surface-container-lowest: rgba(255, 255, 255, 0.08);
+  --color-surface-container-low: rgba(255, 255, 255, 0.06);
+  --color-surface-container: rgba(255, 255, 255, 0.1);
+  --color-surface-container-high: rgba(255, 255, 255, 0.12);
+  --color-surface-container-highest: rgba(255, 255, 255, 0.15);
   /* Menus, dialogs and the Bro bar: opaque enough to read over content,
      paired with the .glass blur below. */
-  --color-surface-raised: rgba(14, 24, 60, 0.92);
+  --color-surface-raised: rgba(14, 24, 60, 0.96);
   --color-inverse-surface: #eef2ff;
   --color-inverse-on-surface: #020a2a;
 
@@ -275,6 +302,8 @@ body {
   --color-surface-tint: #8fb3ff;
 
   --color-scrim: #000000;
+  --color-pen: #ff8a7f;
+  --color-margin: rgb(255 138 127 / 0.28);
   --color-switch-thumb: #eef2ff;
 
   --color-strength-base: #8fb3ff;
@@ -1000,3 +1029,29 @@ main > :is(.h-full, .min-h-full) {
 @keyframes dh-wrap-in { from { opacity: 0; transform: translateY(14px) scale(0.98); } to { opacity: 1; transform: none; } }
 .dh-wrap-in { animation: dh-wrap-in 420ms cubic-bezier(0.2, 0.8, 0.2, 1); }
 @media (prefers-reduced-motion: reduce) { .dh-wrap-in { animation: none; } }
+
+/* Homepage motion (the marked-paper design): text rises in, the red pen draws
+   itself, the paper stack floats. Off under prefers-reduced-motion. */
+@keyframes dm-rise { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+@keyframes dm-draw { to { stroke-dashoffset: 0; } }
+@keyframes dm-float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-8px); } }
+@keyframes dm-pop { 0% { opacity: 0; transform: scale(0.6) rotate(-8deg); } 70% { opacity: 1; transform: scale(1.08) rotate(-3deg); } 100% { opacity: 1; transform: scale(1) rotate(-3deg); } }
+.dm-rise { animation: dm-rise 700ms cubic-bezier(0.2, 0.8, 0.2, 1) both; animation-delay: var(--d, 0ms); }
+.dm-draw { stroke-dasharray: 1; stroke-dashoffset: 1; animation: dm-draw var(--t, 700ms) cubic-bezier(0.6, 0, 0.3, 1) forwards; animation-delay: var(--d, 0ms); }
+.dm-float { animation: dm-float 7s ease-in-out infinite; }
+.dm-float:hover, .dm-float:focus-within { animation-play-state: paused; }
+@keyframes dm-sheet-in { from { transform: translate3d(14px, 14px, -60px) rotate(2deg); } to { transform: none; } }
+@keyframes dm-sheet-out {
+  0% { transform: none; opacity: 1; }
+  45% { transform: translate3d(62%, -4%, 40px) rotate(7deg); opacity: 1; }
+  100% { transform: translate3d(14px, 14px, -80px) rotate(2deg); opacity: 0; }
+}
+.dm-sheet-in { animation: dm-sheet-in 700ms cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+.dm-sheet-out { animation: dm-sheet-out 700ms cubic-bezier(0.45, 0, 0.25, 1) both; }
+.dm-pop { animation: dm-pop 420ms cubic-bezier(0.2, 0.8, 0.2, 1) both; animation-delay: var(--d, 0ms); }
+@media (prefers-reduced-motion: reduce) {
+  .dm-rise, .dm-pop, .dm-float, .dm-sheet-in { animation: none; }
+  .dm-sheet-out { display: none; }
+  .dm-draw { animation: none; stroke-dashoffset: 0; }
+  .dm-motion, .dm-motion * { transition: none !important; }
+}

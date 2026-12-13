@@ -66,7 +66,7 @@ export default function ResetPreview() {
           <ResetBanner doneWeeks={[]} previewDate={sunday} />
         </section>
         <header className="flex flex-col gap-xs pt-lg border-t border-outline-variant">
-          <p className="text-label-md font-bold uppercase tracking-[0.15em] text-primary">Sunday Reset</p>
+          <p className="text-label-md font-bold text-primary">Sunday Reset</p>
           <h1 className="font-serif font-bold text-headline-lg md:text-display-lg text-on-surface">Ten minutes. A calm week after it.</h1>
           <p className="text-body-lg text-on-surface-variant">Look back, look ahead, and put a few short sessions where they count.</p>
         </header>

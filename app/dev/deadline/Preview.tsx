@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { DeadlineRoom } from "@/components/deadline/DeadlineRoom";
 import { makeTypingStore } from "@/lib/deadline/useRoom";
-import { BONUS_EVERY, FLAGS_SUBJECT, GRACE_MS, MAX_EXTENSIONS, OVERTIME_AFTER_MS, OVERTIME_STEP_MS, START_EXTENSIONS, turnMsAt } from "@/lib/deadline/config";
+import { BONUS_EVERY, FLAGS_SUBJECT, GRACE_MS, MAX_EXTENSIONS, REVEAL_MS, OVERTIME_AFTER_MS, OVERTIME_STEP_MS, START_EXTENSIONS, turnMsAt } from "@/lib/deadline/config";
 import type { ChatMessage, Reaction, RoomActions, RoomPlayer, RoomRound, RoomState, SubmitResult } from "@/lib/deadline/types";
 
 // Dev-only: a small fake engine that follows the game's rules closely enough
@@ -67,7 +67,8 @@ function openRound(e: Engine, holder: string): Engine {
   const prev = e.state.round;
   const round: RoomRound = {
     id: uid(), prompt: PROMPTS[idx].text, subject: PROMPTS[idx].subject, prompt_no: (prev?.prompt_no ?? 0) + 1, holder_id: holder,
-    ...turnNow(e), fail_count: 0, failed_by: null, answers: [],
+    // A new prompt opens with the reveal (migration 20270116): its first turn starts REVEAL_MS later.
+    ...turnNow(e), turn_started_at: iso(Date.now() + REVEAL_MS), fail_count: 0, failed_by: null, answers: [],
   };
   return { ...e, used: [...e.used, idx], promptIdx: idx, turns: 0, state: { ...e.state, round } };
 }
@@ -131,6 +132,7 @@ function answer(e: Engine, who: string, text: string): { e: Engine; r: SubmitRes
   const s = e.state;
   const r = s.round!;
   if (r.holder_id !== who) return { e, r: { result: "not_your_turn" } };
+  if (Date.now() < Date.parse(r.turn_started_at)) return { e, r: { result: "too_early" } };
   if (Date.now() > Date.parse(r.turn_started_at) + r.turn_ms + GRACE_MS) return { e: timeout(e), r: { result: "too_late" } };
   const t = norm(text);
   const list = PROMPTS[e.promptIdx].answers;
@@ -184,7 +186,8 @@ export function DeadlinePreview() {
   useEffect(() => {
     if (!bots || !round || !holder || holder === ME || eng.state.room.status !== "playing") return;
     const slow = Math.random() < 0.18;
-    const wait = slow ? round.turn_ms + 600 : 1800 + Math.random() * (round.turn_ms - 3200);
+    const reveal = Math.max(0, Date.parse(round.turn_started_at) - Date.now()); // bots wait for Go too
+    const wait = reveal + (slow ? round.turn_ms + 600 : 1800 + Math.random() * (round.turn_ms - 3200));
     // The bot picks now and types it out letter by letter (everyone sees the holder typing).
     const left0 = PROMPTS[engRef.current.promptIdx].answers.filter(([a]) => !round.answers.some((x) => x.answer === a));
     const pick = left0.length ? left0[Math.floor(Math.random() * left0.length)][0] : "";

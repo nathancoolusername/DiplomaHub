@@ -4,6 +4,7 @@ import { getPastSets, getSavedSets, getViewer } from "@/lib/data";
 import { links } from "@/lib/practice/links";
 import { PastSets } from "@/components/shared/PastSets";
 import { YourSets } from "@/components/practice/sets/YourSets";
+import { pageTitle } from "@/components/design/kit";
 
 export const metadata: Metadata = { title: "Your sets" };
 
@@ -12,12 +13,12 @@ export const metadata: Metadata = { title: "Your sets" };
 export default async function YourSetsPage() {
   const [viewer, saved, past] = await Promise.all([getViewer(), getSavedSets(), getPastSets({ limit: 100 })]);
   return (
-    <div className="max-w-[1000px] mx-auto px-md py-xl flex flex-col gap-xl">
+    <div className="max-w-[1000px] mx-auto px-md md:px-xl py-12 md:py-14 flex flex-col gap-xl">
       <header className="flex flex-col gap-xs">
         <Link href={links.practice()} className="text-label-md font-semibold text-on-surface-variant hover:text-primary">
           ← Practice
         </Link>
-        <h1 className="font-serif font-bold text-headline-lg md:text-display-lg text-on-surface">Your sets</h1>
+        <h1 className={pageTitle}>Your sets</h1>
         <p className="text-body-md text-on-surface-variant">Your saved sets and every set you&apos;ve finished. Any of them can be a printable PDF.</p>
       </header>
       <YourSets sets={saved} isPro={viewer.isPro} />

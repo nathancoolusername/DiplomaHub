@@ -1,0 +1,35 @@
+/* A desk: grid paper under a warm lamp in the top-left corner, as in Deadline.
+   Paper cards placed on it get a soft shadow so they read as sheets lying on
+   the desk. (Component CSS, not globals.css, so the shared dev server picks it up.) */
+.paper-desk {
+  --desk-grid: color-mix(in srgb, var(--color-primary) 7%, transparent);
+  background-color: var(--color-surface-container-low);
+  background-image:
+    radial-gradient(ellipse 55% 420px at 8% 0%, color-mix(in srgb, #f5b942 12%, transparent), transparent 70%),
+    linear-gradient(var(--desk-grid) 1px, transparent 1px),
+    linear-gradient(90deg, var(--desk-grid) 1px, transparent 1px);
+  background-size: auto, 26px 26px, 26px 26px;
+}
+.paper-desk .bg-surface-container-lowest.border.rounded-xl,
+.paper-desk .bg-surface-container-lowest.border.rounded-lg {
+  box-shadow: 0 1px 0 rgb(12 18 34 / 0.04), 0 14px 30px -22px rgb(12 18 34 / 0.35);
+}
+
+/* A sheet of exam paper: the red margin line down the left (give it `relative`). */
+.paper-sheet::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 1.75rem;
+  width: 1.5px;
+  background: color-mix(in srgb, var(--color-pen) 45%, transparent);
+  pointer-events: none;
+}
+
+/* A student who picked their own backdrop (Appearance) sees it through the
+   desk: the desk's base colour goes (as globals.css does for .dh-page-bg) and
+   the faint grid and lamp stay on top, like tinted graph paper. */
+[data-bg]:not([data-theme="midnight"]) .paper-desk {
+  background-color: transparent;
+}

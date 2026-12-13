@@ -8,6 +8,7 @@ import { gameDay, sprintNumber } from "@/lib/flags/daily";
 import { formatTime } from "@/lib/flags/engine";
 import { getBestBoard, getDailyBoard, getMyStanding, type Standing } from "@/lib/flags/server";
 import type { BoardRow } from "@/lib/flags/types";
+import { pageTitle } from "@/components/design/kit";
 
 const PAGE_SIZE = 25;
 const MEDALS = ["bg-[#f5c542] text-[#3d2e00]", "bg-[#c9d1dc] text-[#25303d]", "bg-[#d99a5b] text-[#3a2105]"];
@@ -37,7 +38,7 @@ export async function FlagsBoard({ view, page, tabs, href }: { view: View; page:
   return (
     <div className="max-w-[900px] mx-auto px-md py-xl flex flex-col gap-lg">
       <header className="flex flex-col gap-sm">
-        <h1 className="font-serif font-bold text-headline-lg md:text-display-lg text-on-surface">Leaderboard</h1>
+        <h1 className={pageTitle}>Leaderboard</h1>
         <p className="text-body-lg text-on-surface-variant">
           <Link href={play} className="font-semibold text-primary hover:underline">
             Flags
@@ -67,10 +68,10 @@ export async function FlagsBoard({ view, page, tabs, href }: { view: View; page:
       </div>
 
       {me ? (
-        <section className="rounded-2xl bg-surface-container-lowest border border-outline-variant p-lg flex flex-wrap items-center justify-between gap-md" aria-label="Your standing">
+        <section className="rounded-lg bg-surface-container-lowest border border-outline-variant p-lg flex flex-wrap items-center justify-between gap-md" aria-label="Your standing">
           <div className="flex flex-col">
             <span className="text-label-md text-on-surface-variant">{view === "daily" ? "You today" : view === "hard" ? "Your best hard run" : "Your best run"}</span>
-            <span className="font-serif font-bold text-headline-md text-on-surface tabular-nums">
+            <span className="font-semibold tracking-[-0.02em] text-headline-md text-on-surface tabular-nums">
               {me.played ? `${me.rank && !me.hidden ? `#${me.rank} · ` : ""}${me.correct}/${me.total} in ${formatTime(me.seconds)}` : view === "daily" ? "Not played yet" : "No runs yet"}
             </span>
             <Link href={play} className="text-label-md font-semibold text-primary hover:underline">
@@ -97,11 +98,11 @@ export async function FlagsBoard({ view, page, tabs, href }: { view: View; page:
       {!board ? (
         <p className="text-body-md text-on-surface-variant">The leaderboard isn&apos;t available right now.</p>
       ) : total === 0 ? (
-        <p className="rounded-2xl bg-surface-container-lowest border border-outline-variant p-xl text-center text-body-md text-on-surface-variant">
+        <p className="rounded-lg bg-surface-container-lowest border border-outline-variant p-xl text-center text-body-md text-on-surface-variant">
           {view === "daily" ? "Nobody's finished today's sprint yet. Be first." : "Nobody's on the board yet."}
         </p>
       ) : (
-        <ol className="rounded-2xl bg-surface-container-lowest border border-outline-variant divide-y divide-outline-variant overflow-hidden">
+        <ol className="rounded-lg bg-surface-container-lowest border border-outline-variant divide-y divide-outline-variant overflow-hidden">
           {board.rows.map((r) => (
             <li key={`${r.rank}-${r.name}`} className={`flex items-center gap-md px-lg py-sm ${r.isMe ? "bg-primary-fixed/40" : ""}`}>
               <span className={`w-8 h-8 shrink-0 inline-flex items-center justify-center rounded-[50%] text-label-md font-bold tabular-nums ${r.rank <= 3 ? MEDALS[r.rank - 1] : "text-on-surface-variant"}`}>

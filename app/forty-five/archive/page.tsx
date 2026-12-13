@@ -19,7 +19,7 @@ export default async function FortyFiveArchive() {
   return (
     <div className="max-w-[720px] mx-auto px-sm sm:px-md py-lg md:py-xl flex flex-col gap-lg">
       <header className="flex flex-col gap-xs text-center">
-        <p className="text-label-md font-semibold text-primary uppercase tracking-wide">Archive</p>
+        <p className="text-label-md font-semibold text-primary">Archive</p>
         <h1 className="font-serif font-bold text-headline-lg md:text-display-lg text-on-surface">Past Forty-Fives</h1>
         <p className="text-body-md text-on-surface-variant">
           Missed a day? Play any earlier puzzle. Archive games are just for fun: they don&apos;t change the leaderboard or your streak.

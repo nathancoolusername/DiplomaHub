@@ -6,6 +6,7 @@ import { MarksWonBackCard } from "@/components/progress/MarksWonBackCard";
 import { subjectById } from "@/lib/catalog";
 import { links } from "@/lib/practice/links";
 import { ProgressBoard } from "@/components/progress/ProgressBoard";
+import { kicker, pageTitle } from "@/components/design/kit";
 
 export const metadata: Metadata = { title: "Progress", robots: { index: false } };
 
@@ -32,13 +33,16 @@ export default async function ProgressPage() {
     .sort((a, b) => (order.indexOf(a.subjectId) + 1 || 99) - (order.indexOf(b.subjectId) + 1 || 99));
 
   return (
-    <div className="max-w-[1100px] mx-auto px-md py-xl flex flex-col gap-lg">
+    <div className="dh-page-bg bg-surface-container-low min-h-[calc(100vh-4rem)]">
+    <div className="max-w-[1100px] mx-auto px-md md:px-xl py-12 md:py-14 flex flex-col gap-lg">
       <header className="flex flex-col gap-sm">
-        <h1 className="font-serif font-bold text-headline-lg md:text-display-lg text-on-surface">Progress</h1>
+        <p className={kicker}>Your grades</p>
+        <h1 className={pageTitle}>Progress</h1>
         <p className="text-body-lg text-on-surface-variant">Log your tests, mocks and predicted grades, see your practice scores, and watch each subject move.</p>
       </header>
       <MarksWonBackCard data={wonBack} />
       <ProgressBoard initial={results} subjects={subjects.map((s) => ({ id: s.subject.id, name: s.subject.shortName, level: s.levelSet ? s.level : null }))} testsToLog={testsToLog} practice={practice} overrides={overrides} />
+    </div>
     </div>
   );
 }

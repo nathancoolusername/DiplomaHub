@@ -24,7 +24,7 @@ export function ShareableTypes() {
                 {example}
               </span>
             </div>
-            <h3 className="font-serif font-bold text-headline-sm text-on-surface">{info.label}</h3>
+            <h3 className="font-semibold tracking-[-0.02em] text-headline-sm text-on-surface">{info.label}</h3>
             <p className="text-label-md text-on-surface-variant">{info.body}</p>
             <p className="mt-auto text-label-sm text-on-surface-variant">
               {info.length} characters{key === "pro_trial" ? " · from DiplomaHub only" : " · anyone can share"}

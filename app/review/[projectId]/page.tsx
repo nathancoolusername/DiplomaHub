@@ -51,11 +51,12 @@ export default async function ReviewProjectPage({ params, searchParams }: { para
   const subjectName = project.subjectId ? (subjectById(project.subjectId as Parameters<typeof subjectById>[0])?.name ?? null) : null;
 
   return (
-    <div className="max-w-[1320px] mx-auto px-md py-xl">
+    <div className="dh-page-bg bg-surface-container-low min-h-[calc(100vh-4rem)]">
+    <div className="max-w-[1320px] mx-auto px-md md:px-xl py-12 md:py-14">
       {offer && (
         <a
           href="#pro-offer"
-          className="mb-md rounded-2xl bg-primary-fixed text-on-primary-fixed px-lg py-sm flex flex-wrap items-center justify-between gap-sm hover:opacity-95 print:hidden"
+          className="mb-md rounded-lg bg-primary-fixed text-on-primary-fixed px-lg py-sm flex flex-wrap items-center justify-between gap-sm hover:opacity-95 print:hidden"
         >
           <span className="font-semibold">Fix it, upload the redraft, see your marks move: DiplomaPro is free until {offer.endDate}</span>
           <span className="text-label-md font-bold">See how ↓</span>
@@ -71,6 +72,7 @@ export default async function ReviewProjectPage({ params, searchParams }: { para
           offer={offer}
         />
       )}
+    </div>
     </div>
   );
 }

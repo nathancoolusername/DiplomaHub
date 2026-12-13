@@ -70,7 +70,7 @@ export function AdminJump() {
         aria-label="Jump to"
         onClose={() => setOpen(false)}
         onClick={(e) => e.target === dialog.current && setOpen(false)}
-        className="m-auto mt-[12vh] w-[min(560px,calc(100vw-2rem))] rounded-2xl border border-outline-variant bg-surface-container-lowest p-0 text-on-surface shadow-xl backdrop:bg-black/40"
+        className="m-auto mt-[12vh] w-[min(560px,calc(100vw-2rem))] rounded-lg border border-outline-variant bg-surface-container-lowest p-0 text-on-surface backdrop:bg-black/40"
       >
         <div className="flex items-center gap-sm border-b border-outline-variant px-md">
           <Search size={18} aria-hidden="true" className="text-on-surface-variant" />

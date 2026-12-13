@@ -92,8 +92,8 @@ export function ProgressBoard({
   }
 
   const formPanel = form && (
-    <section className="rounded-2xl border border-primary bg-surface-container-lowest p-lg flex flex-col gap-sm">
-      <h2 className="font-serif font-bold text-headline-sm text-on-surface">
+    <section className="rounded-xl border border-primary bg-surface-container-lowest p-lg flex flex-col gap-sm">
+      <h2 className="font-semibold tracking-[-0.02em] text-headline-sm text-on-surface">
         {form.type === "edit" ? "Edit result" : form.type === "hub" ? `How did “${form.test.title}” go?` : "Log a result"}
       </h2>
       <ResultForm
@@ -124,7 +124,7 @@ export function ProgressBoard({
       {pending.length > 0 && (
         <section className="flex flex-col gap-sm" aria-label="Tests to log">
           {pending.map((t) => (
-            <div key={t.hubItemId} className="rounded-2xl border border-outline-variant bg-surface-container-lowest px-md py-sm flex flex-wrap items-center gap-sm">
+            <div key={t.hubItemId} className="rounded-lg border border-outline-variant bg-surface-container-lowest px-md py-sm flex flex-wrap items-center gap-sm">
               <p className="flex-1 min-w-0 text-body-md text-on-surface">
                 <span className="font-semibold">How did it go?</span> {t.title}
                 <span className="text-on-surface-variant">
@@ -152,12 +152,12 @@ export function ProgressBoard({
         </section>
       )}
 
-      <h2 className="font-serif font-bold text-headline-md text-on-surface -mb-md">Test results</h2>
+      <h2 className="font-semibold tracking-[-0.02em] text-headline-md text-on-surface -mb-md">Test results</h2>
       <div className="flex flex-wrap items-end justify-between gap-md">
         <div className="flex flex-wrap gap-md">
-          <div className="rounded-2xl border border-outline-variant bg-surface-container-lowest px-lg py-md">
+          <div className="rounded-lg border border-outline-variant bg-surface-container-lowest px-lg py-md">
             <p className="text-label-md text-on-surface-variant">Latest grades added up</p>
-            <p className="font-serif font-bold text-display-lg leading-none tabular-nums text-on-surface">
+            <p className="font-semibold tracking-[-0.02em] text-display-lg leading-none tabular-nums text-on-surface">
               {latest.length ? total : "–"}
               <span className="text-headline-sm text-on-surface-variant"> / {Math.max(latest.length, 1) * 7}</span>
             </p>
@@ -165,9 +165,9 @@ export function ProgressBoard({
               {latest.length} of {subjects.length} subjects · TOK/EE points not included
             </p>
           </div>
-          <div className="rounded-2xl border border-outline-variant bg-surface-container-lowest px-lg py-md">
+          <div className="rounded-lg border border-outline-variant bg-surface-container-lowest px-lg py-md">
             <p className="text-label-md text-on-surface-variant">Results logged</p>
-            <p className="font-serif font-bold text-display-lg leading-none tabular-nums text-on-surface">{results.length}</p>
+            <p className="font-semibold tracking-[-0.02em] text-display-lg leading-none tabular-nums text-on-surface">{results.length}</p>
           </div>
         </div>
         {!form && (
@@ -199,12 +199,12 @@ export function ProgressBoard({
               const prev = graded[graded.length - 2];
               const change = last && prev ? last.grade - prev.grade : null;
               return (
-                <section key={s.id} className="rounded-2xl border border-outline-variant bg-surface-container-lowest p-lg flex flex-col gap-sm min-w-0">
+                <section key={s.id} className="rounded-xl border border-outline-variant bg-surface-container-lowest p-lg flex flex-col gap-sm min-w-0">
                   <div className="flex items-start justify-between gap-sm">
-                    <h2 className="font-serif font-bold text-headline-sm text-on-surface">{s.name}</h2>
+                    <h2 className="font-semibold tracking-[-0.02em] text-headline-sm text-on-surface">{s.name}</h2>
                     {last && (
                       <div className="text-right">
-                        <p className="font-serif font-bold text-headline-lg leading-none tabular-nums text-on-surface">
+                        <p className="font-semibold tracking-[-0.02em] text-headline-lg leading-none tabular-nums text-on-surface">
                           {last.estimated ? "≈" : ""}
                           {last.grade}
                         </p>
@@ -251,7 +251,7 @@ export function ProgressBoard({
 
       <section className="flex flex-col gap-md" aria-labelledby="practice-heading">
         <div>
-          <h2 id="practice-heading" className="font-serif font-bold text-headline-md text-on-surface">
+          <h2 id="practice-heading" className="font-semibold tracking-[-0.02em] text-headline-md text-on-surface">
             Practice
           </h2>
           <p className="text-body-md text-on-surface-variant">Your score on DiplomaHub practice questions, week by week (marked questions, last 6 months).</p>
@@ -268,16 +268,16 @@ export function ProgressBoard({
               const lastWeek = p.weeks[p.weeks.length - 1];
               const change = prevWeek && lastWeek ? pct(lastWeek.score, lastWeek.max) - pct(prevWeek.score, prevWeek.max) : null;
               return (
-                <section key={p.subjectId} className="rounded-2xl border border-outline-variant bg-surface-container-lowest p-lg flex flex-col gap-sm min-w-0">
+                <section key={p.subjectId} className="rounded-xl border border-outline-variant bg-surface-container-lowest p-lg flex flex-col gap-sm min-w-0">
                   <div className="flex items-start justify-between gap-sm">
                     <div>
-                      <h3 className="font-serif font-bold text-headline-sm text-on-surface">{p.name}</h3>
+                      <h3 className="font-semibold tracking-[-0.02em] text-headline-sm text-on-surface">{p.name}</h3>
                       <p className="text-label-sm text-on-surface-variant">
                         {p.total.questions} questions · {pct(p.total.score, p.total.max)}% overall
                       </p>
                     </div>
                     <div className="text-right">
-                      <p className="font-serif font-bold text-headline-lg leading-none tabular-nums text-on-surface">{pct(head.score, head.max)}%</p>
+                      <p className="font-semibold tracking-[-0.02em] text-headline-lg leading-none tabular-nums text-on-surface">{pct(head.score, head.max)}%</p>
                       <p className="text-label-sm text-on-surface-variant">
                         {p.last30 ? "last 30 days" : "overall"} · ≈ grade {gradeFromPercent(pct(head.score, head.max), bounds(p.subjectId))}
                       </p>

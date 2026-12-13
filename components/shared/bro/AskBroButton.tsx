@@ -17,7 +17,7 @@ export function AskBroButton({ attemptId, questionId, label, isPro }: { attemptI
     >
       <BroAvatar size={16} /> Ask Bro
       {!isPro && (
-        <span className="rounded-full bg-primary text-on-primary px-1.5 py-px text-[10px] font-bold uppercase tracking-wide leading-4">Free</span>
+        <span className="rounded-full bg-primary text-on-primary px-1.5 py-px text-[10px] font-bold leading-4">Free</span>
       )}
     </button>
   );

@@ -59,7 +59,7 @@ export default async function AdminPracticePage({ searchParams }: Props) {
         ) : (
           <div className="flex flex-col gap-lg">
             <p className="text-body-md text-on-surface">
-              <span className="font-serif font-bold text-headline-md tabular-nums">{lowResult.data.students_low.toLocaleString()}</span> student
+              <span className="font-semibold tracking-[-0.02em] text-headline-md tabular-nums">{lowResult.data.students_low.toLocaleString()}</span> student
               {lowResult.data.students_low === 1 ? "" : "s"} running low in {lowResult.data.low_count.toLocaleString()} subject
               {lowResult.data.low_count === 1 ? "" : "s"}
               {lowResult.data.low_count > lowResult.data.students.length ? ` (showing the ${lowResult.data.students.length} closest)` : ""}.

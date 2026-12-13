@@ -74,10 +74,10 @@ export function RedeemBox({ initialCode = "" }: { initialCode?: string }) {
   return (
     <section
       aria-labelledby="redeem-title"
-      className="flex flex-col gap-md rounded-2xl border border-outline-variant bg-surface-container-lowest p-lg md:p-xl"
+      className="flex flex-col gap-md rounded-lg border border-outline-variant bg-surface-container-lowest p-lg md:p-xl"
     >
       <div className="flex flex-col gap-xs">
-        <h2 id="redeem-title" className="font-serif font-bold text-headline-md text-on-surface">
+        <h2 id="redeem-title" className="font-semibold tracking-[-0.02em] text-headline-md text-on-surface">
           Enter a code
         </h2>
         <p className="text-body-md text-on-surface-variant">For a set, Hub item or Hub set a friend shared, a DiplomaPro code, or an ambassador’s code.</p>

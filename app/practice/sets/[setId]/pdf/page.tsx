@@ -76,7 +76,7 @@ function PaperQuestion({ q, n }: { q: Question; n: number }) {
   return (
     <section className="dh-question flex gap-sm py-md border-t border-[#c9d2e3] first:border-t-0">
       <div className="w-8 shrink-0 flex flex-col items-start gap-xs">
-        <span className="font-serif text-[17px] font-bold leading-none">{n}.</span>
+        <span className="text-[17px] font-semibold tracking-[-0.02em] leading-none">{n}.</span>
         <span className={q.calculator ? "text-[#0b1c30]" : "text-[#b42318]"}>
           <CalcIcon allowed={q.calculator} />
         </span>
@@ -186,12 +186,12 @@ export default async function SetPdfPage({ params, searchParams }: Props) {
                 <td className="p-0 align-top">
                   <header className="flex flex-col gap-xs pb-sm border-b-2 border-[#002c98]">
                     <div className="flex items-baseline justify-between gap-md">
-                      <span className="font-serif text-[22px] font-bold leading-none">
+                      <span className="text-[22px] font-semibold tracking-[-0.02em] leading-none">
                         Diploma<span style={{ color: "#002c98" }}>Hub</span>
                       </span>
                       <span className="text-[11px] font-semibold uppercase tracking-[0.12em] text-[#4a5568]">Practice paper</span>
                     </div>
-                    <h1 className="font-serif text-[20px] font-bold leading-tight">{set.title}</h1>
+                    <h1 className="text-[20px] font-semibold tracking-[-0.02em] leading-tight">{set.title}</h1>
                     <p className="text-[12.5px] text-[#4a5568]">
                       {subject.name} · {level}
                       {papers ? ` · ${papers}` : ""} · {questions.length} {questions.length === 1 ? "question" : "questions"} · {totalMarks} marks · about {minutes}{" "}
@@ -216,7 +216,7 @@ export default async function SetPdfPage({ params, searchParams }: Props) {
 
                   <section className="dh-question mt-md flex items-center gap-md rounded-xl border-2 border-[#002c98] px-md py-sm">
                     <div className="flex-1 text-[12.5px]">
-                      <p className="font-serif text-[15px] font-bold">Done? Mark it on DiplomaHub</p>
+                      <p className="text-[15px] font-semibold tracking-[-0.02em]">Done? Mark it on DiplomaHub</p>
                       <p className="text-[#4a5568]">
                         {code
                           ? "Enter this code at diplomahub.org/codes, or give it to Bro. It opens this paper for marking against the markscheme."
@@ -236,7 +236,7 @@ export default async function SetPdfPage({ params, searchParams }: Props) {
 
           <footer className="dh-footer mt-md flex items-center justify-between border-t border-[#c9d2e3] pt-xs text-[10px] text-[#4a5568]">
             <span>
-              <span className="font-serif font-bold text-[#0b1c30]">
+              <span className="font-semibold tracking-[-0.02em] text-[#0b1c30]">
                 Diploma<span style={{ color: "#002c98" }}>Hub</span>
               </span>{" "}
               · {set.title}

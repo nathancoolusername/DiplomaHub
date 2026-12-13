@@ -29,7 +29,7 @@ function ReportRow({ r }: { r: ReportedMessage }) {
     else router.refresh();
   });
   return (
-    <li className="rounded-2xl border border-outline-variant bg-surface-container-lowest p-md flex flex-col gap-sm">
+    <li className="rounded-lg border border-outline-variant bg-surface-container-lowest p-md flex flex-col gap-sm">
       <p className="text-body-lg text-on-surface break-words">“{r.body}”</p>
       <p className="text-label-md text-on-surface-variant">
         by <strong className="text-on-surface">{r.author.name}</strong>

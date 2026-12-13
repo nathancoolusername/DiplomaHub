@@ -41,7 +41,7 @@ export function MakeItYours() {
   const ring = (on: boolean) => (on ? "ring-2 ring-on-surface" : "group-hover:ring-2 group-hover:ring-outline");
 
   return (
-    <section aria-labelledby="yours-heading" className="w-full rounded-3xl bg-surface-container-lowest border border-outline-variant p-lg flex flex-col gap-lg">
+    <section aria-labelledby="yours-heading" className="w-full rounded-xl bg-surface-container-lowest border border-outline-variant p-lg flex flex-col gap-lg">
       <div className="flex flex-col gap-xs text-center">
         <h2 id="yours-heading" className="font-semibold text-on-surface">
           Make it yours
@@ -59,7 +59,7 @@ export function MakeItYours() {
               role="radio"
               aria-checked={on}
               onClick={() => chooseTheme(value)}
-              className={`rounded-2xl border p-sm flex flex-col items-center gap-xs cursor-pointer transition-colors ${
+              className={`rounded-lg border p-sm flex flex-col items-center gap-xs cursor-pointer transition-colors ${
                 on ? "border-primary bg-primary/10 text-on-surface" : "border-outline-variant text-on-surface-variant hover:text-on-surface"
               }`}
             >

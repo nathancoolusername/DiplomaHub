@@ -12,7 +12,7 @@ type Draft = { key: number; subjectId: string; subjectName: string; subtopicIds:
 
 const MINUTES = [15, 20, 25, 30, 45, 60];
 const DAY = 86_400_000;
-const card = "rounded-2xl bg-surface-container-lowest border border-outline-variant p-lg flex flex-col gap-md";
+const card = "rounded-lg bg-surface-container-lowest border border-outline-variant p-lg flex flex-col gap-md";
 const noop = () => () => {};
 
 const fmtDay = (key: string) => new Date(`${key}T12:00:00`).toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" });
@@ -93,7 +93,7 @@ function Flow({ data, briefSlot, preview, squads }: { data: WeeklyReset; briefSl
         <span className="w-14 h-14 rounded-full bg-primary text-on-primary flex items-center justify-center" aria-hidden="true">
           <CalendarCheck size={28} />
         </span>
-        <h2 className="font-serif font-bold text-headline-lg text-on-surface">Your week is set.</h2>
+        <h2 className="font-semibold tracking-[-0.02em] text-headline-lg text-on-surface">Your week is set.</h2>
         <p className="text-body-lg text-on-surface-variant max-w-140">
           {done.added === 0
             ? "Nothing added this time, and that's fine. See you next Sunday."
@@ -219,7 +219,7 @@ function Flow({ data, briefSlot, preview, squads }: { data: WeeklyReset; briefSl
               {drafts.map((d) => {
                 const latest = d.before ? dayKey(new Date(new Date(d.before).getTime() - DAY)) : days[days.length - 1];
                 return (
-                  <li key={d.key} className="rounded-2xl bg-surface-container-low p-md flex flex-col gap-sm">
+                  <li key={d.key} className="rounded-lg bg-surface-container-low p-md flex flex-col gap-sm">
                     <div className="flex items-start gap-sm">
                       <div className="flex-1 min-w-0">
                         <p className="text-body-md font-semibold text-on-surface">
@@ -310,7 +310,7 @@ function Flow({ data, briefSlot, preview, squads }: { data: WeeklyReset; briefSl
 
 function Step({ n, id, icon, title }: { n: number; id: string; icon: React.ReactNode; title: string }) {
   return (
-    <h2 id={id} className="flex items-center gap-sm font-serif font-bold text-headline-md text-on-surface">
+    <h2 id={id} className="flex items-center gap-sm font-semibold tracking-[-0.02em] text-headline-md text-on-surface">
       <span className="w-9 h-9 rounded-xl bg-primary text-on-primary flex items-center justify-center" aria-hidden="true">
         {icon}
       </span>
@@ -323,7 +323,7 @@ function Step({ n, id, icon, title }: { n: number; id: string; icon: React.React
 function Stat({ value, label }: { value: string; label: string }) {
   return (
     <div className="rounded-xl bg-surface-container-low px-md py-sm">
-      <p className="font-serif font-bold text-headline-md text-primary tabular-nums leading-none">{value}</p>
+      <p className="font-semibold tracking-[-0.02em] text-headline-md text-primary tabular-nums leading-none">{value}</p>
       <p className="text-label-sm text-on-surface-variant">{label}</p>
     </div>
   );

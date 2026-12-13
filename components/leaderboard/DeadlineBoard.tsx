@@ -6,6 +6,7 @@ import { getCurrentUserId } from "@/app/lib/get-current-user";
 import { Avatar } from "@/components/avatar";
 import { HideToggle } from "@/components/leaderboard/HideToggle";
 import { getDeadlineLeaderboard, getMyDeadlineStanding } from "@/lib/data";
+import { pageTitle } from "@/components/design/kit";
 
 const MEDALS = ["bg-[#f5c542] text-[#3d2e00]", "bg-[#c9d1dc] text-[#25303d]", "bg-[#d99a5b] text-[#3a2105]"];
 
@@ -19,7 +20,7 @@ export async function DeadlineBoard({ view, tabs, href }: { view: "week" | "all"
   return (
     <div className="max-w-[900px] mx-auto px-md py-xl flex flex-col gap-lg">
       <header className="flex flex-col gap-sm">
-        <h1 className="font-serif font-bold text-headline-lg md:text-display-lg text-on-surface">Leaderboard</h1>
+        <h1 className={pageTitle}>Leaderboard</h1>
         <p className="text-body-lg text-on-surface-variant">
           Deadline wins: last one in wins.
         </p>
@@ -38,10 +39,10 @@ export async function DeadlineBoard({ view, tabs, href }: { view: "week" | "all"
       </div>
 
       {me ? (
-        <section className="rounded-2xl bg-surface-container-lowest border border-outline-variant p-lg flex flex-wrap items-center justify-between gap-md" aria-label="Your standing">
+        <section className="rounded-lg bg-surface-container-lowest border border-outline-variant p-lg flex flex-wrap items-center justify-between gap-md" aria-label="Your standing">
           <div className="flex flex-col">
             <span className="text-label-md text-on-surface-variant">{view === "week" ? "You this week" : "You, all time"}</span>
-            <span className="font-serif font-bold text-headline-md text-on-surface tabular-nums">
+            <span className="font-semibold tracking-[-0.02em] text-headline-md text-on-surface tabular-nums">
               {me.wins ? `${me.rank && !me.hidden ? `#${me.rank} · ` : ""}${me.wins} win${me.wins === 1 ? "" : "s"} in ${me.games} game${me.games === 1 ? "" : "s"}` : me.games ? `${me.games} game${me.games === 1 ? "" : "s"}, no wins yet` : "No games yet"}
             </span>
             <Link href="/play/deadline" className="text-label-md font-semibold text-primary hover:underline">Play Deadline →</Link>
@@ -57,11 +58,11 @@ export async function DeadlineBoard({ view, tabs, href }: { view: "week" | "all"
       )}
 
       {rows.length === 0 ? (
-        <p className="rounded-2xl bg-surface-container-lowest border border-outline-variant p-xl text-center text-body-md text-on-surface-variant">
+        <p className="rounded-lg bg-surface-container-lowest border border-outline-variant p-xl text-center text-body-md text-on-surface-variant">
           {view === "week" ? "No Deadline wins yet this week. Start a game with 2+ friends." : "No Deadline wins yet."}
         </p>
       ) : (
-        <ol className="rounded-2xl bg-surface-container-lowest border border-outline-variant divide-y divide-outline-variant overflow-hidden">
+        <ol className="rounded-lg bg-surface-container-lowest border border-outline-variant divide-y divide-outline-variant overflow-hidden">
           {rows.map((r) => (
             <li key={r.userId} className={`flex items-center gap-md px-lg py-sm ${r.userId === userId ? "bg-primary-fixed/40" : ""}`}>
               <span className={`w-8 h-8 shrink-0 inline-flex items-center justify-center rounded-[50%] text-label-md font-bold tabular-nums ${r.rank <= 3 ? MEDALS[r.rank - 1] : "text-on-surface-variant"}`}>

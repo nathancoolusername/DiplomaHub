@@ -11,6 +11,7 @@ import { ShareButton } from "@/components/shareButton";
 import { DiplomaProBadge } from "@/components/DiplomaProBadge";
 import { getPublicAmbassadors } from "@/lib/ambassadors";
 import { getDeadlineStats, getPublicShareUses } from "@/lib/data";
+import { kicker, pageTitle, press, pressQuiet, sm } from "@/components/design/kit";
 
 const months = [
   "January",
@@ -62,91 +63,81 @@ export default async function ProfilePage({
   }
   return (
     <div className="flex flex-col">
-      <div className="bg-surface-container-lowest flex flex-col md:flex-row gap-lg items-center py-[50px] border-b-1 border-outline-variant px-md md:px-10 xl:px-30">
-        {user.avatar_url ? (
-          <Image
-            src={user.avatar_url}
-            height={200}
-            width={200}
-            alt="User Profile"
-            className="h-[90px] w-[90px] md:h-[200px] md:w-[200px] rounded-full object-cover"
-          />
-        ) : (
-          <div className="h-[90px] w-[90px] md:h-[200px] md:w-[200px] rounded-full bg-surface-container border-1 border-outline-variant flex items-center justify-center text-primary font-bold text-display-lg">
-            {initialsFor(user.display_name)}
-          </div>
-        )}
-        <div className="flex flex-col md:flex-row md:self-end justify-between flex-1 w-full gap-md">
-          <div className="flex flex-col gap-md items-center md:items-start text-center md:text-left">
-            <div className="flex flex-row flex-wrap gap-md justify-center md:justify-start">
-              <h1 className="text-display-lg font-serif font-bold">
-                {user.display_name}
-              </h1>
-              {user.is_pro && (
-                <DiplomaProBadge className="text-on-primary-fixed-variant text-headline-lg self-center font-bold" />
-              )}
+      {/* The header on paper: round photo, name, badges, a quiet line of stats. */}
+      <header className="border-b border-outline-variant bg-surface-container-lowest px-md md:px-xl">
+        <div className="max-w-[1200px] mx-auto py-10 md:py-12 flex flex-col md:flex-row gap-lg md:gap-xl items-center md:items-end">
+          {user.avatar_url ? (
+            <Image
+              src={user.avatar_url}
+              height={160}
+              width={160}
+              alt=""
+              className="h-24 w-24 md:h-40 md:w-40 shrink-0 rounded-[50%] object-cover ring-1 ring-outline-variant"
+            />
+          ) : (
+            <div className="h-24 w-24 md:h-40 md:w-40 shrink-0 rounded-[50%] bg-surface-container border border-outline-variant flex items-center justify-center text-primary font-semibold text-display-lg">
+              {initialsFor(user.display_name)}
+            </div>
+          )}
+          <div className="flex flex-col gap-sm items-center md:items-start text-center md:text-left flex-1 min-w-0">
+            <p className={kicker}>Profile</p>
+            <div className="flex flex-wrap items-center gap-sm justify-center md:justify-start">
+              <h1 className={pageTitle}>{user.display_name}</h1>
+              {user.is_pro && <DiplomaProBadge className="text-on-primary-fixed-variant text-headline-md font-semibold" />}
               {ambassador && (
                 <Link
                   href={currentUserId === userId ? "/ambassador" : "/ambassadors"}
                   title={currentUserId === userId ? "Your ambassador page" : [ambassador.school, ambassador.country].filter(Boolean).join(", ") || "DiplomaHub ambassador"}
-                  className="self-center rounded-full bg-secondary-container text-on-secondary-container px-md py-xs text-label-lg font-bold hover:opacity-90"
+                  className="rounded-lg bg-secondary-container text-on-secondary-container px-sm py-0.5 text-label-md font-semibold hover:opacity-90"
                 >
                   Ambassador
                 </Link>
               )}
             </div>
-            <div className="flex flex-row flex-wrap gap-md justify-center md:justify-start">
-              <Link
-                href="/leaderboard"
-                className="flex flex-row gap-sm items-center hover:underline"
-              >
-                <Medal className="text-primary" />
-                <p className="text-body-lg text-on-surface-variant font-bold">
-                  {user.points} points · Rank #{rank}
-                </p>
-              </Link>
-              <div className="flex flex-row gap-sm">
-                <Calendar className="text-primary" />
-                <p className="text-body-lg text-on-surface-variant font-bold">
-                  Joined {final}
-                </p>
-              </div>
+            <ul className="flex flex-wrap gap-x-lg gap-y-xs justify-center md:justify-start text-body-md text-on-surface-variant">
+              <li>
+                <Link href="/leaderboard" className="inline-flex items-center gap-xs hover:text-on-surface">
+                  <Medal size={16} className="text-primary" aria-hidden="true" />
+                  <span>
+                    <b className="font-semibold text-on-surface tabular-nums">{user.points}</b> points · Rank #{rank}
+                  </span>
+                </Link>
+              </li>
+              <li className="inline-flex items-center gap-xs">
+                <Calendar size={16} className="text-primary" aria-hidden="true" />
+                Joined {final}
+              </li>
               {/* Credit for sharing: how often their set and Hub codes were used. */}
               {!!shareUses && (
-                <Link href="/codes" className="flex flex-row gap-sm items-center hover:underline">
-                  <Ticket className="text-primary" />
-                  <p className="text-body-lg text-on-surface-variant font-bold">
+                <li>
+                  <Link href="/codes" className="inline-flex items-center gap-xs hover:text-on-surface">
+                    <Ticket size={16} className="text-primary" aria-hidden="true" />
                     Shared codes used {shareUses} time{shareUses === 1 ? "" : "s"}
-                  </p>
-                </Link>
+                  </Link>
+                </li>
               )}
               {/* Deadline: the flex (wins in 3+ player games). */}
               {deadline.games > 0 && (
-                <Link href="/leaderboard?period=deadline-all" className="flex flex-row gap-sm items-center hover:underline">
-                  <Trophy className="text-primary" />
-                  <p className="text-body-lg text-on-surface-variant font-bold">
+                <li>
+                  <Link href="/leaderboard?period=deadline-all" className="inline-flex items-center gap-xs hover:text-on-surface">
+                    <Trophy size={16} className="text-primary" aria-hidden="true" />
                     {deadline.wins} Deadline win{deadline.wins === 1 ? "" : "s"}
                     {deadline.bestStreak > 1 && ` · best streak ${deadline.bestStreak}`}
-                  </p>
-                </Link>
+                  </Link>
+                </li>
               )}
-            </div>
+            </ul>
           </div>
-          <div className="flex flex-row md:ml-auto gap-sm justify-center">
+          <div className="flex gap-sm shrink-0">
             {isOwnProfile && (
-              <Link href={"/profile/edit"}>
-                <div className="px-lg py-md bg-primary rounded-xl">
-                  <span className="text-on-primary text-body-lg">Edit Profile</span>
-                </div>
+              <Link href="/profile/edit" className={`${press} ${sm}`}>
+                Edit profile
               </Link>
             )}
-            <ShareButton
-              size={55}
-              className="p-sm border-1 border-outline-variant rounded-xl text-primary cursor-pointer hover:bg-surface-container-low"
-            />
+            <ShareButton size={18} className={`${pressQuiet} ${sm}`} />
           </div>
         </div>
-      </div>
+      </header>
       <ProfileInfo
         resources={resources}
         articles={articles}

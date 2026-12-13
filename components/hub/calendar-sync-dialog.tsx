@@ -144,10 +144,10 @@ export default function CalendarSyncDialog({
         role="dialog"
         aria-modal="true"
         aria-labelledby="sync-calendar-title"
-        className="relative bg-surface-raised glass rounded-xl border border-outline-variant shadow-xl w-full max-w-140 max-h-[90vh] overflow-y-auto p-lg flex flex-col gap-md"
+        className="relative bg-surface-raised glass rounded-xl border border-outline-variant w-full max-w-140 max-h-[90vh] overflow-y-auto p-lg flex flex-col gap-md"
       >
         <div className="flex items-center justify-between">
-          <h2 id="sync-calendar-title" className="text-headline-sm font-serif font-bold text-on-surface">
+          <h2 id="sync-calendar-title" className="text-headline-sm font-semibold tracking-[-0.02em] text-on-surface">
             Sync to calendar
           </h2>
           <button
@@ -244,7 +244,7 @@ export default function CalendarSyncDialog({
             )}
 
             <div className="flex flex-col gap-sm pt-sm border-t border-outline-variant/50">
-              <span className="text-label-sm uppercase tracking-wide text-outline font-bold">
+              <span className="text-label-sm text-outline font-bold">
                 Adding it to your calendar app
               </span>
               <div className="flex flex-col gap-2 text-body-sm text-on-surface-variant">

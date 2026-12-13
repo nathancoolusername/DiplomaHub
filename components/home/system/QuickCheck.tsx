@@ -211,7 +211,7 @@ function Summary({ questions, ticks, picks, onRestart }: { questions: CheckQuest
   return (
     <div className="rounded-3xl bg-surface-container-lowest border border-outline-variant shadow-xl p-lg flex flex-col gap-md">
       <div>
-        <p className="text-label-md font-bold uppercase tracking-[0.15em] text-primary">Where your marks went</p>
+        <p className="text-label-md font-bold text-primary">Where your marks went</p>
         <p className="font-serif font-bold text-headline-lg text-on-surface">
           {lost === 0 ? "Full marks. Annoyingly good." : `You'd lose ${lost} of ${total} marks.`}
         </p>

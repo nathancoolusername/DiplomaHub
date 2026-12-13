@@ -1,13 +1,14 @@
 "use client";
 
-import { Check } from "lucide-react";
 import type { PartMarkscheme } from "@/lib/data/types";
 import { partMarks } from "@/lib/practice/marking";
 import { MathMarkdown } from "@/components/shared/MathMarkdown";
+import { hand, PenMark } from "@/components/home/marked/pen";
 
 /**
  * A part's markscheme as tick boxes (M1, A1, R1 …). Implied marks show in
- * brackets, as on a real IB markscheme. Tallies the ticked marks.
+ * brackets, as on a real IB markscheme. A ticked point gets the examiner's
+ * red tick and its code goes red; the tally is written in red pen.
  */
 export function MarkPointList({
   part,
@@ -34,13 +35,11 @@ export function MarkPointList({
             <>
               <span
                 aria-hidden="true"
-                className={`mt-0.5 w-5 h-5 shrink-0 rounded border flex items-center justify-center ${
-                  on ? "bg-secondary border-secondary text-on-secondary" : "border-outline bg-surface-container-lowest"
-                }`}
+                className={`-mt-0.5 w-6 h-6 shrink-0 rounded-md flex items-center justify-center ${on ? "" : "border border-dashed border-outline"}`}
               >
-                {on && <Check size={14} strokeWidth={3} />}
+                {on && <PenMark right size={24} />}
               </span>
-              <span className="w-12 shrink-0 font-mono text-label-md font-bold text-primary tabular-nums">{code}</span>
+              <span className={`w-12 shrink-0 font-mono text-label-md font-bold tabular-nums ${on ? "text-pen" : "text-primary"}`}>{code}</span>
               <span className="flex-1 text-body-md text-on-surface min-w-0">
                 <MathMarkdown inline>{point.text}</MathMarkdown>
                 {point.note && <span className="block text-label-sm text-on-surface-variant mt-0.5">{point.note}</span>}
@@ -69,8 +68,8 @@ export function MarkPointList({
         ) : (
           <span />
         )}
-        <span className="font-semibold text-on-surface tabular-nums" aria-live="polite">
-          {earned} / {possible} {possible === 1 ? "mark" : "marks"}
+        <span className={`${hand} text-[1.5rem] leading-none text-pen tabular-nums`} aria-live="polite">
+          {earned}/{possible} <span className="sr-only">{possible === 1 ? "mark" : "marks"}</span>
         </span>
       </div>
     </div>

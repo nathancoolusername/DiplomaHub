@@ -45,9 +45,9 @@ export function GuestJoin({ className = "" }: { className?: string }) {
       <div className="flex gap-xs">
         <input id="dl-guest-name" value={name} onChange={(e) => { setName(e.target.value.slice(0, NAME_MAX)); setError(null); }}
           placeholder="Your name" autoComplete="nickname" maxLength={NAME_MAX}
-          className="flex-1 min-w-0 rounded-2xl border border-outline-variant bg-surface-container-lowest px-md py-sm text-body-lg text-on-surface outline-none focus:border-primary" />
+          className="flex-1 min-w-0 rounded-lg border border-outline-variant bg-surface-container-lowest px-md py-sm text-body-lg text-on-surface outline-none focus:border-primary" />
         <button type="submit" disabled={busy || name.trim().length < 2}
-          className="inline-flex items-center gap-xs rounded-2xl bg-inverse-surface text-inverse-on-surface px-md py-sm font-semibold disabled:opacity-50 cursor-pointer">
+          className="inline-flex items-center gap-xs rounded-lg bg-inverse-surface text-inverse-on-surface px-md py-sm font-semibold disabled:opacity-50 cursor-pointer">
           {busy ? "Joining…" : "Play"} <ArrowRight size={16} aria-hidden="true" />
         </button>
       </div>
@@ -65,7 +65,7 @@ export function GuestJoin({ className = "" }: { className?: string }) {
 export function GuestUpgrade({ next, className = "" }: { next: string; className?: string }) {
   return (
     <Link href={`/signup?next=${encodeURIComponent(next)}`}
-      className={`group flex items-center gap-md rounded-2xl border border-outline-variant bg-surface-container-lowest p-md text-left hover:border-primary ${className}`}>
+      className={`group flex items-center gap-md rounded-lg border border-outline-variant bg-surface-container-lowest p-md text-left hover:border-primary ${className}`}>
       <span className="w-10 h-10 shrink-0 rounded-xl bg-primary-fixed text-on-primary-fixed flex items-center justify-center" aria-hidden="true"><Save size={18} /></span>
       <span className="flex-1 min-w-0">
         <span className="block font-semibold text-on-surface group-hover:text-primary">Keep your wins: sign up free</span>

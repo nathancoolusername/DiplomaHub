@@ -8,7 +8,7 @@ export function RankCard({ standing }: { standing: LeaderboardStanding }) {
   return (
     <Link
       href="/leaderboard"
-      className="rounded-2xl bg-surface-container-lowest border border-outline-variant px-lg py-md flex items-center gap-md hover:border-primary transition-colors"
+      className="rounded-lg bg-surface-container-lowest border border-outline-variant px-lg py-md flex items-center gap-md hover:border-primary transition-colors"
     >
       <span className="inline-flex shrink-0 items-center justify-center rounded-[50%] bg-secondary-container text-on-secondary-container w-10 h-10" aria-hidden="true">
         <Trophy size={18} />

@@ -3,8 +3,9 @@
 import { use, useEffect, useState, FormEvent } from "react";
 import { createClient } from "@/app/lib/supabase/client";
 import { signUp } from "../auth/actions";
-import { Eye } from "lucide-react";
-import { Logo } from "@/components/Logo";
+import { Eye, EyeOff } from "lucide-react";
+import { AuthShell, Field } from "@/components/design/AuthShell";
+import { field, md, press } from "@/components/design/kit";
 import { Spinner } from "@/components/spinner";
 import { isSafeNext } from "@/app/lib/isSafeNext";
 import { GoogleButton, OrEmail } from "@/components/auth/GoogleButton";
@@ -34,16 +35,7 @@ export default function SignupPage({ searchParams }: { searchParams: Promise<{ n
     });
     return () => { cancelled = true; };
   }, []);
-  const [icon, setIcon] = useState(false);
-  const handleToggle = () => {
-    if (type === "password") {
-      setIcon(false);
-      setType("text");
-    } else {
-      setIcon(true);
-      setType("password");
-    }
-  };
+  const handleToggle = () => setType((t) => (t === "password" ? "text" : "password"));
 
   async function handleSubmit(formData: FormData) {
     setError(null);
@@ -69,161 +61,124 @@ export default function SignupPage({ searchParams }: { searchParams: Promise<{ n
   }
 
   return (
-    <div className="py-20 px-md bg-surface-container h-full flex flex-col gap-margin items-center">
-      <div className="w-full max-w-140 flex flex-col gap-gutter bg-surface-container-lowest p-margin rounded-xl border-1 border-outline-variant">
-        <Logo size="lg" prefix="Join " />
-        <h1 className="sr-only">Sign up for DiplomaHub</h1>
-        {ambassador && guestName === null && (
-          <p className="rounded-lg bg-primary/10 px-md py-sm text-body-md text-on-surface">
-            A DiplomaHub ambassador invited you. Sign up with their code below and you get an extra IA, EE or TOK review.
-          </p>
-        )}
-        {invited && !ambassador && guestName === null && (
-          <p className="rounded-lg bg-primary/10 px-md py-sm text-body-md text-on-surface">
-            A friend invited you. Sign up and your first IA, EE or TOK review is free.
-          </p>
-        )}
-        {guestName !== null && (
-          <p className="rounded-lg bg-primary/10 px-md py-sm text-body-md text-on-surface">
-            You&apos;ve been playing Deadline as a guest. Sign up here and your games and wins come with you.
-          </p>
-        )}
-
-        {showCode ? (
-          <div>
-            <label htmlFor="invite_code" className="block text-body-lg font-bold mb-1">
-              Invite or ambassador code <span className="font-normal text-on-surface-variant">(optional)</span>
-            </label>
-            <input
-              id="invite_code"
-              value={inviteCode}
-              onChange={(e) => {
-                setInviteCode(e.target.value);
-                setCodeError(false);
-              }}
-              aria-invalid={codeError || undefined}
-              aria-describedby={codeError ? "invite_code_error" : undefined}
-              maxLength={40}
-              autoCapitalize="characters"
-              autoComplete="off"
-              spellCheck={false}
-              placeholder="e.g. K7QM2XPA or SARAH"
-              className="w-full border rounded-lg px-3 py-2 uppercase tracking-wider"
-            />
-            {codeError && (
-              <p id="invite_code_error" role="alert" className="mt-1 text-label-md text-error">
-                That code doesn&apos;t exist. Check it with whoever gave it to you, or leave it empty.
-              </p>
-            )}
-            <p className="mt-1 text-label-md text-on-surface-variant">A friend&apos;s code gets them a free coursework review; an ambassador&apos;s code gets you an extra one.</p>
-          </div>
-        ) : (
-          <button type="button" onClick={() => setShowCode(true)} className="self-start text-label-md text-primary hover:underline cursor-pointer">
-            Got an invite or ambassador code?
-          </button>
-        )}
-
-        {/* Google makes a new account, so a Deadline guest (whose games carry over by email sign-up) doesn't get it. */}
-        {guestName === null && (
-          <>
-            <GoogleButton next={next} inviteCode={inviteCode.trim() || undefined} />
-            <OrEmail />
-          </>
-        )}
-
-        <form onSubmit={onSubmit} className="space-y-4">
-          {next && <input type="hidden" name="next" value={next} />}
-          <input type="hidden" name="invite_code" value={inviteCode} />
-          <div>
-            <label className="block text-body-lg font-bold mb-1">
-              Display name
-            </label>
-            <input
-              key={guestName ?? "new"}
-              name="display_name"
-              required
-              defaultValue={guestName ?? undefined}
-              className="w-full border rounded-lg px-3 py-2"
-            />
-          </div>
-          <div>
-            <label className="block text-body-lg font-bold mb-1">Email</label>
-            <input
-              name="email"
-              type="email"
-              required
-              className="w-full border rounded-lg px-3 py-2"
-            />
-          </div>
-          <div>
-            <label className="block text-body-lg font-bold mb-1">
-              Password
-            </label>
-            <div className="flex flex-row gap-sm">
-              <input
-                name="password"
-                type={type}
-                required
-                minLength={6}
-                className="flex-1 min-w-0 border rounded-lg px-3 py-2"
-              />
-              <button type="button" onClick={handleToggle}>
-                <Eye
-                  className={`cursor-pointer ${icon ? "" : "text-primary"}`}
-                />
-              </button>
-            </div>
-          </div>
-          <div>
-            <label className="block text-body-lg font-bold mb-1">
-              Confirm password
-            </label>
-            <input
-              name="confirm_password"
-              type={type}
-              required
-              minLength={6}
-              className="w-full border rounded-lg px-3 py-2"
-            />
-          </div>
-          <div>
-            <label className="block text-body-lg font-bold mb-1">
-              I am a...
-            </label>
-            <select
-              name="ib_year"
-              required
-              className="w-full border rounded-lg px-3 py-2"
-            >
-              <option value="">Select one</option>
-              <option value="MYP">MYP student</option>
-              <option value="Pre-IB">Pre-IB</option>
-              <option value="DP1">DP1</option>
-              <option value="DP2">DP2</option>
-              <option value="Alumni">Alumni</option>
-              <option value="Educator">Educator</option>
-            </select>
-          </div>
-
-          {error && <p className="text-sm text-error">{error}</p>}
-
-          <button
-            type="submit"
-            disabled={loading}
-            className="w-full py-2 rounded-lg bg-primary cursor-pointer text-on-primary font-medium hover:bg-primary/90 disabled:opacity-50 inline-flex items-center justify-center gap-sm"
-          >
-            {loading && <Spinner size={16} />}
-            {loading ? "Creating account..." : "Sign up"}
-          </button>
-        </form>
-
-        <p className="text-sm text-center text-on-surface-variant">
-          Already have an account?{" "}
-          <a href={next ? `/login?next=${encodeURIComponent(next)}` : "/login"} className="text-primary hover:underline">
-            Log in
-          </a>
+    <AuthShell title="Create your free account" sub="Practice, your Hub and the library, free. Takes a minute.">
+      {ambassador && guestName === null && (
+        <p className="rounded-lg border-l-2 border-pen bg-surface-container-low px-md py-sm text-body-md text-on-surface">
+          A DiplomaHub ambassador invited you. Sign up with their code below and you get an extra IA, EE or TOK review.
         </p>
-      </div>
-    </div>
+      )}
+      {invited && !ambassador && guestName === null && (
+        <p className="rounded-lg border-l-2 border-pen bg-surface-container-low px-md py-sm text-body-md text-on-surface">A friend invited you. Sign up and your first IA, EE or TOK review is free.</p>
+      )}
+      {guestName !== null && (
+        <p className="rounded-lg border-l-2 border-pen bg-surface-container-low px-md py-sm text-body-md text-on-surface">You&apos;ve been playing Deadline as a guest. Sign up here and your games and wins come with you.</p>
+      )}
+
+      {showCode ? (
+        <Field
+          label={
+            <>
+              Invite or ambassador code <span className="font-normal text-on-surface-variant">(optional)</span>
+            </>
+          }
+          htmlFor="invite_code"
+          hint={
+            <>
+              {codeError && (
+                <p id="invite_code_error" role="alert" className="text-label-md text-error">
+                  That code doesn&apos;t exist. Check it with whoever gave it to you, or leave it empty.
+                </p>
+              )}
+              <p className="text-label-md text-on-surface-variant">A friend&apos;s code gets them a free coursework review; an ambassador&apos;s code gets you an extra one.</p>
+            </>
+          }
+        >
+          <input
+            id="invite_code"
+            value={inviteCode}
+            onChange={(e) => {
+              setInviteCode(e.target.value);
+              setCodeError(false);
+            }}
+            aria-invalid={codeError || undefined}
+            aria-describedby={codeError ? "invite_code_error" : undefined}
+            maxLength={40}
+            autoCapitalize="characters"
+            autoComplete="off"
+            spellCheck={false}
+            placeholder="e.g. K7QM2XPA or SARAH"
+            className={`${field} uppercase tracking-wider`}
+          />
+        </Field>
+      ) : (
+        <button type="button" onClick={() => setShowCode(true)} className="self-start text-label-md font-semibold text-primary hover:underline cursor-pointer">
+          Got an invite or ambassador code?
+        </button>
+      )}
+
+      {/* Google makes a new account, so a Deadline guest (whose games carry over by email sign-up) doesn't get it. */}
+      {guestName === null && (
+        <>
+          <GoogleButton next={next} inviteCode={inviteCode.trim() || undefined} />
+          <OrEmail />
+        </>
+      )}
+
+      <form onSubmit={onSubmit} className="flex flex-col gap-md">
+        {next && <input type="hidden" name="next" value={next} />}
+        <input type="hidden" name="invite_code" value={inviteCode} />
+        <Field label="Display name" htmlFor="su-name">
+          <input id="su-name" key={guestName ?? "new"} name="display_name" required autoComplete="nickname" defaultValue={guestName ?? undefined} className={field} />
+        </Field>
+        <Field label="Email" htmlFor="su-email">
+          <input id="su-email" name="email" type="email" required autoComplete="email" className={field} />
+        </Field>
+        <Field label="Password" htmlFor="su-password">
+          <div className="relative">
+            <input id="su-password" name="password" type={type} required minLength={6} autoComplete="new-password" className={`${field} pr-11`} />
+            <button
+              type="button"
+              onClick={handleToggle}
+              aria-label={type === "password" ? "Show password" : "Hide password"}
+              className="absolute right-1 top-1/2 -translate-y-1/2 p-2 rounded-md text-on-surface-variant hover:text-on-surface cursor-pointer"
+            >
+              {type === "password" ? <Eye size={18} /> : <EyeOff size={18} />}
+            </button>
+          </div>
+        </Field>
+        <Field label="Confirm password" htmlFor="su-confirm">
+          <input id="su-confirm" name="confirm_password" type={type} required minLength={6} autoComplete="new-password" className={field} />
+        </Field>
+        <Field label="I am a..." htmlFor="su-year">
+          <select id="su-year" name="ib_year" required className={field}>
+            <option value="">Select one</option>
+            <option value="MYP">MYP student</option>
+            <option value="Pre-IB">Pre-IB</option>
+            <option value="DP1">DP1</option>
+            <option value="DP2">DP2</option>
+            <option value="Alumni">Alumni</option>
+            <option value="Educator">Educator</option>
+          </select>
+        </Field>
+
+        {error && (
+          <p role="alert" className="text-label-md text-error">
+            {error}
+          </p>
+        )}
+
+        <button type="submit" disabled={loading} className={`${press} ${md} w-full cursor-pointer`}>
+          {loading && <Spinner size={16} />}
+          {loading ? "Creating account..." : "Create account"}
+        </button>
+      </form>
+
+      <p className="text-body-md text-on-surface-variant border-t border-outline-variant pt-md">
+        Already have an account?{" "}
+        <a href={next ? `/login?next=${encodeURIComponent(next)}` : "/login"} className="font-semibold text-primary hover:underline">
+          Log in
+        </a>
+      </p>
+    </AuthShell>
   );
 }

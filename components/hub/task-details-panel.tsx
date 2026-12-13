@@ -111,7 +111,7 @@ export default function TaskDetailsPanel(props: TaskDetailsPanelProps) {
           role="dialog"
           aria-modal="true"
           aria-label={`${props.item.title} details`}
-          className="relative bg-surface-raised glass rounded-t-2xl w-full max-h-[85vh] overflow-y-auto p-lg flex flex-col gap-md shadow-xl"
+          className="relative bg-surface-raised glass rounded-t-2xl w-full max-h-[85vh] overflow-y-auto p-lg flex flex-col gap-md"
         >
           {content}
         </div>
@@ -189,7 +189,7 @@ function PanelContent({
             style={{ backgroundColor: color.base }}
             aria-hidden="true"
           />
-          <span className="text-label-sm font-bold uppercase tracking-wide truncate" style={{ color: color.base }}>
+          <span className="text-label-sm font-bold truncate" style={{ color: color.base }}>
             {subject ? subject.name : "General"} · {typeMeta.label}
           </span>
         </div>
@@ -229,7 +229,7 @@ function PanelContent({
       </div>
 
       <div className="flex flex-col gap-sm">
-        <h2 className="text-headline-md font-serif font-bold text-on-surface">{item.title}</h2>
+        <h2 className="text-headline-md font-semibold tracking-[-0.02em] text-on-surface">{item.title}</h2>
         <div className="flex flex-wrap items-center gap-sm">
           <span
             className={`inline-flex items-center gap-1 px-sm py-1 rounded-md text-label-sm font-bold ${
@@ -275,7 +275,7 @@ function PanelContent({
       {item.stages.length > 0 && (
         <div className="flex flex-col gap-sm pt-sm border-t border-outline-variant/50">
           <div className="flex items-center justify-between">
-            <span className="text-label-sm uppercase tracking-wide text-outline font-bold">
+            <span className="text-label-sm text-outline font-bold">
               Assessment Milestone
             </span>
             <span className="text-label-sm font-semibold text-primary">
@@ -355,7 +355,7 @@ function PanelContent({
 
       {practice && (
         <div className="flex flex-col gap-sm pt-sm border-t border-outline-variant/50">
-          <span className="text-label-sm uppercase tracking-wide text-outline font-bold">Suggested for this task</span>
+          <span className="text-label-sm text-outline font-bold">Suggested for this task</span>
           <div className="flex items-start gap-sm">
             {practice.fromBro ? (
               <BroAvatar size={24} />
@@ -377,7 +377,7 @@ function PanelContent({
       {shownResources.length > 0 && (
         <div className="flex flex-col gap-sm pt-sm border-t border-outline-variant/50">
           <div className="flex items-center justify-between">
-            <span className="text-label-sm uppercase tracking-wide text-outline font-bold">
+            <span className="text-label-sm text-outline font-bold">
               Recommended Resources
             </span>
             <Link href="/resources" className="text-label-sm text-secondary hover:text-primary transition-colors">
@@ -393,7 +393,7 @@ function PanelContent({
                   className="p-sm rounded-lg bg-surface-container-low border border-outline-variant/50 flex items-start justify-between gap-sm"
                 >
                   <Link href={`/resources/${resource.id}`} className="flex flex-col min-w-0 gap-1 group">
-                    <span className="text-[11px] font-bold uppercase tracking-wide text-secondary">
+                    <span className="text-[11px] font-bold text-secondary">
                       {resource.type_tag}
                     </span>
                     <span className="text-label-md font-semibold text-on-surface leading-snug group-hover:text-primary transition-colors">
@@ -422,7 +422,7 @@ function PanelContent({
       )}
 
       <div className="flex flex-col gap-1 pt-sm border-t border-outline-variant/50">
-        <label htmlFor={`notes-${item.id}`} className="text-label-sm uppercase tracking-wide text-outline font-bold">
+        <label htmlFor={`notes-${item.id}`} className="text-label-sm text-outline font-bold">
           Notes
         </label>
         <textarea

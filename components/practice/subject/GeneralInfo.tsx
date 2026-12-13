@@ -28,8 +28,8 @@ export function GeneralInfo({ subject, level, topics }: { subject: Subject; leve
   }));
 
   return (
-    <section className="rounded-2xl bg-surface-container-lowest border border-outline-variant px-lg py-sm" aria-label="General info">
-      <h2 className="font-serif font-bold text-body-lg text-on-surface pt-sm pb-xs">General info</h2>
+    <section className="rounded-lg bg-surface-container-lowest border border-outline-variant px-lg py-sm" aria-label="General info">
+      <h2 className="font-semibold tracking-[-0.02em] text-body-lg text-on-surface pt-sm pb-xs">General info</h2>
 
       {visibleTopics.length > 0 && (
         <Row icon={<BookOpen size={16} />} title="Syllabus overview">

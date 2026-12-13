@@ -65,9 +65,9 @@ export function SquadShelf({ squadId, items, isOwner }: { squadId: string; items
     });
 
   return (
-    <section className="rounded-2xl bg-surface-container-lowest border border-outline-variant p-lg flex flex-col gap-md" aria-labelledby="squad-shelf">
+    <section className="rounded-lg bg-surface-container-lowest border border-outline-variant p-lg flex flex-col gap-md" aria-labelledby="squad-shelf">
       <div className="flex flex-wrap items-baseline justify-between gap-sm">
-        <h2 id="squad-shelf" className="font-serif font-bold text-headline-md text-on-surface">
+        <h2 id="squad-shelf" className="font-semibold tracking-[-0.02em] text-headline-md text-on-surface">
           The shelf
         </h2>
         <p className="text-label-sm text-on-surface-variant">Share any set, test date, Hub plan or library resource, then pick this squad.</p>

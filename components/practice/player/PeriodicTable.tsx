@@ -162,7 +162,7 @@ export function PeriodicTable({ initialZ = null }: { initialZ?: number | null })
             >
               <div className="shrink-0 w-20 h-20 rounded-lg bg-primary text-on-primary flex flex-col items-center justify-center">
                 <span className="text-label-sm tabular-nums opacity-90">{shown.z}</span>
-                <span className="font-serif font-bold text-headline-md leading-none">{shown.symbol}</span>
+                <span className="font-semibold tracking-[-0.02em] text-headline-md leading-none">{shown.symbol}</span>
                 <span className="text-label-sm tabular-nums opacity-90">{shown.mass}</span>
               </div>
               <div className="min-w-0 flex-1">

@@ -104,8 +104,8 @@ export function ProFaq(p: Props) {
   return (
     <section className="grid gap-lg lg:grid-cols-[1fr_2fr]" aria-labelledby="faq-heading">
       <div className="flex flex-col gap-xs">
-        <span className="text-label-md font-bold uppercase tracking-wide text-primary">FAQ</span>
-        <h2 id="faq-heading" className="font-serif font-bold text-headline-lg text-on-surface">
+        <span className="text-label-md font-medium text-on-surface-variant">FAQ</span>
+        <h2 id="faq-heading" className="font-semibold tracking-[-0.02em] text-headline-lg text-on-surface">
           Questions, answered
         </h2>
         <p className="text-body-md text-on-surface-variant">
@@ -120,7 +120,7 @@ export function ProFaq(p: Props) {
         {items.map(({ q, a }) => (
           <details
             key={q}
-            className="group rounded-2xl bg-surface-container-lowest border border-outline-variant open:border-primary/40 open:shadow-sm transition-colors"
+            className="group rounded-lg bg-surface-container-lowest border border-outline-variant open:border-primary/40 open:shadow-sm transition-colors"
           >
             <summary className="flex items-center justify-between gap-md cursor-pointer list-none px-lg py-md font-semibold text-on-surface [&::-webkit-details-marker]:hidden">
               {q}

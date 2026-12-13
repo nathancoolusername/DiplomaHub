@@ -89,7 +89,7 @@ export function NewProjectForm({ subjects }: { subjects: SubjectOption[] }) {
   }
 
   return (
-    <form onSubmit={submit} className="rounded-2xl bg-surface-container-lowest border border-outline-variant p-lg flex flex-col gap-md">
+    <form onSubmit={submit} className="rounded-lg bg-surface-container-lowest border border-outline-variant p-lg flex flex-col gap-md">
       <div className="flex flex-col gap-xs">
         <span className="text-label-md font-semibold text-on-surface">What is it?</span>
         <Segmented

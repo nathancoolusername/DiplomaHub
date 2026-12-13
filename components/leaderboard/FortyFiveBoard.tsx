@@ -7,6 +7,7 @@ import { HideToggle } from "@/components/leaderboard/HideToggle";
 import { formatTime, gameDay } from "@/lib/forty-five/dates";
 import { getAllTimeBoard, getDailyBoard, getMyAllTimeStanding, getMyDailyStanding, getTodayPuzzle } from "@/lib/forty-five/server";
 import type { AllTimeRow, BoardRow } from "@/lib/forty-five/types";
+import { pageTitle } from "@/components/design/kit";
 
 const PAGE_SIZE = 25;
 const MEDALS = ["bg-[#f5c542] text-[#3d2e00]", "bg-[#c9d1dc] text-[#25303d]", "bg-[#d99a5b] text-[#3a2105]"];
@@ -60,7 +61,7 @@ export async function FortyFiveBoard({ view, page, tabs, href }: { view: View; p
   return (
     <div className="max-w-[900px] mx-auto px-md py-xl flex flex-col gap-lg">
       <header className="flex flex-col gap-sm">
-        <h1 className="font-serif font-bold text-headline-lg md:text-display-lg text-on-surface">Leaderboard</h1>
+        <h1 className={pageTitle}>Leaderboard</h1>
         <p className="text-body-lg text-on-surface-variant">
           <Link href="/forty-five" className="font-semibold text-primary hover:underline">
             Forty-Five
@@ -86,10 +87,10 @@ export async function FortyFiveBoard({ view, page, tabs, href }: { view: View; p
       </div>
 
       {mine ? (
-        <section className="rounded-2xl bg-surface-container-lowest border border-outline-variant p-lg flex flex-wrap items-center justify-between gap-md" aria-label="Your standing">
+        <section className="rounded-lg bg-surface-container-lowest border border-outline-variant p-lg flex flex-wrap items-center justify-between gap-md" aria-label="Your standing">
           <div className="flex flex-col">
             <span className="text-label-md text-on-surface-variant">{mine.label}</span>
-            <span className="font-serif font-bold text-headline-md text-on-surface tabular-nums">{mine.value}</span>
+            <span className="font-semibold tracking-[-0.02em] text-headline-md text-on-surface tabular-nums">{mine.value}</span>
             <Link href="/forty-five" className="text-label-md font-semibold text-primary hover:underline">
               Play today&apos;s puzzle →
             </Link>
@@ -114,11 +115,11 @@ export async function FortyFiveBoard({ view, page, tabs, href }: { view: View; p
       {error ? (
         <p className="text-body-md text-on-surface-variant">The leaderboard isn&apos;t available right now.</p>
       ) : total === 0 ? (
-        <p className="rounded-2xl bg-surface-container-lowest border border-outline-variant p-xl text-center text-body-md text-on-surface-variant">
+        <p className="rounded-lg bg-surface-container-lowest border border-outline-variant p-xl text-center text-body-md text-on-surface-variant">
           {view === "daily" ? "Nobody's finished today's puzzle yet. Be first." : "Nobody's on the board yet."}
         </p>
       ) : (
-        <ol className="rounded-2xl bg-surface-container-lowest border border-outline-variant divide-y divide-outline-variant overflow-hidden">
+        <ol className="rounded-lg bg-surface-container-lowest border border-outline-variant divide-y divide-outline-variant overflow-hidden">
           {view === "alltime" && (
             <li className="flex items-center gap-md px-lg py-xs text-label-sm text-on-surface-variant" aria-hidden="true">
               <span className="w-8" />

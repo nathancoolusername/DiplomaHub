@@ -77,7 +77,7 @@ export function BroChatPage({ memory }: { memory: BroMemoryItem[] }) {
         <div className="flex items-center gap-sm">
           <BroAvatar size={40} state={phase === "thinking" ? "thinking" : phase === "answering" ? "answering" : "idle"} />
           <div>
-            <h1 className="font-serif font-bold text-headline-sm text-on-surface leading-tight">DiplomaBro</h1>
+            <h1 className="font-semibold tracking-[-0.02em] text-headline-sm text-on-surface leading-tight">DiplomaBro</h1>
             <p className="text-label-md text-on-surface-variant">{phase === "thinking" ? "Thinking…" : phase === "answering" ? "Typing…" : "Your study partner"}</p>
           </div>
         </div>
@@ -112,7 +112,7 @@ export function BroChatPage({ memory }: { memory: BroMemoryItem[] }) {
           loaded && (
             <div className="m-auto flex flex-col items-center text-center gap-md max-w-120">
               <BroAvatar size={64} />
-              <p className="font-serif font-bold text-headline-sm text-on-surface">What are we working on?</p>
+              <p className="font-semibold tracking-[-0.02em] text-headline-sm text-on-surface">What are we working on?</p>
               <p className="text-body-md text-on-surface-variant">Bro knows your subjects, your next tests and your weakest topics. Ask it anything about your studies.</p>
               <BroStarters onPick={send} label="" />
             </div>
@@ -128,7 +128,7 @@ export function BroChatPage({ memory }: { memory: BroMemoryItem[] }) {
             e.preventDefault();
             send(input);
           }}
-          className="flex items-end gap-sm rounded-2xl bg-surface-raised border border-outline-variant shadow-lg pl-md pr-sm py-sm focus-within:border-primary"
+          className="flex items-end gap-sm rounded-lg bg-surface-raised border border-outline-variant shadow-lg pl-md pr-sm py-sm focus-within:border-primary"
         >
           <textarea
             ref={inputRef}
@@ -180,10 +180,10 @@ export function BroChatPage({ memory }: { memory: BroMemoryItem[] }) {
         className={memoryOpen ? "fixed inset-0 z-100 flex lg:static lg:z-auto lg:w-[320px] lg:shrink-0 lg:py-md" : "hidden"}
       >
         <div className="absolute inset-0 bg-scrim/50 lg:hidden" onClick={() => setMemoryOpen(false)} aria-hidden="true" />
-        <div className="relative ml-auto h-full w-[min(360px,90vw)] lg:w-full bg-surface lg:bg-transparent border-l border-outline-variant lg:border lg:rounded-2xl lg:bg-surface-container-lowest flex flex-col min-h-0">
+        <div className="relative ml-auto h-full w-[min(360px,90vw)] lg:w-full bg-surface lg:bg-transparent border-l border-outline-variant lg:border lg:rounded-lg lg:bg-surface-container-lowest flex flex-col min-h-0">
           <div className="flex items-start justify-between gap-sm p-md border-b border-outline-variant">
             <div>
-              <h2 className="font-serif font-bold text-body-lg text-on-surface flex items-center gap-xs">
+              <h2 className="font-semibold tracking-[-0.02em] text-body-lg text-on-surface flex items-center gap-xs">
                 <Brain size={16} className="text-primary" aria-hidden="true" /> What Bro remembers
               </h2>
               <p className="text-label-sm text-on-surface-variant">Never health, family, religion or where you live. Edit or delete anything.</p>

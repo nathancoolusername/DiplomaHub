@@ -15,8 +15,8 @@ export function UsageBanner({ usage, isPro }: { usage: UsageItem[]; isPro: boole
   // Free students have nothing capped (practice is free): just point at Pro.
   if (!isPro && usage.length === 0) {
     return (
-      <div className="rounded-2xl px-lg py-md flex flex-wrap items-center gap-sm bg-surface-container-lowest border border-outline-variant text-on-surface">
-        <span className="inline-flex items-center gap-xs font-serif font-bold mr-sm">
+      <div className="rounded-lg px-lg py-md flex flex-wrap items-center gap-sm bg-surface-container-lowest border border-outline-variant text-on-surface">
+        <span className="inline-flex items-center gap-xs font-semibold tracking-[-0.02em] mr-sm">
           <Sparkles size={16} aria-hidden="true" />
           {PRO_COMING_SOON ? "DiplomaPro is coming soon" : "Free plan"}
         </span>
@@ -31,11 +31,11 @@ export function UsageBanner({ usage, isPro }: { usage: UsageItem[]; isPro: boole
   }
   return (
     <div
-      className={`rounded-2xl px-lg py-md flex flex-wrap items-center gap-sm ${
+      className={`rounded-lg px-lg py-md flex flex-wrap items-center gap-sm ${
         isPro ? "bg-primary text-on-primary" : "bg-surface-container-lowest border border-outline-variant text-on-surface"
       }`}
     >
-      <span className="inline-flex items-center gap-xs font-serif font-bold mr-sm">
+      <span className="inline-flex items-center gap-xs font-semibold tracking-[-0.02em] mr-sm">
         <Sparkles size={16} aria-hidden="true" />
         {isPro ? "DiplomaPro" : "Free plan"}
       </span>

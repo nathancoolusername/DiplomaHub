@@ -33,7 +33,7 @@ export function Countdown({
     <div className="flex flex-col gap-xs md:items-end md:text-right">
       {nextItem ? (
         <>
-          <p className="font-serif font-bold text-headline-lg text-primary leading-none">
+          <p className="font-semibold tracking-[-0.02em] text-headline-lg text-primary leading-none">
             {itemDays === null ? " " : daysLabel(itemDays)}
           </p>
           <p className="text-body-md text-on-surface">
@@ -50,7 +50,7 @@ export function Countdown({
         <>
           {session && (
             <>
-              <p className="font-serif font-bold text-headline-lg text-primary leading-none">
+              <p className="font-semibold tracking-[-0.02em] text-headline-lg text-primary leading-none">
                 {sessionDays === null ? " " : `${sessionDays} days`}
               </p>
               <p className="text-body-md text-on-surface">until your final exams ({session.label})</p>

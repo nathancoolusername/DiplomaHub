@@ -1,9 +1,9 @@
 import { Upload } from "lucide-react";
 import type { Metadata } from "next";
-import Button from "../../components/button";
 import ResourceGrid from "@/components/resources/resources-grid";
 import { getResourceCountsBySubject, getResourcesPage } from "../lib/actions/resources";
 import Link from "next/link";
+import { kicker, md, pageLede, pageTitle, press, wrapWide } from "@/components/design/kit";
 
 export const metadata: Metadata = {
   title: "Resources",
@@ -29,26 +29,17 @@ export default async function ResourcesPage({
     );
   }
   return (
-    <div className="flex flex-col bg-surface-bright px-margin py-lg gap-margin">
-      <div className="flex flex-col md:flex-row justify-between gap-md py-margin">
-        <div>
-          <h1 className="text-display-lg font-serif font-bold">
-            Resources Vault
-          </h1>
-          <p className="text-on-surface-variant text-body-lg w-full max-w-170">
-            Practical IB materials, exemplars, revision guides, and much more
-            curated for the rigorous academic journey.
-          </p>
+    <div className={`${wrapWide} w-full flex flex-col px-md md:px-xl py-14 md:py-16 gap-xl`}>
+      <header className="flex flex-col md:flex-row md:items-end justify-between gap-lg">
+        <div className="flex flex-col gap-sm">
+          <p className={kicker}>The library · shared by IB students</p>
+          <h1 className={pageTitle}>Resources</h1>
+          <p className={pageLede}>Notes, exemplar IAs, EEs and TOK essays, and revision guides from IB students, free to everyone.</p>
         </div>
-        <Link href={"/resources/upload"} className="shrink-0 self-start md:self-center">
-          <Button className="h-12 self-center text-body-lg">
-            <div className="flex flex-row items-center gap-sm whitespace-nowrap text-label-md font-sans">
-              <Upload />
-              Upload Resource
-            </div>
-          </Button>
+        <Link href="/resources/upload" className={`${press} ${md} shrink-0 self-start md:self-auto`}>
+          <Upload size={18} aria-hidden="true" /> Share a resource
         </Link>
-      </div>
+      </header>
 
       <ResourceGrid
         initialItems={result.data.items}

@@ -13,6 +13,9 @@ export function turnMsAt(elapsedMs: number): { turn_ms: number; overtime: boolea
 }
 // Server grace after the deadline (dl_deadline, migration 20261224): last-moment answers still count.
 export const GRACE_MS = 600;
+/** A new prompt's reveal (migration 20270116): its first turn starts this long after the round opens. "New prompt" shows for the first NEW_CARD_MS, then the prompt, then Go. */
+export const REVEAL_MS = 2400;
+export const NEW_CARD_MS = 800;
 export const MAX_PLAYERS = 8;
 export const START_EXTENSIONS = 2;
 export const MAX_EXTENSIONS = 4;

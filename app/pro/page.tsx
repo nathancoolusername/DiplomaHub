@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { ArrowRight, BookOpenCheck, Brain, CalendarCheck, CalendarClock, Camera, Check, FileText, Lightbulb, ListChecks, Mic, Minus, MoonStar, Play, Repeat, ScrollText, Sparkles, Target, TrendingUp } from "lucide-react";
+import { BookOpenCheck, Brain, CalendarCheck, CalendarClock, Camera, Check, FileText, Lightbulb, ListChecks, Mic, Minus, MoonStar, Play, Repeat, ScrollText, Target, TrendingUp } from "lucide-react";
 import { DiplomaBroMark } from "@/components/shared/bro/DiplomaBroIcon";
 import { BroAvatar } from "@/components/shared/BroAvatar";
 import { WaitlistForm } from "@/components/pro/WaitlistForm";
@@ -36,6 +36,10 @@ import { ProFaq } from "@/components/pro/landing/ProFaq";
 import { StickyCta } from "@/components/pro/landing/StickyCta";
 import { MidnightShowcase } from "@/components/pro/landing/MidnightShowcase";
 import { AccuracyProof } from "@/components/pro/landing/AccuracyProof";
+import { eyebrow as eyebrowCls, h1, h2, lede, press, wrap } from "@/components/design/kit";
+import { PenCircle } from "@/components/home/marked/PenCircle";
+import { hand } from "@/components/home/marked/pen";
+import { ReviewExcerpt } from "@/components/design/ReviewExcerpt";
 
 export const metadata: Metadata = {
   title: "DiplomaPro",
@@ -108,12 +112,12 @@ const OUTCOMES = [
   { Icon: CalendarCheck, title: "A test date becomes a plan", text: "One message and the sessions are on your calendar, each opening the right practice." },
 ];
 
-const bubble = "rounded-2xl px-md py-sm text-body-md max-w-[85%]";
+const bubble = "rounded-lg px-md py-sm text-body-md max-w-[85%]";
 
 /** Bro on a practice question: the question is attached, hints first, then it checks the student's own working. */
 function SampleQuestionChat() {
   return (
-    <div className="rounded-3xl bg-surface-container-lowest border border-outline-variant p-md md:p-lg flex flex-col gap-sm" aria-label="Example: DiplomaBro helping with a practice question">
+    <div className="rounded-xl bg-surface-container-lowest border border-outline-variant p-md md:p-lg flex flex-col gap-sm" aria-label="Example: DiplomaBro helping with a practice question">
       <div className="self-end max-w-[85%] rounded-xl border border-outline-variant bg-surface-container-low p-sm flex flex-col gap-0.5">
         <p className="text-label-sm font-semibold text-on-surface-variant">Maths AA · Question 4 · 6 marks</p>
         <p className="text-body-md text-on-surface">Find the coordinates of the stationary point of y = x·e⁻ˣ and show that it is a maximum.</p>
@@ -142,7 +146,7 @@ function SampleQuestionChat() {
 /** A short, made-up exchange in the real chat style: what Bro does in one message. */
 function SampleChat() {
   return (
-    <div className="rounded-3xl bg-surface-container-lowest border border-outline-variant p-md md:p-lg flex flex-col gap-sm" aria-label="Example conversation with DiplomaBro">
+    <div className="rounded-xl bg-surface-container-lowest border border-outline-variant p-md md:p-lg flex flex-col gap-sm" aria-label="Example conversation with DiplomaBro">
       <p className={`${bubble} self-end bg-primary text-on-primary`}>Chem test Thursday and I keep losing marks on rates 😬</p>
       <div className="flex items-start gap-sm">
         <BroAvatar size={28} className="shrink-0 mt-0.5" />
@@ -177,16 +181,11 @@ function SampleChat() {
 
 function FeatureList({ items, muted = false }: { items: { Icon: typeof Brain; title: string; text: string }[]; muted?: boolean }) {
   return (
-    <ul className="grid sm:grid-cols-2 gap-md">
+    <ul className="grid sm:grid-cols-2 gap-x-xl border-t border-outline-variant">
       {items.map(({ Icon, title, text }) => (
-        <li key={title} className="rounded-2xl bg-surface-container-lowest border border-outline-variant p-lg flex gap-md">
-          <span
-            className={`shrink-0 w-10 h-10 rounded-xl flex items-center justify-center ${muted ? "bg-surface-container text-on-surface-variant" : "bg-primary-fixed text-on-primary-fixed"}`}
-            aria-hidden="true"
-          >
-            <Icon size={20} />
-          </span>
-          <div className="flex flex-col gap-xs">
+        <li key={title} className="py-md border-b border-outline-variant flex gap-md">
+          <Icon size={20} className={`shrink-0 mt-0.5 ${muted ? "text-on-surface-variant" : "text-primary"}`} aria-hidden="true" />
+          <div className="flex flex-col gap-0.5">
             <h3 className="font-semibold text-on-surface">{title}</h3>
             <p className="text-body-md text-on-surface-variant">{text}</p>
           </div>
@@ -269,7 +268,7 @@ export default async function ProPage({ searchParams }: { searchParams: Promise<
   const ctaNote = checkoutOpen ? `Nothing to pay today · from ${euros(price)} a month after` : "Be first in on launch day";
 
   return (
-    <div className="w-full max-w-[1200px] mx-auto px-md md:px-lg py-xl pb-[7rem] md:pb-xl flex flex-col gap-[4.5rem] [&_p:not([class*=max-w])]:max-w-[75ch]">
+    <div className={`w-full ${wrap} px-md md:px-lg py-xl pb-[7rem] md:pb-xl flex flex-col gap-[5.5rem] [&_p:not([class*=max-w])]:max-w-[75ch]`}>
       {(fromWaitlist || upcoming || myProjects.length > 0) && (
         <div className="flex flex-col gap-md">
           {fromWaitlist && <WaitlistBanner endDate={campaignEndLabel} />}
@@ -279,21 +278,16 @@ export default async function ProPage({ searchParams }: { searchParams: Promise<
       )}
 
       {/* Hero: the outcome, one button, and why it's safe to press it. */}
-      <header
-        id="join"
-        className="scroll-mt-24 relative overflow-hidden rounded-[2rem] border border-outline-variant bg-surface-container-lowest p-lg md:p-[3.5rem] grid grid-cols-1 lg:grid-cols-[1.25fr_1fr] items-center gap-xl"
-      >
-        <div className="pointer-events-none absolute -left-24 -top-24 w-96 h-96 rounded-full bg-primary/15 blur-3xl" aria-hidden="true" />
-        <div className="pointer-events-none absolute -right-24 -bottom-32 w-[28rem] h-[28rem] rounded-full bg-tertiary/10 blur-3xl" aria-hidden="true" />
+      <header id="join" className="scroll-mt-24 grid grid-cols-1 lg:grid-cols-[1.15fr_1fr] items-center gap-xl lg:gap-[4rem] pt-md">
         <div className="relative flex flex-col gap-lg">
-          <span className="self-start inline-flex items-center gap-xs rounded-full bg-tertiary-container text-on-tertiary-container px-sm py-px text-label-sm font-bold uppercase tracking-wide max-w-full">
-            <Sparkles size={12} aria-hidden="true" />
+          <p className={`${eyebrowCls} inline-flex items-center gap-xs`}>
+            <span className="w-1.5 h-1.5 rounded-[50%] bg-pen" aria-hidden="true" />
             {checkoutOpen ? `DiplomaPro · launch price until ${endDate}` : "DiplomaPro · launching soon"}
-          </span>
-          <h1 className="font-serif font-bold text-headline-lg md:text-[3.25rem] md:leading-[1.15] text-on-surface text-balance">
-            Find the marks you&apos;re losing, <span className="text-primary">before the examiner does.</span>
+          </p>
+          <h1 className={`${h1} text-balance`}>
+            Find the marks you&apos;re <PenCircle>losing</PenCircle>, <span className="text-on-surface-variant">before the examiner does.</span>
           </h1>
-          <p className="text-body-lg text-on-surface-variant max-w-140">
+          <p className={`${lede} max-w-140`}>
             Your IA, EE and TOK marked against the official criteria on every draft. Help on the exact question you&apos;re stuck on. Your test dates turned into a plan.
             Practice stays free; Pro is the coach on top.
           </p>
@@ -330,7 +324,7 @@ export default async function ProPage({ searchParams }: { searchParams: Promise<
             </Link>
           )}
         </div>
-        <HeroArt />
+        <ReviewExcerpt />
       </header>
 
       {/* Outcomes: what changes, not what it is. */}
@@ -338,17 +332,17 @@ export default async function ProPage({ searchParams }: { searchParams: Promise<
         <h2 id="outcomes-heading" className="sr-only">
           What changes with DiplomaPro
         </h2>
-        <ul className="grid gap-md sm:grid-cols-2 lg:grid-cols-4">
-          {OUTCOMES.map(({ Icon, title, text }) => (
-            <li key={title} className="rounded-3xl bg-surface-container-lowest border border-outline-variant p-lg flex flex-col gap-sm">
-              <span className="w-11 h-11 rounded-2xl bg-primary text-on-primary flex items-center justify-center" aria-hidden="true">
-                <Icon size={22} />
+        <ol className="grid gap-x-xl gap-y-lg sm:grid-cols-2 lg:grid-cols-4 border-t border-outline-variant pt-lg">
+          {OUTCOMES.map(({ title, text }, n) => (
+            <li key={title} className="flex flex-col gap-xs">
+              <span className={`${hand} text-pen text-[1.75rem] leading-none`} aria-hidden="true">
+                {n + 1}
               </span>
               <h3 className="font-semibold text-body-lg text-on-surface leading-snug">{title}</h3>
               <p className="text-body-md text-on-surface-variant">{text}</p>
             </li>
           ))}
-        </ul>
+        </ol>
       </section>
 
       <section className="flex flex-col gap-lg" aria-labelledby="review-heading">
@@ -385,11 +379,11 @@ export default async function ProPage({ searchParams }: { searchParams: Promise<
       {/* Plans: the two ways to pay, each straight into checkout. */}
       <section id="plans" className="scroll-mt-24 flex flex-col gap-lg" aria-labelledby="plans-heading">
         <div className="flex flex-col gap-xs items-center text-center">
-          <span className="text-label-md font-bold uppercase tracking-wide text-primary">Pricing</span>
-          <h2 id="plans-heading" className="font-serif font-bold text-headline-lg text-on-surface">
+          <p className={eyebrowCls}>Pricing</p>
+          <h2 id="plans-heading" className={h2}>
             Less than one hour of tutoring
           </h2>
-          <p className="text-body-lg text-on-surface-variant">
+          <p className={lede}>
             {checkoutOpen
               ? `Start free today and pay nothing until ${endDate}. Every student who joins brings the price down for everyone, you included.`
               : "Join the list to be first in, and help bring the launch price down."}
@@ -408,7 +402,7 @@ export default async function ProPage({ searchParams }: { searchParams: Promise<
         </SectionHead>
         <FeatureList items={[...READY, MIDNIGHT]} />
         <div className="flex flex-col gap-sm">
-          <p className="text-label-md font-bold uppercase tracking-wide text-on-surface-variant">Coming next, included when ready</p>
+          <p className={eyebrowCls}>Coming next, included when ready</p>
           <FeatureList items={LATER} muted />
         </div>
       </section>
@@ -436,30 +430,12 @@ export default async function ProPage({ searchParams }: { searchParams: Promise<
       />
 
       {/* The closing ask: same button as the hero. */}
-      <section
-        id="final-cta"
-        className="relative overflow-hidden rounded-[2rem] bg-primary text-on-primary p-lg md:p-[3.5rem] flex flex-col md:flex-row md:items-center justify-between gap-lg"
-        aria-labelledby="final-heading"
-      >
-        <div className="pointer-events-none absolute -right-20 -top-24 w-80 h-80 rounded-full bg-on-primary/10 blur-3xl" aria-hidden="true" />
-        <div className="relative flex items-center gap-lg">
-          <div className="hidden sm:block shrink-0" aria-hidden="true">
-            <DiplomaBroMark size={88} state="idle" />
-          </div>
-          <div className="flex flex-col gap-xs">
-            <h2 id="final-heading" className="font-serif font-bold text-headline-md md:text-headline-lg">
-              Your exams won&apos;t wait. Your coach is ready.
-            </h2>
-            <p className="text-body-md opacity-90">{ctaNote}. Cancel any time.</p>
-          </div>
-        </div>
-        <Link
-          href={ctaHref}
-          className="relative shrink-0 inline-flex items-center justify-center gap-sm rounded-xl bg-on-primary text-primary px-xl py-md text-body-lg font-bold shadow-lg transition hover:-translate-y-px"
-        >
-          {ctaLabel}
-          <ArrowRight size={18} aria-hidden="true" />
-        </Link>
+      <section id="final-cta" className="flex flex-col items-center text-center gap-md py-xl border-t border-outline-variant" aria-labelledby="final-heading">
+        <h2 id="final-heading" className={`${h2} md:text-[2.75rem] md:leading-[1.1] text-balance`}>
+          Your exams won&apos;t wait. <PenCircle delay={300}>Your coach</PenCircle> is ready.
+        </h2>
+        <p className={lede}>{ctaNote}. Cancel any time.</p>
+        <ProCta href={ctaHref} label={ctaLabel} className="w-full sm:w-auto" />
       </section>
 
       <StickyCta href={ctaHref} label={ctaLabel} note={ctaNote} />
@@ -481,42 +457,12 @@ function pickPlanSession(sessions: { id: string; label: string; firstExamDate: s
 
 function SectionHead({ eyebrow, id, title, children }: { eyebrow: string; id: string; title: string; children: React.ReactNode }) {
   return (
-    <div className="flex flex-col gap-xs max-w-160">
-      <span className="text-label-md font-bold uppercase tracking-wide text-primary">{eyebrow}</span>
-      <h2 id={id} className="font-serif font-bold text-headline-lg text-on-surface">
+    <div className="flex flex-col gap-sm max-w-160">
+      <p className={eyebrowCls}>{eyebrow}</p>
+      <h2 id={id} className={h2}>
         {title}
       </h2>
-      <p className="text-body-lg text-on-surface-variant">{children}</p>
-    </div>
-  );
-}
-
-/** Bro with three small cards of what it does, floating around it. Decorative. */
-function HeroArt() {
-  const chip = "absolute rounded-2xl bg-surface-container-lowest/95 border border-outline-variant shadow-lg px-md py-sm hidden sm:flex lg:hidden xl:flex items-center gap-sm whitespace-nowrap text-label-md";
-  return (
-    <div className="relative h-40 sm:h-64 md:h-72 lg:h-80 order-first lg:order-last w-full min-w-0 max-w-md mx-auto" aria-hidden="true">
-      <div className="absolute inset-0 m-auto w-48 h-48 md:w-64 md:h-64 rounded-full bg-primary/20 blur-2xl" />
-      <div className="absolute inset-0 flex items-center justify-center">
-        <div className="md:hidden">
-          <DiplomaBroMark size={112} state="idle" />
-        </div>
-        <div className="hidden md:block">
-          <DiplomaBroMark size={184} state="idle" />
-        </div>
-      </div>
-      <div className={`${chip} left-0 top-2 md:top-6 -rotate-2`}>
-        <FileText size={16} className="text-primary" />
-        <span className="font-semibold text-on-surface">IA marked · every criterion</span>
-      </div>
-      <div className={`${chip} right-0 top-1/2 -translate-y-1/2 rotate-2`}>
-        <Lightbulb size={16} className="text-primary" />
-        <span className="font-semibold text-on-surface">Hint, not the answer</span>
-      </div>
-      <div className={`${chip} left-4 md:left-8 bottom-0 md:bottom-6 rotate-1`}>
-        <CalendarClock size={16} className="text-primary" />
-        <span className="font-semibold text-on-surface">Tue 18:00 · Rates practice</span>
-      </div>
+      <p className={lede}>{children}</p>
     </div>
   );
 }
@@ -546,7 +492,7 @@ function FreeVsPro({ broPerDay, reviews }: { broPerDay: number; reviews: number 
       <SectionHead eyebrow="Free vs Pro" id="compare-heading" title="Practice stays free. Pro adds the coach.">
         Everything you use today keeps working, with or without Pro.
       </SectionHead>
-      <div className="overflow-hidden rounded-3xl border border-outline-variant bg-surface-container-lowest">
+      <div className="overflow-hidden rounded-xl border border-outline-variant bg-surface-container-lowest">
         <table className="w-full text-left">
           <thead>
             <tr className="border-b border-outline-variant">
@@ -554,7 +500,7 @@ function FreeVsPro({ broPerDay, reviews }: { broPerDay: number; reviews: number 
                 <span className="sr-only">Feature</span>
               </th>
               <th className="px-sm py-md text-center text-label-md font-bold text-on-surface w-24 md:w-36">Free</th>
-              <th className="px-sm py-md text-center text-label-md font-bold text-on-primary bg-primary w-28 md:w-44">Pro</th>
+              <th className="px-sm py-md text-center text-label-md font-bold text-primary bg-primary/6 w-28 md:w-44">Pro</th>
             </tr>
           </thead>
           <tbody>
@@ -578,18 +524,17 @@ const longDate = (iso: string) => new Date(iso).toLocaleDateString("en-GB", { da
 function UpcomingProBanner({ upcoming }: { upcoming: UpcomingPro }) {
   return (
     <section
-      className="relative overflow-hidden rounded-3xl border border-primary bg-primary/10 p-lg md:p-xl flex flex-col sm:flex-row sm:items-center gap-lg"
+      className="relative overflow-hidden rounded-xl border border-primary bg-primary/10 p-lg md:p-xl flex flex-col sm:flex-row sm:items-center gap-lg"
       aria-labelledby="upcoming-heading"
     >
-      <div className="absolute -right-10 -top-10 w-48 h-48 rounded-full bg-primary/20 blur-3xl" aria-hidden="true" />
       <div className="relative shrink-0 self-center sm:self-auto">
         <DiplomaBroMark size={72} state="notification" />
       </div>
       <div className="relative flex flex-col gap-xs">
-        <span className="self-start rounded-full bg-tertiary-container text-on-tertiary-container px-sm py-px text-label-sm font-bold uppercase tracking-wide">
+        <span className="self-start text-label-md font-semibold text-pen">
           {upcoming.source === "referral" ? "Thanks for sharing" : "Coming up"}
         </span>
-        <h2 id="upcoming-heading" className="font-serif font-bold text-headline-md md:text-headline-lg text-on-surface">
+        <h2 id="upcoming-heading" className="font-semibold tracking-[-0.02em] text-headline-md md:text-headline-lg text-on-surface">
           Your {upcoming.source === "referral" ? "week of " : ""}DiplomaPro starts {longDate(upcoming.startsAt)}
         </h2>
         <p className="text-body-md text-on-surface-variant">
@@ -648,18 +593,17 @@ async function planCardFor(uid: string, joined: number): Promise<React.ReactNode
 function WaitlistBanner({ endDate }: { endDate: string }) {
   return (
     <section
-      className="relative overflow-hidden rounded-3xl border border-primary bg-primary/10 p-lg md:p-xl flex flex-col sm:flex-row sm:items-center gap-lg"
+      className="relative overflow-hidden rounded-xl border border-primary bg-primary/10 p-lg md:p-xl flex flex-col sm:flex-row sm:items-center gap-lg"
       aria-labelledby="waitlist-heading"
     >
-      <div className="absolute -left-10 -bottom-12 w-56 h-56 rounded-full bg-primary/20 blur-3xl" aria-hidden="true" />
       <div className="relative shrink-0 self-center sm:self-auto">
         <DiplomaBroMark size={72} state="notification" />
       </div>
       <div className="relative flex-1 flex flex-col gap-xs">
-        <span className="self-start rounded-full bg-tertiary-container text-on-tertiary-container px-sm py-px text-label-sm font-bold uppercase tracking-wide">
+        <span className="self-start text-label-md font-semibold text-pen">
           You were on the list
         </span>
-        <h2 id="waitlist-heading" className="font-serif font-bold text-headline-md md:text-headline-lg text-on-surface">
+        <h2 id="waitlist-heading" className="font-semibold tracking-[-0.02em] text-headline-md md:text-headline-lg text-on-surface">
           DiplomaPro is open, and you&apos;re first in
         </h2>
         <p className="text-body-md text-on-surface-variant">
@@ -668,7 +612,7 @@ function WaitlistBanner({ endDate }: { endDate: string }) {
       </div>
       <Link
         href="/pro/join"
-        className="relative self-start sm:self-center inline-flex items-center justify-center rounded-full bg-primary text-on-primary px-xl py-sm font-bold hover:opacity-90 shrink-0"
+        className={`${press} relative self-start sm:self-center px-xl py-sm shrink-0`}
       >
         Join Pro
       </Link>

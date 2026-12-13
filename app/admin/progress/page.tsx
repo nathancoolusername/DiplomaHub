@@ -68,11 +68,11 @@ function MetricCard({ m }: { m: ProgressMetric }) {
   return (
     <Link
       href={m.href}
-      className={`flex flex-col gap-sm rounded-2xl border border-outline-variant bg-surface-container-lowest p-md hover:border-primary transition-colors ${m.missing ? "opacity-50" : ""}`}
+      className={`flex flex-col gap-sm rounded-lg border border-outline-variant bg-surface-container-lowest p-md hover:border-primary transition-colors ${m.missing ? "opacity-50" : ""}`}
     >
       <p className="text-label-md font-semibold text-on-surface-variant">{m.label}</p>
       <div className="flex items-end justify-between gap-sm">
-        <p className="font-serif font-bold text-display-lg leading-none tabular-nums text-on-surface">{m.missing ? "–" : fmt(cur)}</p>
+        <p className="font-semibold tracking-[-0.02em] text-display-lg leading-none tabular-nums text-on-surface">{m.missing ? "–" : fmt(cur)}</p>
         {!m.missing && <Sparkline values={m.weeks} tone={t} />}
       </div>
       {m.missing ? (
@@ -122,8 +122,8 @@ export default async function AdminProgressPage({ searchParams }: Props) {
         ))}
       </div>
 
-      <h3 className="font-serif font-bold text-headline-md text-on-surface pt-md">This week against last week</h3>
-      <section className="rounded-2xl border border-outline-variant bg-surface-container-lowest p-lg flex flex-col gap-xs">
+      <h3 className="font-semibold tracking-[-0.02em] text-headline-md text-on-surface pt-md">This week against last week</h3>
+      <section className="rounded-lg border border-outline-variant bg-surface-container-lowest p-lg flex flex-col gap-xs">
         <p className="text-body-lg font-semibold text-on-surface">
           The last 7 days: {up.length} up, {down.length} down, {all.length - up.length - down.length} about the same
         </p>
@@ -140,7 +140,7 @@ export default async function AdminProgressPage({ searchParams }: Props) {
       </section>
       {result.data.sections.map((s) => (
         <section key={s.title} className="flex flex-col gap-sm">
-          <h4 className="text-label-md font-semibold uppercase tracking-wide text-on-surface-variant">{s.title}</h4>
+          <h4 className="text-label-md font-semibold text-on-surface-variant">{s.title}</h4>
           <div className="grid gap-md sm:grid-cols-2 xl:grid-cols-4">
             {s.metrics.map((m) => (
               <MetricCard key={m.key} m={m} />

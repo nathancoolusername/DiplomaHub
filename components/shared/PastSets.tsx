@@ -25,12 +25,12 @@ export function PastSets({
   return (
     <section className="flex flex-col gap-md" aria-labelledby="past-sets">
       <div className="flex items-end justify-between gap-md flex-wrap">
-        <h2 id="past-sets" className="font-serif font-bold text-headline-md text-on-surface">
+        <h2 id="past-sets" className="font-semibold tracking-[-0.02em] text-headline-md text-on-surface">
           {heading}
         </h2>
         {note && <p className="text-label-md text-on-surface-variant">{note}</p>}
       </div>
-      <ul className="rounded-2xl bg-surface-container-lowest border border-outline-variant divide-y divide-outline-variant">
+      <ul className="rounded-lg bg-surface-container-lowest border border-outline-variant divide-y divide-outline-variant">
         {sets.map(({ attempt, set, scorePct }) => {
           const marking = attempt.status === "marking";
           const when = attempt.finishedAt ?? attempt.startedAt;

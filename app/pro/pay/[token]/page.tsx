@@ -90,7 +90,7 @@ export default async function ParentPayPage({ params, searchParams }: { params: 
   return (
     <Shell>
       <header className="flex flex-col gap-sm max-w-[75ch]">
-        <p className="text-label-md font-bold uppercase tracking-[0.15em] text-primary">DiplomaHub · DiplomaPro</p>
+        <p className="text-label-md font-bold text-primary">DiplomaHub · DiplomaPro</p>
         <h1 className="font-serif font-bold text-headline-lg text-on-surface">{name} asked if you could pay for DiplomaPro</h1>
         <p className="text-body-lg text-on-surface-variant">
           DiplomaPro is the paid part of DiplomaHub, a study site for IB Diploma students: an examiner-style review of {name}&apos;s IA, EE and TOK drafts against the

@@ -15,8 +15,8 @@ const STARTERS = ["Plan my week", "What should I practise first?", "Add my next 
  */
 export function BroBriefCard({ brief, isPro }: { brief: BroBrief | null; isPro: boolean }) {
   return (
-    <section className="rounded-2xl bg-surface-container-lowest border border-outline-variant p-lg flex flex-col gap-md" aria-labelledby="bro-brief">
-      <h2 id="bro-brief" className="font-serif font-bold text-body-lg text-on-surface flex items-center gap-sm">
+    <section className="rounded-lg bg-surface-container-lowest border border-outline-variant p-lg flex flex-col gap-md" aria-labelledby="bro-brief">
+      <h2 id="bro-brief" className="font-semibold tracking-[-0.02em] text-body-lg text-on-surface flex items-center gap-sm">
         <BroAvatar size={24} /> Bro&apos;s brief {!isPro && <ProBadge />}
       </h2>
 

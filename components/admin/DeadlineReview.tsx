@@ -44,8 +44,8 @@ export function DeadlineReview({ prompts }: { prompts: ReviewPrompt[] }) {
         </p>
       )}
       {shown.map((p) => (
-        <section key={p.slug} className="rounded-2xl border border-outline-variant bg-surface-container-lowest p-md flex flex-col gap-sm">
-          <h3 className="font-serif font-bold text-headline-sm text-on-surface">
+        <section key={p.slug} className="rounded-lg border border-outline-variant bg-surface-container-lowest p-md flex flex-col gap-sm">
+          <h3 className="font-semibold tracking-[-0.02em] text-headline-sm text-on-surface">
             {p.text} <span className="font-sans text-label-sm font-normal text-on-surface-variant">{p.slug}{!p.active && " · switched off"}</span>
           </h3>
           <ul className="flex flex-col divide-y divide-outline-variant">

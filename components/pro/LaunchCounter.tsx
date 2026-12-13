@@ -75,9 +75,9 @@ export function LaunchCounter({ initial }: { initial: number }) {
   const overall = Math.min(1, shown / top);
 
   return (
-    <section ref={box} className="rounded-3xl bg-surface-container-lowest border border-outline-variant p-lg md:p-xl flex flex-col gap-lg" aria-labelledby="price-heading">
+    <section ref={box} className="rounded-xl bg-surface-container-lowest border border-outline-variant p-lg md:p-xl flex flex-col gap-lg" aria-labelledby="price-heading">
       <div className="flex flex-col gap-xs">
-        <h2 id="price-heading" className="font-serif font-bold text-headline-md text-on-surface">
+        <h2 id="price-heading" className="font-semibold tracking-[-0.02em] text-headline-md text-on-surface">
           The launch price: the more of us, the cheaper
         </h2>
         <p className="text-body-md text-on-surface-variant">
@@ -92,7 +92,7 @@ export function LaunchCounter({ initial }: { initial: number }) {
             <span className="inline-flex items-center gap-xs text-label-md font-semibold text-on-surface-variant">
               <Users size={14} aria-hidden="true" /> Students joined
             </span>
-            <span className="font-serif font-bold text-display-lg text-on-surface tabular-nums leading-none" aria-live="polite">
+            <span className="font-semibold tracking-[-0.02em] text-display-lg text-on-surface tabular-nums leading-none" aria-live="polite">
               {shown.toLocaleString("en-GB")}
             </span>
           </div>
@@ -116,7 +116,7 @@ export function LaunchCounter({ initial }: { initial: number }) {
       ) : (
         <div className="flex flex-col gap-xs">
           <p className="flex items-end gap-sm">
-            <span className="font-serif font-bold text-display-lg text-on-surface tabular-nums leading-none">{euros(tier.price)}</span>
+            <span className="font-semibold tracking-[-0.02em] text-display-lg text-on-surface tabular-nums leading-none">{euros(tier.price)}</span>
             <span className="text-body-md text-on-surface-variant pb-1">a month now</span>
           </p>
           {next && (
@@ -135,11 +135,11 @@ export function LaunchCounter({ initial }: { initial: number }) {
           return (
             <li
               key={t.at}
-              className={`rounded-2xl p-md flex flex-col gap-xs transition-colors ${
+              className={`rounded-lg p-md flex flex-col gap-xs transition-colors ${
                 isNow ? "bg-primary text-on-primary" : reached ? "bg-primary-fixed text-on-primary-fixed" : "bg-surface-container-low text-on-surface"
               }`}
             >
-              <span className="flex items-center gap-xs font-serif font-bold text-headline-md tabular-nums leading-none">
+              <span className="flex items-center gap-xs font-semibold tracking-[-0.02em] text-headline-md tabular-nums leading-none">
                 {euros(t.price)}
                 {reached && !isNow && <Check size={16} aria-label="unlocked" />}
               </span>

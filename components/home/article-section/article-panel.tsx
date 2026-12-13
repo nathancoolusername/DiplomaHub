@@ -21,7 +21,7 @@ export default function Panel({ resource }: Props) {
     final_download = resource.download_count;
   }
   return (
-    <div className="group flex flex-col bg-surface-container-lowest rounded-xl border border-outline-variant overflow-hidden min-h-100 hover:border-primary hover:drop-shadow-xl/25 transition p-lg">
+    <div className="group flex flex-col bg-surface-container-lowest rounded-xl border border-outline-variant overflow-hidden min-h-100 hover:border-primary transition p-lg">
       <div className="flex flex-col justify-between flex-1 gap-lg w-full">
         <Link href={`/resources/${resource.id}`}>
           <div className="flex flex-col flex-1 gap-lg">

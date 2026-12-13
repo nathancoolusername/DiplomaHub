@@ -10,7 +10,7 @@ import { PRO_COMING_SOON } from "@/lib/plans";
 export function ProBadge({ className = "" }: { className?: string }) {
   return (
     <span
-      className={`inline-flex items-center rounded-full bg-tertiary-container text-on-tertiary-container px-1.5 py-px text-[10px] font-bold uppercase tracking-wide leading-4 ${className}`}
+      className={`inline-flex items-center rounded-full bg-tertiary-container text-on-tertiary-container px-1.5 py-px text-[10px] font-bold leading-4 ${className}`}
     >
       {PRO_COMING_SOON ? "Soon" : "Pro"}
     </span>
@@ -57,10 +57,10 @@ export function UpgradePopover({
       ref={ref}
       role="dialog"
       aria-label="DiplomaPro"
-      className={`z-50 w-72 rounded-xl border border-outline-variant bg-surface-raised glass shadow-xl p-md flex flex-col gap-sm ${className}`}
+      className={`z-50 w-72 rounded-xl border border-outline-variant bg-surface-raised glass p-md flex flex-col gap-sm ${className}`}
     >
       <div className="flex items-start justify-between gap-sm">
-        <p className="font-serif font-bold text-on-surface flex items-center gap-xs">
+        <p className="font-semibold tracking-[-0.02em] text-on-surface flex items-center gap-xs">
           <Sparkles size={16} className="text-primary" aria-hidden="true" />
           {feature} {PRO_COMING_SOON ? "is coming with" : "is part of"} DiplomaPro
         </p>

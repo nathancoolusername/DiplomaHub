@@ -15,14 +15,23 @@ export type PracticeStreak = {
   best: number;
   /** Practised today already (the streak is safe until their midnight). */
   today: boolean;
+  /**
+   * This week, Monday to Sunday in their time zone: which days had practice.
+   * Null before migration 20270117120000 runs.
+   */
+  week: boolean[] | null;
+  /** Today's place in `week` (0 = Monday); null with `week`. */
+  todayIndex: number | null;
 };
 
 /** The signed-in student's streak; null before the migration runs. */
 export const getMyStreak = cache(async (): Promise<PracticeStreak | null> => {
   try {
-    const r = await rpc<{ current: number; best: number; today: boolean } | null>("my_practice_streak");
+    const r = await rpc<{ current: number; best: number; today: boolean; week?: unknown; today_index?: unknown } | null>("my_practice_streak");
     if (!r) return null;
-    return { current: Number(r.current) || 0, best: Number(r.best) || 0, today: !!r.today };
+    const week = Array.isArray(r.week) && r.week.length === 7 ? r.week.map((d) => d === true) : null;
+    const todayIndex = week && typeof r.today_index === "number" && r.today_index >= 0 && r.today_index <= 6 ? r.today_index : null;
+    return { current: Number(r.current) || 0, best: Number(r.best) || 0, today: !!r.today, week: todayIndex === null ? null : week, todayIndex };
   } catch {
     return null;
   }

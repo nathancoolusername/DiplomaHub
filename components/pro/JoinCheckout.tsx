@@ -67,7 +67,7 @@ export function JoinCheckout({ price, endDate, sessions, mySessionId, email, par
   );
 
   return (
-    <div className="grid grid-cols-1 lg:grid-cols-2 rounded-3xl border border-outline-variant overflow-hidden">
+    <div className="grid grid-cols-1 lg:grid-cols-2 rounded-xl border border-outline-variant overflow-hidden">
       {/* Summary: the plan and what's due */}
       <section className="bg-surface-container-low p-lg md:p-xl flex flex-col gap-lg" aria-labelledby="summary-heading">
         <div className="flex flex-col gap-xs">
@@ -75,7 +75,7 @@ export function JoinCheckout({ price, endDate, sessions, mySessionId, email, par
             {parent ? `DiplomaPro for ${parent.name}` : "Join DiplomaPro"}
           </h2>
           <p className="flex items-end gap-sm">
-            <span className="font-serif font-bold text-display-lg text-on-surface tabular-nums leading-none">{euros(once ?? price)}</span>
+            <span className="font-semibold tracking-[-0.02em] text-display-lg text-on-surface tabular-nums leading-none">{euros(once ?? price)}</span>
             <span className="text-body-md text-on-surface-variant leading-tight pb-1">
               {once !== null && session ? (
                 <>
@@ -94,7 +94,7 @@ export function JoinCheckout({ price, endDate, sessions, mySessionId, email, par
           </p>
         </div>
 
-        <div className="rounded-2xl border border-outline-variant bg-surface-container-lowest overflow-hidden">
+        <div className="rounded-lg border border-outline-variant bg-surface-container-lowest overflow-hidden">
           <div className="p-md flex justify-between gap-md">
             <div className="flex flex-col">
               <span className="font-semibold text-on-surface">DiplomaPro</span>
@@ -344,8 +344,8 @@ function PayForm({
 
 export function ParentDone({ name, endDate }: { name: string; endDate: string }) {
   return (
-    <div role="status" className="rounded-2xl bg-secondary-container text-on-secondary-container p-lg flex flex-col gap-sm">
-      <p className="font-serif font-bold text-headline-md">Thank you. {name} has DiplomaPro now.</p>
+    <div role="status" className="rounded-lg bg-secondary-container text-on-secondary-container p-lg flex flex-col gap-sm">
+      <p className="font-semibold tracking-[-0.02em] text-headline-md">Thank you. {name} has DiplomaPro now.</p>
       <p className="text-body-md">
         Nothing is charged until {endDate}, and nothing at all if it&apos;s cancelled before then. {name} can cancel any time from their account (DiplomaPro → Your plan).
       </p>

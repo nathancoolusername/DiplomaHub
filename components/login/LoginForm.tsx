@@ -5,24 +5,16 @@ import Link from "next/link";
 import { useState, FormEvent } from "react";
 import { signIn } from "@/app/auth/actions";
 import { GoogleButton, OrEmail } from "@/components/auth/GoogleButton";
-import { Eye } from "lucide-react";
-import { Logo } from "@/components/Logo";
+import { Eye, EyeOff } from "lucide-react";
+import { AuthShell, Field } from "@/components/design/AuthShell";
+import { field, md, press } from "@/components/design/kit";
 import { Spinner } from "@/components/spinner";
 
 export default function LoginForm({ next }: { next?: string | null }) {
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [type, setType] = useState("password");
-  const [icon, setIcon] = useState(false);
-  const handleToggle = () => {
-    if (type === "password") {
-      setIcon(false);
-      setType("text");
-    } else {
-      setIcon(true);
-      setType("password");
-    }
-  };
+  const handleToggle = () => setType((t) => (t === "password" ? "text" : "password"));
 
   async function handleSubmit(formData: FormData) {
     setLoading(true);
@@ -45,82 +37,54 @@ export default function LoginForm({ next }: { next?: string | null }) {
   }
 
   return (
-    <div className="w-full justify-content-center items-center py-20 px-md bg-surface-container h-full flex flex-col gap-margin">
-      <Logo size="lg" />
-      <div className="bg-surface-container-lowest p-margin border-1 border-outline-variant rounded-xl flex flex-col gap-margin w-full max-w-120">
-        <h1 className="text-headline-lg font-semibold font-serif">Log in</h1>
+    <AuthShell title="Welcome back" sub="Log in to your Hub, your practice and your streak.">
+      <GoogleButton next={next} />
+      <OrEmail />
 
-        <GoogleButton next={next} />
-        <OrEmail />
-
-        <form onSubmit={onSubmit} className="space-y-4">
-          <div>
-            <label className="block text-body-lg font-medium mb-1">
-              Email Adress
-            </label>
-            <div className="flex flex-row gap-sm">
-              <input
-                name="email"
-                type="email"
-                required
-                className="flex-1 min-w-0 border rounded-lg px-3 py-2"
-              />
-              <button
-                type="button"
-                className="invisible"
-                tabIndex={-1}
-                aria-hidden="true"
-              >
-                <Eye />
-              </button>
-            </div>
-          </div>
-          <div>
-            <label className="block text-body-lg font-medium mb-1">
-              Password
-            </label>
-            <div className="flex flex-row gap-sm">
-              <input
-                name="password"
-                type={type}
-                required
-                className="flex-1 min-w-0 border rounded-lg px-3 py-2"
-              />
-              <button type="button" onClick={handleToggle}>
-                <Eye
-                  className={`cursor-pointer ${icon ? "" : "text-primary"}`}
-                />
-              </button>
-            </div>
-            <Link
-              href="/forgot-password"
-              className="text-primary hover:underline text-label-md"
-            >
+      <form onSubmit={onSubmit} className="flex flex-col gap-md">
+        <Field label="Email" htmlFor="login-email">
+          <input id="login-email" name="email" type="email" autoComplete="email" required className={field} />
+        </Field>
+        <Field
+          label="Password"
+          htmlFor="login-password"
+          hint={
+            <Link href="/forgot-password" className="self-start text-label-md font-semibold text-primary hover:underline">
               Forgot password?
             </Link>
-          </div>
-
-          {error && <p className="text-sm text-error">{error}</p>}
-
-          <button
-            type="submit"
-            disabled={loading}
-            className="w-full py-2 rounded-lg bg-primary text-on-primary font-medium hover:bg-primary/90 disabled:opacity-50 cursor-pointer inline-flex items-center justify-center gap-sm"
-          >
-            {loading && <Spinner size={16} />}
-            {loading ? "Logging in..." : "Log in"}
-          </button>
-        </form>
-
-        <div className="flex flex-col gap-sm border-t border-outline-variant pt-margin">
-          <p className="text-on-surface-variant">New to the community?</p>
-          <Link href={next ? `/signup?next=${encodeURIComponent(next)}` : "/signup"}>
-            <button className="w-full py-2 rounded-lg border border-outline-variant font-medium hover:bg-surface-container-low cursor-pointer">
-              Sign up
+          }
+        >
+          <div className="relative">
+            <input id="login-password" name="password" type={type} autoComplete="current-password" required className={`${field} pr-11`} />
+            <button
+              type="button"
+              onClick={handleToggle}
+              aria-label={type === "password" ? "Show password" : "Hide password"}
+              className="absolute right-1 top-1/2 -translate-y-1/2 p-2 rounded-md text-on-surface-variant hover:text-on-surface cursor-pointer"
+            >
+              {type === "password" ? <Eye size={18} /> : <EyeOff size={18} />}
             </button>
-          </Link>
-        </div>
-      </div>
-    </div>
+          </div>
+        </Field>
+
+        {error && (
+          <p role="alert" className="text-label-md text-error">
+            {error}
+          </p>
+        )}
+
+        <button type="submit" disabled={loading} className={`${press} ${md} w-full cursor-pointer`}>
+          {loading && <Spinner size={16} />}
+          {loading ? "Logging in..." : "Log in"}
+        </button>
+      </form>
+
+      <p className="text-body-md text-on-surface-variant border-t border-outline-variant pt-md">
+        New here?{" "}
+        <Link href={next ? `/signup?next=${encodeURIComponent(next)}` : "/signup"} className="font-semibold text-primary hover:underline">
+          Create a free account
+        </Link>
+      </p>
+    </AuthShell>
   );
 }

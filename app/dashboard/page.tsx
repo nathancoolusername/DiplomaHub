@@ -2,10 +2,11 @@ import { Suspense } from "react";
 import { redirect } from "next/navigation";
 import { getCurrentUserId } from "@/app/lib/get-current-user";
 import { isAdmin } from "@/app/lib/admin";
-import { AdminHomeBand } from "@/components/home/AdminHomeBand";
+import { AdminHomeBand, AdminHomeBandSkeleton } from "@/components/home/AdminHomeBand";
 import SignedInHome from "@/components/home/signed-in-home";
 import LinkExpiredBanner from "@/components/home/link-expired-banner";
 import { homeMetadata } from "@/components/home/home-metadata";
+import "@/components/design/desk.css";
 
 export const metadata = homeMetadata;
 
@@ -18,11 +19,16 @@ export default async function Dashboard() {
   if (!userId) redirect("/");
 
   return (
-    <div className="flex flex-col">
+    <div className="paper-desk flex flex-col">
       <Suspense fallback={null}>
         <LinkExpiredBanner />
       </Suspense>
-      {isAdmin(userId) && <AdminHomeBand />}
+      {/* Streams in: Home never waits for the admin numbers. */}
+      {isAdmin(userId) && (
+        <Suspense fallback={<AdminHomeBandSkeleton />}>
+          <AdminHomeBand />
+        </Suspense>
+      )}
       <SignedInHome />
     </div>
   );

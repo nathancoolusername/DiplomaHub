@@ -54,7 +54,7 @@ export function DeadlineAnalyticsView({ data, range }: { data: DeadlineAnalytics
           <div className="overflow-x-auto">
             <table className="w-full text-left text-body-md min-w-[560px]">
               <thead>
-                <tr className="text-label-sm uppercase tracking-wide text-on-surface-variant border-b border-outline-variant">
+                <tr className="text-label-sm text-on-surface-variant border-b border-outline-variant">
                   <th className="py-xs pr-sm font-semibold">Prompt</th>
                   <th className="py-xs pr-sm font-semibold text-right">Played</th>
                   <th className="py-xs pr-sm font-semibold text-right">Answers / round</th>

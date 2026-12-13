@@ -23,6 +23,7 @@ import { BookletPanel } from "./BookletPanel";
 import { ReferenceViewer } from "./ReferenceViewer";
 import { useHintTurn } from "@/components/shared/FirstTimeHint";
 import { BOOKLET_TIP_ID } from "@/lib/booklets";
+import { card, press, pressQuiet, sm } from "@/components/design/kit";
 
 const SAVE_DELAY_MS = 600;
 const BOTTOM_BAR_PX = 72;
@@ -383,7 +384,7 @@ export function SetPlayer({
       <div className="sticky top-16 z-30 bg-surface glass border-b border-outline-variant">
         <div className={`${rowWidth} mx-auto px-md h-14 flex items-center gap-md`}>
           <div className="min-w-0 flex-1">
-            <p className="font-serif font-bold text-on-surface truncate">{set.title}</p>
+            <p className="font-semibold tracking-[-0.02em] text-on-surface truncate">{set.title}</p>
           </div>
           <span className="hidden sm:inline text-label-md text-on-surface-variant tabular-nums">
             Question {index + 1} of {questions.length}
@@ -409,7 +410,7 @@ export function SetPlayer({
               {showBookletTip && (
                 <span
                   role="note"
-                  className="absolute right-0 top-full mt-sm z-50 w-72 rounded-xl bg-inverse-surface text-inverse-on-surface shadow-xl p-md flex flex-col gap-sm"
+                  className="absolute right-0 top-full mt-sm z-50 w-72 rounded-xl bg-inverse-surface text-inverse-on-surface p-md flex flex-col gap-sm"
                 >
                   <span aria-hidden="true" className="absolute -top-1.5 right-6 w-3 h-3 rotate-45 bg-inverse-surface" />
                   <span className="font-semibold flex items-center gap-xs">
@@ -491,10 +492,15 @@ export function SetPlayer({
         </aside>
 
         {/* Question */}
-        <article className="flex-1 min-w-0 rounded-2xl bg-surface-container-lowest border border-outline-variant p-lg md:p-xl flex flex-col gap-lg">
+        {/* A sheet of the exam paper: red margin line, the question number in the margin. */}
+        <article className={`${card} relative flex-1 min-w-0 py-lg pr-lg pl-14 md:py-xl md:pr-xl md:pl-20 flex flex-col gap-lg`}>
+          <span className="absolute top-0 bottom-0 left-10 md:left-14 w-[1.5px] bg-pen/45" aria-hidden="true" />
+          <span className="absolute left-0 w-10 md:w-14 top-lg md:top-xl text-center text-title-lg font-semibold text-on-surface tabular-nums" aria-hidden="true">
+            {index + 1}.
+          </span>
           <header className="flex items-start justify-between gap-md">
             <div className="flex flex-col gap-xs">
-              <p className="text-label-md text-on-surface-variant sm:hidden tabular-nums">
+              <p className="text-label-md text-on-surface-variant sm:hidden tabular-nums sr-only">
                 Question {index + 1} of {questions.length}
               </p>
               <p className="text-label-sm text-on-surface-variant">
@@ -621,7 +627,7 @@ export function SetPlayer({
                 type="button"
                 onClick={finish}
                 disabled={finishing}
-                className="rounded-lg bg-primary text-on-primary px-md py-sm text-label-md font-semibold hover:bg-primary/90 disabled:opacity-60 cursor-pointer"
+                className={`${press} ${sm} disabled:opacity-60 cursor-pointer`}
               >
                 {finishLabel}
               </button>
@@ -644,7 +650,7 @@ export function SetPlayer({
             onClick={() => goTo(index - 1)}
             disabled={index === 0}
             aria-label="Previous question"
-            className="inline-flex items-center gap-xs rounded-lg border border-outline-variant px-md py-sm text-label-md font-semibold text-on-surface hover:border-primary disabled:opacity-40 cursor-pointer disabled:cursor-default"
+            className={`${pressQuiet} ${sm} disabled:opacity-40 disabled:pointer-events-none cursor-pointer`}
           >
             <ChevronLeft size={16} aria-hidden="true" /> <span className="hidden sm:inline">Previous</span>
           </button>
@@ -660,7 +666,7 @@ export function SetPlayer({
             type="button"
             onClick={() => goTo(index + 1)}
             disabled={index === questions.length - 1}
-            className="inline-flex items-center gap-xs rounded-lg border border-outline-variant px-md py-sm text-label-md font-semibold text-on-surface hover:border-primary disabled:opacity-40 cursor-pointer disabled:cursor-default"
+            className={`${pressQuiet} ${sm} disabled:opacity-40 disabled:pointer-events-none cursor-pointer`}
           >
             Next <ChevronRight size={16} aria-hidden="true" />
           </button>
@@ -673,7 +679,7 @@ export function SetPlayer({
             type="button"
             onClick={requestFinish}
             disabled={finishing}
-            className={`${!timed && hasShort ? "sm:ml-0 ml-auto" : "ml-auto"} rounded-lg bg-primary text-on-primary px-lg py-sm text-label-md font-semibold hover:bg-primary/90 disabled:opacity-60 cursor-pointer whitespace-nowrap`}
+            className={`${!timed && hasShort ? "sm:ml-0 ml-auto" : "ml-auto"} ${press} ${sm} disabled:opacity-60 cursor-pointer whitespace-nowrap`}
           >
             {/* Short on phones, where the bar is tight. */}
             {straightToResults && !finishing ? (
@@ -694,7 +700,7 @@ export function SetPlayer({
           <div className="absolute inset-0 bg-scrim/40" onClick={() => setSheetOpen(false)} aria-hidden="true" />
           <div role="dialog" aria-label="All questions" className="absolute bottom-0 inset-x-0 rounded-t-2xl bg-surface-raised glass border-t border-outline-variant p-lg pb-xl">
             <div className="flex items-center justify-between mb-md">
-              <p className="font-serif font-bold text-on-surface">Questions</p>
+              <p className="font-semibold tracking-[-0.02em] text-on-surface">Questions</p>
               <button type="button" onClick={() => setSheetOpen(false)} aria-label="Close" className="text-on-surface-variant cursor-pointer">
                 <X size={18} />
               </button>
@@ -708,8 +714,8 @@ export function SetPlayer({
       {confirmFinish && (
         <div className="fixed inset-0 z-100 flex items-center justify-center p-md">
           <div className="absolute inset-0 bg-scrim/40" onClick={() => setConfirmFinish(false)} aria-hidden="true" />
-          <div role="alertdialog" aria-label="Finish set?" className="relative w-full max-w-100 rounded-2xl bg-surface-raised glass border border-outline-variant shadow-xl p-lg flex flex-col gap-md">
-            <p className="font-serif font-bold text-headline-md text-on-surface">Finish the set?</p>
+          <div role="alertdialog" aria-label="Finish set?" className="relative w-full max-w-100 rounded-xl bg-surface-raised glass border border-outline-variant p-lg flex flex-col gap-md">
+            <p className="font-semibold tracking-[-0.02em] text-headline-md text-on-surface">Finish the set?</p>
             <p className="text-body-md text-on-surface-variant">
               {unanswered === 1 ? "1 question is" : `${unanswered} questions are`} still unanswered. They&apos;ll count as no marks.
             </p>
@@ -717,7 +723,7 @@ export function SetPlayer({
               <button type="button" onClick={() => setConfirmFinish(false)} className="rounded-lg px-md py-sm text-label-md font-semibold text-on-surface-variant hover:text-primary cursor-pointer">
                 Keep going
               </button>
-              <button type="button" onClick={finish} className="rounded-lg bg-primary text-on-primary px-md py-sm text-label-md font-semibold hover:bg-primary/90 cursor-pointer">
+              <button type="button" onClick={finish} className={`${press} ${sm} cursor-pointer`}>
                 Finish anyway
               </button>
             </div>
@@ -729,8 +735,8 @@ export function SetPlayer({
       {confirmExit && (
         <div className="fixed inset-0 z-100 flex items-center justify-center p-md">
           <div className="absolute inset-0 bg-scrim/40" onClick={() => !leaving && setConfirmExit(false)} aria-hidden="true" />
-          <div role="alertdialog" aria-label="Leave the set?" className="relative w-full max-w-110 rounded-2xl bg-surface-raised glass border border-outline-variant shadow-xl p-lg flex flex-col gap-md">
-            <p className="font-serif font-bold text-headline-md text-on-surface">{allAnswered ? "You've answered everything" : "Leave the set?"}</p>
+          <div role="alertdialog" aria-label="Leave the set?" className="relative w-full max-w-110 rounded-xl bg-surface-raised glass border border-outline-variant p-lg flex flex-col gap-md">
+            <p className="font-semibold tracking-[-0.02em] text-headline-md text-on-surface">{allAnswered ? "You've answered everything" : "Leave the set?"}</p>
             <p className="text-body-md text-on-surface-variant">
               {allAnswered
                 ? straightToResults
@@ -774,7 +780,7 @@ export function SetPlayer({
                   type="button"
                   onClick={finish}
                   disabled={!!leaving || finishing}
-                  className="rounded-lg bg-primary text-on-primary px-md py-sm text-label-md font-semibold hover:bg-primary/90 disabled:opacity-60 cursor-pointer"
+                  className={`${press} ${sm} disabled:opacity-60 cursor-pointer`}
                 >
                   {finishing ? "Finishing…" : straightToResults ? "See your results" : "Mark it now"}
                 </button>

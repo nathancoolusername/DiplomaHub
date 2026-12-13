@@ -90,10 +90,10 @@ export function ParentPitch(props: ParentPitchProps) {
   };
 
   return (
-    <section id="parents" className="scroll-mt-24 rounded-3xl bg-surface-container-low p-lg md:p-xl flex flex-col gap-lg" aria-labelledby="parents-heading">
+    <section id="parents" className="scroll-mt-24 rounded-xl bg-surface-container-low p-lg md:p-xl flex flex-col gap-lg" aria-labelledby="parents-heading">
       <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-md">
         <div className="flex flex-col gap-xs">
-          <h2 id="parents-heading" className="font-serif font-bold text-headline-md text-on-surface">
+          <h2 id="parents-heading" className="font-semibold tracking-[-0.02em] text-headline-md text-on-surface">
             {forParent ? "Why it\u2019s worth it" : "For your parents: why it\u2019s worth it"}
           </h2>
           {!forParent && (
@@ -129,8 +129,8 @@ export function ParentPitch(props: ParentPitchProps) {
       </div>
       <ol className="grid sm:grid-cols-2 lg:grid-cols-3 gap-md">
         {list.map((r, i) => (
-          <li key={r.title} className="rounded-2xl bg-surface-container-lowest border border-outline-variant p-lg flex flex-col gap-xs">
-            <span className="font-serif font-bold text-headline-sm text-primary tabular-nums leading-none">{i + 1}</span>
+          <li key={r.title} className="rounded-lg bg-surface-container-lowest border border-outline-variant p-lg flex flex-col gap-xs">
+            <span className="font-semibold tracking-[-0.02em] text-headline-sm text-primary tabular-nums leading-none">{i + 1}</span>
             <h3 className="font-semibold text-on-surface">{r.title}</h3>
             <p className="text-body-md text-on-surface-variant">{r.text}</p>
           </li>

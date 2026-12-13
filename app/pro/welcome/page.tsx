@@ -25,7 +25,8 @@ export default async function ProWelcomePage() {
   if (!status?.isPro) redirect("/pro");
 
   return (
-    <div className="max-w-[960px] mx-auto px-md py-xl flex flex-col gap-xl">
+    <div className="dh-page-bg bg-surface-container-low min-h-[calc(100vh-4rem)]">
+    <div className="max-w-[960px] mx-auto px-md md:px-xl py-12 md:py-14 flex flex-col gap-xl">
       <div className="flex justify-end">
         <Link href="/pro" className="text-label-md font-semibold text-on-surface-variant hover:text-on-surface">
           Skip
@@ -34,7 +35,6 @@ export default async function ProWelcomePage() {
 
       <header className="flex flex-col items-center text-center gap-md">
         <div className="relative">
-          <div className="absolute inset-0 rounded-full bg-primary/25 blur-3xl scale-150" aria-hidden="true" />
           <div className="relative">
             <DiplomaBroMark size={112} state="done" />
           </div>
@@ -79,6 +79,7 @@ export default async function ProWelcomePage() {
           Go to DiplomaPro <ArrowRight size={16} aria-hidden="true" />
         </Link>
       </div>
+    </div>
     </div>
   );
 }

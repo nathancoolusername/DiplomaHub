@@ -6,6 +6,7 @@ import type { ReviewAllowance, ReviewProject } from "@/lib/data/supabase/reviews
 import { DAILY_CAPS, REVIEW_CAPS, dailyCap, limitTier, reviewCap, type UsageMetric } from "@/lib/plans";
 import { campaignEndLabel } from "@/lib/campaign";
 import { KIND_LABELS } from "@/lib/review/labels";
+import { kicker, pageTitle } from "@/components/design/kit";
 
 // /pro for students who have DiplomaPro: one place for Bro, coursework
 // reviews, today's limits and the plan. Everyone else gets the DiplomaPro page.
@@ -49,9 +50,10 @@ export function ProHub({
   const cap = (m: UsageMetric) => dailyCap(m, tier);
 
   return (
-    <div className="max-w-[1100px] mx-auto px-md py-xl flex flex-col gap-lg">
+    <div className="max-w-[1100px] mx-auto px-md md:px-xl py-12 md:py-14 flex flex-col gap-lg">
       <header className="flex flex-col gap-xs">
-        <h1 className="font-serif font-bold text-headline-lg md:text-display-lg text-on-surface">DiplomaPro</h1>
+        <p className={kicker}>Your plan</p>
+        <h1 className={pageTitle}>DiplomaPro</h1>
         <p className="text-body-lg text-on-surface-variant">
           {trial?.kind === "card"
             ? `Free trial · first payment on ${trial.firstPayment}`
@@ -64,7 +66,7 @@ export function ProHub({
       {trial?.kind === "other" && trial.canJoin && (
         <Link
           href="/pro/join"
-          className="rounded-3xl border border-primary bg-primary/5 p-lg flex flex-col sm:flex-row sm:items-center gap-md hover:bg-primary/10 transition-colors"
+          className="rounded-xl border border-primary bg-primary/5 p-lg flex flex-col sm:flex-row sm:items-center gap-md hover:bg-primary/10 transition-colors"
         >
           <span className="flex-1 flex flex-col gap-xs">
             <span className="font-semibold text-on-surface">Keep Pro after your trial, with full limits</span>
@@ -80,11 +82,11 @@ export function ProHub({
 
       <div className="grid gap-md lg:grid-cols-2">
         {/* Bro */}
-        <section className="rounded-3xl bg-surface-container-lowest border border-outline-variant p-lg flex flex-col gap-md" aria-labelledby="hub-bro">
+        <section className="rounded-xl bg-surface-container-lowest border border-outline-variant p-lg flex flex-col gap-md" aria-labelledby="hub-bro">
           <div className="flex items-center gap-md">
             <BroAvatar size={44} />
             <div className="flex-1 min-w-0">
-              <h2 id="hub-bro" className="font-serif font-bold text-headline-md text-on-surface">DiplomaBro</h2>
+              <h2 id="hub-bro" className="font-semibold tracking-[-0.02em] text-headline-md text-on-surface">DiplomaBro</h2>
               <p className="text-label-md text-on-surface-variant">Your study partner, on every page.</p>
             </div>
           </div>
@@ -112,13 +114,13 @@ export function ProHub({
         </section>
 
         {/* Coursework review */}
-        <section className="rounded-3xl bg-surface-container-lowest border border-outline-variant p-lg flex flex-col gap-md" aria-labelledby="hub-review">
+        <section className="rounded-xl bg-surface-container-lowest border border-outline-variant p-lg flex flex-col gap-md" aria-labelledby="hub-review">
           <div className="flex items-center gap-md">
-            <span className="w-11 h-11 rounded-2xl bg-primary-fixed text-on-primary-fixed flex items-center justify-center shrink-0" aria-hidden="true">
+            <span className="w-11 h-11 rounded-lg bg-primary-fixed text-on-primary-fixed flex items-center justify-center shrink-0" aria-hidden="true">
               <FileCheck2 size={22} />
             </span>
             <div className="flex-1 min-w-0">
-              <h2 id="hub-review" className="font-serif font-bold text-headline-md text-on-surface">Coursework review</h2>
+              <h2 id="hub-review" className="font-semibold tracking-[-0.02em] text-headline-md text-on-surface">Coursework review</h2>
               <p className="text-label-md text-on-surface-variant">IA, EE and TOK drafts, marked against the official criteria.</p>
             </div>
           </div>
@@ -150,18 +152,18 @@ export function ProHub({
       </div>
 
       {/* Limits */}
-      <section className="rounded-3xl bg-surface-container-lowest border border-outline-variant p-lg flex flex-col gap-md" aria-labelledby="hub-limits">
+      <section className="rounded-xl bg-surface-container-lowest border border-outline-variant p-lg flex flex-col gap-md" aria-labelledby="hub-limits">
         <div className="flex flex-col gap-xs">
-          <h2 id="hub-limits" className="font-serif font-bold text-headline-md text-on-surface flex items-center gap-sm flex-wrap">
+          <h2 id="hub-limits" className="font-semibold tracking-[-0.02em] text-headline-md text-on-surface flex items-center gap-sm flex-wrap">
             Your limits
             {tier === "trial" && (
-              <span className="rounded-full bg-tertiary-container text-on-tertiary-container px-sm py-px text-label-sm font-bold uppercase tracking-wide font-sans">Trial</span>
+              <span className="rounded-full bg-tertiary-container text-on-tertiary-container px-sm py-px text-label-sm font-bold font-sans">Trial</span>
             )}
           </h2>
           <p className="text-label-md text-on-surface-variant">Practice from the question bank never has a limit.</p>
         </div>
         {tier === "trial" && (
-          <div className="rounded-2xl border border-tertiary/40 bg-tertiary-container/40 p-md flex flex-col gap-xs">
+          <div className="rounded-lg border border-tertiary/40 bg-tertiary-container/40 p-md flex flex-col gap-xs">
             <p className="font-semibold text-on-surface">These are trial limits. Full Pro gives you a lot more.</p>
             <p className="text-body-md text-on-surface-variant">
               {trial?.kind === "card" ? `From your first payment on ${trial.firstPayment}: ` : "With full Pro: "}
@@ -183,7 +185,7 @@ export function ProHub({
 
       {/* The rest */}
       <section className="flex flex-col gap-sm" aria-labelledby="hub-more">
-        <h2 id="hub-more" className="font-serif font-bold text-headline-md text-on-surface">Also with Pro</h2>
+        <h2 id="hub-more" className="font-semibold tracking-[-0.02em] text-headline-md text-on-surface">Also with Pro</h2>
         <ul className="grid gap-sm sm:grid-cols-2">
           <Perk Icon={ScrollText} title="Bro's brief" text="Home and the Hub open with what to do first, written from your week." />
           <Perk Icon={CalendarClock} title="Schedule sets" text="Put a practice set on your Hub calendar from Build your set." />
@@ -198,9 +200,9 @@ export function ProHub({
 function Meter({ label, used, cap, resets }: { label: string; used: number; cap: number | null; resets: string }) {
   const pct = cap ? Math.min(100, Math.round((used / cap) * 100)) : 0;
   return (
-    <div className="rounded-2xl bg-surface-container-low p-md flex flex-col gap-xs">
+    <div className="rounded-lg bg-surface-container-low p-md flex flex-col gap-xs">
       <p className="text-label-md font-semibold text-on-surface">{label}</p>
-      <p className="font-serif font-bold text-headline-md text-on-surface tabular-nums leading-none">
+      <p className="font-semibold tracking-[-0.02em] text-headline-md text-on-surface tabular-nums leading-none">
         {cap === null ? (
           "No limit"
         ) : (
@@ -221,7 +223,7 @@ function Meter({ label, used, cap, resets }: { label: string; used: number; cap:
 
 function Perk({ Icon, title, text }: { Icon: typeof Brain; title: string; text: string }) {
   return (
-    <li className="rounded-2xl bg-surface-container-lowest border border-outline-variant p-md flex gap-sm">
+    <li className="rounded-lg bg-surface-container-lowest border border-outline-variant p-md flex gap-sm">
       <Icon size={18} className="text-primary shrink-0 mt-0.5" aria-hidden="true" />
       <span className="flex flex-col">
         <span className="text-body-md font-semibold text-on-surface">{title}</span>

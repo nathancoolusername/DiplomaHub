@@ -11,6 +11,9 @@ import { Extensions, nameOf, Points, WinsBadge } from "./bits";
 import { Bubbles } from "./Reactions";
 import { PlayerMenu } from "./PlayerMenu";
 import { playerColors, seatAvatarClass } from "./fx";
+import type { TurnPhase } from "@/lib/deadline/useTurnPhase";
+import "./reveal.css";
+import { Draft, type DraftReaction } from "./Draft";
 
 /** The prompt, inside the clock: the border closes in and the tint deepens. No number. */
 const NO_TYPING: TypingStore = { subscribe: () => () => {}, get: () => ({}) };
@@ -32,8 +35,12 @@ function HolderTyping({ store, holderId, holderName }: { store: TypingStore; hol
   );
 }
 
-export function PromptClock({ round, offset, mine, holderName, typing = NO_TYPING, className = "" }: {
+export function PromptClock({ round, offset, mine, holderName, typing = NO_TYPING, phase = "live", holderIsMe = false, className = "" }: {
   round: RoomRound; offset: number; mine: boolean; holderName: string; typing?: TypingStore; className?: string;
+  /** A new prompt's reveal: "new" covers the card with "New prompt", "ready" shows the prompt and waits for Go. */
+  phase?: TurnPhase;
+  /** The viewer goes first on this prompt (for the "ready" line). */
+  holderIsMe?: boolean;
 }) {
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -45,17 +52,33 @@ export function PromptClock({ round, offset, mine, holderName, typing = NO_TYPIN
         el.style.setProperty("--dl-p", p.toFixed(3));
         const hot = p > 1 - 3000 / round.turn_ms && p < 1 ? "true" : "false";
         if (el.dataset.hot !== hot) el.dataset.hot = hot;
+        // The Draft's mood, on the table so the mascot (wherever it sits) can read it.
+        const table = el.closest<HTMLElement>("[data-dl-table]");
+        const mood = p > 1 - 3000 / round.turn_ms ? "panic" : p > 0.45 ? "worried" : "calm";
+        if (table && table.dataset.mood !== mood) table.dataset.mood = mood;
       }
       raf = requestAnimationFrame(frame);
     };
     raf = requestAnimationFrame(frame);
     return () => cancelAnimationFrame(raf);
   }, [round, offset]);
+  useEffect(() => {
+    const table = ref.current?.closest<HTMLElement>("[data-dl-table]");
+    if (table) table.dataset.phase = phase;
+  }, [phase]);
 
   const flag = flagCodeOf(round.subject, round.prompt);
+  const where = `${round.subject === "mixed" ? "Mixed" : subjectLabel(round.subject)} · ${flag ? "Flag" : "Prompt"} ${round.prompt_no}`;
   return (
-    <div ref={ref} data-mine={mine} className={`dl-clock px-lg py-lg md:py-xl flex flex-col items-center text-center gap-sm ${className}`}>
-      <div className="flex flex-wrap items-center justify-center gap-xs text-label-sm uppercase tracking-wide text-on-surface-variant">
+    <div ref={ref} data-mine={mine} className={`dl-clock dl-sheet px-lg py-lg md:py-xl flex flex-col items-center text-center gap-sm ${className}`}>
+      {/* The reveal's first beat: the whole card turns navy and says so. */}
+      {phase === "new" && (
+        <div className="dl-reveal-in absolute -inset-px z-10 rounded-[1.1rem] bg-primary text-on-primary flex flex-col items-center justify-center gap-xs" role="status">
+          <span className="text-label-md font-semibold opacity-80">{where}</span>
+          <span className="font-semibold tracking-[-0.03em] text-[2.5rem] md:text-[3.25rem] leading-none">{flag ? "New flag" : "New prompt"}</span>
+        </div>
+      )}
+      <div className="flex flex-wrap items-center justify-center gap-xs text-label-sm text-on-surface-variant">
         <span>{round.subject === "mixed" ? "Mixed" : subjectLabel(round.subject)}</span>
         <span aria-hidden="true">·</span>
         <span>{flag ? "Flag" : "Prompt"} {round.prompt_no}</span>
@@ -64,12 +87,20 @@ export function PromptClock({ round, offset, mine, holderName, typing = NO_TYPIN
       {flag ? (
         <>
           {/* eslint-disable-next-line @next/next/no-img-element -- static SVG from public/flags */}
-          <img key={flag} src={`/flags/${flag}.svg`} alt="A flag: name its country" className="dl-chip w-40 md:w-56 aspect-[4/3] object-cover rounded-lg border border-outline-variant shadow-md" />
-          <h2 className="font-serif font-bold text-headline-md text-on-surface">Name the country</h2>
+          <img key={flag} src={`/flags/${flag}.svg`} alt="A flag: name its country" className={`${phase === "ready" ? "dl-reveal-rise" : "dl-chip"} w-40 md:w-56 aspect-[4/3] object-cover rounded-lg border border-outline-variant shadow-md`} />
+          <h2 className="font-semibold tracking-[-0.02em] text-headline-md text-on-surface">Name the country</h2>
         </>
       ) : (
-        <h2 className="font-serif font-bold text-headline-md md:text-[2rem] md:leading-tight text-on-surface text-balance">{round.prompt}</h2>
+        <h2 className={`font-semibold tracking-[-0.02em] text-headline-md md:text-[2rem] md:leading-tight text-on-surface text-balance ${phase === "ready" ? "dl-reveal-rise" : ""}`}>{round.prompt}</h2>
       )}
+      {phase !== "live" ? (
+        <div className="flex flex-col items-center gap-xs" aria-live="polite">
+          <span className="dl-ready-dots flex gap-1.5" aria-hidden="true">
+            <span className="w-2.5 h-2.5 rounded-[50%]" /><span className="w-2.5 h-2.5 rounded-[50%]" /><span className="w-2.5 h-2.5 rounded-[50%]" />
+          </span>
+          <p className="text-body-md font-semibold text-primary">{holderIsMe ? "Get ready: you go first" : `Get ready · ${holderName} goes first`}</p>
+        </div>
+      ) : (
       <p className={`text-body-md font-semibold ${mine ? "text-error" : "text-on-surface-variant"}`} aria-live="polite">
         {mine ? "Your turn!" : `${holderName} has the draft`}
         {round.fail_count > 0 && (
@@ -78,7 +109,8 @@ export function PromptClock({ round, offset, mine, holderName, typing = NO_TYPIN
           </span>
         )}
       </p>
-      {!mine && <HolderTyping store={typing} holderId={round.holder_id} holderName={holderName} />}
+      )}
+      {!mine && phase === "live" && <HolderTyping store={typing} holderId={round.holder_id} holderName={holderName} />}
     </div>
   );
 }
@@ -150,6 +182,9 @@ export function SeatRing({ players, me, round, hostId, event, reactions, actions
   const mine = seated.findIndex((p) => p.user_id === me);
   const angle = (i: number) => (mine >= 0 ? 90 + (360 * (i - mine)) / n : -90 + (360 * i) / n) * (Math.PI / 180);
   const hi = seated.findIndex((p) => p.user_id === round.holder_id);
+  // The Draft reacts to what just happened: delighted, starry-eyed (+5 or more), or dizzy after a miss.
+  const reaction: DraftReaction =
+    event?.type === "answer" ? { key: event.at, kind: event.points >= 5 ? "star" : "happy" } : event?.type === "timeout" ? { key: event.at, kind: "dizzy" } : null;
 
   // Phone: keep the holder's seat in view in the scrolling row.
   const row = useRef<HTMLOListElement>(null);
@@ -161,7 +196,7 @@ export function SeatRing({ players, me, round, hostId, event, reactions, actions
   }, [round.holder_id]);
 
   return (
-    <div className="relative flex flex-col gap-md lg:block lg:aspect-[16/10] lg:min-h-[430px]">
+    <div data-dl-table="" className="relative flex flex-col gap-md lg:block lg:aspect-[16/10] lg:min-h-[430px]">
       <ol ref={row} className="flex gap-xs overflow-x-auto pt-md pb-xs -mx-md px-md lg:contents" aria-label="Players">
         {seated.map((p, i) => (
           <Seat key={p.user_id} p={p} me={me} isHolder={p.user_id === round.holder_id} isHost={p.user_id === hostId}
@@ -170,14 +205,22 @@ export function SeatRing({ players, me, round, hostId, event, reactions, actions
             style={{ "--x": `${50 + 44 * Math.cos(angle(i))}%`, "--y": `${52 + 38 * Math.sin(angle(i))}%` } as React.CSSProperties} />
         ))}
       </ol>
-      {/* Laptop: the draft itself, sliding from seat to seat. */}
+      {/* Laptop: the Draft itself, walking from seat to seat. */}
       {hi >= 0 && (
-        <span aria-hidden="true" className="dl-token hidden lg:flex absolute z-10 -translate-x-1/2 -translate-y-1/2 h-9 w-9 items-center justify-center rounded-full bg-error text-on-error shadow-lg"
-          style={{ left: `${50 + 33 * Math.cos(angle(hi))}%`, top: `${52 + 27 * Math.sin(angle(hi))}%` }}>
-          <PenLine size={16} />
+        <span aria-hidden="true" className="dl-token hidden lg:block absolute z-10 -translate-x-1/2 -translate-y-1/2"
+          style={{
+            // Beside the holder's seat, a step in towards the card (not on their avatar).
+            left: `calc(${50 + 44 * Math.cos(angle(hi))}% - ${(66 * Math.cos(angle(hi))).toFixed(1)}px)`,
+            top: `calc(${52 + 38 * Math.sin(angle(hi))}% - ${(58 * Math.sin(angle(hi))).toFixed(1)}px)`,
+          }}>
+          <Draft reaction={reaction} size={60} />
         </span>
       )}
-      <div className="lg:absolute lg:left-1/2 lg:top-1/2 lg:-translate-x-1/2 lg:-translate-y-1/2 lg:w-[58%]">{children}</div>
+      <div className="relative lg:absolute lg:left-1/2 lg:top-1/2 lg:-translate-x-1/2 lg:-translate-y-1/2 lg:w-[58%]">
+        {children}
+        {/* Phone: the Draft sits on the prompt card. */}
+        <span className="lg:hidden pointer-events-none absolute -top-11 right-2 z-20"><Draft reaction={reaction} size={40} /></span>
+      </div>
     </div>
   );
 }
@@ -186,15 +229,21 @@ export function SeatRing({ players, me, round, hostId, event, reactions, actions
 export function AnswerChips({ round, players }: { round: RoomRound; players: RoomPlayer[] }) {
   if (!round.answers.length) return <p className="text-label-md text-on-surface-variant text-center">No answers yet on this prompt.</p>;
   const byId = new Map(players.map((p) => [p.user_id, p]));
+  const n = round.answers.length;
   return (
-    <ul className="flex flex-wrap justify-center gap-xs" aria-label="Answers so far">
-      {[...round.answers].reverse().map((a, i) => (
-        <li key={`${a.answer}-${i}`} title={`${nameOf(byId.get(a.user_id))}: +${a.points}`}
-          className="dl-chip inline-flex items-center gap-xs rounded-full border-2 bg-surface-container-lowest px-sm py-0.5 text-label-md font-semibold text-on-surface"
-          style={{ borderColor: TIERS[a.points]?.color }}>
-          {a.answer} <Points n={a.points} className="text-label-sm" />
-        </li>
-      ))}
+    <ul className="flex flex-wrap justify-center gap-sm px-xs" aria-label="Answers so far">
+      {[...round.answers].reverse().map((a, i) => {
+        const color = TIERS[a.points]?.color ?? "#9ca3af";
+        // A steady tilt per note (by its place in the order given), so notes don't jiggle as more arrive.
+        const tilt = [-2.5, 1.5, -1, 2.5, -1.8, 1][(n - 1 - i) % 6];
+        return (
+          <li key={`${a.answer}-${n - 1 - i}`} title={`${nameOf(byId.get(a.user_id))}: +${a.points}`}
+            className="dl-note inline-flex items-baseline gap-xs rounded-[3px] px-sm pt-1.5 pb-1 text-label-lg font-semibold text-on-surface shadow-[0_2px_5px_rgb(0_0_0/0.16)]"
+            style={{ "--tilt": `${tilt}deg`, background: `linear-gradient(color-mix(in srgb, ${color} 24%, var(--color-surface-container-lowest)), color-mix(in srgb, ${color} 24%, var(--color-surface-container-lowest))), var(--color-background)`, borderTop: `4px solid ${color}` } as React.CSSProperties}>
+            {a.answer} <Points n={a.points} className="text-label-md" />
+          </li>
+        );
+      })}
     </ul>
   );
 }
@@ -205,6 +254,7 @@ const SAY: Partial<Record<SubmitResult["result"], string>> = {
   denied: "Not this one.",
   not_your_turn: "Not your turn yet.",
   too_late: "Too late!",
+  too_early: "Wait for Go!",
   rate_limited: "Slow down.",
   error: "Didn't send. Check your connection and try again.",
 };
@@ -216,10 +266,12 @@ const SAY: Partial<Record<SubmitResult["result"], string>> = {
  * focused for a quick fix; a rejected answer can be flagged "That's right!".
  * While it's your turn, what you type is shared live (onTyping).
  */
-export function AnswerBar({ roundId, myTurn, upNext = false, canPlay, actions, holderName, onTyping }: {
+export function AnswerBar({ roundId, myTurn, upNext = false, firstUp = false, canPlay, actions, holderName, onTyping }: {
   roundId: string; myTurn: boolean; canPlay: boolean; actions: Pick<RoomActions, "submit" | "appeal">; holderName: string;
   /** The draft comes to you next (the following seat that's still in): get one ready. */
   upNext?: boolean;
+  /** A new prompt's reveal, and you go first: read it, your turn starts at Go. */
+  firstUp?: boolean;
   onTyping?: (text: string) => void;
 }) {
   const input = useRef<HTMLInputElement>(null);
@@ -297,9 +349,11 @@ export function AnswerBar({ roundId, myTurn, upNext = false, canPlay, actions, h
       {/* Whose turn, right where you type: loud when it's yours. */}
       <p className="text-center" aria-hidden="true">
         {myTurn ? (
-          <span className="inline-block rounded-full bg-error text-on-error px-md py-0.5 text-body-md font-black uppercase tracking-wide animate-pulse">Your turn, answer now!</span>
+          <span className="dl-yourturn inline-block font-[family-name:var(--font-hand)] font-bold text-[1.75rem] leading-none text-pen">Your turn, answer now!</span>
+        ) : firstUp ? (
+          <span className="inline-block font-[family-name:var(--font-hand)] font-bold text-[1.5rem] leading-none text-primary">You go first · answer at Go</span>
         ) : upNext ? (
-          <span className="inline-block rounded-full border-2 border-error text-error px-md py-0.5 text-body-md font-bold">
+          <span className="inline-block font-[family-name:var(--font-hand)] font-bold text-[1.5rem] leading-none text-pen/85">
             You&apos;re next, get one ready{text.trim() ? " · Enter sends it" : ""}
           </span>
         ) : (
@@ -310,14 +364,14 @@ export function AnswerBar({ roundId, myTurn, upNext = false, canPlay, actions, h
         <label className="flex-1">
           <span className="sr-only">Your answer</span>
           <input ref={input} value={text} onChange={(e) => { const v = e.target.value.slice(0, 120); setText(v); setMsg(null); if (myTurn) onTyping?.(v); }}
-            placeholder={myTurn ? "Type an answer…" : upNext ? "Type one now, you're next…" : `Get one ready while ${holderName} thinks…`}
+            placeholder={myTurn ? "Type an answer…" : firstUp ? "Read the prompt, you go first…" : upNext ? "Type one now, you're next…" : `Get one ready while ${holderName} thinks…`}
             autoComplete="off" autoCorrect="off" autoCapitalize="none" spellCheck={false} enterKeyHint="send" data-answer-input=""
-            className={`w-full rounded-2xl border-2 bg-surface-container-lowest px-md py-sm text-body-lg text-on-surface outline-none transition-colors ${
+            className={`w-full rounded-lg border-2 bg-surface-container-lowest px-md py-sm text-body-lg text-on-surface outline-none transition-colors ${
               myTurn ? "border-error focus:border-error" : upNext ? "border-error/50 focus:border-error" : "border-outline-variant focus:border-primary"}`} />
         </label>
         {/* Pressing Go doesn't take focus from the box (the phone keyboard stays open). */}
         <button type="submit" disabled={!myTurn || !text.trim() || busy} onPointerDown={(e) => e.preventDefault()}
-          className="rounded-2xl bg-error text-on-error px-lg py-sm text-body-lg font-bold disabled:bg-surface-container-high disabled:text-on-surface-variant cursor-pointer">
+          className="rounded-lg bg-error text-on-error px-lg py-sm text-body-lg font-semibold shadow-[0_2px_0_rgb(0_0_0/0.28)] active:translate-y-px active:shadow-none disabled:bg-surface-container-high disabled:text-on-surface-variant disabled:shadow-none cursor-pointer">
           Go
         </button>
       </div>
@@ -325,7 +379,7 @@ export function AnswerBar({ roundId, myTurn, upNext = false, canPlay, actions, h
         {msg && <span className="text-error font-semibold" role="status">{msg}</span>}
         {appeal && !appeal.sent && (
           <button type="button" onClick={() => { void actions.appeal(appeal.id); setAppeal({ ...appeal, sent: true }); }}
-            className="inline-flex items-center gap-xs rounded-full border border-outline-variant px-sm py-0.5 text-on-surface-variant hover:text-primary cursor-pointer"
+            className="inline-flex items-center gap-xs rounded-lg border border-outline-variant px-sm py-0.5 text-on-surface-variant hover:text-primary cursor-pointer"
             title={`Flag “${appeal.text}” as a real answer we're missing`}>
             <ThumbsUp size={12} aria-hidden="true" />“{appeal.text}” is right!
           </button>

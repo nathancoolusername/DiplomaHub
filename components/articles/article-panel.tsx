@@ -40,7 +40,7 @@ export default function Panel({
   return (
     <div
       key={article.id}
-      className="group flex flex-col bg-surface-container-lowest rounded-xl border border-outline-variant overflow-hidden cursor-pointer h-130 hover:border-primary hover:drop-shadow-xl/25 transition duration-200"
+      className="group flex flex-col bg-surface-container-lowest rounded-xl border border-outline-variant overflow-hidden cursor-pointer h-130 hover:border-primary transition duration-200"
     >
       <Link href={linkHref}>
         <div className="overflow-hidden relative h-48">
@@ -61,7 +61,7 @@ export default function Panel({
         <Link href={linkHref}>
           <div className="gap-md mx-md flex flex-col">
             <div className="mt-md">
-              <h3 className="text-headline-md font-serif font-bold transition duration-200 group-hover:text-primary">
+              <h3 className="text-headline-md font-semibold tracking-[-0.02em] transition duration-200 group-hover:text-primary">
                 {article.title}
               </h3>
             </div>

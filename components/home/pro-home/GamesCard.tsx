@@ -11,7 +11,7 @@ const GAMES = [
 /** Games on Home: one tap to each of them. */
 export function GamesCard() {
   return (
-    <section className="rounded-2xl bg-surface-container-lowest border border-outline-variant px-lg py-md flex flex-col gap-sm" aria-labelledby="home-games">
+    <section className="rounded-lg bg-surface-container-lowest border border-outline-variant px-lg py-md flex flex-col gap-sm" aria-labelledby="home-games">
       <div className="flex items-center justify-between gap-md">
         <h2 id="home-games" className="font-semibold text-on-surface">
           Games

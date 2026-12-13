@@ -11,7 +11,7 @@ export function YourSets({ sets, isPro }: { sets: PracticeSet[]; isPro: boolean 
   return (
     <section className="flex flex-col gap-md" aria-labelledby="my-sets">
       <div className="flex items-end justify-between gap-md flex-wrap">
-        <h2 id="my-sets" className="font-serif font-bold text-headline-md text-on-surface">
+        <h2 id="my-sets" className="font-semibold tracking-[-0.02em] text-headline-md text-on-surface">
           My sets
         </h2>
         <button
@@ -22,7 +22,7 @@ export function YourSets({ sets, isPro }: { sets: PracticeSet[]; isPro: boolean 
           <KeyRound size={14} aria-hidden="true" /> Enter a code
         </button>
       </div>
-      <div className="rounded-2xl bg-surface-container-lowest border border-outline-variant px-lg py-sm">
+      <div className="rounded-lg bg-surface-container-lowest border border-outline-variant px-lg py-sm">
         <MySetsDialog inline sets={sets} isPro={isPro} onEnterCode={() => setCode(true)} />
       </div>
       {code && <EnterCodeDialog onClose={() => setCode(false)} />}

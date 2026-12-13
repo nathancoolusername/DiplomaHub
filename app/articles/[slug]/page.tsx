@@ -123,7 +123,7 @@ export default async function ArticlePage({
             currentClassName="text-secondary"
           />
 
-          <h1 className={`font-serif text-display-lg font-bold`}>
+          <h1 className="text-[clamp(1.85rem,3.2vw,2.6rem)] leading-[1.1] font-semibold tracking-[-0.03em] text-on-surface text-balance">
             {article.title}
           </h1>
 

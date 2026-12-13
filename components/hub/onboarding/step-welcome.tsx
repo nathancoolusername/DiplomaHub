@@ -10,7 +10,7 @@ export default function StepWelcome() {
   return (
     <div className="flex flex-col gap-lg">
       <div>
-        <h2 className="text-headline-md font-serif font-bold text-on-surface">Welcome to the Hub</h2>
+        <h2 className="text-headline-md font-semibold tracking-[-0.02em] text-on-surface">Welcome to the Hub</h2>
         <p className="text-body-md text-on-surface-variant mt-1">
           Your personal IB planner — here is the quick version before you dive in.
         </p>

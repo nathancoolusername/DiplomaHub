@@ -72,7 +72,7 @@ export function ShortAnswer({
                 placeholder="Type your answer, or answer on paper"
                 aria-label={`Answer ${single ? "" : partHeading(part.label)}`}
                 rows={3}
-                className="w-full rounded-xl border border-outline-variant bg-surface-container-lowest px-md py-sm text-body-md text-on-surface placeholder:text-on-surface-variant focus:outline-2 focus:outline-primary resize-y"
+                className="w-full rounded-lg border border-outline-variant bg-surface-container-low px-md py-sm text-body-md text-on-surface placeholder:text-on-surface-variant focus:outline-2 focus:outline-primary resize-y"
               />
             )}
           </li>
@@ -130,7 +130,7 @@ export function ShortAnswer({
       {markscheme && (
         <section className="rounded-xl border border-outline-variant bg-surface-container-low p-md flex flex-col gap-md" aria-label="Markscheme">
           <div className="flex items-center justify-between">
-            <h3 className="font-serif font-bold text-on-surface">Markscheme</h3>
+            <h3 className="font-semibold tracking-[-0.02em] text-on-surface">Markscheme</h3>
             <span className="text-label-md font-semibold text-on-surface tabular-nums">
               {tickedMarks(markscheme, answer.tickedPoints)} / {question.totalMarks}
             </span>
