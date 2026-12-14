@@ -17,7 +17,7 @@ export default function StepTimerMilestones() {
           <div>
             <p className="text-label-md font-bold text-on-surface">Focus Timer</p>
             <p className="text-body-md text-on-surface-variant">
-              A 25-minute Pomodoro timer in the top corner. Start it from any task&apos;s details, or on its own.
+              A 25-minute Pomodoro timer at the bottom of the Hub. Start it from any task&apos;s details, or on its own.
             </p>
           </div>
         </div>

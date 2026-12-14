@@ -4,7 +4,7 @@ import { useRef } from "react";
 import { Check, AlertCircle } from "lucide-react";
 import type { HubItem } from "../mock-data";
 import { ITEM_TYPE_META } from "../item-type-meta";
-import { getSubjectColor } from "../subject-colors";
+import { getItemColor, tint } from "../subject-colors";
 import { getDueStatus } from "../format";
 import {
   addMinutes,
@@ -72,7 +72,7 @@ export default function TaskBlock({
     moving: boolean;
   } | null>(null);
 
-  const color = getSubjectColor(item.subjectId);
+  const color = getItemColor(item);
   const { Icon } = ITEM_TYPE_META[item.type];
   const dueStatus = getDueStatus(item, new Date());
   const top = timeToY(item.start);
@@ -238,6 +238,8 @@ export default function TaskBlock({
         left,
         width,
         borderLeftColor: color.base,
+        // A wash of the item's colour over the card, so the week reads in colour, not grey.
+        backgroundImage: `linear-gradient(${tint(color.base, 16)}, ${tint(color.base, 16)})`,
         touchAction: "none",
         transform: dragOffsetPx ? `translateX(${dragOffsetPx}px)` : undefined,
       }}

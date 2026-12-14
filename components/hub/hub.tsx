@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useReducer, useRef, useState } from "react";
+import { HUB_ITEMS_CHANGED } from "@/lib/hub-events";
 import Link from "next/link";
 import { X } from "lucide-react";
 import { Spinner } from "@/components/spinner";
@@ -187,6 +188,12 @@ export default function Hub({
   });
   const [isAddDialogOpen, setIsAddDialogOpen] = useState(openAddOnLoad || !!planItemId);
   const [editingItem, setEditingItem] = useState<HubItem | null>(null);
+  // A click on an empty calendar slot: Add item opens on that day and time.
+  const [addAt, setAddAt] = useState<Date | null>(null);
+  const openAddAt = (start: Date) => {
+    setAddAt(start);
+    setIsAddDialogOpen(true);
+  };
   const [isSyncDialogOpen, setIsSyncDialogOpen] = useState(false);
   // Drop "?add=1" / "?plan=" once they've opened the dialog, so a refresh doesn't reopen it.
   useEffect(() => {
@@ -746,6 +753,20 @@ export default function Hub({
     return () => clearTimeout(timer);
   }, [importToast]);
 
+  // Bro's "Add" / "Apply changes" (the Bro sheet opens over the Hub) wrote
+  // items outside this reducer: re-read them so they show as soon as it's tapped.
+  useEffect(() => {
+    if (!userId) return;
+    let latest = 0;
+    const refresh = async () => {
+      const call = ++latest;
+      const fresh = await getHubItems();
+      if (call === latest && fresh.success) dispatch({ type: "SET_ALL", items: fresh.data });
+    };
+    window.addEventListener(HUB_ITEMS_CHANGED, refresh);
+    return () => window.removeEventListener(HUB_ITEMS_CHANGED, refresh);
+  }, [userId]);
+
   useEffect(() => {
     if (!actionError) return;
     const timer = setTimeout(() => setActionError(null), 6000);
@@ -765,6 +786,7 @@ export default function Hub({
 
   const focusTask = timer.taskId ? (items.find((i) => i.id === timer.taskId) ?? null) : null;
   const timerTaskTitle = focusTask?.title ?? null;
+  const timerActive = timer.status !== "idle";
   const completedSessionsForTask = timer.taskId ? (completedSessionsByTask[timer.taskId] ?? 0) : 0;
   const focusSessionNumber = (completedSessionsForTask % SESSIONS_PER_CYCLE) + 1;
   const focusResources = focusTask?.subjectId ? (resourcesBySubject[focusTask.subjectId] ?? []) : [];
@@ -817,7 +839,8 @@ export default function Hub({
       {proTop}
 
       {/* Today at a glance: what's on, what's due, the timer. */}
-      <div className="grid gap-lg items-stretch md:grid-cols-2 xl:grid-cols-[1.1fr_1fr_auto]">
+      {/* The timer only sits up here while a session is going; at rest it's a slim bar at the bottom. */}
+      <div className={`grid gap-lg items-stretch md:grid-cols-2 ${timerActive ? "xl:grid-cols-[1.1fr_1fr_auto]" : ""}`}>
         <TodayFocus
           items={items}
           onSelect={selectItem}
@@ -826,16 +849,18 @@ export default function Hub({
           onAddItem={() => setIsAddDialogOpen(true)}
         />
         <UpcomingDeadlinesCard items={items} onSelect={selectItem} limit={4} />
-        <div className="md:col-span-2 xl:col-span-1 xl:w-64">
-          <FocusTimerCard
-            timerState={timer}
-            taskTitle={timerTaskTitle}
-            onStartOrResume={startOrResumeTimer}
-            onPause={pauseTimer}
-            onReset={resetTimer}
-            onEnterFocusMode={openFocusMode}
-          />
-        </div>
+        {timerActive && (
+          <div className="md:col-span-2 xl:col-span-1 xl:w-64">
+            <FocusTimerCard
+              timerState={timer}
+              taskTitle={timerTaskTitle}
+              onStartOrResume={startOrResumeTimer}
+              onPause={pauseTimer}
+              onReset={resetTimer}
+              onEnterFocusMode={openFocusMode}
+            />
+          </div>
+        )}
       </div>
 
       {/* The calendar, with its subject filter and this week's all-day milestones right above it. */}
@@ -858,7 +883,7 @@ export default function Hub({
             setView("week");
           }}
           customSubjects={customSubjects}
-          toolbar={{ onPrev: goPrev, onNext: goNext, onToday: goToday, onChangeView: setView }}
+          toolbar={{ onPrev: goPrev, onNext: goNext, onToday: goToday, onChangeView: setView, onAdd: () => setIsAddDialogOpen(true) }}
         />
       ) : (
         <>
@@ -878,6 +903,8 @@ export default function Hub({
               onNext={goNext}
               onToday={goToday}
               onChangeView={setView}
+              onAdd={() => setIsAddDialogOpen(true)}
+              onAddAt={openAddAt}
             />
           </div>
           <div className="md:hidden">
@@ -896,6 +923,18 @@ export default function Hub({
       {proRows}
 
       {practiceCard}
+
+      {!timerActive && (
+        <FocusTimerCard
+          compact
+          timerState={timer}
+          taskTitle={timerTaskTitle}
+          onStartOrResume={startOrResumeTimer}
+          onPause={pauseTimer}
+          onReset={resetTimer}
+          onEnterFocusMode={openFocusMode}
+        />
+      )}
 
       {selectedItem && panelVariant === "sheet" && (
         <TaskDetailsPanel variant="sheet" item={selectedItem} onClose={closePanel} {...panelActions} />
@@ -920,7 +959,12 @@ export default function Hub({
 
       {(isAddDialogOpen || editingItem) && (
         <AddItemDialog
-          defaultDate={planFor && !editingItem ? planFor.date : currentDate}
+          defaultDate={editingItem ? currentDate : (addAt ?? planFor?.date ?? currentDate)}
+          defaultStartTime={
+            addAt && !editingItem
+              ? `${String(addAt.getHours()).padStart(2, "0")}:${String(addAt.getMinutes()).padStart(2, "0")}`
+              : undefined
+          }
           subjects={mySubjects}
           item={editingItem}
           prefill={editingItem ? undefined : planFor?.prefill}
@@ -928,6 +972,7 @@ export default function Hub({
             setIsAddDialogOpen(false);
             setEditingItem(null);
             setPlanFor(null);
+            setAddAt(null);
           }}
           onAdd={handleAddItem}
           onSave={handleEditItem}

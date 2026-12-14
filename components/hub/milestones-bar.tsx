@@ -2,7 +2,7 @@
 
 import { AlertCircle, Pencil } from "lucide-react";
 import type { HubItem, Subject, SubjectId } from "./mock-data";
-import { getSubjectColor, tint } from "./subject-colors";
+import { getItemColor, getSubjectColor, subjectDot, tint } from "./subject-colors";
 import { ITEM_TYPE_META } from "./item-type-meta";
 import { formatDueLabel, getDueStatus } from "./format";
 
@@ -48,7 +48,7 @@ export default function MilestonesBar({
             >
               <span
                 className="w-2 h-2 rounded-full shrink-0"
-                style={{ backgroundColor: active ? color.base : "var(--color-outline-variant)" }}
+                style={{ background: active ? subjectDot(subject.id) : "var(--color-outline-variant)" }}
                 aria-hidden="true"
               />
               {subject.shortName}
@@ -69,7 +69,7 @@ export default function MilestonesBar({
       {allDayItems.length > 0 && (
       <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-sm pt-sm border-t border-outline-variant/40">
         {allDayItems.map((item) => {
-          const color = getSubjectColor(item.subjectId);
+          const color = getItemColor(item);
           const { Icon } = ITEM_TYPE_META[item.type];
           const now = new Date();
           const dueStatus = getDueStatus(item, now);

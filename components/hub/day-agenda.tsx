@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { Check } from "lucide-react";
 import type { HubItem, SubjectId } from "./mock-data";
-import { getSubjectColor } from "./subject-colors";
+import { getItemColor } from "./subject-colors";
 import { ITEM_TYPE_META } from "./item-type-meta";
 import { formatTime, isSameDay } from "./calendar/calendar-utils";
 
@@ -72,7 +72,7 @@ export default function DayAgenda({
           <p className="text-body-md text-on-surface-variant text-center py-xl">Nothing scheduled this day.</p>
         )}
         {dayItems.map((item) => {
-          const color = getSubjectColor(item.subjectId);
+          const color = getItemColor(item);
           const { Icon } = ITEM_TYPE_META[item.type];
           const done = item.status === "done";
           return (

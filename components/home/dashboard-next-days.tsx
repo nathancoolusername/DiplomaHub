@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { Check, Plus } from "lucide-react";
 import type { HubItem } from "@/components/hub/mock-data";
-import { getSubjectColor } from "@/components/hub/subject-colors";
+import { getItemColor } from "@/components/hub/subject-colors";
 import { ITEM_TYPE_META } from "@/components/hub/item-type-meta";
 import { formatTime, isSameDay, addDays, startOfDay } from "@/components/hub/calendar/calendar-utils";
 
@@ -53,7 +53,7 @@ export default function DashboardNextDays({ items }: { items: HubItem[] }) {
               ) : (
                 <div className="flex flex-col gap-xs">
                   {dayItems.map((item) => {
-                    const color = getSubjectColor(item.subjectId);
+                    const color = getItemColor(item);
                     const { Icon } = ITEM_TYPE_META[item.type];
                     const done = item.status === "done";
                     return (

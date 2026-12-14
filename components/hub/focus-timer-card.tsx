@@ -11,6 +11,7 @@ export default function FocusTimerCard({
   onPause,
   onReset,
   onEnterFocusMode,
+  compact = false,
 }: {
   timerState: TimerState;
   taskTitle: string | null;
@@ -18,6 +19,8 @@ export default function FocusTimerCard({
   onPause: () => void;
   onReset: () => void;
   onEnterFocusMode: () => void;
+  /** A slim one-line bar (the timer's resting place at the bottom of the Hub, when it isn't running). */
+  compact?: boolean;
 }) {
   const [nowMs, setNowMs] = useState(() => Date.now());
 
@@ -45,6 +48,32 @@ export default function FocusTimerCard({
   if (isRunning) statusLabel = taskTitle ? `Focusing on ${taskTitle}` : "Focusing";
   else if (timerState.status === "paused") statusLabel = "Paused";
   else if (isComplete) statusLabel = "Session complete — nice work";
+
+  if (compact) {
+    return (
+      <div
+        data-tour="timer"
+        className="bg-surface-container-lowest border border-outline-variant rounded-xl px-md py-sm flex flex-wrap items-center justify-between gap-sm"
+      >
+        <div className="flex items-center gap-sm min-w-0">
+          <Timer size={16} className="text-primary shrink-0" />
+          <span className="text-label-md font-semibold text-on-surface">Focus timer</span>
+          <span className="font-mono text-label-md text-on-surface-variant tabular-nums">{formatTimer(remainingMs)}</span>
+          <span className="hidden sm:inline text-label-sm text-on-surface-variant truncate">
+            · 25 minutes on one thing, or start it from a task
+          </span>
+        </div>
+        <button
+          type="button"
+          onClick={onStartOrResume}
+          className="inline-flex items-center gap-1 px-sm py-1 rounded-lg border border-outline-variant text-label-sm font-semibold text-on-surface hover:border-primary hover:text-primary transition-colors cursor-pointer"
+        >
+          <Play size={14} aria-hidden="true" />
+          Start
+        </button>
+      </div>
+    );
+  }
 
   return (
     <div

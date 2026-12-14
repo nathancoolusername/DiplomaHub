@@ -3,7 +3,7 @@
 import { CalendarToolbar } from "./calendar/calendar-toolbar";
 import type { CustomSubject, HubItem } from "./mock-data";
 import { getSubject } from "./mock-data";
-import { getSubjectColor } from "./subject-colors";
+import { getItemColor } from "./subject-colors";
 import { isSameDay } from "./calendar/calendar-utils";
 
 export default function MonthView({
@@ -18,7 +18,7 @@ export default function MonthView({
   onSelectDay: (date: Date) => void;
   customSubjects?: CustomSubject[];
   /** The calendar's own Week / Month and ‹ Today › controls. */
-  toolbar?: { onPrev: () => void; onNext: () => void; onToday: () => void; onChangeView: (v: "week" | "month") => void };
+  toolbar?: { onPrev: () => void; onNext: () => void; onToday: () => void; onChangeView: (v: "week" | "month") => void; onAdd?: () => void };
 }) {
   const year = anchorDate.getFullYear();
   const month = anchorDate.getMonth();
@@ -87,7 +87,7 @@ export default function MonthView({
                   <span
                     key={item.id}
                     className="w-1.5 h-1.5 rounded-full"
-                    style={{ backgroundColor: getSubjectColor(item.subjectId).base }}
+                    style={{ backgroundColor: getItemColor(item).base }}
                     aria-hidden="true"
                   />
                 ))}

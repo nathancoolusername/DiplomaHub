@@ -64,8 +64,11 @@ export const SUBJECT_COLORS: Record<string, SubjectColor> = {
   business: colorFrom("#3f7fb0"), // sky
   theatre: colorFrom("#9c4c8f"), // plum
   tok: colorFrom("#a2593a"), // sienna
-  ee: colorFrom("#5c6470"), // slate
-  general: colorFrom("#6b6b70"), // neutral grey
+  ee: colorFrom("#1f97a6"), // cyan (was a slate grey that read as no colour)
+  // Not a grey any more: General items take their colour from what they are
+  // (getItemColor below), so the General pill wears the app's own colour and
+  // a dot of those item colours (subjectDot).
+  general: { base: "var(--color-primary)", onBase: "var(--color-on-primary)" },
   cas: colorFrom("#9c7a3f"), // gold
   philosophy: colorFrom("#8f5a3f"), // clay
   psychology: colorFrom("#a34f7a"), // mauve
@@ -113,4 +116,40 @@ export function getSubjectColor(subjectId: SubjectId | null): SubjectColor {
   const known = SUBJECT_COLORS[subjectId] ?? SUBJECT_COLORS[subjectId.match(LANGUAGE_COURSE)?.[1] ?? ""];
   if (known) return known;
   return CUSTOM_PALETTE[hashString(subjectId) % CUSTOM_PALETTE.length];
+}
+
+// Items filed under "General" (or no subject) all used to be the same grey,
+// so a Hub full of them looked colourless. They take a colour from what
+// they are instead: tests and mocks gold, deadlines coral, study sessions
+// blue, other tasks violet. Items with a real subject keep its colour.
+const KIND_COLORS = {
+  test: colorFrom("#b8862a"), // gold
+  deadline: colorFrom("#c25f43"), // coral
+  study: colorFrom("#4a72c4"), // blue
+  task: colorFrom("#7a62b8"), // violet
+} as const;
+
+type ColorableItem = {
+  subjectId: SubjectId | null;
+  type?: string;
+  kind?: string | null;
+};
+
+export function getItemColor(item: ColorableItem): SubjectColor {
+  if (item.subjectId && item.subjectId !== "general") return getSubjectColor(item.subjectId);
+  const kind = item.kind;
+  if (kind === "test" || kind === "mock") return KIND_COLORS.test;
+  if (kind === "deadline") return KIND_COLORS.deadline;
+  if (kind === "study" || item.type === "study_block") return KIND_COLORS.study;
+  if (item.type === "ib_component" || item.type === "university") return KIND_COLORS.deadline;
+  if (item.type === "task") return KIND_COLORS.task;
+  return getSubjectColor(item.subjectId);
+}
+
+/** The dot on a subject's pill: its colour, or for General a little wheel of
+ *  the item colours its items take (gold, coral, blue, violet). */
+export function subjectDot(subjectId: SubjectId): string {
+  if (subjectId !== "general") return getSubjectColor(subjectId).base;
+  const { test, deadline, study, task } = KIND_COLORS;
+  return `conic-gradient(${test.base} 0 25%, ${deadline.base} 0 50%, ${study.base} 0 75%, ${task.base} 0)`;
 }

@@ -38,8 +38,11 @@ export default function AddItemDialog({
   onAdd,
   onSave,
   prefill,
+  defaultStartTime,
 }: {
   defaultDate: Date;
+  /** "HH:MM": a new item's start (a click on an empty calendar slot); it runs an hour. */
+  defaultStartTime?: string;
   /** Starting values for a new item, e.g. a study session for a deadline ("Plan time"). */
   prefill?: { type: HubItemType; title: string; subjectId: SubjectId | null };
   subjects: Subject[];
@@ -58,12 +61,14 @@ export default function AddItemDialog({
   const [startTime, setStartTime] = useState(
     item && !item.allDay
       ? `${String(item.start.getHours()).padStart(2, "0")}:${String(item.start.getMinutes()).padStart(2, "0")}`
-      : "09:00",
+      : (defaultStartTime ?? "09:00"),
   );
   const [endTime, setEndTime] = useState(
     item && !item.allDay
       ? `${String(item.end.getHours()).padStart(2, "0")}:${String(item.end.getMinutes()).padStart(2, "0")}`
-      : "10:00",
+      : defaultStartTime
+        ? `${String(Math.min(23, Number(defaultStartTime.slice(0, 2)) + 1)).padStart(2, "0")}:${defaultStartTime.slice(3, 5)}`
+        : "10:00",
   );
   const [error, setError] = useState<string | null>(null);
   // What it is (so suggestions know a test from a deadline) and whether Home counts down to it.

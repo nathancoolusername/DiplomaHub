@@ -26,7 +26,9 @@ function getFocusable(root: HTMLElement | null): HTMLElement[] {
 const STEP_TARGETS: (string[] | null)[] = [
   null,
   ['[data-tour="calendar"]'],
-  ['[data-tour="timer"]', '[data-tour="milestones"]'],
+  // Just the milestones: the timer now rests at the bottom of the Hub, and
+  // spotlighting both would light up the whole page.
+  ['[data-tour="milestones"]'],
   ['[data-tour="subject-filter"]'],
 ];
 

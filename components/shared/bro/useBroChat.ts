@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { BroOpenRequest, BroQuestion, BroReviewRef } from "./bro-visibility";
 import { readCards, type BroCard } from "@/lib/bro/cards";
+import { announceHubItemsChanged } from "@/lib/hub-events";
 import { DESK_NOTE_ADDED, type DeskNote } from "@/lib/desk-notes";
 
 // The chat itself, shared by the Bro bar (BroBar) and the full page (/bro).
@@ -263,6 +264,8 @@ export function useBroChat(request: BroOpenRequest | null = null, attemptId: str
               addNote({ role: "memory", text: line.content });
             } else if (line.t === "card") {
               setReply((r) => (r.role === "bro" ? { ...r, cards: [...(r.cards ?? []), line.card], status: undefined } : r));
+              // A code Bro redeemed straight away may have put a set in the Hub.
+              if (line.card.type === "redeem" && line.card.status === "done") announceHubItemsChanged();
             } else if (line.t === "result") {
               addNote({ role: "result", text: line.text, resultId: line.id });
             } else if (line.t === "note") {
