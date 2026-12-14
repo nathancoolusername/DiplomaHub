@@ -6,6 +6,7 @@ import { getCurrentUserId } from "@/app/lib/get-current-user";
 import { isAdmin } from "@/app/lib/admin";
 import { getDeadlineWaiting } from "@/app/lib/admin-deadline-stats";
 import { addDays, utcToday } from "@/lib/forty-five/dates";
+import { countUnreadAmbassadorMessages } from "@/lib/ambassador-messages";
 
 // Admin "Needs you": the queues across every tab, counted in one place so the
 // Overview can list them and the tab bar can badge them. Each count fails on
@@ -66,7 +67,7 @@ export const getAdminInbox = cache(async function getAdminInbox(): Promise<Inbox
   const weekAgo = new Date(now - 7 * 24 * HOUR).toISOString();
   const today = utcToday();
 
-  const [pendingResources, pendingArticles, broFlags, deadline, ffDrafts, runway, failedReviews, stuckMarking, stuckReviews, feedback] = await Promise.all([
+  const [pendingResources, pendingArticles, broFlags, deadline, ffDrafts, runway, failedReviews, stuckMarking, stuckReviews, feedback, ambMessages] = await Promise.all([
     count(admin.from("resources").select("id", { count: "exact", head: true }).eq("pending_review", true)),
     count(admin.from("articles").select("id", { count: "exact", head: true }).eq("pending_review", true)),
     count(admin.from("bro_flags").select("id", { count: "exact", head: true }).eq("status", "open")),
@@ -76,7 +77,8 @@ export const getAdminInbox = cache(async function getAdminInbox(): Promise<Inbox
     count(admin.from("review_drafts").select("id", { count: "exact", head: true }).eq("status", "failed").gte("created_at", weekAgo)),
     count(admin.from("attempts").select("id", { count: "exact", head: true }).eq("status", "marking").lt("started_at", hourAgo).gte("started_at", weekAgo)),
     count(admin.from("review_drafts").select("id", { count: "exact", head: true }).eq("status", "marking").lt("claimed_at", hourAgo).gte("claimed_at", weekAgo)),
-    count(admin.from("feedback").select("id", { count: "exact", head: true }).gte("created_at", weekAgo)),
+    count(admin.from("feedback").select("id", { count: "exact", head: true }).is("read_at", null)),
+    countUnreadAmbassadorMessages().catch(() => 0),
   ]);
 
   const pending = pendingResources + pendingArticles;
@@ -98,7 +100,8 @@ export const getAdminInbox = cache(async function getAdminInbox(): Promise<Inbox
     { key: "stuck-marking", tab: "/admin/practice", href: "/admin/practice", count: stuckMarking, label: `practice ${stuckMarking === 1 ? "set" : "sets"} stuck marking`, hint: "Over an hour in marking, last 7 days", urgent: true },
     { key: "stuck-reviews", tab: "/admin/reviews", href: "/admin/reviews", count: stuckReviews, label: `coursework ${stuckReviews === 1 ? "review" : "reviews"} stuck`, hint: "Over an hour reviewing, last 7 days", urgent: true },
     { key: "failed-reviews", tab: "/admin/reviews", href: "/admin/reviews", count: failedReviews, label: `coursework ${failedReviews === 1 ? "review" : "reviews"} failed`, hint: "Last 7 days" },
-    { key: "feedback", tab: "/admin/feedback", href: "/admin/feedback", count: feedback, label: `feedback ${feedback === 1 ? "message" : "messages"} this week` },
+    { key: "amb-messages", tab: "/admin/ambassadors", href: "/admin/ambassadors#messages", count: ambMessages, label: `unread ambassador ${ambMessages === 1 ? "message" : "messages"}`, hint: "Reply, or mark as read" },
+    { key: "feedback", tab: "/admin/feedback", href: "/admin/feedback", count: feedback, label: `unread feedback ${feedback === 1 ? "message" : "messages"}`, hint: "Mark as read once you've seen it" },
   ];
 
   // Fewer than 7 days of Forty-Five ahead is worth a nudge; none today is urgent.
@@ -120,11 +123,11 @@ export const getAdminInbox = cache(async function getAdminInbox(): Promise<Inbox
     .sort((a, b) => Number(!!b.urgent) - Number(!!a.urgent) || (a.key === "feedback" ? 1 : 0) - (b.key === "feedback" ? 1 : 0));
 });
 
-/** Badge counts for the tab bar: the to-dos only (this week's feedback is news, not a to-do). */
+/** Badge counts for the tab bar: the to-dos, unread feedback and ambassador messages included. */
 export function badgeCounts(items: InboxItem[]): Record<string, number> {
   const out: Record<string, number> = {};
   for (const i of items) {
-    if (i.key === "feedback" || i.key === "ff-runway") continue;
+    if (i.key === "ff-runway") continue;
     out[i.tab] = (out[i.tab] ?? 0) + i.count;
   }
   return out;

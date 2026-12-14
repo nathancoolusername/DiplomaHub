@@ -13,8 +13,8 @@ export default async function AdminFeedbackPage() {
 
   return (
     <>
-      <PageHeader title="Feedback" description="What students sent through the feedback form." />
-      <FeedbackTable initialItems={result.data.items} initialTotalCount={result.data.totalCount} />
+      <PageHeader title="Feedback" description="What students sent through the feedback form. New ones are marked until you mark them as read; the Feedback tab shows how many are unread." />
+      <FeedbackTable initialItems={result.data.items} initialTotalCount={result.data.totalCount} initialUnread={result.data.unreadCount} />
     </>
   );
 }

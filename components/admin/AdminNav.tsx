@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { ADMIN_GROUPS, ADMIN_TABS } from "@/components/admin/admin-tabs";
+import { ADMIN_BADGES_EVENT, ADMIN_GROUPS, ADMIN_TABS } from "@/components/admin/admin-tabs";
 import { getAdminBadges } from "@/app/lib/actions/admin-inbox";
 
 /** Which top-level tab a path belongs to (the longest match, so /admin isn't everything). */
@@ -39,6 +39,17 @@ export function AdminNav({ badges: initial = {} }: { badges?: Record<string, num
       cancelled = true;
     };
   }, [pathname]);
+
+  // And when a page says it cleared something (refreshAdminBadges).
+  useEffect(() => {
+    let live = true;
+    const recount = () => getAdminBadges().then((b) => live && setBadges(b)).catch(() => {});
+    window.addEventListener(ADMIN_BADGES_EVENT, recount);
+    return () => {
+      live = false;
+      window.removeEventListener(ADMIN_BADGES_EVENT, recount);
+    };
+  }, []);
 
   useEffect(() => {
     function onKey(e: KeyboardEvent) {

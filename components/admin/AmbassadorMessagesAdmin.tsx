@@ -4,8 +4,9 @@ import { useEffect, useRef, useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Avatar } from "@/components/avatar";
-import { messageAllAmbassadors, replyToAmbassador } from "@/app/lib/actions/admin-ambassadors";
+import { markAmbassadorChatRead, messageAllAmbassadors, replyToAmbassador } from "@/app/lib/actions/admin-ambassadors";
 import type { AmbConversation } from "@/lib/ambassador-messages";
+import { refreshAdminBadges } from "@/components/admin/admin-tabs";
 
 const when = (iso: string) =>
   new Date(iso).toLocaleString("en-GB", {
@@ -16,13 +17,14 @@ const when = (iso: string) =>
     timeZone: "Europe/Dublin",
   });
 
-/** Their last message is theirs: it's waiting for an answer. */
-const waiting = (c: AmbConversation) => c.messages.length > 0 && !c.messages[c.messages.length - 1].fromAdmin;
+/** They wrote something you haven't answered or marked as read. */
+const waiting = (c: AmbConversation) => c.unread > 0;
 
 /**
  * Admin → Ambassadors → Messages, kept short: the message-everyone box, the
- * chats waiting for your answer (open), then everyone as one line each with
- * "Open chat" to read and write.
+ * chats with unread messages (open, with Reply or "Mark as read"), then
+ * everyone as one line each with "Open chat" to read and write. Replying
+ * marks a chat read too.
  */
 export function AmbassadorMessagesAdmin({ conversations, currentCount }: { conversations: AmbConversation[]; currentCount: number }) {
   const [open, setOpen] = useState<string | null>(null);
@@ -40,7 +42,10 @@ export function AmbassadorMessagesAdmin({ conversations, currentCount }: { conve
           <ul className="flex flex-col gap-sm">
             {newOnes.map((c) => (
               <li key={c.userId} className="rounded-xl border border-primary/50 p-md flex flex-col gap-sm">
-                <Who c={c} />
+                <div className="flex flex-wrap items-center justify-between gap-sm">
+                  <Who c={c} />
+                  <MarkRead userId={c.userId} />
+                </div>
                 <Chat c={c} />
               </li>
             ))}
@@ -127,6 +132,34 @@ function Chat({ c }: { c: AmbConversation }) {
   );
 }
 
+/** No answer needed: the chat stops counting as new (and leaves the Ambassadors badge). */
+function MarkRead({ userId }: { userId: string }) {
+  const router = useRouter();
+  const [error, setError] = useState<string | null>(null);
+  const [pending, start] = useTransition();
+  return (
+    <span className="inline-flex items-center gap-sm">
+      {error && <span className="text-label-md text-error">{error}</span>}
+      <button
+        type="button"
+        disabled={pending}
+        onClick={() => {
+          setError(null);
+          start(async () => {
+            const res = await markAmbassadorChatRead(userId);
+            if (!res.success) return setError(res.error);
+            router.refresh();
+            refreshAdminBadges();
+          });
+        }}
+        className="shrink-0 rounded-lg border border-outline-variant px-sm py-xs text-label-md font-semibold text-on-surface hover:border-primary hover:text-primary disabled:opacity-60 cursor-pointer"
+      >
+        {pending ? "Marking…" : "Mark as read"}
+      </button>
+    </span>
+  );
+}
+
 function MessageAll({ count }: { count: number }) {
   const router = useRouter();
   const [text, setText] = useState("");
@@ -195,6 +228,7 @@ function Reply({ userId, name, first }: { userId: string; name: string; first: b
           if (!res.success) return setError(res.error);
           setText("");
           router.refresh();
+          refreshAdminBadges();
         });
       }}
     >
