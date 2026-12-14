@@ -19,6 +19,7 @@ export function AmbassadorView({
   stats,
   weeks,
   link,
+  extraCodes = [],
   thread = [],
   showProfileTip = false,
   demo = false,
@@ -27,6 +28,8 @@ export function AmbassadorView({
   stats: AmbassadorStats | null | undefined;
   weeks: AmbassadorWeeks;
   link: string;
+  /** Codes that also count for them (ambassador_codes), besides `me.code`. */
+  extraCodes?: string[];
   /** Their messages with Nathan (lib/ambassador-messages.ts). */
   thread?: AmbMessage[];
   /** The optional "make your profile yours" tip, until they hide it. */
@@ -82,6 +85,13 @@ export function AmbassadorView({
           <span className="rounded-lg bg-primary-fixed text-on-primary-fixed px-md py-xs font-bold tracking-widest uppercase">{me.code}</span>
           <CopyButton text={me.code.toUpperCase()} label="Copy code" />
         </div>
+        {extraCodes.map((c) => (
+          <div key={c} className="flex flex-wrap items-center gap-sm">
+            <span className="text-body-md text-on-surface-variant">This one works too:</span>
+            <span className="rounded-lg bg-primary-fixed text-on-primary-fixed px-md py-xs font-bold tracking-widest uppercase">{c}</span>
+            <CopyButton text={c.toUpperCase()} label="Copy code" />
+          </div>
+        ))}
         <CodeChangeRequest demo={demo} />
       </section>
 

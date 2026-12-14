@@ -30,6 +30,7 @@ import {
 import SortDropdown from "@/components/articles/drop-down";
 import { ResourceTypeTag, YEAR_OPTIONS } from "@/components/pills";
 import { SubjectTagPicker } from "@/components/shared/SubjectTagPicker";
+import { LEVEL_TAGS, tagHasLevels } from "@/lib/subjectTags";
 
 type UploadStatus = "idle" | "uploading" | "success" | "pending" | "error";
 
@@ -40,6 +41,7 @@ type EditableResource = {
   subject_tag: string;
   type_tag: string;
   year_tag: string | null;
+  level_tag?: string | null;
   file_url: string | null;
   link_url: string | null;
 };
@@ -56,6 +58,8 @@ export default function UploadResourceForm({
   const [subject, setSubject] = useState(resource?.subject_tag ?? "");
   const [type, setType] = useState(resource?.type_tag ?? "");
   const [year, setYear] = useState(resource?.year_tag ?? "");
+  const [level, setLevel] = useState(resource?.level_tag ?? "");
+  const needsLevel = tagHasLevels(subject);
   const [file, setFile] = useState<File | null>(null);
   const [linkUrl, setLinkUrl] = useState(resource?.link_url ?? "");
   const [description, setDescription] = useState(resource?.description ?? "");
@@ -98,6 +102,11 @@ export default function UploadResourceForm({
 
     if (!subject) {
       setError("Please select a subject");
+      setStatus("error");
+      return;
+    }
+    if (needsLevel && !level) {
+      setError("Pick HL, SL or both for this resource");
       setStatus("error");
       return;
     }
@@ -164,6 +173,7 @@ export default function UploadResourceForm({
     formData.set("subject_tag", subject);
     formData.set("type_tag", type);
     formData.set("year_tag", year);
+    formData.set("level_tag", needsLevel ? level : "");
 
     const result = isEditing
       ? await updateResource(resource.id, formData)
@@ -220,7 +230,7 @@ export default function UploadResourceForm({
                 required
                 defaultValue={resource?.title}
                 className="w-full border-1 border-outline-variant rounded-lg px-3 py-4"
-                placeholder="e.g., Analysis and Approaches HL Calculus Summary"
+                placeholder="e.g., Analysis and Approaches Calculus Summary"
               />
             </div>
 
@@ -244,6 +254,36 @@ export default function UploadResourceForm({
             </div>
 
             <SubjectTagPicker value={subject} onChange={setSubject} />
+
+            {needsLevel && (
+              <fieldset className="flex flex-col gap-sm">
+                <legend className="block text-body-md text-on-surface-variant mb-1 font-semibold">
+                  {subject}: HL or SL?
+                </legend>
+                <div role="radiogroup" aria-label="Level" className="grid grid-cols-3 gap-sm max-w-[24rem]">
+                  {LEVEL_TAGS.map((l) => {
+                    const active = level === l;
+                    return (
+                      <button
+                        key={l}
+                        type="button"
+                        role="radio"
+                        aria-checked={active}
+                        onClick={() => setLevel(l)}
+                        className={`rounded-lg border-2 px-md py-sm text-body-md font-bold transition-colors cursor-pointer ${
+                          active ? "border-primary bg-primary text-on-primary" : "border-outline-variant text-on-surface hover:border-primary hover:text-primary"
+                        }`}
+                      >
+                        {l === "HL & SL" ? "Both" : l}
+                      </button>
+                    );
+                  })}
+                </div>
+                <p className="text-label-sm text-on-surface-variant">
+                  Shown on your resource, so HL and SL students find what fits. Pick Both if it works for either.
+                </p>
+              </fieldset>
+            )}
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div className="mb-7">

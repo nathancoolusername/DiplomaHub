@@ -7,7 +7,9 @@ import { getSubjectColor } from "@/components/hub/subject-colors";
 import { Segmented } from "@/components/shared/Segmented";
 import { Spinner } from "@/components/spinner";
 import { createProjectAction } from "@/app/review/actions";
+import { setSubjectLevelAction } from "@/app/practice/actions";
 import { QUESTION_LABEL, type ReviewKind, type ReviewLevel } from "@/lib/review/labels";
+import type { SubjectId } from "@/lib/data/types";
 
 type SubjectOption = {
   id: string;
@@ -48,7 +50,14 @@ const TITLE_HINT: Record<ReviewKind, string> = {
 const inputClass =
   "w-full rounded-lg border border-outline-variant bg-surface px-md py-sm text-body-md text-on-surface focus:outline-none focus:border-primary";
 
-export function NewProjectForm({ subjects }: { subjects: SubjectOption[] }) {
+export function NewProjectForm({
+  subjects,
+  changeSubjects,
+}: {
+  subjects: SubjectOption[];
+  /** "Change your subjects": the Practice subject picker in a dialog (ChangeSubjects). */
+  changeSubjects?: React.ReactNode;
+}) {
   const router = useRouter();
   const [kind, setKind] = useState<ReviewKind>("ia");
   const [subjectId, setSubjectId] = useState("");
@@ -60,6 +69,8 @@ export function NewProjectForm({ subjects }: { subjects: SubjectOption[] }) {
   const [question, setQuestion] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [pending, start] = useTransition();
+  const [savingLevel, startSavingLevel] = useTransition();
+  const [levelError, setLevelError] = useState(false);
 
   const needsSubject = kind === "ia" || kind === "ee";
   const mine = subjects.filter((s) => s.mine);
@@ -107,7 +118,11 @@ export function NewProjectForm({ subjects }: { subjects: SubjectOption[] }) {
 
       {needsSubject && (
         <fieldset className="flex flex-col gap-sm">
-          <legend className="text-label-md font-semibold text-on-surface mb-xs">Subject</legend>
+          <legend className="sr-only">Subject</legend>
+          <div className="flex flex-wrap items-baseline justify-between gap-sm">
+            <span aria-hidden="true" className="text-label-md font-semibold text-on-surface">Subject</span>
+            {changeSubjects}
+          </div>
           {mine.length > 0 ? (
             <div className="flex flex-col gap-xs">
               <span className="text-label-sm text-on-surface-variant">Your subjects</span>
@@ -128,7 +143,7 @@ export function NewProjectForm({ subjects }: { subjects: SubjectOption[] }) {
               </div>
             </div>
           ) : (
-            <p className="text-label-sm text-on-surface-variant">Pick from the list below, or add your subjects in Practice so they show here first.</p>
+            <p className="text-label-sm text-on-surface-variant">Pick from the list below, or add your subjects (with HL or SL) so they show here first.</p>
           )}
 
           {others.length > 0 && (
@@ -176,6 +191,28 @@ export function NewProjectForm({ subjects }: { subjects: SubjectOption[] }) {
               <span className="text-label-sm text-on-surface-variant">
                 {picked.level ? (level === picked.level ? "From your subjects. Change it if that's wrong." : `Your subjects say ${picked.level}.`) : "Not set in your subjects yet, so check it."}
               </span>
+              {picked.mine && level !== picked.level && (
+                <button
+                  type="button"
+                  disabled={savingLevel}
+                  onClick={() =>
+                    startSavingLevel(async () => {
+                      setLevelError(false);
+                      try {
+                        await setSubjectLevelAction(picked.id as SubjectId, level);
+                        router.refresh();
+                      } catch {
+                        setLevelError(true);
+                      }
+                    })
+                  }
+                  className="inline-flex items-center gap-xs rounded-lg border border-primary px-sm py-0.5 text-label-sm font-semibold text-primary hover:bg-primary-fixed disabled:opacity-60 cursor-pointer"
+                >
+                  {savingLevel && <Spinner size={12} />}
+                  Save {level} to my subjects
+                </button>
+              )}
+              {levelError && <span className="text-label-sm text-error">Couldn&apos;t save. Try again.</span>}
             </div>
           )}
           {kind === "ia" && picked?.iaLabel && <span className="text-label-sm text-on-surface-variant">Reviewed as: {picked.iaLabel}</span>}
@@ -256,7 +293,7 @@ function SubjectPill({
     >
       {active && <Check size={14} aria-hidden="true" />}
       {subject.shortName}
-      {note && <span className="text-label-sm font-normal opacity-75">{note}</span>}
+      {note && <span className="rounded-full border border-current px-1.5 text-[11px] font-bold leading-4 opacity-80">{note}</span>}
     </button>
   );
 }

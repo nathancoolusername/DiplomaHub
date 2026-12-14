@@ -11,7 +11,17 @@ import { Spinner } from "@/components/spinner";
 const SIX = 6;
 
 /** "Change subjects": the Hub's picker, six subjects, each HL or SL. */
-export function ChangeSubjects({ core, catalog, practiceIds = null }: { core: UserSubject[]; catalog: Subject[]; practiceIds?: string[] | null }) {
+export function ChangeSubjects({
+  core,
+  catalog,
+  practiceIds = null,
+  label = "Change subjects",
+}: {
+  core: UserSubject[];
+  catalog: Subject[];
+  practiceIds?: string[] | null;
+  label?: string;
+}) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const [picks, setPicks] = useState<SubjectPick[]>([]);
@@ -46,7 +56,7 @@ export function ChangeSubjects({ core, catalog, practiceIds = null }: { core: Us
   return (
     <>
       <button type="button" onClick={openDialog} className="text-label-md font-semibold text-primary hover:underline cursor-pointer">
-        Change subjects
+        {label}
       </button>
       {open && (
         <Dialog

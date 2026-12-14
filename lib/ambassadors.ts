@@ -122,11 +122,32 @@ export async function getMyAmbassador(uid: string): Promise<Ambassador | null> {
   return toAmbassador(data);
 }
 
-/** The current ambassador with this code, with their display name, or null. */
+/** An ambassador's extra codes (besides `code`), oldest first. Empty before migration 20270119120000. */
+export async function getExtraCodes(uid: string): Promise<string[]> {
+  const { data, error } = await createAdminClient().from("ambassador_codes").select("code").eq("ambassador_id", uid).order("created_at");
+  if (error || !data) return [];
+  return data.map((r) => r.code as string);
+}
+
+/** Every ambassador's extra codes, by ambassador id. Service role: call only after an admin check. */
+export async function getAllExtraCodes(): Promise<Record<string, string[]>> {
+  const { data, error } = await createAdminClient().from("ambassador_codes").select("code, ambassador_id").order("created_at");
+  const out: Record<string, string[]> = {};
+  if (error || !data) return out;
+  for (const r of data) (out[r.ambassador_id as string] ??= []).push(r.code as string);
+  return out;
+}
+
+/** The current ambassador with this code (their main code or an extra one), with their display name, or null. */
 export async function ambassadorForCode(code: string): Promise<{ userId: string; displayName: string } | null> {
   if (!AMB_CODE_RE.test(code)) return null;
   const admin = createAdminClient();
-  const { data, error } = await admin.from("ambassadors").select("user_id").eq("code", code).is("ended_at", null).or(currentFilter()).maybeSingle();
+  let { data, error } = await admin.from("ambassadors").select("user_id").eq("code", code).is("ended_at", null).or(currentFilter()).maybeSingle();
+  if (!error && !data) {
+    // An extra code (ambassador_codes, migration 20270119120000; errors harmlessly before it runs).
+    const { data: extra } = await admin.from("ambassador_codes").select("ambassador_id").eq("code", code).maybeSingle();
+    if (extra) ({ data, error } = await admin.from("ambassadors").select("user_id").eq("user_id", extra.ambassador_id).is("ended_at", null).or(currentFilter()).maybeSingle());
+  }
   if (error || !data) return null;
   const { data: p } = await admin.from("public_profiles").select("display_name").eq("id", data.user_id).maybeSingle();
   return { userId: data.user_id as string, displayName: (p?.display_name as string | undefined) || "A DiplomaHub ambassador" };

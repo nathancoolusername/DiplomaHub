@@ -5,7 +5,7 @@ import { cache } from "react";
 import { getPublishedResource, getPublicComments } from "@/app/lib/public-content";
 import { Calendar, FileText, BadgeCheck, Pencil } from "lucide-react";
 import { Breadcrumb } from "@/components/Breadcrumb";
-import { SubjectTags, ResourceTypeTag } from "@/components/pills";
+import { SubjectTags, ResourceTypeTag, LevelTagPill } from "@/components/pills";
 import { DownloadButton } from "@/components/resources/DownloadButton";
 import { DeleteResourceButton } from "@/components/resources/DeleteResourceButton";
 import {
@@ -143,6 +143,7 @@ export default async function resourcePage({
             <div className="flex flex-row justify-between">
               <div>
                 {SubjectTags[resource.subject_tag]}{" "}
+                <LevelTagPill level={resource.level_tag} />{" "}
                 {ResourceTypeTag[resource.type_tag]}
               </div>{" "}
               <FileText size={24} className="text-on-surface-variant" aria-hidden="true" />

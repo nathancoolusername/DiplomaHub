@@ -3,7 +3,7 @@ import { getAmbassadorApplications, getAmbassadorBrought, getAmbassadorsAdmin } 
 import { AddAmbassador, AmbassadorActions, ApplicationActions } from "@/components/admin/AmbassadorsManager";
 import { AMBASSADOR_YEARS } from "@/lib/ambassador-apply";
 import { Empty, PageHeader, Panel, StatCard, StatGrid, StatsError } from "@/components/admin/ui";
-import { LETTER_AT, REVIEW_BONUS_AT, getAmbassadorWeeks } from "@/lib/ambassadors";
+import { LETTER_AT, REVIEW_BONUS_AT, getAllExtraCodes, getAmbassadorWeeks } from "@/lib/ambassadors";
 import { AmbassadorCharts } from "@/components/ambassador/AmbassadorCharts";
 import { BarChart } from "@/components/admin/charts/BarChart";
 import { getAmbassadorConversations } from "@/lib/ambassador-messages";
@@ -53,9 +53,10 @@ export default async function AdminAmbassadorsPage({ searchParams }: Props) {
   const sum = (k: "accounts" | "active7d" | "pro" | "paying") => rows.reduce((n, r) => n + (r.stats?.[k] ?? 0), 0);
   const selectedRow = rows.find((r) => r.userId === selected);
   // Only after getAmbassadorsAdmin passed its admin check.
-  const [weeks, conversations] = await Promise.all([
+  const [weeks, conversations, extraCodes] = await Promise.all([
     getAmbassadorWeeks(selectedRow ? selectedRow.userId : null, 12),
     getAmbassadorConversations(current.map((r) => r.userId)).catch(() => []),
+    getAllExtraCodes(),
   ]);
   const perAmbassador = [...rows]
     .filter((r) => !r.endedAt)
@@ -183,6 +184,11 @@ export default async function AdminAmbassadorsPage({ searchParams }: Props) {
                         {r.displayName}
                       </Link>
                       <span className="ml-sm rounded-md bg-surface-container px-xs font-mono text-label-sm uppercase text-on-surface">{r.code}</span>
+                      {(extraCodes[r.userId] ?? []).map((c) => (
+                        <span key={c} title="Extra code" className="ml-xs rounded-md bg-surface-container px-xs font-mono text-label-sm uppercase text-on-surface-variant">
+                          {c}
+                        </span>
+                      ))}
                       <p className="text-label-sm text-on-surface-variant break-words">
                         {[r.school, r.country].filter(Boolean).join(" · ") || "No school or country"} · since {shortDate(r.startedAt)}
                         {!r.showBadge && " · badge hidden"}

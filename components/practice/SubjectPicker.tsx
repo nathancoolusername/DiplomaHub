@@ -5,7 +5,6 @@ import { Check, Plus, X } from "lucide-react";
 import type { Level, Subject, SubjectId } from "@/lib/data/types";
 import { makeCustomSubjectId } from "@/components/hub/mock-data";
 import { getSubjectColor } from "@/components/hub/subject-colors";
-import { Segmented } from "@/components/shared/Segmented";
 
 // The Hub's subject picker (same subject-coloured pills and "Add your own"),
 // for DiplomaPro's subjects, grouped by IB group so Language A (Literature or
@@ -65,8 +64,36 @@ export function SubjectPill({
 }
 
 /**
+ * HL / SL joined onto the end of a picked subject pill, in the subject's
+ * colour, so the level is chosen right where the subject is.
+ */
+function LevelToggle({ id, name, level, onChange }: { id: string; name: string; level: Level; onChange: (level: Level) => void }) {
+  const color = getSubjectColor(id);
+  return (
+    <span role="radiogroup" aria-label={`Level for ${name}`} className="inline-flex items-center gap-0.5 pl-0.5 pr-1">
+      {(["HL", "SL"] as const).map((l) => {
+        const active = l === level;
+        return (
+          <button
+            key={l}
+            type="button"
+            role="radio"
+            aria-checked={active}
+            onClick={() => onChange(l)}
+            className={`rounded-full px-2 py-1 text-label-sm font-bold transition-colors cursor-pointer ${active ? "shadow-sm" : "opacity-75 hover:opacity-100 hover:bg-current/15"}`}
+            style={active ? { backgroundColor: color.onBase, color: color.base } : { color: color.onBase }}
+          >
+            {l}
+          </button>
+        );
+      })}
+    </span>
+  );
+}
+
+/**
  * `max` subjects to pick (6 for the diploma, 1 for an extra class). With
- * `levels`, each pick gets an HL/SL toggle underneath.
+ * `levels`, each picked pill gets HL / SL on it.
  */
 export function SubjectPicker({
   catalog,
@@ -91,7 +118,9 @@ export function SubjectPicker({
   const picked = new Set(value.map((v) => v.subjectId));
   const atCap = value.length >= max;
   const customs = value.filter((v) => v.name);
-  const nameOf = (id: string) => value.find((v) => v.subjectId === id)?.name ?? catalog.find((s) => s.id === id)?.name ?? id;
+  const levelOf = (id: string) => value.find((v) => v.subjectId === id)?.level ?? "SL";
+  const setLevel = (id: string, level: Level) => onChange(value.map((x) => (x.subjectId === id ? { ...x, level } : x)));
+  const hl = value.filter((v) => v.level === "HL").length;
 
   const addCustom = (e: FormEvent) => {
     e.preventDefault();
@@ -110,6 +139,11 @@ export function SubjectPicker({
 
   return (
     <div className="flex flex-col gap-lg">
+      {levels && (
+        <p className="text-label-md text-on-surface-variant">
+          Tap a subject, then choose <strong className="text-on-surface">HL</strong> or <strong className="text-on-surface">SL</strong> on it.
+        </p>
+      )}
       {IB_GROUPS.map(({ group, label }) => {
         const subjects = catalog.filter((s) => s.ibGroup === group && !exclude.includes(s.id));
         if (subjects.length === 0) return null;
@@ -117,17 +151,26 @@ export function SubjectPicker({
           <div key={group} className="flex flex-col gap-sm">
             <span className="text-label-sm font-semibold text-on-surface-variant">{label}</span>
             <div className="flex flex-wrap gap-sm">
-              {subjects.map((s) => (
-                <SubjectPill
-                  key={s.id}
-                  id={s.id}
-                  name={s.name}
-                  active={picked.has(s.id)}
-                  disabled={!picked.has(s.id) && atCap && max !== 1}
-                  noPractice={!!practiceIds && !practiceIds.includes(s.id)}
-                  onToggle={() => toggle(s.id)}
-                />
-              ))}
+              {subjects.map((s) => {
+                const pill = (
+                  <SubjectPill
+                    key={s.id}
+                    id={s.id}
+                    name={s.name}
+                    active={picked.has(s.id)}
+                    disabled={!picked.has(s.id) && atCap && max !== 1}
+                    noPractice={!!practiceIds && !practiceIds.includes(s.id)}
+                    onToggle={() => toggle(s.id)}
+                  />
+                );
+                if (!levels || !picked.has(s.id)) return pill;
+                return (
+                  <span key={s.id} className="inline-flex items-center rounded-full" style={{ backgroundColor: getSubjectColor(s.id).base }}>
+                    {pill}
+                    <LevelToggle id={s.id} name={s.name} level={levelOf(s.id)} onChange={(l) => setLevel(s.id, l)} />
+                  </span>
+                );
+              })}
             </div>
           </div>
         );
@@ -154,6 +197,7 @@ export function SubjectPicker({
                   style={{ backgroundColor: color.base, color: color.onBase }}
                 >
                   {c.name}
+                  {levels && <LevelToggle id={c.subjectId} name={c.name!} level={c.level} onChange={(l) => setLevel(c.subjectId, l)} />}
                   <button
                     type="button"
                     onClick={() => onChange(value.filter((v) => v.subjectId !== c.subjectId))}
@@ -190,38 +234,10 @@ export function SubjectPicker({
         <p className="text-[11px] text-on-surface-variant">Your own subjects count towards your six but have no practice questions yet.</p>
       </div>
 
-      {levels && value.length > 0 && (
-        <div className="flex flex-col gap-xs pt-sm border-t border-outline-variant/50">
-          <span className="text-label-sm font-semibold text-on-surface-variant">Level</span>
-          <ul className="flex flex-col gap-xs">
-            {value.map((v) => {
-              const color = getSubjectColor(v.subjectId);
-              return (
-                <li key={v.subjectId} className="flex items-center justify-between gap-sm">
-                  <span className="flex items-center gap-sm text-body-md text-on-surface">
-                    <span className="w-2.5 h-2.5 rounded-[50%] shrink-0" style={{ backgroundColor: color.base }} aria-hidden="true" />
-                    {nameOf(v.subjectId)}
-                  </span>
-                  <Segmented
-                    label={`Level for ${nameOf(v.subjectId)}`}
-                    size="sm"
-                    value={v.level}
-                    onChange={(level) => onChange(value.map((x) => (x.subjectId === v.subjectId ? { ...x, level } : x)))}
-                    options={[
-                      { value: "HL", label: "HL" },
-                      { value: "SL", label: "SL" },
-                    ]}
-                  />
-                </li>
-              );
-            })}
-          </ul>
-        </div>
-      )}
-
       {max > 1 && (
         <p className="text-label-sm text-on-surface-variant">
           {value.length} of {max} subjects selected
+          {levels && value.length > 0 ? ` (${hl} HL, ${value.length - hl} SL)` : ""}
           {atCap ? " — unselect one to pick a different subject." : "."} TOK, EE and CAS are included for everyone.
         </p>
       )}

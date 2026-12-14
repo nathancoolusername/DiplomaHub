@@ -15,7 +15,7 @@ import {
 } from "../validation";
 import { checkRateLimit } from "../ratelimit";
 import { ResourceTypeTag, YEAR_OPTIONS } from "@/components/pills";
-import { ALL_SUBJECT_TAGS } from "@/lib/subjectTags";
+import { ALL_SUBJECT_TAGS, LEVEL_TAGS, tagHasLevels } from "@/lib/subjectTags";
 import { LOGIN_REQUIRED_TO_DOWNLOAD } from "../authMessages";
 import type { ActionResult, Resource } from "../types";
 
@@ -66,6 +66,15 @@ function validateResourceFields(formData: FormData) {
   const year_tag = requireOneOf(formData.get("year_tag"), "Year", YEAR_OPTIONS);
   if ("error" in year_tag) return year_tag;
 
+  // HL / SL / both; none for TOK, EE, CAS and General.
+  const rawLevel = formData.get("level_tag");
+  let level_tag: string | null = null;
+  if (tagHasLevels(subject_tag.value) && typeof rawLevel === "string" && rawLevel.trim()) {
+    const level = requireOneOf(rawLevel, "Level", LEVEL_TAGS);
+    if ("error" in level) return level;
+    level_tag = level.value;
+  }
+
   const file_url = optionalField(formData.get("file_url"), "File", 2000);
   if ("error" in file_url) return file_url;
 
@@ -84,10 +93,21 @@ function validateResourceFields(formData: FormData) {
       subject_tag: subject_tag.value,
       type_tag: type_tag.value,
       year_tag: year_tag.value,
+      level_tag,
       file_url: file_url.value,
       link_url: link_url.value,
     },
   };
+}
+
+/** Before migration 20270120120000 there's no level_tag column: save without it rather than fail. */
+function missingLevelColumn(error: { code?: string; message?: string }) {
+  return (error.code === "PGRST204" || error.code === "42703") && /level_tag/.test(error.message ?? "");
+}
+function withoutLevel<T extends { level_tag?: unknown }>(row: T): Omit<T, "level_tag"> {
+  const { level_tag: _drop, ...rest } = row;
+  void _drop;
+  return rest;
 }
 
 export async function createResource(
@@ -102,13 +122,16 @@ export async function createResource(
   const fields = validateResourceFields(formData);
   if ("error" in fields) return { success: false, error: fields.error };
 
-  const { data, error } = await supabase
-    .from("resources")
-    // Asks to go public; the DB keeps it hidden and pending until the admin
-    // approves it (content_review_gate, migration 20270108120000).
-    .insert({ ...fields.value, author_id: user.id, published: true })
-    .select()
-    .single();
+  const insert = (row: Record<string, unknown>) =>
+    supabase
+      .from("resources")
+      // Asks to go public; the DB keeps it hidden and pending until the admin
+      // approves it (content_review_gate, migration 20270108120000).
+      .insert({ ...row, author_id: user.id, published: true })
+      .select()
+      .single();
+  let { data, error } = await insert(fields.value);
+  if (error && missingLevelColumn(error)) ({ data, error } = await insert(withoutLevel(fields.value)));
 
   if (error) return { success: false, error: error.message };
   revalidatePath("/resources");
@@ -158,17 +181,17 @@ export async function updateResource(
   const fields = validateResourceFields(formData);
   if ("error" in fields) return { success: false, error: fields.error };
 
-  let query = supabase
-    .from("resources")
-    // An edit to a live resource goes back to review (content_review_gate).
-    .update({ ...fields.value, published: true })
-    .eq("id", resourceId);
-
-  if (!isAdmin(user.id)) {
-    query = query.eq("author_id", user.id);
-  }
-
-  const { data, error } = await query.select().maybeSingle();
+  const update = (row: Record<string, unknown>) => {
+    let query = supabase
+      .from("resources")
+      // An edit to a live resource goes back to review (content_review_gate).
+      .update({ ...row, published: true })
+      .eq("id", resourceId);
+    if (!isAdmin(user.id)) query = query.eq("author_id", user.id);
+    return query.select().maybeSingle();
+  };
+  let { data, error } = await update(fields.value);
+  if (error && missingLevelColumn(error)) ({ data, error } = await update(withoutLevel(fields.value)));
 
   if (error) return { success: false, error: error.message };
   if (!data)

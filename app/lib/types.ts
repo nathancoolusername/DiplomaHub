@@ -5,6 +5,8 @@ export type Resource = {
   subject_tag: string;
   type_tag: string;
   year_tag: string | null;
+  /** 'HL', 'SL', 'HL & SL', or null when not said (migration 20270120120000; missing before it). */
+  level_tag?: string | null;
   file_url: string | null;
   link_url: string | null;
   author_id: string;
