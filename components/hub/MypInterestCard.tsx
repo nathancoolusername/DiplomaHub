@@ -5,7 +5,7 @@ import { saveMypInterest, type MypInterest } from "@/app/lib/actions/myp";
 import { MYP_WANTS, MYP_WANT_LABELS, type MypWant } from "./myp-wants";
 import { Spinner } from "@/components/spinner";
 
-/** Hub card for MYP students: tell us which MYP tools to build first. */
+/** MYP students (on /myp and the Hub): tell us which MYP tools to build first. */
 export function MypInterestCard({ initial }: { initial: MypInterest | null }) {
   const [wants, setWants] = useState<MypWant[]>(initial?.wants ?? []);
   const [note, setNote] = useState(initial?.note ?? "");
@@ -28,12 +28,12 @@ export function MypInterestCard({ initial }: { initial: MypInterest | null }) {
   }
 
   return (
-    <section className="rounded-lg bg-surface-container-lowest border border-outline-variant p-lg flex flex-col gap-md" aria-labelledby="myp-interest">
-      <h2 id="myp-interest" className="font-semibold tracking-[-0.02em] text-body-lg text-on-surface">
-        MYP tools are coming
+    <section className="rounded-xl bg-surface-container-lowest border border-outline-variant p-lg flex flex-col gap-md scroll-mt-24" id="myp-interest" aria-labelledby="myp-interest-title">
+      <h2 id="myp-interest-title" className="font-semibold tracking-[-0.02em] text-body-lg text-on-surface">
+        What should we build for the MYP?
       </h2>
       <p className="text-body-md text-on-surface-variant">
-        DiplomaHub is built for the DP, but we want to help MYP students too. Pick what you&apos;d use and we&apos;ll build the most-wanted first.
+        Pick what you&apos;d use. The most-wanted gets built first.
       </p>
       <div className="flex flex-wrap gap-xs" role="group" aria-label="MYP tools you want">
         {MYP_WANTS.map((w) => {

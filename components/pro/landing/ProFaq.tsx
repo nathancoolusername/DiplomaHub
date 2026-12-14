@@ -106,6 +106,19 @@ export function ProFaq(p: Props) {
       ),
     },
     {
+      q: "I'm in the MYP. Can I get DiplomaPro?",
+      a: (
+        <>
+          Yes, the whole package. A parent pays: on the join page you&apos;ll be asked if a parent is okay with it, and you can send them your link. Personal
+          Project and ePortfolio reviews come to Pro next; until then reviews cover the IA, EE and TOK. See{" "}
+          <a href="/myp" className="font-semibold text-primary hover:underline">
+            DiplomaHub for the MYP
+          </a>
+          .
+        </>
+      ),
+    },
+    {
       q: "What does Bro remember about me?",
       a: <>Your subjects, what you find hard, how you like to study and what&apos;s coming up. You can see, edit or delete all of it at any time.</>,
     },

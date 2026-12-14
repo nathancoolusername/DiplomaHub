@@ -27,9 +27,29 @@ export type ParentPitchProps = {
   /** The student's "pay for me" link, for a parent to open without an account. */
   payUrl?: string | null;
   audience?: "student" | "parent";
+  /** The student is in the MYP: the first reasons are about the MYP, not the IA, EE and TOK. */
+  myp?: boolean;
 };
 
+/** For MYP students, in place of the two coursework reasons (the IA/EE/TOK ones). */
+const MYP_REASONS: { title: string; text: string }[] = [
+  {
+    title: "Built for IB students, from the MYP on",
+    text: "Hints on practice questions, weeks planned around tests and deadlines, and a study partner that knows how the IB marks, the habits that carry into the Diploma.",
+  },
+  {
+    title: "Personal Project review is on its way",
+    text: "Every MYP student finishes with a Personal Project, which the IB checks. A review that levels the report on each criterion, with what to fix first, comes to DiplomaPro next. Everything else is there today.",
+  },
+];
+
 function reasons(p: ParentPitchProps): { title: string; text: string }[] {
+  const all = dpReasons(p);
+  // MYP: swap the two coursework reasons for the MYP ones.
+  return p.myp ? [...MYP_REASONS, ...all.slice(2)] : all;
+}
+
+function dpReasons(p: ParentPitchProps): { title: string; text: string }[] {
   return [
     {
       title: "Coursework is a big part of the IB grade",
@@ -111,6 +131,7 @@ export function ParentPitch(props: ParentPitchProps) {
                 payUrl={payUrl}
                 endDate={props.endDate}
                 price={props.price}
+                myp={props.myp}
                 className="inline-flex items-center gap-xs rounded-lg bg-primary text-on-primary px-lg py-sm font-bold hover:opacity-90 cursor-pointer"
               />
             )}

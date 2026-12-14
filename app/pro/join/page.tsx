@@ -12,7 +12,8 @@ import { JoinCheckout, type ExamOption } from "@/components/pro/JoinCheckout";
 import { ParentPitch } from "@/components/pro/ParentPitch";
 import { parentPayUrl } from "@/lib/stripe/parent-link";
 import { getExamSessions, getViewer } from "@/lib/data/supabase/viewer";
-import { getCurrentUser } from "@/app/lib/get-current-user";
+import { getCurrentUser, getCurrentUserProfile } from "@/app/lib/get-current-user";
+import { MypParentGate } from "@/components/pro/MypParentGate";
 import { cookies } from "next/headers";
 import { AmbassadorCodeBox } from "@/components/pro/AmbassadorCodeBox";
 import { INVITE_COOKIE } from "@/lib/review/free";
@@ -40,7 +41,7 @@ export default async function JoinProPage({ searchParams }: { searchParams: Prom
   const uid = await getCurrentUserId();
   if (!uid) redirect(`/login?next=${encodeURIComponent(initialPlan ? `/pro/join?plan=${initialPlan}` : "/pro/join")}`);
   if (PRO_COMING_SOON || !campaignOpen()) redirect("/pro");
-  const [status, signedUp, joined, allSessions, viewer, user, payUrl] = await Promise.all([
+  const [status, signedUp, joined, allSessions, viewer, user, payUrl, profile] = await Promise.all([
     getProStatus().catch(() => null),
     hasSignedUp(uid).catch(() => false),
     getCampaignJoined().catch(() => 0),
@@ -48,7 +49,10 @@ export default async function JoinProPage({ searchParams }: { searchParams: Prom
     getViewer().catch(() => null),
     getCurrentUser(),
     parentPayUrl(uid).catch(() => null),
+    getCurrentUserProfile().catch(() => null),
   ]);
+  // MYP students: a parent pays, so they're asked first (MypParentGate).
+  const isMyp = profile?.ib_year === "MYP";
   // A referral or code trial can still join; paid (or unlimited) Pro can't.
   if ((status?.isPro && status.plan !== "trial") || signedUp) redirect("/pro");
 
@@ -78,9 +82,15 @@ export default async function JoinProPage({ searchParams }: { searchParams: Prom
         <h1 className="sr-only">Join DiplomaPro</h1>
       </div>
 
-      <JoinCheckout price={tier.price} endDate={campaignEndLabel} sessions={sessions} mySessionId={mySessionId} email={user?.email ?? null} initialPlan={initialPlan} />
+      {isMyp && payUrl ? (
+        <MypParentGate payUrl={payUrl} endDate={campaignEndLabel} price={euros(tier.price)}>
+          <JoinCheckout price={tier.price} endDate={campaignEndLabel} sessions={sessions} mySessionId={mySessionId} email={user?.email ?? null} initialPlan={initialPlan} />
+        </MypParentGate>
+      ) : (
+        <JoinCheckout price={tier.price} endDate={campaignEndLabel} sessions={sessions} mySessionId={mySessionId} email={user?.email ?? null} initialPlan={initialPlan} />
+      )}
       {!thanked && <AmbassadorCodeBox applied={ambassador && ambassador.userId !== uid ? ambassador.displayName : null} />}
-      {payUrl && (
+      {payUrl && !isMyp && (
         <a href="#parents" className="self-center text-label-lg font-semibold text-primary hover:underline">
           No card of your own? Ask a parent to pay ↓
         </a>
@@ -149,6 +159,7 @@ export default async function JoinProPage({ searchParams }: { searchParams: Prom
         reviewsPerMonth={REVIEW_CAPS.pro}
         checkoutOpen
         payUrl={payUrl}
+        myp={isMyp}
       />
     </div>
   );

@@ -48,11 +48,11 @@ export async function parentPayUrl(userId: string): Promise<string> {
   return `${resolveOrigin(await headers())}/pro/pay/${makeParentToken(userId)}`;
 }
 
-export type PayStudent = { id: string; firstName: string; email: string | null; examSessionId: string | null };
+export type PayStudent = { id: string; firstName: string; email: string | null; examSessionId: string | null; isMyp: boolean };
 
 /** What the parent's page needs about the student: a first name only, nothing else shown. */
 export async function getPayStudent(userId: string): Promise<PayStudent | null> {
-  const { data, error } = await createAdminClient().from("users").select("id, display_name, email, exam_session_id").eq("id", userId).maybeSingle();
+  const { data, error } = await createAdminClient().from("users").select("id, display_name, email, exam_session_id, ib_year").eq("id", userId).maybeSingle();
   if (error) throw new Error(error.message);
   if (!data) return null;
   const first = ((data.display_name as string | null) ?? "").trim().split(/\s+/)[0];
@@ -61,6 +61,7 @@ export async function getPayStudent(userId: string): Promise<PayStudent | null> 
     firstName: first || "your child",
     email: (data.email as string | null) ?? null,
     examSessionId: (data.exam_session_id as string | null) ?? null,
+    isMyp: data.ib_year === "MYP",
   };
 }
 

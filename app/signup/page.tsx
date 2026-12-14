@@ -10,7 +10,7 @@ import { Spinner } from "@/components/spinner";
 import { isSafeNext } from "@/app/lib/isSafeNext";
 import { GoogleButton, OrEmail } from "@/components/auth/GoogleButton";
 
-export default function SignupPage({ searchParams }: { searchParams: Promise<{ next?: string; invited?: string; i?: string; amb?: string; code_error?: string }> }) {
+export default function SignupPage({ searchParams }: { searchParams: Promise<{ next?: string; invited?: string; i?: string; amb?: string; code_error?: string; year?: string }> }) {
   // Where to go after signing up (a shared code link keeps its code this way).
   const params = use(searchParams);
   const next = isSafeNext(params.next);
@@ -150,7 +150,7 @@ export default function SignupPage({ searchParams }: { searchParams: Promise<{ n
           <input id="su-confirm" name="confirm_password" type={type} required minLength={6} autoComplete="new-password" className={field} />
         </Field>
         <Field label="I am a..." htmlFor="su-year">
-          <select id="su-year" name="ib_year" required className={field}>
+          <select id="su-year" name="ib_year" required className={field} defaultValue={params.year === "MYP" ? "MYP" : ""}>
             <option value="">Select one</option>
             <option value="MYP">MYP student</option>
             <option value="Pre-IB">Pre-IB</option>

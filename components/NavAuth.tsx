@@ -8,8 +8,9 @@ import { signOut } from "@/app/auth/actions";
 import { isAdmin } from "@/app/lib/admin";
 import ProfileDropdown from "./profileMenu";
 import { NotificationBell } from "./notifications/NotificationBell";
+import { setNavMyp } from "./nav-myp";
 
-type NavUser = { id: string; display_name: string; points: number; is_pro: boolean; is_ambassador: boolean };
+type NavUser = { id: string; display_name: string; points: number; is_pro: boolean; is_ambassador: boolean; is_myp: boolean };
 
 // The name and points barely change between pages, and the points come from
 // my_leaderboard_standing, which adds up everyone's points to rank you. So
@@ -47,17 +48,20 @@ export function AuthNav() {
       const userId = session?.user.is_anonymous ? undefined : session?.user.id;
       if (!userId) {
         navCache = null;
+        setNavMyp(false);
         if (!cancelled) setUser(null);
         return;
       }
       const fresh = navCache && navCache.user.id === userId && Date.now() - navCache.at < NAV_TTL_MS;
       if (fresh && !FRESH_PATHS.some((p) => pathname.startsWith(p))) {
+        setNavMyp(navCache!.user.is_myp);
         if (!cancelled) setUser(navCache!.user);
         return;
       }
       // Next to the profile: all-time practice points (the leaderboard's points).
       const [{ data: profile }, standing, ambassador] = await Promise.all([
-        supabase.from("users").select("display_name, is_pro, pro_expires_at").eq("id", userId).single(),
+        // ib_year: MYP students get the MYP link first in the nav bar (components/nav-myp.ts).
+        supabase.from("users").select("display_name, is_pro, pro_expires_at, ib_year").eq("id", userId).single(),
         supabase.rpc("my_leaderboard_standing", { p_period: "all" }),
         // Migration 20270111120000; an error (before it runs) just hides the link.
         supabase.rpc("my_ambassador_status"),
@@ -66,9 +70,10 @@ export function AuthNav() {
       // Your own badge shows while Pro is running (even if you hid it from others).
       const proUntil = profile?.pro_expires_at === "infinity" ? Infinity : profile?.pro_expires_at ? Date.parse(profile.pro_expires_at) : 0;
       const next = profile
-        ? { id: userId, display_name: profile.display_name, is_pro: !!profile.is_pro && proUntil > Date.now(), points, is_ambassador: ambassador.data === true }
+        ? { id: userId, display_name: profile.display_name, is_pro: !!profile.is_pro && proUntil > Date.now(), points, is_ambassador: ambassador.data === true, is_myp: profile.ib_year === "MYP" }
         : null;
       navCache = next ? { user: next, at: Date.now() } : null;
+      setNavMyp(next?.is_myp ?? false);
       if (!cancelled) setUser(next);
     })();
     return () => {

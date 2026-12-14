@@ -90,7 +90,30 @@ export const SUBJECT_TAG_GROUPS: SubjectTagGroup[] = [
     tone: "primary",
     tags: [t("TOK", "tok"), t("EE", "ee"), t("CAS", "cas"), t("General", "general")],
   },
+  {
+    // MYP resources (2026-12-14): the eight MYP subject groups, the Personal
+    // Project and eAssessment. Every tag starts with "MYP " (isMypTag).
+    label: "MYP",
+    tone: "secondary",
+    tags: [
+      t("MYP Personal Project", "ee"),
+      t("MYP Language and Literature", "english"),
+      t("MYP Language Acquisition", "french"),
+      t("MYP Individuals and Societies", "history"),
+      t("MYP Sciences", "biology"),
+      t("MYP Mathematics", "math_aa"),
+      t("MYP Arts", "theatre"),
+      t("MYP Design", "cs"),
+      t("MYP PHE", "sport_science"),
+      t("MYP eAssessment", "general"),
+    ],
+  },
 ];
+
+/** MYP resource tags all start with "MYP " (the MYP group above). */
+export function isMypTag(tag: string | null | undefined): boolean {
+  return !!tag && tag.startsWith("MYP ");
+}
 
 /** HL/SL on a resource (resources.level_tag, migration 20270120120000). */
 export const LEVEL_TAGS = ["HL", "SL", "HL & SL"] as const;
@@ -99,7 +122,7 @@ export type LevelTag = (typeof LEVEL_TAGS)[number];
 /** Core and general tags (TOK, EE, CAS, General) have no HL or SL. */
 const NO_LEVEL_TAGS = new Set(["TOK", "EE", "CAS", "General"]);
 export function tagHasLevels(tag: string): boolean {
-  return !!tag && !NO_LEVEL_TAGS.has(tag);
+  return !!tag && !NO_LEVEL_TAGS.has(tag) && !isMypTag(tag);
 }
 
 /** Every tag, in picker order. */
@@ -113,7 +136,10 @@ export function subjectTagInfo(tag: string) {
 
 /**
  * Browse order for the filter pills: maths, sciences, languages, humanities,
- * arts, then core (the order the site used before the full list).
+ * arts, then core (the order the site used before the full list), then MYP.
  */
-const BROWSE_GROUP_ORDER = [3, 2, 0, 1, 4, 5];
+const BROWSE_GROUP_ORDER = [3, 2, 0, 1, 4, 5, 6];
 export const BROWSE_SUBJECT_TAGS: string[] = BROWSE_GROUP_ORDER.flatMap((i) => SUBJECT_TAG_GROUPS[i].tags.map((x) => x.tag));
+
+/** The MYP tags, in picker order (the /myp page lists resources by these). */
+export const MYP_SUBJECT_TAGS: string[] = SUBJECT_TAG_GROUPS.find((g) => g.label === "MYP")!.tags.map((x) => x.tag);

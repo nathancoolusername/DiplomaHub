@@ -5,6 +5,7 @@ import DashboardGreeting from "./dashboard-greeting";
 import DashboardSetupPrompt from "./dashboard-setup-prompt";
 import DashboardResources from "./dashboard-resources";
 import { DiplomaProHome, loadDiplomaProHome } from "./pro-home/DiplomaProHome";
+import { MypHomeCard } from "@/components/myp/MypHomeCard";
 
 export default async function SignedInHome() {
   // Nearly everyone has set up the Hub, so Home's own data starts now, alongside this.
@@ -27,6 +28,7 @@ export default async function SignedInHome() {
         </div>
         <div className="bg-surface-container-low px-md py-xl">
           <div className="max-w-[1600px] mx-auto w-full flex flex-col gap-lg">
+            {profile?.ib_year === "MYP" && <MypHomeCard />}
             <DashboardSetupPrompt />
             <DashboardResources hubSubjects={null} washed />
           </div>
@@ -35,5 +37,5 @@ export default async function SignedInHome() {
     );
   }
 
-  return <DiplomaProHome nextDaysItems={items} hubSubjects={hubSubjects.subjectIds} data={homeData} />;
+  return <DiplomaProHome nextDaysItems={items} hubSubjects={hubSubjects.subjectIds} data={homeData} isMyp={profile?.ib_year === "MYP"} />;
 }
