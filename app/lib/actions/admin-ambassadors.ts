@@ -6,7 +6,7 @@ import { createAdminClient } from "../supabase/admin";
 import { isAdmin } from "../admin";
 import { createNotification } from "./notifications";
 import type { ActionResult } from "../types";
-import { AMB_MESSAGE_MAX, AMB_THREAD_LINK } from "@/lib/ambassador-messages";
+import { AMB_MESSAGE_MAX, AMB_THREAD_LINK, markAmbassadorMessagesRead } from "@/lib/ambassador-messages";
 import { AMBASSADOR_PRO_DAYS, AMBASSADOR_TRIAL_DAYS, AMB_CODE_RE, getAmbassadorStats, type AmbassadorStats } from "@/lib/ambassadors";
 
 // Admin → Ambassadors (migrations 20270110120000 + 20270111120000).
@@ -413,7 +413,7 @@ export async function declineApplication(id: string): Promise<ActionResult<null>
   return { success: true, data: null };
 }
 
-/** Admin → Ambassadors → Messages: a reply lands in their bell (from your account) and in their conversation on /ambassador. */
+/** Admin → Ambassadors → Messages: a reply lands in their bell (from your account) and in their conversation on /ambassador, and marks their messages read. */
 export async function replyToAmbassador(userId: string, text: string): Promise<ActionResult<null>> {
   const ctx = await requireAdmin();
   if (!ctx) return { success: false, error: "Not authorized" };
@@ -422,7 +422,19 @@ export async function replyToAmbassador(userId: string, text: string): Promise<A
   if (userId === ctx.user.id) return { success: false, error: "That's your own account." };
   const { error } = await ctx.admin.from("notifications").insert({ user_id: userId, actor_id: ctx.user.id, type: "admin_pro_upgrade", message: body, link: AMB_THREAD_LINK });
   if (error) return { success: false, error: error.message };
-  revalidatePath("/admin/ambassadors");
+  const read = await markAmbassadorMessagesRead(userId);
+  if (read.error) console.error("[ambassador reply] mark read", read.error);
+  revalidatePath("/admin", "layout");
+  return { success: true, data: null };
+}
+
+/** Admin → Ambassadors → Messages → "Mark as read": no answer needed, so it stops counting as new. */
+export async function markAmbassadorChatRead(userId: string): Promise<ActionResult<null>> {
+  const ctx = await requireAdmin();
+  if (!ctx) return { success: false, error: "Not authorized" };
+  const { error } = await markAmbassadorMessagesRead(userId);
+  if (error) return { success: false, error };
+  revalidatePath("/admin", "layout");
   return { success: true, data: null };
 }
 

@@ -51,6 +51,10 @@ export const ADMIN_GROUPS: { label: string; tabs: AdminTab[] }[] = [
   { label: "Plans", tabs: [{ href: "/admin/roadmap", label: "Roadmap", Icon: Route }] },
 ];
 
+/** Fire on window after clearing something a badge counts (feedback or a message marked read): the tab bar recounts. */
+export const ADMIN_BADGES_EVENT = "admin:badges";
+export const refreshAdminBadges = () => window.dispatchEvent(new Event(ADMIN_BADGES_EVENT));
+
 /** Every tab in sidebar order: [ and ] step through these. */
 export const ADMIN_TABS: AdminTab[] = ADMIN_GROUPS.flatMap((g) => g.tabs);
 

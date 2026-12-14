@@ -5,7 +5,7 @@ import { revalidatePath } from "next/cache";
 import { adminUserIds } from "@/app/lib/admin";
 import { getCurrentUserId } from "@/app/lib/get-current-user";
 import { createNotification } from "./notifications";
-import { AMB_MESSAGE_MAX, AMB_MESSAGE_PREFIX } from "@/lib/ambassador-messages";
+import { AMB_MESSAGE_MAX } from "@/lib/ambassador-messages";
 import { checkRateLimit } from "@/app/lib/ratelimit";
 import { resolveOrigin } from "@/app/lib/resolveOrigin";
 import { createAdminClient } from "@/app/lib/supabase/admin";
@@ -128,8 +128,9 @@ async function notifyAdminsOfApplication(uid: string, school: string, country: s
 }
 
 /**
- * An ambassador writes to Nathan from /ambassador. Saved as a feedback row
- * (lib/ambassador-messages.ts) and sent to every admin's bell in full.
+ * An ambassador writes to Nathan from /ambassador. Saved in
+ * ambassador_messages (lib/ambassador-messages.ts), unread until an admin
+ * answers or marks it read, and sent to every admin's bell in full.
  */
 export async function sendAmbassadorMessage(text: string): Promise<ActionResult<null>> {
   const uid = await getCurrentUserId();
@@ -141,7 +142,7 @@ export async function sendAmbassadorMessage(text: string): Promise<ActionResult<
   if (!body) return { success: false, error: "Write a message first." };
 
   const admin = createAdminClient();
-  const { error } = await admin.from("feedback").insert({ user_id: uid, content: AMB_MESSAGE_PREFIX + body });
+  const { error } = await admin.from("ambassador_messages").insert({ user_id: uid, content: body });
   if (error) {
     console.error("[ambassador message]", error.message);
     return { success: false, error: "Couldn't send it. Try again, or DM @the_diplomahub on Instagram." };

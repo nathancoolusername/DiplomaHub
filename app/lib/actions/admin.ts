@@ -623,6 +623,8 @@ export type AdminFeedbackRow = {
   user_id: string | null;
   content: string;
   created_at: string;
+  /** Null until an admin marks it read (unread feedback badges Admin → Feedback). */
+  read_at: string | null;
   author_display_name: string | null;
 };
 
@@ -630,7 +632,7 @@ export async function getFeedbackPage(filters: {
   search?: string;
   page?: number;
   pageSize?: number;
-}): Promise<ActionResult<{ items: AdminFeedbackRow[]; totalCount: number }>> {
+}): Promise<ActionResult<{ items: AdminFeedbackRow[]; totalCount: number; unreadCount: number }>> {
   const ctx = await requireAdmin();
   if (!ctx) return { success: false, error: "Not authorized" };
 
@@ -647,14 +649,17 @@ export async function getFeedbackPage(filters: {
   const admin = createAdminClient();
   let query = admin
     .from("feedback")
-    .select("id, user_id, content, created_at, author:public_profiles(display_name)", {
+    .select("id, user_id, content, created_at, read_at, author:public_profiles(display_name)", {
       count: "exact",
     })
     .order("created_at", { ascending: false });
 
   if (search) query = query.ilike("content", `%${search}%`);
 
-  const { data, error, count } = await query.range(from, to);
+  const [{ data, error, count }, unread] = await Promise.all([
+    query.range(from, to),
+    admin.from("feedback").select("id", { count: "exact", head: true }).is("read_at", null),
+  ]);
   if (error) return { success: false, error: error.message };
 
   type RawFeedbackRow = {
@@ -662,6 +667,7 @@ export async function getFeedbackPage(filters: {
     user_id: string | null;
     content: string;
     created_at: string;
+    read_at: string | null;
     author: { display_name: string } | { display_name: string }[] | null;
   };
 
@@ -670,12 +676,27 @@ export async function getFeedbackPage(filters: {
     user_id: f.user_id,
     content: f.content,
     created_at: f.created_at,
+    read_at: f.read_at,
     author_display_name: Array.isArray(f.author)
       ? (f.author[0]?.display_name ?? null)
       : (f.author?.display_name ?? null),
   }));
 
-  return { success: true, data: { items, totalCount: count ?? 0 } };
+  return { success: true, data: { items, totalCount: count ?? 0, unreadCount: unread.count ?? 0 } };
+}
+
+/** Admin → Feedback: "Mark as read" for one (ids) or "Mark all as read" (no ids). Returns when it was marked. */
+export async function markFeedbackRead(ids?: string[]): Promise<ActionResult<{ readAt: string }>> {
+  const ctx = await requireAdmin();
+  if (!ctx) return { success: false, error: "Not authorized" };
+  if (ids && (ids.length === 0 || ids.length > 100)) return { success: false, error: "Pick between 1 and 100." };
+  const readAt = new Date().toISOString();
+  let query = createAdminClient().from("feedback").update({ read_at: readAt }).is("read_at", null);
+  if (ids) query = query.in("id", ids);
+  const { error } = await query;
+  if (error) return { success: false, error: error.message };
+  revalidatePath("/admin", "layout");
+  return { success: true, data: { readAt } };
 }
 
 export async function deleteFeedback(
