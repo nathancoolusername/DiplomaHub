@@ -92,17 +92,26 @@ export default async function ParentPayPage({ params, searchParams }: { params: 
       <header className="flex flex-col gap-sm max-w-[75ch]">
         <p className="text-label-md font-bold text-primary">DiplomaHub · DiplomaPro</p>
         <h1 className="font-serif font-bold text-headline-lg text-on-surface">{name} asked if you could pay for DiplomaPro</h1>
-        <p className="text-body-lg text-on-surface-variant">
-          DiplomaPro is the paid part of DiplomaHub, a study site for IB Diploma students: an examiner-style review of {name}&apos;s IA, EE and TOK drafts against the
-          official IB criteria, and a study partner that gives hints, not answers. It&apos;s free until {campaignEndLabel}, and nothing is charged if it&apos;s cancelled
-          before then. You don&apos;t need an account.
-        </p>
+        {student.isMyp ? (
+          <p className="text-body-lg text-on-surface-variant">
+            DiplomaPro is the paid part of DiplomaHub, a study site for IB students. {name} is in the MYP: they get a study partner that gives hints, not answers,
+            their weeks planned around tests, and coursework feedback, with a Personal Project review coming. It&apos;s free until {campaignEndLabel}, and nothing is
+            charged if it&apos;s cancelled before then. You don&apos;t need an account.
+          </p>
+        ) : (
+          <p className="text-body-lg text-on-surface-variant">
+            DiplomaPro is the paid part of DiplomaHub, a study site for IB Diploma students: an examiner-style review of {name}&apos;s IA, EE and TOK drafts against the
+            official IB criteria, and a study partner that gives hints, not answers. It&apos;s free until {campaignEndLabel}, and nothing is charged if it&apos;s cancelled
+            before then. You don&apos;t need an account.
+          </p>
+        )}
       </header>
 
       <JoinCheckout price={tier.price} endDate={campaignEndLabel} sessions={sessions} mySessionId={mySessionId} email={null} parent={{ token, name }} />
 
       <ParentPitch
         audience="parent"
+        myp={student.isMyp}
         price={euros(tier.price)}
         lowestPrice={euros(Math.min(...TIERS.map((t) => t.price)))}
         endDate={campaignEndLabel}

@@ -1,4 +1,4 @@
-import { Activity, BadgeCheck, BarChart3, TrendingUp, Bot, Compass, Crown, FileCheck2, Grid3x3, LayoutDashboard, MessageSquare, Route, ShieldCheck, Timer, UserPlus, Users, UsersRound, type LucideIcon } from "lucide-react";
+import { Activity, BadgeCheck, GraduationCap, BarChart3, TrendingUp, Bot, Compass, Crown, FileCheck2, Grid3x3, LayoutDashboard, MessageSquare, Route, ShieldCheck, Timer, UserPlus, Users, UsersRound, type LucideIcon } from "lucide-react";
 
 // Every admin page, grouped as the tab bar shows them. The quick-jump box
 // (⌘K) also offers the sub-pages.
@@ -38,6 +38,7 @@ export const ADMIN_GROUPS: { label: string; tabs: AdminTab[] }[] = [
       { href: "/admin/reviews", label: "Reviews", Icon: FileCheck2, keywords: "coursework ia ee tok" },
       { href: "/admin/practice", label: "Practice", Icon: BarChart3, keywords: "questions sets marking" },
       { href: "/admin/hub", label: "Hub", Icon: Compass, keywords: "deadlines timer desk notes sticky" },
+      { href: "/admin/myp", label: "MYP", Icon: GraduationCap, keywords: "myp middle years personal project eportfolio wishlist" },
     ],
   },
   {
@@ -55,7 +56,7 @@ export const ADMIN_TABS: AdminTab[] = ADMIN_GROUPS.flatMap((g) => g.tabs);
 
 /** Sub-pages that only the quick-jump box lists. */
 export const ADMIN_SUBPAGES: AdminTab[] = [
-  { href: "/admin/waitlist", label: "Waitlist", Icon: UserPlus, keywords: "notify" },
+  { href: "/admin/waitlist", label: "Waitlist", Icon: UserPlus, keywords: "notify pro emails" },
   { href: "/admin/deadline/review", label: "Deadline · Answers to check", Icon: Timer, keywords: "rejects misses" },
   { href: "/admin/deadline/reports", label: "Deadline · Reported chat", Icon: Timer },
   { href: "/admin/deadline/prompts", label: "Deadline · Prompts", Icon: Timer, keywords: "bank edit" },

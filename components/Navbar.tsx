@@ -9,6 +9,7 @@ import { ThemeSwitcher } from "./ThemeSwitcher";
 import { MidnightTip } from "./MidnightTip";
 import { StyleTip } from "./StyleTip";
 import { NewsToast } from "./NewsToast";
+import { useNavMyp } from "./nav-myp";
 
 // /hub is the only route with a loading.tsx, which makes it the one dynamic
 // route Next prefetches automatically — and without a client cache for it,
@@ -18,7 +19,7 @@ import { NewsToast } from "./NewsToast";
 const NO_PREFETCH = new Set(["/hub"]);
 
 // `also`: other routes that light up this item (Pro covers Bro and reviews; Games covers every game).
-const navLinks: { label: string; href: string; also?: string[] }[] = [
+const NAV_LINKS: { label: string; href: string; also?: string[] }[] = [
   { label: "Hub", href: "/hub" },
   { label: "Practice", href: "/practice" },
   { label: "Pro", href: "/pro", also: ["/bro", "/review"] },
@@ -29,14 +30,19 @@ const navLinks: { label: string; href: string; also?: string[] }[] = [
   // The logo is the way home. Roadmap and About live in the footer.
 ];
 
-function isActiveLink(link: (typeof navLinks)[number], pathname: string): boolean {
+function isActiveLink(link: (typeof NAV_LINKS)[number], pathname: string): boolean {
   if (link.href === "/") return pathname === "/";
   return [link.href, ...(link.also ?? [])].some((h) => pathname === h || pathname.startsWith(`${h}/`));
 }
 
+// MYP students: their MYP page comes first.
+const MYP_LINK = { label: "MYP", href: "/myp" };
+
 export default function Navbar({ authSlot }: { authSlot: React.ReactNode }) {
   const pathname = usePathname();
   const [menuOpen, setMenuOpen] = useState(false);
+  const isMyp = useNavMyp();
+  const navLinks = isMyp ? [MYP_LINK, ...NAV_LINKS] : NAV_LINKS;
 
   return (
     <>

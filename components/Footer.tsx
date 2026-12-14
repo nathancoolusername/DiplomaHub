@@ -39,6 +39,13 @@ export default function Footer() {
               Ambassadors
             </Link>
             <Link
+              href="/myp"
+              prefetch={false}
+              className="text-on-surface-variant text-body-md hover:text-primary hover:underline"
+            >
+              For MYP students
+            </Link>
+            <Link
               href="/roadmap"
               prefetch={false}
               className="text-on-surface-variant text-body-md hover:text-primary hover:underline"

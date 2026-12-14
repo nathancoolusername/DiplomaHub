@@ -10,3 +10,6 @@ export const MYP_WANT_LABELS: Record<MypWant, string> = {
   question_bank: "Topic question bank",
   exam_techniques: "Exam techniques",
 };
+
+/** The Hub item the /myp page makes for the Personal Project deadline (found again by this title). */
+export const PP_DEADLINE_TITLE = "Personal Project report due";

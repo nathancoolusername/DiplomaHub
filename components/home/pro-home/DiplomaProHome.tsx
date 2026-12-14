@@ -28,6 +28,7 @@ import { AmbassadorHomeCard } from "./AmbassadorHomeCard";
 import { HomeNudge } from "./HomeNudge";
 import { OnboardingGate } from "@/components/onboarding/OnboardingGate";
 import { DeskNotes } from "@/components/desk-notes/DeskNotes";
+import { MypHomeCard } from "@/components/myp/MypHomeCard";
 import { kicker, press, pressQuiet, sm } from "@/components/design/kit";
 
 /**
@@ -110,10 +111,13 @@ export async function DiplomaProHome({
   nextDaysItems,
   hubSubjects,
   data,
+  isMyp = false,
 }: {
   nextDaysItems: HubItem[];
   hubSubjects: string[] | null;
   data: ReturnType<typeof loadDiplomaProHome>;
+  /** MYP students: their MYP page comes first. */
+  isMyp?: boolean;
 }) {
   const [viewer, session, nextItem, suggestions, gettingStarted, hints, brief, doneWeeks, freeReviews, reviewProjects, streak, deskNotes] = await data.top;
   const moreSuggestions = suggestions[0]?.headline ? suggestions.slice(1) : suggestions;
@@ -131,6 +135,8 @@ export async function DiplomaProHome({
           </div>
           <Countdown nextItem={nextItem} session={session} />
         </header>
+
+        {isMyp && <MypHomeCard />}
 
         {/* Time-sensitive, shown only when they apply: new-student checklist, the Sunday Reset. */}
         <GettingStartedCard progress={gettingStarted} />

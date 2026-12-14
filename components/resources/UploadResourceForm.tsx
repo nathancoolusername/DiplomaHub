@@ -30,7 +30,7 @@ import {
 import SortDropdown from "@/components/articles/drop-down";
 import { ResourceTypeTag, YEAR_OPTIONS } from "@/components/pills";
 import { SubjectTagPicker } from "@/components/shared/SubjectTagPicker";
-import { LEVEL_TAGS, tagHasLevels } from "@/lib/subjectTags";
+import { LEVEL_TAGS, isMypTag, tagHasLevels } from "@/lib/subjectTags";
 
 type UploadStatus = "idle" | "uploading" | "success" | "pending" | "error";
 
@@ -49,13 +49,19 @@ type EditableResource = {
 const optionsType = Object.keys(ResourceTypeTag);
 const optionsYear = YEAR_OPTIONS;
 
+// MYP resources have no DP year: they're saved as "Pre IB" (before the DP).
+const MYP_YEAR = "Pre IB";
+
 export default function UploadResourceForm({
   resource,
+  initialSubject,
 }: {
   resource?: EditableResource;
+  /** A new resource's subject, picked already (e.g. from the /myp page). */
+  initialSubject?: string;
 }) {
   const isEditing = !!resource;
-  const [subject, setSubject] = useState(resource?.subject_tag ?? "");
+  const [subject, setSubject] = useState(resource?.subject_tag ?? initialSubject ?? "");
   const [type, setType] = useState(resource?.type_tag ?? "");
   const [year, setYear] = useState(resource?.year_tag ?? "");
   const [level, setLevel] = useState(resource?.level_tag ?? "");
@@ -115,7 +121,7 @@ export default function UploadResourceForm({
       setStatus("error");
       return;
     }
-    if (!year) {
+    if (!year && !isMypTag(subject)) {
       setError("Please select a year");
       setStatus("error");
       return;
@@ -172,7 +178,7 @@ export default function UploadResourceForm({
     formData.set("link_url", linkUrl);
     formData.set("subject_tag", subject);
     formData.set("type_tag", type);
-    formData.set("year_tag", year);
+    formData.set("year_tag", isMypTag(subject) ? MYP_YEAR : year);
     formData.set("level_tag", needsLevel ? level : "");
 
     const result = isEditing
@@ -297,17 +303,20 @@ export default function UploadResourceForm({
                   placeholder="Select Type"
                 />
               </div>
-              <div>
-                <label className="block text-body-md text-on-surface-variant mb-1 font-semibold">
-                  Year
-                </label>
-                <SortDropdown
-                  selected={year}
-                  handleClick={handleClickY}
-                  options={optionsYear}
-                  placeholder="Select Year"
-                />
-              </div>
+              {/* MYP resources have no DP year (saved as Pre IB). */}
+              {!isMypTag(subject) && (
+                <div>
+                  <label className="block text-body-md text-on-surface-variant mb-1 font-semibold">
+                    Year
+                  </label>
+                  <SortDropdown
+                    selected={year}
+                    handleClick={handleClickY}
+                    options={optionsYear}
+                    placeholder="Select Year"
+                  />
+                </div>
+              )}
             </div>
 
             <div>
