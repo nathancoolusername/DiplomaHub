@@ -1,8 +1,8 @@
 import Image from "next/image";
 import Link from "next/link";
-import { Ticket } from "lucide-react";
+import { ArrowRight, MoreHorizontal, Ticket } from "lucide-react";
 import { initialsFor } from "@/app/lib/initials";
-import { getPublicAmbassadors, type PublicAmbassador } from "@/lib/ambassadors";
+import { ambassadorPhoto, getPublicAmbassadors, type PublicAmbassador } from "@/lib/ambassadors";
 import { getHomepageStats } from "@/app/lib/actions/site-stats";
 import { Paper } from "@/components/design/Paper";
 import { eyebrow, h2, lede, md, press, pressQuiet, wrap } from "@/components/design/kit";
@@ -13,10 +13,19 @@ import { PenCircle } from "@/components/home/marked/PenCircle";
 // note (the same words as on /about), real counts, and the ambassadors who
 // bring it to their schools. The page is ISR, so this reads no cookies; the
 // ambassador list is public.
+const MAX_FACES = 12;
+const PHONE_FACES = 7;
+
 export async function AmbassadorsSection() {
   const [ambassadors, statsResult] = await Promise.all([getPublicAmbassadors().catch(() => []), getHomepageStats()]);
   const st = statsResult.success ? statsResult.data : null;
-  const shown = ambassadors.slice(0, 8);
+  // Faces like About's ambassadors card: real photos first, then a "…" to
+  // everyone on /ambassadors. Phones show fewer so the row never wraps.
+  const hasPhoto = (a: PublicAmbassador) => {
+    const url = ambassadorPhoto(a);
+    return !!url && !url.includes("defaultprofile");
+  };
+  const shown = [...ambassadors].sort((a, b) => Number(hasPhoto(b)) - Number(hasPhoto(a))).slice(0, MAX_FACES);
   const countries = new Set(ambassadors.map((a) => a.country).filter(Boolean)).size;
 
   const counts = [
@@ -84,22 +93,35 @@ export async function AmbassadorsSection() {
         {shown.length > 0 && (
           <div className="flex flex-col items-center gap-md">
             <p className={eyebrow}>Our ambassadors</p>
-            <ul className="flex flex-wrap justify-center gap-sm">
-              {shown.map((a) => (
-                <li key={a.userId} className="min-w-0 max-w-full">
+            <ul className="flex items-center justify-center">
+              {shown.map((a, i) => (
+                <li key={a.userId} className={`${i > 0 ? "-ml-2.5" : ""} ${i >= PHONE_FACES ? "hidden sm:block" : ""}`}>
                   <Link
                     href={`/profile/${a.userId}`}
-                    className="flex items-center gap-sm rounded-[999px] bg-surface-container-lowest border border-outline-variant py-xs pl-xs pr-md hover:border-on-surface-variant transition-colors max-w-full"
+                    title={a.country ? `${a.displayName} · ${a.country}` : a.displayName}
+                    aria-label={a.displayName}
+                    className="block rounded-[50%] ring-2 ring-surface hover:-translate-y-0.5 hover:z-10 relative transition-transform"
                   >
-                    <Face a={a} size={36} />
-                    <span className="flex flex-col min-w-0">
-                      <span className="text-label-lg font-semibold text-on-surface truncate">{a.displayName}</span>
-                      {a.country && <span className="text-label-sm text-on-surface-variant truncate">{a.country}</span>}
-                    </span>
+                    <Face a={a} size={44} />
                   </Link>
                 </li>
               ))}
+              <li className="-ml-2.5">
+                <Link
+                  href="/ambassadors"
+                  title="See every ambassador"
+                  aria-label={`See all ${ambassadors.length} ambassadors`}
+                  className="relative w-11 h-11 rounded-[50%] ring-2 ring-surface bg-primary text-on-primary flex items-center justify-center hover:-translate-y-0.5 transition-transform"
+                >
+                  <MoreHorizontal size={20} aria-hidden="true" />
+                </Link>
+              </li>
             </ul>
+            <Link href="/ambassadors" className="inline-flex items-center gap-xs text-label-lg font-semibold text-primary hover:underline">
+              {ambassadors.length === 1 ? "Meet our ambassador" : `Meet all ${ambassadors.length}`}
+              {countries > 1 ? `, in ${countries} countries` : ""}
+              <ArrowRight size={16} aria-hidden="true" />
+            </Link>
             <p className="text-label-md text-on-surface-variant text-center">
               Ambassadors get DiplomaPro free, something to log for CAS, and leadership for their uni applications.
             </p>
@@ -113,8 +135,9 @@ export async function AmbassadorsSection() {
 /** An ambassador's photo, or their initials. */
 export function Face({ a, size, ring = false }: { a: PublicAmbassador; size: number; ring?: boolean }) {
   const cls = `shrink-0 rounded-[50%] ${ring ? "ring-2 ring-surface" : ""}`;
-  return a.avatarUrl ? (
-    <Image src={a.avatarUrl} alt="" width={size} height={size} className={`${cls} object-cover`} style={{ width: size, height: size }} />
+  const photo = ambassadorPhoto(a);
+  return photo ? (
+    <Image src={photo} alt="" width={size} height={size} className={`${cls} object-cover`} style={{ width: size, height: size }} />
   ) : (
     <span
       className={`${cls} bg-surface-container flex items-center justify-center text-primary font-bold text-label-sm`}
