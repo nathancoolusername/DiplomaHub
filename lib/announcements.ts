@@ -15,6 +15,12 @@ export type Announcement = {
   until: string;
   /** Not for students already using the installed app (counts as seen there). */
   notInApp?: boolean;
+  /**
+   * Also sent as a notification to students with notifications and News on
+   * (the hourly job, lib/push/run.ts: 17:00–20:59 their time, one news a day,
+   * each announcement once, not if they've already dismissed it).
+   */
+  push?: boolean;
 };
 
 export const ANNOUNCEMENTS: Announcement[] = [

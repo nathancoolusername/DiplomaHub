@@ -93,7 +93,7 @@ export default function ProfileDropdown({
             Squads
           </Link>
           <Link href="/reminders" onClick={() => setIsOpen(false)} className="block px-md py-sm text-body-lg transition-colors hover:bg-surface-container text-primary font-serif">
-            Reminders
+            Notifications
           </Link>
           {canInstall(install.kind) &&
             (install.kind === "prompt" ? (

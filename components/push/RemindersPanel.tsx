@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
-import { BellOff, BellRing, CalendarClock, Flame, Send } from "lucide-react";
+import { BellOff, BellRing, CalendarClock, Flame, Heart, Megaphone, MessageCircle, Send } from "lucide-react";
 import { getReminderPrefs, sendTestReminder, setReminderPref, type ReminderKind, type ReminderPrefs } from "@/app/lib/actions/push";
 import { InstallSteps } from "@/components/install/InstallSteps";
 import { press, pressQuiet } from "@/components/design/kit";
@@ -15,6 +15,9 @@ type DeviceState = "loading" | "on" | "off" | "blocked";
 const KINDS: { kind: ReminderKind; icon: typeof Flame; title: string; body: string }[] = [
   { kind: "deadlines", icon: CalendarClock, title: "Deadlines", body: "At 18:00 the evening before anything on your Hub is due, and 3 days before a test, mock or IB component." },
   { kind: "streak", icon: Flame, title: "Practice streak", body: "At 20:00 if your streak (2 days or more) ends at midnight and you haven't practised yet." },
+  { kind: "messages", icon: MessageCircle, title: "Messages from DiplomaHub", body: "When Nathan messages you (ambassadors, this is your chat) or something changes on your account." },
+  { kind: "activity", icon: Heart, title: "Likes and comments", body: "When someone likes or comments on something you shared. One a day at most: the bell has the rest." },
+  { kind: "news", icon: Megaphone, title: "News", body: "New features, now and then. In the evening, never more than one a day." },
 ];
 
 export function RemindersPanel({ signedIn }: { signedIn: boolean }) {
@@ -107,9 +110,9 @@ export function RemindersPanel({ signedIn }: { signedIn: boolean }) {
                   : device === "blocked"
                     ? "Notifications are blocked for DiplomaHub. Allow them in this browser's site settings, then come back."
                     : device === "on"
-                      ? "Reminders are on here."
+                      ? "Notifications are on here."
                       : device === "off"
-                        ? "Reminders are off here."
+                        ? "Notifications are off here."
                         : "Checking…"}
             </p>
           </div>
@@ -119,7 +122,7 @@ export function RemindersPanel({ signedIn }: { signedIn: boolean }) {
           <div className="flex flex-wrap items-center gap-sm">
             {device === "off" ? (
               <button type="button" onClick={on} disabled={busy} className={`${press} px-lg py-xs text-body-md disabled:opacity-60`}>
-                Turn on reminders
+                Turn on notifications
               </button>
             ) : (
               <>
@@ -142,7 +145,7 @@ export function RemindersPanel({ signedIn }: { signedIn: boolean }) {
       </Card>
 
       <Card>
-        <p className="text-body-lg font-semibold text-on-surface">What to remind you about</p>
+        <p className="text-body-lg font-semibold text-on-surface">What to send you</p>
         <ul className="flex flex-col divide-y divide-outline-variant">
           {KINDS.map(({ kind, icon: Icon, title, body }) => {
             const checked = prefs ? prefs[kind] : true;
@@ -170,7 +173,7 @@ export function RemindersPanel({ signedIn }: { signedIn: boolean }) {
             );
           })}
         </ul>
-        <p className="text-label-md text-on-surface-variant">Two a day at most, in your own time zone. Nothing after 23:00.</p>
+        <p className="text-label-md text-on-surface-variant">Reminders and news come in the evening, in your own time zone, never after 23:00. Messages arrive when they&apos;re sent.</p>
       </Card>
     </div>
   );

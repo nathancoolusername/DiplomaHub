@@ -134,7 +134,7 @@ function friendlySubscribeError(e: unknown): string {
   // and home filters, VPNs, ad-blocking DNS). Setting up on mobile data
   // works, and the reminders then usually still arrive on Wi-Fi.
   if (isPushServiceError(e))
-    return "Your Wi-Fi blocked setting up notifications (school and home networks sometimes do). Switch to mobile data, turn reminders on, then switch back: they usually still arrive on Wi-Fi. A VPN or ad-blocker can do this too.";
+    return "Your Wi-Fi blocked setting up notifications (school and home networks sometimes do). Switch to mobile data, turn notifications on, then switch back: they usually still arrive on Wi-Fi. A VPN or ad-blocker can do this too.";
   return `This browser wouldn't set up reminders (${errorName(e)}). Try again?`;
 }
 

@@ -55,7 +55,7 @@ const MORE_LINKS: { label: string; href: string; icon: typeof House; signedIn?: 
   { label: "Articles", href: "/articles", icon: FileText },
   { label: "Leaderboard", href: "/leaderboard", icon: Trophy },
   { label: "Squads", href: "/squads", icon: Users, signedIn: true },
-  { label: "Reminders", href: "/reminders", icon: Bell, signedIn: true },
+  { label: "Notifications", href: "/reminders", icon: Bell, signedIn: true },
   { label: "Codes", href: "/codes", icon: Ticket },
   { label: "About", href: "/about", icon: Info },
 ];

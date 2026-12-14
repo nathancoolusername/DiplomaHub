@@ -7,7 +7,7 @@ import { CHART_1, CHART_2, Empty, PageHeader, Panel, RangeSelect, StatCard, Stat
 type Props = { searchParams: Promise<{ range?: string }> };
 
 const PLATFORM: Record<string, string> = { iphone: "iPhone", ipad: "iPad", android: "Android", mac: "Mac", windows: "Windows", chromebook: "Chromebook", linux: "Linux", other: "Other" };
-const SENT: Record<string, string> = { deadlines: "Deadline digest", streak: "Streak nudge" };
+const SENT: Record<string, string> = { deadlines: "Deadline digest", streak: "Streak nudge", activity: "Likes and comments", news: "News" };
 
 export default async function AdminAppPage({ searchParams }: Props) {
   const range = parseRange((await searchParams).range);
@@ -79,7 +79,13 @@ export default async function AdminAppPage({ searchParams }: Props) {
             </table>
           )}
           <p className="mt-md text-label-md text-on-surface-variant">
-            Switched off by students: deadline digest {s.reminders_off.deadlines}, streak nudge {s.reminders_off.streak}.{" "}
+            Switched off by students: deadline digest {s.reminders_off.deadlines}, streak nudge {s.reminders_off.streak}
+            {s.reminders_off.messages !== undefined && (
+              <>
+                , messages {s.reminders_off.messages}, likes and comments {s.reminders_off.activity}, news {s.reminders_off.news}
+              </>
+            )}
+            . Messages aren&apos;t counted as sent here.{" "}
             <Link href="/reminders" className="font-semibold text-primary hover:underline">
               Your own reminders
             </Link>

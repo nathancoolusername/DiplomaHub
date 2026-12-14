@@ -13,7 +13,8 @@ import { createAdminClient } from "../supabase/admin";
 // (migration 20270124120000): the push keys never come back to the browser.
 
 export type BrowserSubscription = { endpoint: string; keys: { p256dh: string; auth: string } };
-export type ReminderPrefs = { deadlines: boolean; streak: boolean };
+export type ReminderPrefs = { deadlines: boolean; streak: boolean; messages: boolean; activity: boolean; news: boolean };
+const KINDS: (keyof ReminderPrefs)[] = ["deadlines", "streak", "messages", "activity", "news"];
 export type ReminderKind = keyof ReminderPrefs;
 
 const MISSING = /push_subscriptions|notification_prefs|save_push_subscription|schema cache|does not exist/i;
@@ -61,15 +62,18 @@ export async function getReminderPrefs(): Promise<ActionResult<ReminderPrefs & {
   const userId = await getCurrentUserId();
   if (!userId) return { success: false, error: "Log in first" };
   const supabase = await createClient();
-  const { data, error } = await supabase.from("notification_prefs").select("deadlines, streak").eq("user_id", userId).maybeSingle();
+  // "*": messages, activity and news only exist after migration 20270125120000 (on until then).
+  const { data, error } = await supabase.from("notification_prefs").select("*").eq("user_id", userId).maybeSingle();
   if (error) return { success: false, error: friendly(error.message) };
-  return { success: true, data: { deadlines: data?.deadlines ?? true, streak: data?.streak ?? true, ready: pushConfigured() } };
+  const row = (data ?? {}) as Partial<Record<keyof ReminderPrefs, boolean>>;
+  const prefs = Object.fromEntries(KINDS.map((k) => [k, row[k] ?? true])) as ReminderPrefs;
+  return { success: true, data: { ...prefs, ready: pushConfigured() } };
 }
 
 export async function setReminderPref(kind: ReminderKind, on: boolean): Promise<ActionResult<null>> {
   const userId = await getCurrentUserId();
   if (!userId) return { success: false, error: "Log in first" };
-  if (kind !== "deadlines" && kind !== "streak") return { success: false, error: "Couldn't do that." };
+  if (!KINDS.includes(kind)) return { success: false, error: "Couldn't do that." };
   const supabase = await createClient();
   const { error } = await supabase
     .from("notification_prefs")

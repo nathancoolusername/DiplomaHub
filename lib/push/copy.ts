@@ -59,3 +59,8 @@ export const TEST_MESSAGE: PushMessage = {
   url: "/hub",
   tag: "test",
 };
+
+/** An announcement (lib/announcements.ts) as a notification. */
+export function newsMessage(a: { id: string; title: string; body: string; href: string }): PushMessage {
+  return { title: clip(a.title, 80), body: clip(a.body, 180), url: a.href.startsWith("/") ? a.href : "/", tag: a.id };
+}

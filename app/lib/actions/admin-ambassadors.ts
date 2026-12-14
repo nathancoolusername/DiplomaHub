@@ -1,6 +1,8 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { after } from "next/server";
+import { pushToUsers } from "@/lib/push/notify";
 import { createClient } from "../supabase/server";
 import { createAdminClient } from "../supabase/admin";
 import { isAdmin } from "../admin";
@@ -422,6 +424,7 @@ export async function replyToAmbassador(userId: string, text: string): Promise<A
   if (userId === ctx.user.id) return { success: false, error: "That's your own account." };
   const { error } = await ctx.admin.from("notifications").insert({ user_id: userId, actor_id: ctx.user.id, type: "admin_pro_upgrade", message: body, link: AMB_THREAD_LINK });
   if (error) return { success: false, error: error.message };
+  after(() => pushToUsers([userId], "messages", { title: "Message from Nathan", body, url: AMB_THREAD_LINK, tag: `message-${Date.now()}` }));
   const read = await markAmbassadorMessagesRead(userId);
   if (read.error) console.error("[ambassador reply] mark read", read.error);
   revalidatePath("/admin", "layout");
@@ -457,6 +460,7 @@ export async function messageAllAmbassadors(text: string): Promise<ActionResult<
     .from("notifications")
     .insert(to.map((user_id) => ({ user_id, actor_id: ctx.user.id, type: "admin_pro_upgrade", message: body, link: AMB_THREAD_LINK })));
   if (e2) return { success: false, error: e2.message };
+  after(() => pushToUsers(to, "messages", { title: "Message from Nathan", body, url: AMB_THREAD_LINK, tag: `message-${Date.now()}` }));
   revalidatePath("/admin/ambassadors");
   return { success: true, data: { sent: to.length } };
 }

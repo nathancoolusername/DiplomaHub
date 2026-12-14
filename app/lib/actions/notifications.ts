@@ -1,6 +1,9 @@
 "use server";
 
 import { headers } from "next/headers";
+import { after } from "next/server";
+import { bellPush, pushToUsers } from "@/lib/push/notify";
+import { AMB_THREAD_LINK } from "@/lib/ambassador-messages";
 import { Resend } from "resend";
 import { createClient } from "../supabase/server";
 import { createAdminClient } from "../supabase/admin";
@@ -80,6 +83,10 @@ export async function createNotification(params: {
   }
 
   await sendNotificationEmail(admin, params.userId, params.message, params.link);
+
+  // And to their phone or computer, if they turned notifications on (after the response: never slows this down).
+  const push = bellPush(params.type, params.message, params.link, AMB_THREAD_LINK);
+  after(() => pushToUsers([params.userId], push.kind, push.message));
 }
 
 // Resend can only deliver to arbitrary recipients once the sender domain
