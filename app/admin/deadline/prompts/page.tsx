@@ -1,4 +1,4 @@
-import { getDeadlineBank } from "@/app/lib/actions/admin-deadline";
+import { getDeadlinePromptList } from "@/app/lib/actions/admin-deadline";
 import { DeadlineBank } from "@/components/admin/DeadlineBank";
 import { DeadlineEditor } from "@/components/admin/DeadlineEditor";
 import { PageHeader, StatCard, StatGrid, StatsError } from "@/components/admin/ui";
@@ -6,9 +6,9 @@ import { DeadlineTabs } from "@/components/admin/DeadlineTabs";
 import { getDeadlineWaiting } from "@/app/lib/admin-deadline-stats";
 
 // Admin → Deadline (migration 56): the party game's prompt bank, edited here.
-// Missing answers, reports and game analytics come with the rest of the tab.
+// Only the prompt list loads with the page; a prompt's answers load when it's opened.
 export default async function AdminDeadlinePage() {
-  const [bank, waiting] = await Promise.all([getDeadlineBank(), getDeadlineWaiting()]);
+  const [list, waiting] = await Promise.all([getDeadlinePromptList(), getDeadlineWaiting()]);
   const header = (
     <PageHeader
       title="Deadline"
@@ -16,36 +16,31 @@ export default async function AdminDeadlinePage() {
       right={<DeadlineTabs current="prompts" waiting={waiting} />}
     />
   );
-  if (!bank.success) return (<>{header}<StatsError error={bank.error} /><DeadlineBank /></>);
+  if (!list.success) return (<>{header}<StatsError error={list.error} /><DeadlineBank /></>);
 
-  const on = bank.data.filter((p) => p.active);
-  const answers = on.reduce((n, p) => n + p.answers.length, 0);
-  const subjects = new Map<string, { prompts: number; answers: number }>();
-  for (const p of on) {
-    const s = subjects.get(p.subject) ?? { prompts: 0, answers: 0 };
-    s.prompts++;
-    s.answers += p.answers.length;
-    subjects.set(p.subject, s);
-  }
+  const all = list.data.prompts;
+  const on = all.filter((p) => p.active);
+  const subjects = new Map<string, number>();
+  for (const p of on) subjects.set(p.subject, (subjects.get(p.subject) ?? 0) + 1);
   return (
     <>
       {header}
       <StatGrid>
-        <StatCard accent label="Prompts in play" value={on.length} hint={bank.data.length > on.length ? `${bank.data.length - on.length} switched off` : undefined} />
-        <StatCard label="Answers" value={answers} hint={on.length ? `${Math.round(answers / on.length)} per prompt` : undefined} />
+        <StatCard accent label="Prompts in play" value={on.length} hint={all.length > on.length ? `${all.length - on.length} switched off` : undefined} />
+        <StatCard label="Answers (all prompts)" value={list.data.answers} hint={all.length ? `about ${Math.round(list.data.answers / all.length)} per prompt` : undefined} />
         <StatCard label="Subjects" value={subjects.size} />
         <StatCard label="Reviewed" value={`${on.filter((p) => p.extra?.reviewed === true).length} / ${on.length}`} />
       </StatGrid>
       {subjects.size > 0 && (
         <ul className="flex flex-wrap gap-xs" aria-label="Prompts per subject">
-          {[...subjects.entries()].sort((a, b) => b[1].prompts - a[1].prompts).map(([subject, s]) => (
+          {[...subjects.entries()].sort((a, b) => b[1] - a[1]).map(([subject, n]) => (
             <li key={subject} className="rounded-full border border-outline-variant bg-surface-container-lowest px-md py-1 text-label-md text-on-surface-variant">
-              <span className="font-semibold text-on-surface">{subject}</span> {s.prompts} prompts · {s.answers.toLocaleString()} answers
+              <span className="font-semibold text-on-surface">{subject}</span> {n} prompts
             </li>
           ))}
         </ul>
       )}
-      <DeadlineEditor initial={bank.data} />
+      <DeadlineEditor initial={all} lazy />
       <DeadlineBank />
     </>
   );
