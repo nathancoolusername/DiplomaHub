@@ -1,4 +1,7 @@
 import { Caveat, Figtree } from "next/font/google";
+import { startupImages } from "@/lib/startup-images";
+import { AppIntro } from "@/components/install/AppIntro";
+import { AppOpenPing } from "@/components/install/AppOpenPing";
 import type { Metadata, Viewport } from "next";
 import { Suspense } from "react";
 import "./globals.css";
@@ -54,6 +57,7 @@ export const metadata: Metadata = {
     capable: true,
     title: "DiplomaHub",
     statusBarStyle: "default",
+    startupImage: startupImages,
   },
   applicationName: "DiplomaHub",
 };
@@ -103,6 +107,8 @@ export default function RootLayout({
         <script dangerouslySetInnerHTML={{ __html: APPEARANCE_SCRIPT }} />
       </head>
       <body>
+        <AppIntro />
+        <AppOpenPing />
         <JsonLd data={websiteJsonLd} />
         <ThemeProvider>
           <div className="min-h-[100vh] relative flex flex-col bg-page h-full notranslate">

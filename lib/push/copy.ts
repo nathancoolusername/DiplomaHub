@@ -1,0 +1,61 @@
+// What the reminders say. Plain functions (no server imports) so they can be
+// checked on their own. Dry, short, IB: no exclamation marks, no emoji.
+
+export type DigestItem = { title: string; kind: string | null; type: string; all_day: boolean; start_at: string };
+export type DigestPayload = { tz: string; tomorrow: DigestItem[]; soon: DigestItem[] };
+export type StreakPayload = { current: number };
+export type PushMessage = { title: string; body: string; url: string; tag: string };
+
+const clip = (s: string, n = 60) => (s.length > n ? `${s.slice(0, n - 1).trimEnd()}…` : s);
+
+function list(items: DigestItem[], max = 2): string {
+  const names = items.slice(0, max).map((i) => clip(i.title, 40));
+  const more = items.length - names.length;
+  if (more > 0) return `${names.join(", ")} and ${more} more`;
+  return names.length === 2 ? `${names[0]} and ${names[1]}` : names[0] ?? "";
+}
+
+function timeOf(item: DigestItem, tz: string): string | null {
+  if (item.all_day) return null;
+  try {
+    return new Intl.DateTimeFormat("en-GB", { hour: "2-digit", minute: "2-digit", timeZone: tz }).format(new Date(item.start_at));
+  } catch {
+    return null;
+  }
+}
+
+/** The evening digest: what's due tomorrow, and big things (tests, mocks, IB components) in 3 days. */
+export function digestMessage(p: DigestPayload, day: string): PushMessage {
+  const { tomorrow, soon } = p;
+  const soonLine = soon.length ? `In 3 days: ${list(soon)}.` : "";
+  let title: string;
+  let body: string;
+  if (tomorrow.length === 1) {
+    const at = timeOf(tomorrow[0], p.tz);
+    title = `Tomorrow: ${clip(tomorrow[0].title)}`;
+    body = [at ? `At ${at}.` : "Still on your Hub. Not ticked off yet.", soonLine].filter(Boolean).join(" ");
+  } else if (tomorrow.length > 1) {
+    title = `${tomorrow.length} things due tomorrow`;
+    body = [`${list(tomorrow, 3)}.`, soonLine].filter(Boolean).join(" ");
+  } else {
+    title = `In 3 days: ${clip(list(soon, 1))}`;
+    body = soon.length > 1 ? `Also ${list(soon.slice(1))}. Enough time, if tonight counts.` : "Enough time, if tonight counts.";
+  }
+  return { title, body, url: "/hub", tag: `deadlines-${day}` };
+}
+
+export function streakMessage(p: StreakPayload, day: string): PushMessage {
+  return {
+    title: `Your ${p.current}-day streak ends at midnight`,
+    body: "Three questions keeps it going. About five minutes.",
+    url: "/practice",
+    tag: `streak-${day}`,
+  };
+}
+
+export const TEST_MESSAGE: PushMessage = {
+  title: "Reminders are on",
+  body: "This is what one looks like. The real ones come the evening before.",
+  url: "/hub",
+  tag: "test",
+};

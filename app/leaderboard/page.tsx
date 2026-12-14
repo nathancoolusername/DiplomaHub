@@ -1,7 +1,5 @@
 import Link from "next/link";
-import { ProTag } from "@/components/shared/ProTag";
-import { AmbassadorTag } from "@/components/shared/AmbassadorTag";
-import { StreakTag } from "@/components/shared/StreakTag";
+import { LeaderName } from "@/components/leaderboard/LeaderName";
 import type { Metadata } from "next";
 import type { LeaderboardPage, LeaderboardPeriod, LeaderboardStanding } from "@/lib/data/types";
 import { getContributionBoard, getLeaderboard, getMyContribution, getMyStanding } from "@/lib/data";
@@ -189,15 +187,8 @@ function Rows({ rows }: { rows: LeaderboardPage["rows"] }) {
   return (
     <ol className="rounded-lg bg-surface-container-lowest border border-outline-variant divide-y divide-outline-variant overflow-hidden">
       {rows.map((r) => {
-        const name = (
-          <>
-            {r.displayName}
-            {r.isPro && <ProTag />}{r.isAmbassador && <AmbassadorTag />}<StreakTag days={r.streak} />
-            {r.isMe && <span className="ml-xs text-label-sm font-normal text-on-surface-variant">(you)</span>}
-          </>
-        );
         return (
-          <li key={`${r.rank}-${r.userId ?? r.displayName}`} className={`flex items-center gap-md px-lg py-sm ${r.isMe ? "bg-primary-fixed/40" : ""}`}>
+          <li key={`${r.rank}-${r.userId ?? r.displayName}`} className={`flex items-center gap-sm px-md sm:gap-md sm:px-lg py-sm ${r.isMe ? "bg-primary-fixed/40" : ""}`}>
             <span
               className={`w-8 h-8 shrink-0 inline-flex items-center justify-center rounded-[50%] text-label-md font-bold tabular-nums ${
                 r.rank <= 3 ? MEDALS[r.rank - 1] : "text-on-surface-variant"
@@ -206,13 +197,7 @@ function Rows({ rows }: { rows: LeaderboardPage["rows"] }) {
               {r.rank}
             </span>
             <Avatar src={r.avatarUrl} name={r.displayName} size={32} />
-            {r.userId ? (
-              <Link href={`/profile/${r.userId}`} className="flex-1 min-w-0 truncate text-body-md font-semibold text-on-surface hover:text-primary">
-                {name}
-              </Link>
-            ) : (
-              <span className="flex-1 min-w-0 truncate text-body-md font-semibold text-on-surface">{name}</span>
-            )}
+            <LeaderName name={r.displayName} href={r.userId ? `/profile/${r.userId}` : null} isPro={r.isPro} isAmbassador={r.isAmbassador} streak={r.streak} isMe={r.isMe} />
             <span className="shrink-0 text-body-md font-semibold text-on-surface tabular-nums">{r.points.toLocaleString()} pts</span>
           </li>
         );

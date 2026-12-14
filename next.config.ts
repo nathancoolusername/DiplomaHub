@@ -94,6 +94,15 @@ const nextConfig = {
         source: "/((?!_next/static|_next/image|favicon.ico).*)",
         headers: securityHeaders,
       },
+      {
+        // The reminders service worker (public/sw.js): always checked for a
+        // new version, never served stale from a cache.
+        source: "/sw.js",
+        headers: [
+          { key: "Cache-Control", value: "no-cache, no-store, must-revalidate" },
+          { key: "Service-Worker-Allowed", value: "/" },
+        ],
+      },
     ];
   },
 };

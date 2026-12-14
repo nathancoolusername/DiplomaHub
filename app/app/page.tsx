@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Apple, Laptop, Monitor, Smartphone } from "lucide-react";
-import { kicker, pageTitle } from "@/components/design/kit";
+import Link from "next/link";
+import { kicker, pageTitle, press } from "@/components/design/kit";
 import { InstallNow } from "@/components/install/InstallNow";
 
 export const metadata: Metadata = {
@@ -66,6 +67,16 @@ export default function GetTheAppPage() {
               </ol>
             </div>
           ))}
+        </section>
+
+        <section className="rounded-xl border border-outline-variant bg-surface-container-lowest p-lg flex flex-col sm:flex-row sm:items-center gap-md">
+          <div className="flex flex-col gap-xs flex-1">
+            <h2 className="text-body-lg font-semibold text-on-surface">Then turn on reminders</h2>
+            <p className="text-body-md text-on-surface-variant">The evening before something on your Hub is due, and before your streak runs out. On an iPhone, open the app from your home screen first.</p>
+          </div>
+          <Link href="/reminders" className={`${press} self-start sm:self-center px-lg py-xs text-body-md`}>
+            Reminders
+          </Link>
         </section>
 
         <p className="flex items-start gap-sm text-label-md text-on-surface-variant">

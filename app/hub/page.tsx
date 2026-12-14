@@ -18,6 +18,7 @@ import { BroButton } from "@/components/shared/bro/BroButton";
 import { MypInterestCard } from "@/components/hub/MypInterestCard";
 import { getMyMypInterest } from "@/app/lib/actions/myp";
 import { DeskNotes } from "@/components/desk-notes/DeskNotes";
+import { ReminderPrompt } from "@/components/push/ReminderPrompt";
 
 export const metadata: Metadata = {
   title: "Hub",
@@ -73,6 +74,7 @@ export default async function HubPage({ searchParams }: { searchParams: Promise<
             <>
               <ResetBanner key="reset" doneWeeks={pro.doneWeeks} />
               {/* Up here so it's seen without scrolling. */}
+              <ReminderPrompt key="reminder-prompt" />
               {pro.deskNotes && <DeskNotes key="desk-notes" initial={pro.deskNotes} page="hub" />}
             </>
           )
