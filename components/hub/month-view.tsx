@@ -43,6 +43,7 @@ export default function MonthView({
           view="month"
           {...toolbar}
           label={anchorDate.toLocaleDateString(undefined, { month: "long", year: "numeric" })}
+          shortLabel={anchorDate.toLocaleDateString(undefined, { month: "short", year: "numeric" })}
         />
       )}
       <div className="grid grid-cols-7 bg-surface-container-low border-b border-outline-variant">

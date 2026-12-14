@@ -2,10 +2,13 @@ import { Caveat, Figtree } from "next/font/google";
 import type { Metadata, Viewport } from "next";
 import { Suspense } from "react";
 import "./globals.css";
+import "@/components/mobile.css";
 import Navbar from "@/components/Navbar";
 import { NavigationProgress } from "@/components/NavigationProgress";
 import { AuthNav } from "@/components/NavAuth";
 import Footer from "@/components/Footer";
+import { TabBar } from "@/components/TabBar";
+import { ThemeColorMeta } from "@/components/ThemeColorMeta";
 import { DeskScrolling } from "@/components/design/DeskScrolling";
 import { RiseOnScroll } from "@/components/design/RiseOnScroll";
 import ScrollTopBtn from "@/components/scrollTop";
@@ -57,6 +60,13 @@ const websiteJsonLd = {
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
+  // Lets the tab bar reach the bottom edge on iPhones (it pads itself for the home indicator).
+  viewportFit: "cover",
+  // The browser bar on phones; ThemeColorMeta keeps it on the theme picked on the site.
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: "#fafafb" },
+    { media: "(prefers-color-scheme: dark)", color: "#0b0f1a" },
+  ],
 };
 
 // One family for everything: Figtree, clean like Inter but friendlier. Headings
@@ -95,6 +105,8 @@ export default function RootLayout({
             <main>{children}</main>
             <Footer />
             <ScrollTopBtn />
+            <TabBar />
+            <ThemeColorMeta />
             <DeskScrolling />
             <RiseOnScroll />
             {/* Pro students: the Bro button on every page (pages with their own take over). */}

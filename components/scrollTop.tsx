@@ -8,6 +8,7 @@ import { useBroPlacement } from "./shared/bro/bro-visibility"
 // controls sit at the bottom of the screen too.
 const HIDDEN_ON = [/^\/practice\/sets\/[^/]+\/play$/, /^\/practice\/attempts\/[^/]+$/, /^\/wrapped(\/|$)/]
 
+// Phones and iPads: tapping the tab you're on scrolls to the top instead (TabBar).
 export default function ScrollTopBtn() {
   const pathname = usePathname()
   // The Bro button takes this corner on pages that have it.
@@ -16,5 +17,5 @@ export default function ScrollTopBtn() {
       function scrollToTop() {
     window.scroll({top:0, left:0, behavior :"smooth"});
   }
-    return (<button onClick={()=>scrollToTop()} className="bottom-10 sticky cursor-pointer ml-auto mr-10"><CircleChevronUp size={50}/></button>)
+    return (<button onClick={()=>scrollToTop()} className="hidden lg:block bottom-10 sticky cursor-pointer ml-auto mr-10"><CircleChevronUp size={50}/></button>)
 }

@@ -541,7 +541,7 @@ export function BuildSetForm({
       </div>
 
       {/* Action row */}
-      <div className="sticky bottom-0 z-20 -mx-md px-md py-md bg-surface glass border-t border-outline-variant flex flex-wrap items-center gap-sm">
+      <div className="sticky bottom-(--tabbar-h) z-20 -mx-md px-md py-md bg-surface glass border-t border-outline-variant flex flex-wrap items-center gap-sm">
         <input
           type="text"
           value={name}

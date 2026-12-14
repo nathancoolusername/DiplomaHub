@@ -14,6 +14,7 @@ import {
   DESK_NOTE_ADDED,
   DESK_NOTE_REMOVED,
   clamp01,
+  cleanPin,
   freeSpot,
   noteTilt,
   type DeskNote,
@@ -55,14 +56,19 @@ export function DeskNotes({
   initial,
   page,
   persist = true,
+  guest = false,
   title = "Desk notes",
 }: {
   initial: DeskNote[];
   page: DeskPage;
   persist?: boolean;
+  /** Signed out (the Hub): the notes live in this browser and move to the account at sign-in. */
+  guest?: boolean;
   title?: string;
 }) {
   const [notes, setNotes] = useState<DeskNote[]>(initial);
+  // Nothing goes to the server: the /dev preview, or a guest (whose notes are kept in this browser).
+  const offline = !persist || guest;
   const [editing, setEditing] = useState<string | null>(null);
   const [selected, setSelected] = useState<string | null>(null);
   const [pressing, setPressing] = useState<string | null>(null);
@@ -107,6 +113,43 @@ export function DeskNotes({
     };
   }, []);
 
+  // ── Guests: the notes are kept in this browser (read after hydration, saved on every change) ──
+  const [guestLoaded, setGuestLoaded] = useState(false);
+  /* eslint-disable react-hooks/set-state-in-effect */
+  useEffect(() => {
+    if (!guest) return;
+    setNotes(readGuestNotes());
+    setGuestLoaded(true);
+  }, [guest]);
+  /* eslint-enable react-hooks/set-state-in-effect */
+  useEffect(() => {
+    if (!guest || !guestLoaded) return;
+    writeGuestNotes(notes.filter((n) => !n.id.startsWith("tmp-") && n.body));
+  }, [guest, guestLoaded, notes]);
+
+  // ── Signed in with notes left from a guest visit: they move to the account, once ──
+  useEffect(() => {
+    if (!persist || guest) return;
+    const left = readGuestNotes();
+    if (left.length === 0) return;
+    writeGuestNotes([]); // first, so a second tab doesn't add them twice
+    let cancelled = false;
+    void (async () => {
+      const kept: DeskNote[] = [];
+      const failed: DeskNote[] = [];
+      for (const n of left) {
+        const r = await addDeskNote({ body: n.body, colour: n.colour, x: n.x, y: n.y, z: n.z, pin: n.pin });
+        if (r.success) kept.push(r.data);
+        else failed.push(n);
+      }
+      if (failed.length > 0) writeGuestNotes(failed); // tried again next visit (writes are limited per minute)
+      if (!cancelled && kept.length > 0) setNotes((all) => [...all, ...kept.filter((k) => !all.some((n) => n.id === k.id))]);
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [persist, guest]);
+
   // The undo offer fades after a few seconds.
   useEffect(() => {
     if (!undo) return;
@@ -121,7 +164,7 @@ export function DeskNotes({
     setTimeout(() => setError((e) => (e === message ? null : e)), 5000);
   };
   const save = async (id: string, p: Parameters<typeof updateDeskNote>[1]) => {
-    if (!persist || id.startsWith("tmp-")) return;
+    if (offline || id.startsWith("tmp-")) return;
     const r = await updateDeskNote(id, p);
     if (!r.success) fail(r.error);
   };
@@ -158,7 +201,7 @@ export function DeskNotes({
       // A new note left empty just goes; otherwise it's saved now.
       if (!text) return setNotes((all) => all.filter((n) => n.id !== id));
       patch(id, { body: text });
-      if (!persist) return patch(id, { id: `demo-${id}` });
+      if (offline) return patch(id, { id: guest ? `guest-${crypto.randomUUID()}` : `demo-${id}` });
       const r = await addDeskNote({ body: text, colour: note.colour, x: note.x, y: note.y, z: note.z, link: note.link });
       if (r.success) {
         // Keep whatever happened to it while it saved (moved, recoloured, pinned), and save that too.
@@ -194,7 +237,7 @@ export function DeskNotes({
     }, 220);
     if (note.id.startsWith("tmp-")) return;
     setUndo(note);
-    if (!persist) return;
+    if (offline) return;
     const r = await deleteDeskNote(note.id);
     if (!r.success) {
       fail(r.error);
@@ -207,7 +250,7 @@ export function DeskNotes({
     if (!note) return;
     setUndo(null);
     const back = { ...note, z: topZ() };
-    if (!persist) {
+    if (offline) {
       setNotes((all) => [...all, back]);
       return markFresh(back.id);
     }
@@ -428,7 +471,7 @@ export function DeskNotes({
   });
 
   return (
-    <section className="flex flex-col gap-sm" aria-labelledby="desk-notes-title">
+    <section data-tour="desk-notes" className="flex flex-col gap-sm" aria-labelledby="desk-notes-title">
       <div className="flex flex-wrap items-end justify-between gap-md">
         <div className="flex flex-col gap-0.5">
           <h2 id="desk-notes-title" className={kicker}>
@@ -441,6 +484,15 @@ export function DeskNotes({
                 ? "Tap a note to write on it."
                 : "Tap a note to write. Drag one out of the box to pin it anywhere on this page."}
             {notes.length >= NOTE_MAX_COUNT - 3 && <span className="tabular-nums"> {notes.length} of {NOTE_MAX_COUNT}.</span>}
+            {guest && (
+              <>
+                {" "}They stay in this browser.{" "}
+                <Link href="/login?next=/hub" className="font-semibold text-primary hover:underline">
+                  Sign in
+                </Link>{" "}
+                to keep them everywhere.
+              </>
+            )}
           </p>
         </div>
         <div className="flex items-center gap-sm">
@@ -740,6 +792,41 @@ function readHidden() {
     return false;
   }
 }
+const GUEST_NOTES_KEY = "dh-guest-desk-notes";
+
+/** A guest's notes from this browser (anything malformed is dropped). */
+function readGuestNotes(): DeskNote[] {
+  try {
+    const v: unknown = JSON.parse(localStorage.getItem(GUEST_NOTES_KEY) ?? "[]");
+    if (!Array.isArray(v)) return [];
+    return v
+      .filter((n): n is DeskNote => !!n && typeof n === "object" && typeof n.id === "string" && typeof n.body === "string" && n.body.trim() !== "")
+      .slice(0, NOTE_MAX_COUNT)
+      .map((n) => ({
+        ...n,
+        body: n.body.slice(0, NOTE_MAX_CHARS),
+        colour: (NOTE_COLOURS as readonly string[]).includes(n.colour) ? n.colour : "yellow",
+        x: clamp01(n.x, 0.05),
+        y: clamp01(n.y, 0.1),
+        z: Number.isFinite(n.z) ? n.z : 0,
+        author: "me" as const,
+        link: null,
+        pin: cleanPin(n.pin),
+      }));
+  } catch {
+    return [];
+  }
+}
+
+function writeGuestNotes(notes: DeskNote[]) {
+  try {
+    if (notes.length === 0) localStorage.removeItem(GUEST_NOTES_KEY);
+    else localStorage.setItem(GUEST_NOTES_KEY, JSON.stringify(notes));
+  } catch {
+    // storage off: they last until the page closes
+  }
+}
+
 function setHiddenStored(hide: boolean) {
   try {
     if (hide) localStorage.setItem(HIDE_KEY, "1");

@@ -44,7 +44,7 @@ export default function ProfileDropdown({
           className="flex flex-row cursor-pointer text-body-md text-on-surface hover:border-primary transition-colors flex-1 min-w-0 justify-between"
         >
           <span className="text-body-md sm:text-body-lg text-primary font-bold font-serif flex flex-col min-w-0">
-            <span className="break-words">{display_name}</span>
+            <span className="block max-w-[9rem] truncate sm:max-w-[14rem]">{display_name}</span>
             {is_pro && (
               <DiplomaProBadge className="hidden sm:block text-on-primary-fixed-variant text-label-md self-start font-bold" />
             )}

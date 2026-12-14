@@ -86,7 +86,7 @@ export function StyleTip({ preview = false, arrowClass = "right-6" }: { preview?
         {lastName
           ? "Saved to your account. Change it any time from the palette button in the theme picker"
           : "Pick a colour and a background for the whole site. Tap to try them, and change them any time from the palette button in the theme picker"}
-        <span className="lg:hidden"> in the menu</span>.
+        <span className="lg:hidden"> under More</span>.
       </p>
 
       <p className="text-label-sm font-semibold opacity-80">Accent colour</p>

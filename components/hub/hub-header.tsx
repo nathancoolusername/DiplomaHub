@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { CalendarRange, CalendarSync, ChevronLeft, ChevronRight, Flag, MoreHorizontal, Plus, Share2, Ticket, Upload, UserRound } from "lucide-react";
+import { CalendarRange, CalendarSync, Flag, MoreHorizontal, Plus, Share2, Ticket, Upload, UserRound } from "lucide-react";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import SessionPicker from "./session-picker";
 import { FirstTimeHint } from "@/components/shared/FirstTimeHint";
@@ -12,13 +12,6 @@ export default function HubHeader({
   firstName,
   isGuest,
   deadlineCount,
-  view,
-  onChangeView,
-  currentDate,
-  weekDates,
-  onPrev,
-  onNext,
-  onToday,
   onAddItem,
   onSyncCalendar,
   onImport,
@@ -31,6 +24,7 @@ export default function HubHeader({
   firstName: string | null;
   isGuest: boolean;
   deadlineCount: number;
+  /** The week controls moved onto the calendar (CalendarToolbar); these are no longer used here. */
   view: "week" | "month";
   onChangeView: (view: "week" | "month") => void;
   currentDate: Date;
@@ -51,10 +45,6 @@ export default function HubHeader({
   onChangeSession: (session: string) => void;
 }) {
   const now = new Date();
-  const rangeLabel =
-    view === "week"
-      ? `${weekDates[0].toLocaleDateString(undefined, { month: "short", day: "numeric" })} – ${weekDates[6].toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" })}`
-      : currentDate.toLocaleDateString(undefined, { month: "long", year: "numeric" });
 
   return (
     <header className="flex flex-col md:flex-row md:items-end justify-between gap-md pt-sm pb-xs">
@@ -91,10 +81,11 @@ export default function HubHeader({
       </div>
 
       {/* Add item and Share a set up front; the rest in More. The week controls
-          live in the calendar's own toolbar from md up, so here they show on
-          phones only (the day list there has none). */}
-      <div className="flex flex-col gap-sm items-start xl:items-end">
-        <div className="flex flex-wrap items-center gap-sm">
+          live on the calendar itself (its toolbar), on phones too.
+          Phones: one row of equal-height buttons, Add item filling the width,
+          Share and More as square icon buttons. */}
+      <div className="flex flex-col gap-sm items-stretch sm:items-start xl:items-end">
+        <div className="flex items-center gap-sm sm:flex-wrap">
           {!isGuest && onShareSet && (
             <FirstTimeHint
               id="share-set"
@@ -102,9 +93,14 @@ export default function HubHeader({
               placement="bottom-start"
               text="Revising with friends? Share a date range of your Hub as one code: they get a copy, on your dates or starting the day they pick."
             >
-              <button type="button" onClick={onShareSet} className={`${pressQuiet} ${sm} cursor-pointer`}>
+              <button
+                type="button"
+                onClick={onShareSet}
+                aria-label="Share a set"
+                className={`${pressQuiet} ${sm} max-sm:w-11 max-sm:h-11 max-sm:px-0 cursor-pointer`}
+              >
                 <Share2 size={16} />
-                Share a set
+                <span className="hidden sm:inline">Share a set</span>
               </button>
             </FirstTimeHint>
           )}
@@ -132,57 +128,12 @@ export default function HubHeader({
             </Link>
           </MoreMenu>
 
-          <button type="button" onClick={onAddItem} className={`${press} ${sm} cursor-pointer`}>
+          <button type="button" onClick={onAddItem} className={`${press} ${sm} max-sm:order-first max-sm:flex-1 max-sm:h-11 cursor-pointer`}>
             <Plus size={18} />
             Add item
           </button>
         </div>
 
-        <div className="md:hidden flex flex-wrap items-center gap-sm">
-          <div className="inline-flex p-1 rounded-lg bg-surface-container text-on-surface-variant text-label-md">
-            {(["week", "month"] as const).map((v) => (
-              <button
-                key={v}
-                type="button"
-                onClick={() => onChangeView(v)}
-                aria-pressed={view === v}
-                className={`px-sm py-1 rounded-md font-semibold capitalize transition-all cursor-pointer ${
-                  view === v ? "bg-surface-container-lowest text-primary shadow-xs" : "hover:text-primary"
-                }`}
-              >
-                {v}
-              </button>
-            ))}
-          </div>
-          <div className="flex items-center gap-1 bg-surface-container-lowest px-1 py-1 rounded-lg border border-outline-variant">
-            <button
-              type="button"
-              onClick={onPrev}
-              aria-label={view === "week" ? "Previous week" : "Previous month"}
-              className="w-7 h-7 flex items-center justify-center rounded text-on-surface-variant hover:bg-surface-container hover:text-on-surface transition-colors cursor-pointer"
-            >
-              <ChevronLeft size={18} />
-            </button>
-            <button
-              type="button"
-              onClick={onToday}
-              className="px-sm py-1 text-label-sm font-bold text-primary hover:bg-surface-container rounded transition-colors cursor-pointer"
-            >
-              Today
-            </button>
-            <button
-              type="button"
-              onClick={onNext}
-              aria-label={view === "week" ? "Next week" : "Next month"}
-              className="w-7 h-7 flex items-center justify-center rounded text-on-surface-variant hover:bg-surface-container hover:text-on-surface transition-colors cursor-pointer"
-            >
-              <ChevronRight size={18} />
-            </button>
-            <span className="ml-1 pl-sm border-l border-outline-variant/50 text-label-md text-on-surface font-medium whitespace-nowrap">
-              {rangeLabel}
-            </span>
-          </div>
-        </div>
       </div>
     </header>
   );
@@ -225,10 +176,11 @@ function MoreMenu({ children }: { children: ReactNode }) {
         onClick={() => setOpen((o) => !o)}
         aria-haspopup="menu"
         aria-expanded={open}
-        className={`${pressQuiet} ${sm} cursor-pointer`}
+        aria-label="More"
+        className={`${pressQuiet} ${sm} max-sm:w-11 max-sm:h-11 max-sm:px-0 cursor-pointer`}
       >
         <MoreHorizontal size={18} />
-        More
+        <span className="hidden sm:inline">More</span>
       </button>
       {open && (
         <div

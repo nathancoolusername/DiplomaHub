@@ -39,6 +39,11 @@ import { undoImportBatch } from "@/app/lib/actions/ics-import";
 import UpcomingDeadlinesCard from "./upcoming-deadlines-card";
 import OnboardingWizard from "./onboarding/onboarding-wizard";
 import EditSubjectsDialog from "./onboarding/edit-subjects-dialog";
+import { ChangeSubjectsDialog } from "@/components/practice/overview/ChangeSubjects";
+import type { SubjectPick } from "@/components/practice/SubjectPicker";
+import type { Subject, UserSubject } from "@/lib/data/types";
+import { setCoreSubjectsAction } from "@/app/practice/actions";
+import { useRouter } from "next/navigation";
 import { computeMySubjectIds } from "./onboarding/subject-cap";
 import { defaultHubSession } from "./format";
 import { HUB_SESSION_OVERRIDE_KEY_PREFIX, sessionIdFromLabel, sessionLabelFromId } from "@/lib/exam-sessions";
@@ -134,6 +139,7 @@ export default function Hub({
   openAddOnLoad = false,
   planItemId = null,
   shareSetHintPending = false,
+  levelSubjects = null,
 }: {
   firstName: string | null;
   userId: string | null;
@@ -160,6 +166,8 @@ export default function Hub({
   planItemId?: string | null;
   /** The one-time "Share a set" tip hasn't been dismissed yet (it shows once there are 5+ items). */
   shareSetHintPending?: boolean;
+  /** Signed in: the six with HL/SL and the full catalog, so subjects are picked as in Practice. */
+  levelSubjects?: { core: UserSubject[]; catalog: Subject[] } | null;
 }) {
   const [items, dispatch] = useReducer(itemsReducer, initialItems);
   const [currentDate, setCurrentDate] = useState(() => new Date());
@@ -239,6 +247,7 @@ export default function Hub({
   // counter in focus mode.
   const [completedSessionsByTask, setCompletedSessionsByTask] = useState<Record<string, number>>({});
   const prevTimerStatusRef = useRef<TimerState["status"]>(timer.status);
+  const router = useRouter();
   const [showOnboarding, setShowOnboarding] = useState(false);
   const [showGuestSaveBanner, setShowGuestSaveBanner] = useState(false);
   const notesTimers = useRef<Record<string, ReturnType<typeof setTimeout>>>({});
@@ -675,6 +684,25 @@ export default function Hub({
     }
   }
 
+  // Signed in with the HL/SL picker: the six go to user_subjects (as in Practice), then the
+  // set-up is marked done. The page reloads its data, which brings the Hub's filter along.
+  function completeOnboardingWithLevels(picks: SubjectPick[]) {
+    setShowOnboarding(false);
+    void (async () => {
+      setSavesInFlight((n) => n + 1);
+      try {
+        if (picks.length === 6) await setCoreSubjectsAction(picks);
+        const done = await completeHubOnboardingAction(null, []);
+        if (!done.success) throw new Error(done.error);
+        router.refresh();
+      } catch {
+        setActionError("Couldn't save your subjects. Try again from Edit subjects.");
+      } finally {
+        setSavesInFlight((n) => n - 1);
+      }
+    })();
+  }
+
   function handleChangeSession(value: string) {
     setSessionOverride(value);
     const key = SESSION_OVERRIDE_KEY_PREFIX + (userId ?? "guest");
@@ -915,6 +943,7 @@ export default function Hub({
               selectedItemId={selectedItemId}
               onSelect={selectItem}
               onClose={closePanel}
+              toolbar={{ onPrev: goPrev, onNext: goNext, onToday: goToday, onChangeView: setView }}
             />
           </div>
         </>
@@ -1006,7 +1035,7 @@ export default function Hub({
         // narrow shrink-to-fit pill that wrapped every couple of words;
         // sm:w-auto brings back the original compact single-line pill once
         // there's enough width for it to actually fit on one line.
-        <div className="fixed bottom-8 left-1/2 -translate-x-1/2 z-100 w-[calc(100%-2rem)] max-w-[28rem] sm:w-auto flex flex-wrap items-center justify-center gap-sm sm:gap-md bg-surface-container-lowest border border-outline-variant rounded-lg sm:rounded-full shadow-lg px-lg py-sm">
+        <div className="fixed bottom-[calc(var(--tabbar-h)+2rem)] left-1/2 -translate-x-1/2 z-100 w-[calc(100%-2rem)] max-w-[28rem] sm:w-auto flex flex-wrap items-center justify-center gap-sm sm:gap-md bg-surface-container-lowest border border-outline-variant rounded-lg sm:rounded-full shadow-lg px-lg py-sm">
           <span className="text-label-md text-on-surface text-center">
             Imported {importToast.count} item{importToast.count === 1 ? "" : "s"}.
           </span>
@@ -1042,13 +1071,13 @@ export default function Hub({
       )}
 
       {showSaving && saving && !actionError && (
-        <div role="status" className="fixed bottom-8 left-1/2 -translate-x-1/2 z-100 inline-flex items-center gap-xs rounded-full bg-inverse-surface text-inverse-on-surface shadow-lg px-md py-xs text-label-md">
+        <div role="status" className="fixed bottom-[calc(var(--tabbar-h)+2rem)] left-1/2 -translate-x-1/2 z-100 inline-flex items-center gap-xs rounded-full bg-inverse-surface text-inverse-on-surface shadow-lg px-md py-xs text-label-md">
           <Spinner size={14} /> Saving…
         </div>
       )}
 
       {actionError && (
-        <div className="fixed bottom-8 left-1/2 -translate-x-1/2 z-100 w-[calc(100%-2rem)] max-w-[28rem] sm:w-auto flex flex-wrap items-center justify-center gap-sm bg-error-container border border-error/30 rounded-lg sm:rounded-full shadow-lg px-lg py-sm">
+        <div className="fixed bottom-[calc(var(--tabbar-h)+2rem)] left-1/2 -translate-x-1/2 z-100 w-[calc(100%-2rem)] max-w-[28rem] sm:w-auto flex flex-wrap items-center justify-center gap-sm bg-error-container border border-error/30 rounded-lg sm:rounded-full shadow-lg px-lg py-sm">
           <span className="text-label-md text-on-error-container text-center">{actionError}</span>
           <button
             type="button"
@@ -1065,10 +1094,17 @@ export default function Hub({
         <OnboardingWizard
           onFinish={(subjectIds, newCustomSubjects) => completeOnboarding(subjectIds, newCustomSubjects)}
           onSkip={() => completeOnboarding(null, [])}
+          signedIn={!!userId}
+          levels={userId ? levelSubjects : null}
+          onFinishLevels={completeOnboardingWithLevels}
         />
       )}
 
-      {isEditSubjectsOpen && (
+      {isEditSubjectsOpen && userId && levelSubjects && (
+        <ChangeSubjectsDialog core={levelSubjects.core} catalog={levelSubjects.catalog} onClose={() => setIsEditSubjectsOpen(false)} />
+      )}
+
+      {isEditSubjectsOpen && !(userId && levelSubjects) && (
         <EditSubjectsDialog
           initialSelected={mySubjectIds}
           initialCustomSubjects={customSubjects}
@@ -1078,7 +1114,7 @@ export default function Hub({
       )}
 
       {showGuestSaveBanner && (
-        <div className="fixed bottom-8 left-1/2 -translate-x-1/2 z-100 w-[calc(100%-2rem)] max-w-[28rem] sm:w-auto flex flex-wrap items-center justify-center gap-sm sm:gap-md bg-surface-container-lowest border border-outline-variant rounded-lg sm:rounded-full shadow-lg px-lg py-sm">
+        <div className="fixed bottom-[calc(var(--tabbar-h)+2rem)] left-1/2 -translate-x-1/2 z-100 w-[calc(100%-2rem)] max-w-[28rem] sm:w-auto flex flex-wrap items-center justify-center gap-sm sm:gap-md bg-surface-container-lowest border border-outline-variant rounded-lg sm:rounded-full shadow-lg px-lg py-sm">
           <span className="text-label-md text-on-surface text-center">
             Planning as a guest — sign in to save your progress.
           </span>

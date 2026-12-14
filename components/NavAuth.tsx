@@ -9,6 +9,7 @@ import { isAdmin } from "@/app/lib/admin";
 import ProfileDropdown from "./profileMenu";
 import { NotificationBell } from "./notifications/NotificationBell";
 import { setNavMyp } from "./nav-myp";
+import { setNavSignedIn } from "./nav-auth";
 
 type NavUser = { id: string; display_name: string; points: number; is_pro: boolean; is_ambassador: boolean; is_myp: boolean };
 
@@ -49,12 +50,14 @@ export function AuthNav() {
       if (!userId) {
         navCache = null;
         setNavMyp(false);
+        setNavSignedIn(false);
         if (!cancelled) setUser(null);
         return;
       }
       const fresh = navCache && navCache.user.id === userId && Date.now() - navCache.at < NAV_TTL_MS;
       if (fresh && !FRESH_PATHS.some((p) => pathname.startsWith(p))) {
         setNavMyp(navCache!.user.is_myp);
+        setNavSignedIn(true);
         if (!cancelled) setUser(navCache!.user);
         return;
       }
@@ -74,6 +77,7 @@ export function AuthNav() {
         : null;
       navCache = next ? { user: next, at: Date.now() } : null;
       setNavMyp(next?.is_myp ?? false);
+      setNavSignedIn(!!next);
       if (!cancelled) setUser(next);
     })();
     return () => {
@@ -93,7 +97,7 @@ export function AuthNav() {
         </Link>
         <Link
           href="/signup"
-          className="inline-flex items-center whitespace-nowrap rounded-lg bg-primary text-on-primary px-md py-1.5 text-body-md font-semibold shadow-[0_2px_0_rgb(0_0_0/0.28)] transition-transform hover:bg-primary/92 active:translate-y-px active:shadow-none"
+          className="inline-flex items-center whitespace-nowrap rounded-lg bg-primary text-on-primary px-md py-2 sm:py-1.5 text-body-md font-semibold shadow-[0_2px_0_rgb(0_0_0/0.28)] transition-transform hover:bg-primary/92 active:translate-y-px active:shadow-none"
         >
           Start free
         </Link>

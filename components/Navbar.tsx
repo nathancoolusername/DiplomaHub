@@ -2,8 +2,6 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useState } from "react";
-import { Menu, X } from "lucide-react";
 import { Logo } from "./Logo";
 import { ThemeSwitcher } from "./ThemeSwitcher";
 import { MidnightTip } from "./MidnightTip";
@@ -40,7 +38,6 @@ const MYP_LINK = { label: "MYP", href: "/myp" };
 
 export default function Navbar({ authSlot }: { authSlot: React.ReactNode }) {
   const pathname = usePathname();
-  const [menuOpen, setMenuOpen] = useState(false);
   const isMyp = useNavMyp();
   const navLinks = isMyp ? [MYP_LINK, ...NAV_LINKS] : NAV_LINKS;
 
@@ -48,9 +45,10 @@ export default function Navbar({ authSlot }: { authSlot: React.ReactNode }) {
     <>
       {/* Outside the header: its backdrop blur would pin a fixed child to the header. */}
       <NewsToast />
-      <header className="sticky top-0 z-50 bg-surface glass border-b border-outline-variant">
-        <div className="max-w-[2000px] mx-lg lg:mx-0 xl:mx-lg px-lg h-16 flex items-center justify-between">
-          <div className="flex items-center gap-lg xl:gap-xl">
+      <header className="sticky top-0 z-50 bg-surface glass border-b border-outline-variant pt-[env(safe-area-inset-top)] print:static">
+        {/* Phones and iPads: logo and account only; the links are in the tab bar along the bottom (TabBar). */}
+        <div className="max-w-[2000px] px-md sm:px-lg xl:mx-lg h-14 sm:h-16 flex items-center justify-between gap-md">
+          <div className="flex items-center gap-lg xl:gap-xl min-w-0">
             <Logo />
             <nav className="hidden lg:flex gap-md xl:gap-lg">
               {navLinks.map((link) => {
@@ -72,63 +70,19 @@ export default function Navbar({ authSlot }: { authSlot: React.ReactNode }) {
             </nav>
           </div>
 
-          <div className="relative flex items-center gap-sm sm:gap-md">
-            {/* Phones: under the menu button (on computers it's in the theme picker, on the palette). */}
+          <div className="relative flex items-center gap-sm sm:gap-md shrink-0">
+            {/* Phones: points at More in the tab bar (on computers it's in the theme picker, on the palette). */}
             <div className="lg:hidden">
               <StyleTip />
             </div>
             <MidnightTip />
-            {/* On phones the theme picker lives in the menu, away from the logo. */}
+            {/* On phones and iPads the theme picker lives under More in the tab bar. */}
             <div className="hidden lg:block">
               <ThemeSwitcher tip compact />
             </div>
             {authSlot}
-            <button
-              onClick={() => setMenuOpen((open) => !open)}
-              className="lg:hidden p-sm -mr-sm text-on-surface-variant hover:text-primary cursor-pointer"
-              aria-label="Toggle menu"
-            >
-              {menuOpen ? <X size={20} /> : <Menu size={20} />}
-            </button>
           </div>
         </div>
-
-        {menuOpen && (
-          <nav className="lg:hidden flex flex-col border-t border-outline-variant bg-surface">
-            {navLinks.map((link) => {
-              const isActive = isActiveLink(link, pathname);
-              return (
-                <Link
-                  key={link.href}
-                  href={link.href}
-                  prefetch={NO_PREFETCH.has(link.href) ? false : undefined}
-                  onClick={() => setMenuOpen(false)}
-                  className={`px-lg py-md text-body-md transition-colors ${
-                    isActive
-                      ? "text-primary font-bold bg-surface-container-low"
-                      : "text-on-surface-variant hover:text-primary hover:bg-surface-container-low"
-                  }`}
-                >
-                  {link.label}
-                </Link>
-              );
-            })}
-            {/* Phones only: the desktop bar has no room, and signed-in people also have it in the profile menu. */}
-            <Link
-              href="/codes"
-              onClick={() => setMenuOpen(false)}
-              className={`px-lg py-md text-body-md transition-colors ${
-                pathname === "/codes" ? "text-primary font-bold bg-surface-container-low" : "text-on-surface-variant hover:text-primary hover:bg-surface-container-low"
-              }`}
-            >
-              Codes
-            </Link>
-            <div className="px-lg py-md flex items-center justify-between gap-md border-t border-outline-variant">
-              <span className="text-body-md text-on-surface-variant">Theme</span>
-              <ThemeSwitcher />
-            </div>
-          </nav>
-        )}
       </header>
     </>
   );

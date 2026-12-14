@@ -79,9 +79,7 @@ export default function StepPickSubjects({
       <div>
         <h2 className="text-headline-md font-semibold tracking-[-0.02em] text-on-surface">Pick your subjects</h2>
         <p className="text-body-md text-on-surface-variant mt-1">
-          Choose the {MAX_SUBJECTS} subjects you&apos;re taking — TOK, EE, CAS, and General are already
-          included for everyone. Don&apos;t see one? Add your own at the bottom. This sets your default
-          calendar filter; you can change it anytime from the Hub.
+          {`Choose the ${MAX_SUBJECTS} subjects you're taking. TOK, EE, CAS and General are already in for everyone. Missing one? Add it at the bottom. This sets the Hub's subject filter; you can change it any time.`}
         </p>
       </div>
 

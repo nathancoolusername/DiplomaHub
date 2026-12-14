@@ -15,7 +15,7 @@ export function RankCard({ standing }: { standing: LeaderboardStanding }) {
       </span>
       <span className="flex-1 min-w-0 flex flex-col">
         <span className="text-label-md text-on-surface-variant">Your rank this week</span>
-        <span className="text-body-lg font-semibold text-on-surface tabular-nums">
+        <span className="text-body-md sm:text-body-lg font-semibold text-on-surface tabular-nums">
           {hidden
             ? `${points} points · hidden from the leaderboard`
             : rank
@@ -23,7 +23,10 @@ export function RankCard({ standing }: { standing: LeaderboardStanding }) {
               : "Finish a set to get on this week's leaderboard"}
         </span>
       </span>
-      <span className="shrink-0 text-label-md font-semibold text-primary">Leaderboard →</span>
+      {/* Phones: just the arrow, so the line beside it has room. */}
+      <span className="shrink-0 text-label-md font-semibold text-primary">
+        <span className="hidden sm:inline">Leaderboard </span>→
+      </span>
     </Link>
   );
 }

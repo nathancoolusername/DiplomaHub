@@ -30,7 +30,7 @@ export function StickyCta({ href, label, note }: { href: string; label: string; 
 
   return (
     <div
-      className={`md:hidden fixed inset-x-0 bottom-0 z-40 border-t border-outline-variant bg-surface-container-lowest/95 backdrop-blur px-md pt-sm pb-[max(env(safe-area-inset-bottom),0.75rem)] flex flex-col gap-xs transition-transform duration-300 ${
+      className={`md:hidden fixed inset-x-0 bottom-(--tabbar-h) z-40 border-t border-outline-variant bg-surface-container-lowest/95 backdrop-blur px-md pt-sm pb-[max(var(--bottom-safe),0.75rem)] flex flex-col gap-xs transition-transform duration-300 ${
         show ? "translate-y-0" : "translate-y-full"
       }`}
       aria-hidden={!show}
