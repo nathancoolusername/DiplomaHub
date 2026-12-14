@@ -84,13 +84,27 @@ export async function turnOn(): Promise<{ ok: true } | { ok: false; error: strin
   // usually is, from prepare()); otherwise wait for it and hope the browser
   // still counts the tap.
   const subscribing = ready ? ready.pushManager.subscribe(options) : null;
-  let sub: PushSubscription;
+  let sub: PushSubscription | null = null;
   try {
     sub = await (subscribing ?? (await (prepare() ?? registration())).pushManager.subscribe(options));
-  } catch (e) {
-    if (permission() === "denied") return { ok: false, error: "Notifications are blocked for DiplomaHub in this browser's settings." };
-    console.error("push subscribe", e);
-    return { ok: false, error: `This browser wouldn't set up reminders (${errorName(e)}). Try again?` };
+  } catch (first) {
+    // Chrome's push service sometimes fails once and works a second later.
+    // Permission is already given by then, so no tap is needed for the retry.
+    let e = first;
+    if (isPushServiceError(first) && permission() === "granted") {
+      try {
+        await new Promise((r) => setTimeout(r, 1200));
+        sub = await (await (prepare() ?? registration())).pushManager.subscribe(options);
+        e = null;
+      } catch (second) {
+        e = second;
+      }
+    }
+    if (e || !sub) {
+      if (permission() === "denied") return { ok: false, error: "Notifications are blocked for DiplomaHub in this browser's settings." };
+      console.error("push subscribe", e);
+      return { ok: false, error: friendlySubscribeError(e) };
+    }
   }
   try {
     const json = sub.toJSON() as BrowserSubscription;
@@ -104,6 +118,24 @@ export async function turnOn(): Promise<{ ok: true } | { ok: false; error: strin
     console.error("push save", e);
     return { ok: false, error: `Couldn't save this device (${errorName(e)}). Try again?` };
   }
+}
+
+function isPushServiceError(e: unknown): boolean {
+  return e instanceof Error && /push service/i.test(e.message);
+}
+
+/** What went wrong, in words a student can act on. */
+function friendlySubscribeError(e: unknown): string {
+  const message = e instanceof Error ? e.message : String(e);
+  // Brave (and some other Chromium browsers) ship with push switched off.
+  if (/push service not available/i.test(message))
+    return "This browser has notifications switched off. In Brave: Settings → Privacy → Use Google services for push messaging. Or use Chrome.";
+  // Chrome couldn't reach Google's push service: usually the Wi-Fi (school
+  // and home filters, VPNs, ad-blocking DNS). Setting up on mobile data
+  // works, and the reminders then usually still arrive on Wi-Fi.
+  if (isPushServiceError(e))
+    return "Your Wi-Fi blocked setting up notifications (school and home networks sometimes do). Switch to mobile data, turn reminders on, then switch back: they usually still arrive on Wi-Fi. A VPN or ad-blocker can do this too.";
+  return `This browser wouldn't set up reminders (${errorName(e)}). Try again?`;
 }
 
 const errorName = (e: unknown) => (e instanceof Error ? `${e.name}: ${e.message}`.slice(0, 120) : String(e).slice(0, 120));
