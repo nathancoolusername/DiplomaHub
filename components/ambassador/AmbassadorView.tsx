@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Award, FileText, Link2, Users } from "lucide-react";
+import { Award, Download, FileText, FolderOpen, Link2, Users } from "lucide-react";
 import { CopyButton } from "@/components/codes/CopyButton";
 import { BadgeToggle } from "@/components/ambassador/BadgeToggle";
 import { AmbassadorCharts } from "@/components/ambassador/AmbassadorCharts";
@@ -10,6 +10,7 @@ import { AmbassadorMessages } from "@/components/ambassador/AmbassadorMessages";
 import { ProfileTip } from "@/components/ambassador/ProfileTip";
 import { CodeChangeRequest } from "@/components/ambassador/CodeChangeRequest";
 import type { AmbMessage } from "@/lib/ambassador-messages";
+import type { AmbassadorFile } from "@/lib/ambassador-files";
 
 // What a signed-in ambassador sees on /ambassador (also /dev/ambassador with
 // made-up numbers): link and code, counts (never names), charts, milestones
@@ -20,6 +21,7 @@ export function AmbassadorView({
   weeks,
   link,
   extraCodes = [],
+  files = [],
   thread = [],
   showProfileTip = false,
   demo = false,
@@ -30,6 +32,8 @@ export function AmbassadorView({
   link: string;
   /** Codes that also count for them (ambassador_codes), besides `me.code`. */
   extraCodes?: string[];
+  /** Files left for them in the ambassador-files bucket (lib/ambassador-files.ts), with signed links. */
+  files?: AmbassadorFile[];
   /** Their messages with Nathan (lib/ambassador-messages.ts). */
   thread?: AmbMessage[];
   /** The optional "make your profile yours" tip, until they hide it. */
@@ -136,6 +140,8 @@ export function AmbassadorView({
         />
       </section>
 
+      {files.length > 0 && <YourFiles files={files} />}
+
       <AmbassadorMessages thread={thread} demo={demo} />
 
       <section className="rounded-xl bg-surface-container-lowest border border-outline-variant p-lg flex flex-col gap-md">
@@ -149,6 +155,45 @@ export function AmbassadorView({
         </p>
       </section>
     </div>
+  );
+}
+
+function YourFiles({ files }: { files: AmbassadorFile[] }) {
+  return (
+    <section className="rounded-xl bg-surface-container-lowest border border-outline-variant p-lg flex flex-col gap-md" aria-labelledby="files-heading">
+      <div className="flex flex-col gap-xs">
+        <h2 id="files-heading" className="font-semibold text-on-surface inline-flex items-center gap-sm">
+          <FolderOpen size={18} className="text-primary" aria-hidden="true" /> Your files
+        </h2>
+        <p className="text-body-md text-on-surface-variant">From Nathan, for you to keep. Only you can see these.</p>
+      </div>
+      <ul className="flex flex-col gap-sm">
+        {files.map((f) => (
+          <li key={f.name} className="flex flex-wrap items-center gap-md rounded-lg border border-outline-variant px-md py-sm">
+            <FileText size={20} className="shrink-0 text-on-surface-variant" aria-hidden="true" />
+            <div className="flex-1 min-w-0">
+              <p className="font-semibold text-on-surface truncate">{f.label}</p>
+              <p className="text-label-md text-on-surface-variant">
+                {[
+                  f.addedAt && `Added ${new Date(f.addedAt).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "Europe/Dublin" })}`,
+                  f.size && `${Math.max(1, Math.round(f.size / 1024))} KB`,
+                ]
+                  .filter(Boolean)
+                  .join(" · ")}
+              </p>
+            </div>
+            <a
+              href={f.url}
+              download={f.name}
+              className="inline-flex items-center gap-xs rounded-lg bg-primary text-on-primary px-md py-xs text-label-md font-semibold hover:opacity-90"
+            >
+              <Download className="w-4 h-4" aria-hidden />
+              Download
+            </a>
+          </li>
+        ))}
+      </ul>
+    </section>
   );
 }
 
