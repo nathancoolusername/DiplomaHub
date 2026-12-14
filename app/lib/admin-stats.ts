@@ -409,7 +409,8 @@ export type AppStats = {
   series: DayPoint[];
   reminder_people: number;
   reminder_devices: number;
-  reminders_off: { deadlines: number; streak: number };
-  sent: { label: "deadlines" | "streak"; today: number; week: number; range: number }[];
+  /** messages, activity and news: after migration 20270125120000. */
+  reminders_off: { deadlines: number; streak: number; messages?: number; activity?: number; news?: number };
+  sent: { label: "deadlines" | "streak" | "activity" | "news"; today: number; week: number; range: number }[];
 };
 export const getAppStats = (days: number) => call<AppStats>("admin_app_stats", days);

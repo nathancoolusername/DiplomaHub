@@ -1,13 +1,15 @@
 import "server-only";
 
 import { createAdminClient } from "@/app/lib/supabase/admin";
-import { digestMessage, streakMessage, type DigestPayload, type StreakPayload } from "./copy";
+import { ANNOUNCEMENTS } from "@/lib/announcements";
+import { digestMessage, newsMessage, streakMessage, type DigestPayload, type StreakPayload } from "./copy";
 import { pushConfigured, sendToDevices, type Device } from "./send";
 
 // The reminder job (app/api/cron/reminders): asks the database who is due a
 // reminder now, in their own time zone (push_due), records each one as sent
 // before sending (push_claim, so overlapping runs send it once), sends it to
 // every device of that student, and removes devices that are gone.
+// Then the news: announcements marked `push` (lib/announcements.ts).
 // Safe to run as often as you like: hourly is enough.
 
 type DueRow = { user_id: string; kind: "deadlines" | "streak"; local_day: string; payload: unknown };
@@ -34,5 +36,38 @@ export async function runReminders(now = new Date()) {
       removed += result.gone.length;
     }
   }
-  return { due: due.length, sent, removed };
+  const news = await runNewsPushes(admin, now);
+  return { due: due.length, sent: sent + news.sent, removed: removed + news.removed, news: news.due };
+}
+
+/** Announcements marked `push`, to whoever is due one now (push_news_due; migration 20270125120000). */
+async function runNewsPushes(admin: ReturnType<typeof createAdminClient>, now: Date) {
+  const today = now.toISOString().slice(0, 10);
+  const live = ANNOUNCEMENTS.filter((a) => a.push && a.until >= today);
+  if (!live.length) return { due: 0, sent: 0, removed: 0 };
+  const { data, error } = await admin.rpc("push_news_due", { p_news: live.map((a) => a.id), p_now: now.toISOString() });
+  if (error) {
+    console.error("push_news_due", error.message);
+    return { due: 0, sent: 0, removed: 0 };
+  }
+  const rows = (data ?? []) as { user_id: string; news_id: string; local_day: string }[];
+  let sent = 0;
+  let removed = 0;
+  for (const row of rows) {
+    const a = live.find((x) => x.id === row.news_id);
+    if (!a) continue;
+    const day = String(row.local_day).slice(0, 10);
+    const { data: first } = await admin.from("push_news_sent").upsert({ user_id: row.user_id, news_id: a.id }, { onConflict: "user_id,news_id", ignoreDuplicates: true }).select("user_id");
+    if (!first?.length) continue;
+    const { data: claimed } = await admin.rpc("push_claim", { p_user: row.user_id, p_kind: "news", p_day: day });
+    if (!claimed) continue;
+    const { data: devices } = await admin.from("push_subscriptions").select("endpoint, p256dh, auth").eq("user_id", row.user_id);
+    const result = await sendToDevices((devices ?? []) as Device[], newsMessage(a));
+    sent += result.sent;
+    if (result.gone.length) {
+      await admin.from("push_subscriptions").delete().in("endpoint", result.gone);
+      removed += result.gone.length;
+    }
+  }
+  return { due: rows.length, sent, removed };
 }
