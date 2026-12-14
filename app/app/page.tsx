@@ -17,21 +17,25 @@ const DEVICES = [
     icon: Smartphone,
     name: "iPhone and iPad",
     steps: ["Open diplomahub.org in Safari.", "Tap Share (the square with an arrow).", "Choose Add to Home Screen, then Add."],
+    where: "On your home screen, next to your other apps. Search \"DiplomaHub\" if you lose it.",
   },
   {
     icon: Smartphone,
     name: "Android",
     steps: ["Open diplomahub.org in Chrome.", "Tap Install when it asks, or open the ⋮ menu.", "Choose Add to Home screen (or Install app)."],
+    where: "On your home screen and in your app drawer, like any app from the Play Store.",
   },
   {
     icon: Monitor,
     name: "Windows and Chromebook",
-    steps: ["Open diplomahub.org in Chrome or Edge.", "Click the install icon at the right of the address bar.", "Click Install. It opens in its own window and sits in your Start menu."],
+    steps: ["Open diplomahub.org in Chrome or Edge.", "Click the install icon at the right of the address bar.", "Click Install. It opens in its own window."],
+    where: "In the Start menu (search \"DiplomaHub\"). Right-click it in the taskbar and choose Pin to taskbar to keep it there.",
   },
   {
     icon: Apple,
     name: "Mac",
-    steps: ["In Safari: File, then Add to Dock.", "In Chrome: the install icon at the right of the address bar.", "It opens in its own window, from the Dock or Launchpad."],
+    steps: ["In Safari: File, then Add to Dock.", "In Chrome: the install icon at the right of the address bar.", "It opens in its own window."],
+    where: "In the Dock and in Launchpad (or Spotlight: ⌘ Space, \"DiplomaHub\"). Chrome also lists it in your Applications folder.",
   },
 ] as const;
 
@@ -49,7 +53,7 @@ export default function GetTheAppPage() {
         </header>
 
         <section aria-label="How to install" className="grid gap-md sm:grid-cols-2">
-          {DEVICES.map(({ icon: Icon, name, steps }) => (
+          {DEVICES.map(({ icon: Icon, name, steps, where }) => (
             <div key={name} className="rounded-xl border border-outline-variant bg-surface-container-lowest p-lg flex flex-col gap-md">
               <div className="flex items-center gap-sm">
                 <span className="w-9 h-9 rounded-xl bg-primary text-on-primary flex items-center justify-center" aria-hidden="true">
@@ -65,6 +69,10 @@ export default function GetTheAppPage() {
                   </li>
                 ))}
               </ol>
+              <p className="mt-auto pt-sm border-t border-outline-variant text-label-md text-on-surface-variant">
+                <strong className="text-on-surface">Where it goes: </strong>
+                {where}
+              </p>
             </div>
           ))}
         </section>

@@ -13,9 +13,21 @@ export type Announcement = {
   cta: string;
   /** Last day it shows (YYYY-MM-DD, inclusive). */
   until: string;
+  /** Not for students already using the installed app (counts as seen there). */
+  notInApp?: boolean;
 };
 
 export const ANNOUNCEMENTS: Announcement[] = [
+  {
+    // The installable app and push reminders (2026-12-14, PRs #114–#117).
+    id: "news-app",
+    title: "DiplomaHub is now an app",
+    body: "Put it on your iPhone, iPad or Android home screen, or in your Mac Dock or Windows taskbar: it opens full screen like any other app, and it's free with the same account. It can also remind you the evening before a deadline. On a phone it's under More → Get the app; on a computer, in your profile menu. No app store needed.",
+    href: "/app",
+    cta: "Get the app",
+    until: "2027-02-28",
+    notInApp: true,
+  },
   {
     // Desk notes (migration 20270118120000, 2026-12-13).
     id: "news-desk-notes",
