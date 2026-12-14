@@ -1,6 +1,6 @@
 "use client";
 
-import { ChevronLeft, ChevronRight } from "lucide-react";
+import { ChevronLeft, ChevronRight, Plus } from "lucide-react";
 
 /**
  * The calendar's own toolbar: Week / Month, ‹ Today › and the dates. It sits
@@ -14,6 +14,7 @@ export function CalendarToolbar({
   onNext,
   onToday,
   label,
+  onAdd,
 }: {
   view: "week" | "month";
   onChangeView: (v: "week" | "month") => void;
@@ -21,6 +22,8 @@ export function CalendarToolbar({
   onNext: () => void;
   onToday: () => void;
   label: string;
+  /** "Add" on the calendar itself, so adding doesn't mean scrolling back up to the header. */
+  onAdd?: () => void;
 }) {
   const unit = view === "week" ? "week" : "month";
   return (
@@ -37,6 +40,17 @@ export function CalendarToolbar({
         </button>
         <span className="ml-xs text-label-md font-semibold text-on-surface tabular-nums">{label}</span>
       </div>
+      <div className="flex items-center gap-sm">
+      {onAdd && (
+        <button
+          type="button"
+          onClick={onAdd}
+          className="inline-flex items-center gap-1 px-sm py-1 rounded-lg bg-primary text-on-primary text-label-sm font-semibold hover:opacity-90 transition-opacity cursor-pointer"
+        >
+          <Plus size={14} aria-hidden="true" />
+          Add
+        </button>
+      )}
       <div className="inline-flex rounded-lg bg-surface-container p-0.5" role="group" aria-label="Calendar view">
         {(["week", "month"] as const).map((v) => (
           <button
@@ -51,6 +65,7 @@ export function CalendarToolbar({
             {v === "week" ? "Week" : "Month"}
           </button>
         ))}
+      </div>
       </div>
     </div>
   );

@@ -7,7 +7,7 @@ import { Bookmark, BookmarkCheck, ChevronDown, Maximize, Minimize, Minimize2, Pa
 import type { Resource } from "@/app/lib/types";
 import type { CustomSubject, HubItem } from "./mock-data";
 import { getSubject } from "./mock-data";
-import { getSubjectColor } from "./subject-colors";
+import { getItemColor } from "./subject-colors";
 import { formatTimer, getRemainingMs, type TimerState } from "./timer";
 
 function getFocusable(root: HTMLElement | null): HTMLElement[] {
@@ -127,7 +127,7 @@ export default function FocusMode({
   else if (isComplete) statusLabel = "Session complete — nice work";
 
   const subject = task ? getSubject(task.subjectId, customSubjects) : null;
-  const color = task ? getSubjectColor(task.subjectId) : null;
+  const color = task ? getItemColor(task) : null;
   const shownResources = resources.slice(0, 4);
 
   return createPortal(

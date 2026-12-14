@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { CalendarToolbar } from "./calendar-toolbar";
-import { getSubjectColor } from "../subject-colors";
+import { getItemColor } from "../subject-colors";
 import type { Resource } from "@/app/lib/types";
 import type { CustomSubject, HubItem, SubjectId } from "../mock-data";
 import TaskDetailsPanel from "../task-details-panel";
@@ -47,6 +47,8 @@ export default function WeekCalendar({
   onNext,
   onToday,
   onChangeView,
+  onAdd,
+  onAddAt,
 }: {
   weekDates: Date[];
   items: HubItem[];
@@ -63,6 +65,10 @@ export default function WeekCalendar({
   onNext?: () => void;
   onToday?: () => void;
   onChangeView?: (v: "week" | "month") => void;
+  /** The toolbar's Add button. */
+  onAdd?: () => void;
+  /** A click on an empty slot: add an item starting then. */
+  onAddAt?: (start: Date) => void;
 }) {
   const wrapperRef = useRef<HTMLDivElement>(null);
   const columnElsRef = useRef<(HTMLDivElement | null)[]>(new Array(7).fill(null));
@@ -190,7 +196,7 @@ export default function WeekCalendar({
       className="bg-surface-container-lowest border border-outline-variant rounded-xl overflow-hidden flex flex-col"
     >
       {onPrev && onNext && onToday && onChangeView && (
-        <CalendarToolbar view="week" onChangeView={onChangeView} onPrev={onPrev} onNext={onNext} onToday={onToday} label={rangeLabel} />
+        <CalendarToolbar view="week" onChangeView={onChangeView} onPrev={onPrev} onNext={onNext} onToday={onToday} label={rangeLabel} onAdd={onAdd} />
       )}
       <div className="grid bg-surface-container-low border-b border-outline-variant" style={{ gridTemplateColumns: GRID_COLS }}>
         <div className="py-sm px-sm text-[11px] font-semibold text-outline">Time</div>
@@ -219,7 +225,7 @@ export default function WeekCalendar({
           {weekDates.map((_, i) => (
             <div key={i} className="flex flex-col gap-0.5 p-0.5 min-w-0 border-l border-outline-variant/50">
               {allDayForDay(i).map((item) => {
-                const color = getSubjectColor(item.subjectId);
+                const color = getItemColor(item);
                 return (
                   <button
                     key={item.id}
@@ -273,6 +279,7 @@ export default function WeekCalendar({
                 columnElsRef={columnElsRef}
                 onSelect={onSelect}
                 onClose={onClose}
+                onAddAt={selectedItem ? undefined : onAddAt}
                 onDragPreview={handleDragPreview}
                 onDragCommit={handleDragCommit}
                 onResizePreview={handleResizePreview}
@@ -296,7 +303,7 @@ export default function WeekCalendar({
       </div>
 
       <div className="px-md py-sm bg-surface-container-low border-t border-outline-variant flex items-center justify-between text-[11px] text-on-surface-variant">
-        <span>Click a task to inspect details, or drag to reschedule.</span>
+        <span>Click a task for details, drag to reschedule, or click an empty slot to add one.</span>
         <span className="font-semibold text-primary">
           Timezone: {Intl.DateTimeFormat().resolvedOptions().timeZone}
         </span>

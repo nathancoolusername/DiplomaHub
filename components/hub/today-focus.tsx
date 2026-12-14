@@ -2,7 +2,7 @@
 
 import { AlertCircle, Check, PlayCircle, Plus, Target } from "lucide-react";
 import type { HubItem } from "./mock-data";
-import { getSubjectColor } from "./subject-colors";
+import { getItemColor } from "./subject-colors";
 import { getDueStatus } from "./format";
 import { formatTime, isSameDay } from "./calendar/calendar-utils";
 
@@ -35,11 +35,13 @@ export default function TodayFocus({
   );
   const activeItems = stripItems.filter((item) => item.status !== "done");
   const nextItem = activeItems[0] ?? null;
+  // Shown as a list, not a sideways strip: the card sits in a grid column,
+  // so a long day scrolls inside it instead of pushing off the page.
 
   return (
     <div
       data-tour="today-focus"
-      className="paper-sheet relative bg-surface-container-lowest border border-outline-variant rounded-xl py-md pr-md pl-14 flex flex-col gap-sm"
+      className="paper-sheet relative bg-surface-container-lowest border border-outline-variant rounded-xl py-md pr-md pl-14 flex flex-col gap-sm min-w-0"
     >
       <div className="flex items-center gap-1.5">
         <Target size={16} className="text-primary-container" />
@@ -63,10 +65,10 @@ export default function TodayFocus({
           You&apos;re done for today — nice work.
         </p>
       ) : (
-        <div className="flex flex-col md:flex-row gap-sm md:overflow-x-auto md:pb-1">
+        <div className="flex flex-col gap-sm max-h-[16.5rem] overflow-y-auto -mr-1 pr-1">
           {stripItems.map((item) => {
             const isNext = item.id === nextItem?.id;
-            const color = getSubjectColor(item.subjectId);
+            const color = getItemColor(item);
             const dueStatus = getDueStatus(item, now);
             const isOverdue = dueStatus === "overdue";
             const isDone = item.status === "done";
@@ -74,7 +76,8 @@ export default function TodayFocus({
             return (
               <div
                 key={item.id}
-                className={`flex items-center gap-sm p-sm rounded-lg border md:shrink-0 md:w-72 transition-colors ${
+                style={{ borderLeftColor: color.base }}
+                className={`flex items-center gap-sm p-sm rounded-lg border border-l-[3px] shrink-0 transition-colors ${
                   isNext
                     ? "border-primary bg-primary-fixed/40"
                     : isOverdue

@@ -22,7 +22,7 @@ import { BroAvatar } from "@/components/shared/BroAvatar";
 import { ShareButton } from "@/components/codes/ShareButton";
 import type { CustomSubject, HubItem } from "./mock-data";
 import { getSubject } from "./mock-data";
-import { getSubjectColor } from "./subject-colors";
+import { getItemColor } from "./subject-colors";
 import { ITEM_TYPE_META } from "./item-type-meta";
 import { formatDueLabel, getDueStatus } from "./format";
 import { toTimeInputValue } from "./calendar/calendar-utils";
@@ -161,7 +161,7 @@ function PanelContent({
   customSubjects,
 }: TaskDetailsPanelProps) {
   const subject = getSubject(item.subjectId, customSubjects);
-  const color = getSubjectColor(item.subjectId);
+  const color = getItemColor(item);
   const typeMeta = ITEM_TYPE_META[item.type];
   const now = new Date();
   const dueStatus = getDueStatus(item, now);

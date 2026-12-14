@@ -10,6 +10,7 @@ import { codeLink, formatCode } from "@/lib/codes";
 import { HUB_KIND_LABEL, type BroCard, type HubCard, type HubCardItem, type HubChangesCard, type HubItemSnapshot, type CodeCard, type RedeemCard, type SettingsCard, type ResourcesCard, type SetCard } from "@/lib/bro/cards";
 import { broLink } from "@/lib/bro/links";
 import { closeBro } from "./bro-visibility";
+import { announceHubItemsChanged } from "@/lib/hub-events";
 
 // The previews on Bro's replies: what Bro built (a set) or proposes (Hub
 // items). Clean, scannable, one obvious button. Links close the bar so the
@@ -143,6 +144,7 @@ function HubCardView({ card: c, messageId, index, onChange }: { card: HubCard; m
     setBusy(null);
     if (!res.success) return setError(res.error);
     onChange(res.data);
+    if (what === "add") announceHubItemsChanged();
   };
 
   const first = dayParts(c.items[0].start);
@@ -670,6 +672,7 @@ function RedeemCardView({ card: c, messageId, index, onChange }: { card: RedeemC
     setBusy(false);
     if (!res.success) return setError(res.error);
     onChange(res.data);
+    announceHubItemsChanged();
   };
   const p = c.preview;
   const range = p ? `${dayParts(p.firstStart).day} ${dayParts(p.firstStart).month} – ${dayParts(p.lastEnd).day} ${dayParts(p.lastEnd).month}` : "";
@@ -753,6 +756,7 @@ function HubChangesCardView({ card: c, messageId, index, onChange }: { card: Hub
     setBusy(null);
     if (!res.success) return setError(res.error);
     onChange(res.data);
+    if (what === "apply") announceHubItemsChanged();
   }
 
   const done = c.status !== "proposed";

@@ -2,7 +2,7 @@
 
 import { CalendarDays } from "lucide-react";
 import type { HubItem } from "./mock-data";
-import { getSubjectColor } from "./subject-colors";
+import { getItemColor } from "./subject-colors";
 import { getDueStatus, relativeDayLabel } from "./format";
 
 export default function UpcomingDeadlinesCard({
@@ -38,14 +38,15 @@ export default function UpcomingDeadlinesCard({
           <p className="text-body-md text-on-surface-variant">Nothing due in the next two weeks.</p>
         )}
         {upcoming.map((item) => {
-          const color = getSubjectColor(item.subjectId);
+          const color = getItemColor(item);
           const status = getDueStatus(item, now);
           return (
             <button
               key={item.id}
               type="button"
               onClick={() => onSelect(item.id)}
-              className="flex items-center justify-between gap-sm p-sm rounded-lg bg-surface-container-low border border-outline-variant/40 hover:border-primary transition-colors cursor-pointer text-left"
+              className="flex items-center justify-between gap-sm p-sm rounded-lg bg-surface-container-low border border-l-[3px] border-outline-variant/40 hover:border-primary transition-colors cursor-pointer text-left"
+              style={{ borderLeftColor: color.base }}
             >
               <div className="flex items-center gap-sm min-w-0">
                 <span

@@ -9,7 +9,7 @@ import { ShareCodeDialog } from "@/components/codes/ShareCodeDialog";
 import { Spinner } from "@/components/spinner";
 import type { CustomSubject, HubItem } from "./mock-data";
 import { getSubject } from "./mock-data";
-import { getSubjectColor } from "./subject-colors";
+import { getItemColor } from "./subject-colors";
 
 const DAY = 86_400_000;
 
@@ -207,7 +207,7 @@ export function ShareSetDialog({
         ) : (
           <ul className="flex flex-col divide-y divide-outline-variant rounded-xl border border-outline-variant max-h-72 overflow-y-auto">
             {shown.map((i) => {
-              const color = getSubjectColor(i.subjectId);
+              const color = getItemColor(i);
               return (
                 <li key={i.id}>
                   <label className="flex items-center gap-sm px-md py-sm cursor-pointer hover:bg-surface-container">
