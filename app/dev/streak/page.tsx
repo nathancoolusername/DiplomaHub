@@ -5,6 +5,9 @@ import { StreakTag } from "@/components/shared/StreakTag";
 import { ProTag } from "@/components/shared/ProTag";
 import { TasteDemo } from "./TasteDemo";
 import { AskBroButton } from "@/components/shared/bro/AskBroButton";
+import { subjectById } from "@/lib/catalog";
+import { streakRotation, streakSubjectFor } from "@/lib/practice/streak-subject";
+import type { UserSubject } from "@/lib/data/types";
 
 export const metadata: Metadata = { title: "Streak and Bro taste (demo)", robots: { index: false } };
 
@@ -18,12 +21,14 @@ export default function StreakDemoPage() {
       <h1 className="font-semibold tracking-[-0.02em] text-headline-lg text-on-surface">Streak and Bro taste</h1>
 
       <h2 className="font-serif font-bold text-body-lg text-on-surface">Streak card</h2>
-      <StreakCard streak={{ current: 0, best: 0, today: false, week: [false, false, false, false, false, false, false], todayIndex: 2 }} />
+      <StreakCard streak={{ current: 0, best: 0, today: false, week: [false, false, false, false, false, false, false], todayIndex: 2, subject: "Maths AA" }} />
       <StreakCard streak={{ current: 0, best: 6, today: false, week: [true, false, false, false, false, false, false], todayIndex: 3 }} />
-      <StreakCard streak={{ current: 2, best: 9, today: false, week: [true, false, true, true, false, false, false], todayIndex: 4 }} />
+      <StreakCard streak={{ current: 2, best: 9, today: false, week: [true, false, true, true, false, false, false], todayIndex: 4, subject: "Physics" }} />
       <StreakCard streak={{ current: 5, best: 9, today: true, week: [true, true, true, true, true, false, false], todayIndex: 4 }} />
       <p className="text-label-md text-on-surface-variant">Before migration 20270117120000 (last 7 days, current run only):</p>
       <StreakCard streak={{ current: 4, best: 9, today: false, week: null, todayIndex: null }} />
+
+      <RotationDemo />
 
       <h2 className="font-serif font-bold text-body-lg text-on-surface">Leaderboard row</h2>
       <ul className="rounded-2xl bg-surface-container-lowest border border-outline-variant divide-y divide-outline-variant">
@@ -50,6 +55,33 @@ export default function StreakDemoPage() {
         <AskBroButton attemptId="demo" questionId="demo" label="Question 1" isPro={false} />
         <AskBroButton attemptId="demo" questionId="demo" label="Question 1" isPro />
       </div>
+    </div>
+  );
+}
+
+/** A sample timetable and the next 8 days of streak-set subjects. */
+function RotationDemo() {
+  const ids = ["math_aa", "physics", "english_a_lit", "economics", "french_b", "history", "chemistry"];
+  const subjects: UserSubject[] = ids.flatMap((id, i) => {
+    const subject = subjectById(id);
+    return subject ? [{ subject, level: "HL", levelSet: true, isCore: i < 6 }] : [];
+  });
+  const start = Date.parse(`${new Date().toISOString().slice(0, 10)}T00:00:00Z`);
+  const days = Array.from({ length: 8 }, (_, i) => new Date(start + i * 86_400_000).toISOString().slice(0, 10));
+  return (
+    <div className="flex flex-col gap-xs text-body-md text-on-surface">
+      <h2 className="font-serif font-bold text-body-lg text-on-surface">Daily rotation</h2>
+      <p className="text-label-md text-on-surface-variant">
+        Takes {subjects.map((s) => s.subject.shortName).join(", ")}. Rotates through:{" "}
+        {streakRotation(subjects, null).map((s) => s.subject.shortName).join(" → ")}
+      </p>
+      <ul data-testid="rotation">
+        {days.map((d) => (
+          <li key={d} className="tabular-nums">
+            {d}: {streakSubjectFor(subjects, null, d)?.subject.shortName ?? "none"}
+          </li>
+        ))}
+      </ul>
     </div>
   );
 }

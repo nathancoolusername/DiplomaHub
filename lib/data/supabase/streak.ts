@@ -4,6 +4,10 @@ import { cache } from "react";
 import { headers } from "next/headers";
 import { createAdminClient } from "@/app/lib/supabase/admin";
 import { rpc } from "./client";
+import { getUserSubjects } from "./viewer";
+import { getSubjectsWithQuestions } from "./practice";
+import { streakSubjectFor } from "@/lib/practice/streak-subject";
+import type { UserSubject } from "@/lib/data/types";
 
 // Practice streaks (migration 20270113120000): days in a row with at least one
 // practice question answered. Games don't count. The database trigger on
@@ -22,19 +26,49 @@ export type PracticeStreak = {
   week: boolean[] | null;
   /** Today's place in `week` (0 = Monday); null with `week`. */
   todayIndex: number | null;
+  /** Today's streak-set subject (short name); it rotates daily. Null for the old pick. */
+  subject?: string | null;
 };
 
 /** The signed-in student's streak; null before the migration runs. */
 export const getMyStreak = cache(async (): Promise<PracticeStreak | null> => {
   try {
-    const r = await rpc<{ current: number; best: number; today: boolean; week?: unknown; today_index?: unknown } | null>("my_practice_streak");
+    const [r, subject] = await Promise.all([
+      rpc<{ current: number; best: number; today: boolean; week?: unknown; today_index?: unknown } | null>("my_practice_streak"),
+      getStreakSubject().catch(() => null),
+    ]);
     if (!r) return null;
     const week = Array.isArray(r.week) && r.week.length === 7 ? r.week.map((d) => d === true) : null;
     const todayIndex = week && typeof r.today_index === "number" && r.today_index >= 0 && r.today_index <= 6 ? r.today_index : null;
-    return { current: Number(r.current) || 0, best: Number(r.best) || 0, today: !!r.today, week: todayIndex === null ? null : week, todayIndex };
+    return { current: Number(r.current) || 0, best: Number(r.best) || 0, today: !!r.today, week: todayIndex === null ? null : week, todayIndex, subject: subject?.subject.shortName ?? null };
   } catch {
     return null;
   }
+});
+
+/** The student's date ("YYYY-MM-DD") from the time zone Vercel reports; UTC otherwise. */
+async function studentDate(): Promise<string> {
+  const utc = new Date().toISOString().slice(0, 10);
+  try {
+    const tz = (await headers()).get("x-vercel-ip-timezone");
+    return tz ? new Intl.DateTimeFormat("en-CA", { timeZone: tz }).format(new Date()) : utc;
+  } catch {
+    return utc;
+  }
+}
+
+/**
+ * Today's subject for the streak set: rotates daily through the student's
+ * own non-language subjects (lib/practice/streak-subject.ts). Null when none
+ * qualifies, and the set falls back to its old pick.
+ */
+export const getStreakSubject = cache(async (): Promise<UserSubject | null> => {
+  const [subjects, withQuestions, date] = await Promise.all([
+    getUserSubjects(),
+    getSubjectsWithQuestions().catch(() => null),
+    studentDate(),
+  ]);
+  return streakSubjectFor(subjects, withQuestions, date);
 });
 
 /**
