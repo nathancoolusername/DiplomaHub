@@ -86,15 +86,22 @@ const SOURCES: Source[] = [
   { table: "desk_notes", user: "user_id", at: "created_at", feature: "notes", select: "author, link_href", text: (r) => (r.link_href ? "Stuck a note on a practice question" : "Stuck a desk note") },
 ];
 
+/** Where a range starts: `days` = 1 means today since midnight (UTC, the
+ *  same days user_activity_days uses); otherwise the last `days` × 24 hours. */
+function windowStart(days: number): string {
+  if (days === 1) return `${new Date().toISOString().slice(0, 10)}T00:00:00.000Z`;
+  return new Date(Date.now() - days * DAY).toISOString();
+}
+
 async function requireAdmin() {
   return isAdmin(await getCurrentUserId());
 }
 
-/** Everyone active in the last `days` days, most active first. */
+/** Everyone active in the last `days` days (1 = today), most active first. */
 export async function getActivityList(days: number): Promise<Result<ActivityList>> {
   if (!(await requireAdmin())) return { ok: false, error: "Not authorized" };
   const sb = createAdminClient();
-  const since = new Date(Date.now() - days * DAY).toISOString();
+  const since = windowStart(days);
   const missing: string[] = [];
 
   async function all(table: string, select: string, col: string, from: string): Promise<Row[]> {
@@ -127,7 +134,7 @@ export async function getActivityList(days: number): Promise<Result<ActivityList
     const day = v.day as string;
     if (isAdmin(id)) continue;
     if (!lastSeen.has(id) || (lastSeen.get(id) as string) < day) lastSeen.set(id, day);
-    if (day >= cut(days)) dayCount.set(id, (dayCount.get(id) ?? 0) + 1);
+    if (day >= since.slice(0, 10)) dayCount.set(id, (dayCount.get(id) ?? 0) + 1);
     if (day === today) sets.today.add(id);
     if (day > cut(7)) sets.d7.add(id);
     if (day > cut(30)) sets.d30.add(id);
@@ -214,7 +221,7 @@ export async function getPersonActivity(userId: string, days: number): Promise<R
   const visitDays = new Set(((visitsRes.data ?? []) as { day: string }[]).map((v) => v.day));
   const events: ActivityEvent[] = [];
   const counts: Record<FeatureKey, number> = { practice: 0, hub: 0, bro: 0, reviews: 0, games: 0, squads: 0, notes: 0 };
-  const cutoff = new Date(Date.now() - days * DAY).toISOString();
+  const cutoff = windowStart(days);
   SOURCES.forEach((s, i) => {
     for (const r of ((rows[i].data ?? []) as unknown as Row[])) {
       if (s.table === "bro_messages" && r.role !== "user") continue;
