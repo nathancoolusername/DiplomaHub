@@ -28,6 +28,7 @@ import { AmbassadorHomeCard } from "./AmbassadorHomeCard";
 import { HomeNudge } from "./HomeNudge";
 import { OnboardingGate } from "@/components/onboarding/OnboardingGate";
 import { DeskNotes } from "@/components/desk-notes/DeskNotes";
+import { InstallCard } from "@/components/install/InstallCard";
 import { Bone } from "@/components/shared/Skeleton";
 import { MypHomeCard } from "@/components/myp/MypHomeCard";
 import { kicker, press, pressQuiet, sm } from "@/components/design/kit";
@@ -152,6 +153,8 @@ export async function DiplomaProHome({
         {/* Time-sensitive, shown only when they apply: new-student checklist, the Sunday Reset. */}
         <GettingStartedCard progress={gettingStarted} />
         <ResetBanner doneWeeks={doneWeeks} />
+        {/* Phones and iPads, from the second visit, until it's installed or closed. */}
+        <InstallCard where="home" minVisits={2} />
 
         {/* Do this next: the suggestions and the two ways in. */}
         <section className="grid md:grid-cols-[1fr_auto] gap-sm items-stretch" aria-label="Suggestions">

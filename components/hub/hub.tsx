@@ -39,6 +39,7 @@ import { undoImportBatch } from "@/app/lib/actions/ics-import";
 import UpcomingDeadlinesCard from "./upcoming-deadlines-card";
 import OnboardingWizard from "./onboarding/onboarding-wizard";
 import EditSubjectsDialog from "./onboarding/edit-subjects-dialog";
+import { InstallCard } from "@/components/install/InstallCard";
 import { ChangeSubjectsDialog } from "@/components/practice/overview/ChangeSubjects";
 import type { SubjectPick } from "@/components/practice/SubjectPicker";
 import type { Subject, UserSubject } from "@/lib/data/types";
@@ -249,6 +250,8 @@ export default function Hub({
   const prevTimerStatusRef = useRef<TimerState["status"]>(timer.status);
   const router = useRouter();
   const [showOnboarding, setShowOnboarding] = useState(false);
+  // Right after the tour (phones and iPads that haven't installed it): offer the app once.
+  const [installNudge, setInstallNudge] = useState(false);
   const [showGuestSaveBanner, setShowGuestSaveBanner] = useState(false);
   const notesTimers = useRef<Record<string, ReturnType<typeof setTimeout>>>({});
 
@@ -663,6 +666,7 @@ export default function Hub({
 
   function completeOnboarding(subjectIds: SubjectId[] | null, newCustomSubjects: CustomSubject[]) {
     setShowOnboarding(false);
+    setInstallNudge(true);
     applyNewSubjects(subjectIds);
     setCustomSubjects(newCustomSubjects);
     if (userId) {
@@ -688,6 +692,7 @@ export default function Hub({
   // set-up is marked done. The page reloads its data, which brings the Hub's filter along.
   function completeOnboardingWithLevels(picks: SubjectPick[]) {
     setShowOnboarding(false);
+    setInstallNudge(true);
     void (async () => {
       setSavesInFlight((n) => n + 1);
       try {
@@ -1099,6 +1104,8 @@ export default function Hub({
           onFinishLevels={completeOnboardingWithLevels}
         />
       )}
+
+      {installNudge && !showGuestSaveBanner && <InstallCard where="hub" floating onClose={() => setInstallNudge(false)} />}
 
       {isEditSubjectsOpen && userId && levelSubjects && (
         <ChangeSubjectsDialog core={levelSubjects.core} catalog={levelSubjects.catalog} onClose={() => setIsEditSubjectsOpen(false)} />

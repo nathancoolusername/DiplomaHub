@@ -464,7 +464,13 @@ export function FinalCta() {
         <Link href="/signup" className={`${press} px-xl py-sm text-body-lg`}>
           Start free
         </Link>
-        <p className="text-label-sm text-on-surface-variant">Built by an IB student, for IB students.</p>
+        <p className="text-label-sm text-on-surface-variant">
+          Built by an IB student, for IB students. Also as an app:{" "}
+          <Link href="/app" prefetch={false} className="font-semibold text-primary hover:underline">
+            add it to your home screen
+          </Link>
+          .
+        </p>
       </div>
     </section>
   );
