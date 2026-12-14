@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import SortDropdown from "../articles/drop-down";
 import Panel from "../home/article-section/article-panel";
-import { ChevronLeft, ChevronRight, Search } from "lucide-react";
+import { ChevronLeft, ChevronRight, Search, SlidersHorizontal } from "lucide-react";
 import type { Resource } from "@/app/lib/types";
 import {
   getResourcesPage,
@@ -61,6 +61,8 @@ export default function ResourceGrid({ initialItems, initialTotalCount, initialS
   const [search, setSearch] = useState("");
   const [num, setNum] = useState(1);
   const [showEENotice, setShowEENotice] = useState(false);
+  // Phones: Type, Year and Sort fold away behind "Filters" so the resources show sooner.
+  const [showFilters, setShowFilters] = useState(false);
 
   const [items, setItems] = useState(initialItems);
   const [totalCount, setTotalCount] = useState(initialTotalCount);
@@ -191,12 +193,12 @@ export default function ResourceGrid({ initialItems, initialTotalCount, initialS
     <div className="flex flex-col gap-gutter">
       {showEENotice &&
         createPortal(
-          <span className="fixed bottom-8 left-1/2 -translate-x-1/2 z-100 whitespace-nowrap bg-secondary-container text-secondary text-label-md font-semibold px-lg py-sm rounded-full shadow-lg">
+          <span className="fixed bottom-[calc(var(--tabbar-h)+2rem)] left-1/2 -translate-x-1/2 z-100 whitespace-nowrap bg-secondary-container text-secondary text-label-md font-semibold px-lg py-sm rounded-full shadow-lg">
             EE exemplars are now organized under their subject
           </span>,
           document.body,
         )}
-      <div className="flex flex-col bg-surface-container-lowest border-1 border-outline-variant p-lg rounded-xl gap-margin">
+      <div className="flex flex-col bg-surface-container-lowest border-1 border-outline-variant p-md sm:p-lg rounded-xl gap-md sm:gap-margin">
         <div className="flex flex-row items-center gap-sm border-1 border-outline-variant rounded-lg px-3 py-2">
           <Search size={18} className="text-on-surface-variant shrink-0" />
           <input
@@ -210,8 +212,8 @@ export default function ResourceGrid({ initialItems, initialTotalCount, initialS
             placeholder="Search resources by title..."
           />
         </div>
-        <div className="flex flex-col gap-md">
-          <h2>Subject Areas</h2>
+        <div className="flex flex-col gap-sm sm:gap-md">
+          <h2 className="text-label-md sm:text-body-md text-on-surface-variant sm:text-on-surface">Subject Areas</h2>
           <div className="flex flex-row gap-sm flex-wrap">
             <SubjectFilterRow
               counts={subjectCounts}
@@ -228,7 +230,20 @@ export default function ResourceGrid({ initialItems, initialTotalCount, initialS
           </div>
         </div>
 
-        <div className="flex flex-col sm:flex-row gap-margin w-full">
+        <button
+          type="button"
+          onClick={() => setShowFilters((v) => !v)}
+          aria-expanded={showFilters}
+          className={`${pressQuiet} ${sm} sm:hidden self-start cursor-pointer`}
+        >
+          <SlidersHorizontal size={16} aria-hidden="true" />
+          {showFilters ? "Hide filters" : "Type, year and sort"}
+          {!showFilters && (type !== opttionsType[0] ? 1 : 0) + (year !== optionsYear[0] ? 1 : 0) + (selected !== "Most Downloaded" ? 1 : 0) > 0 && (
+            <span className="rounded-full bg-primary text-on-primary px-1.5 text-label-sm tabular-nums">{(type !== opttionsType[0] ? 1 : 0) + (year !== optionsYear[0] ? 1 : 0) + (selected !== "Most Downloaded" ? 1 : 0)}</span>
+          )}
+        </button>
+
+        <div className={`${showFilters ? "flex" : "hidden"} sm:flex flex-col sm:flex-row gap-md sm:gap-margin w-full`}>
           <div className="flex flex-col gap-sm sm:basis-1/3">
             <p className="text-on-surface-variant">Resource Type</p>
             <div>

@@ -290,7 +290,7 @@ function Comments({
       {proOnly > 0 && (
         <div
           role="status"
-          className="print:hidden fixed bottom-md left-1/2 -translate-x-1/2 z-50 w-[calc(100%-2rem)] max-w-[480px] rounded-lg bg-inverse-surface text-inverse-on-surface px-md py-sm flex items-center gap-sm"
+          className="print:hidden fixed bottom-[calc(var(--tabbar-h)+1rem)] left-1/2 -translate-x-1/2 z-50 w-[calc(100%-2rem)] max-w-[480px] rounded-lg bg-inverse-surface text-inverse-on-surface px-md py-sm flex items-center gap-sm"
         >
           <MessageCircle size={18} className="shrink-0" aria-hidden="true" />
           <p className="flex-1 text-body-md">

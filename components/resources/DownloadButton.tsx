@@ -128,7 +128,7 @@ export function DownloadButton({
           // the grid pages crop anything that pokes past their rounded edge.
           <Link
             href="/login"
-            className="fixed bottom-8 left-1/2 -translate-x-1/2 z-100 whitespace-nowrap bg-error-container text-on-error-container border border-error/30 text-label-md font-semibold px-lg py-sm rounded-full shadow-lg hover:underline"
+            className="fixed bottom-[calc(var(--tabbar-h)+2rem)] left-1/2 -translate-x-1/2 z-100 whitespace-nowrap bg-error-container text-on-error-container border border-error/30 text-label-md font-semibold px-lg py-sm rounded-full shadow-lg hover:underline"
           >
             {LOGIN_REQUIRED_TO_DOWNLOAD}
           </Link>,

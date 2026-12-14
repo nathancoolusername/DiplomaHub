@@ -20,35 +20,43 @@ export async function AdminHomeBand() {
     stat("Running low", n?.runningLow, n?.runningLow === 1 ? "student near the end of a subject" : "students near the end of a subject"),
   ].filter((s): s is { label: string; value: number; hint: string } => !!s);
 
+  const openAdmin = (className: string) => (
+    <Link href="/admin" className={`${press} ${sm} ${className}`}>
+      Open Admin <ArrowRight size={16} aria-hidden="true" />
+    </Link>
+  );
+
+  // Phones: a header row with the button, then the numbers as small tiles two to a row.
   return (
-    <section aria-label="Admin" className="px-md md:px-xl pt-lg">
-      <div className="max-w-[1200px] mx-auto w-full rounded-xl border border-outline-variant bg-surface-container-lowest p-lg flex flex-wrap items-center gap-lg">
+    <section aria-label="Admin" className="px-md md:px-xl pt-md md:pt-lg">
+      <div className="max-w-[1200px] mx-auto w-full rounded-xl border border-outline-variant bg-surface-container-lowest p-md md:p-lg flex flex-col md:flex-row md:flex-wrap md:items-center gap-md md:gap-lg">
         <div className="flex items-center gap-md">
-          <span className="w-11 h-11 rounded-xl bg-primary text-on-primary flex items-center justify-center" aria-hidden="true">
-            <ShieldCheck size={22} />
+          <span className="w-10 h-10 md:w-11 md:h-11 shrink-0 rounded-xl bg-primary text-on-primary flex items-center justify-center" aria-hidden="true">
+            <ShieldCheck size={20} />
           </span>
-          <div>
+          <div className="min-w-0">
             <p className="font-semibold text-body-lg text-on-surface">Admin</p>
-            <p className="text-label-md text-on-surface-variant">How DiplomaHub is doing</p>
+            <p className="hidden sm:block text-label-md text-on-surface-variant">How DiplomaHub is doing</p>
           </div>
+          <div className="ml-auto shrink-0 md:hidden">{openAdmin("")}</div>
         </div>
         {stats.length > 0 && (
-          <dl className="flex flex-wrap gap-x-xl gap-y-sm flex-1">
-            {stats.map((s) => (
-              <div key={s.label} className="flex flex-col">
-                <dt className="text-label-sm text-on-surface-variant">{s.label}</dt>
-                <dd className="font-semibold tracking-[-0.02em] text-headline-md text-on-surface tabular-nums leading-tight">{s.value.toLocaleString()}</dd>
-                <dd className="text-label-sm text-on-surface-variant">{s.hint}</dd>
+          <dl className="grid grid-cols-2 gap-sm md:flex md:flex-wrap md:gap-x-xl md:gap-y-sm md:flex-1">
+            {stats.map((s, i) => (
+              <div
+                key={s.label}
+                className={`flex flex-col min-w-0 rounded-lg bg-surface-container-low px-sm py-xs md:p-0 md:bg-transparent ${
+                  i === stats.length - 1 && stats.length % 2 === 1 ? "col-span-2" : ""
+                }`}
+              >
+                <dt className="text-label-sm text-on-surface-variant truncate">{s.label}</dt>
+                <dd className="font-semibold tracking-[-0.02em] text-body-lg md:text-headline-md text-on-surface tabular-nums leading-tight">{s.value.toLocaleString()}</dd>
+                <dd className="text-label-sm text-on-surface-variant truncate md:whitespace-normal">{s.hint}</dd>
               </div>
             ))}
           </dl>
         )}
-        <Link
-          href="/admin"
-          className={`${press} ${sm} ml-auto`}
-        >
-          Open Admin <ArrowRight size={16} aria-hidden="true" />
-        </Link>
+        <div className="hidden md:block ml-auto">{openAdmin("")}</div>
       </div>
     </section>
   );

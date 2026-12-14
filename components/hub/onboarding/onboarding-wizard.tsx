@@ -8,6 +8,10 @@ import StepWelcome from "./step-welcome";
 import StepCalendar from "./step-calendar";
 import StepTimerMilestones from "./step-timer-milestones";
 import StepPickSubjects from "./step-pick-subjects";
+import StepDeskNotes from "./step-desk-notes";
+import { SubjectPicker, type SubjectPick } from "@/components/practice/SubjectPicker";
+import { HlNudge, picksFromCore } from "@/components/practice/overview/ChangeSubjects";
+import type { Subject, UserSubject } from "@/lib/data/types";
 import { CORE_SUBJECT_IDS, MAX_SUBJECTS, countNonCore, toggleWithCap } from "./subject-cap";
 
 function getFocusable(root: HTMLElement | null): HTMLElement[] {
@@ -29,6 +33,8 @@ const STEP_TARGETS: (string[] | null)[] = [
   // Just the milestones: the timer now rests at the bottom of the Hub, and
   // spotlighting both would light up the whole page.
   ['[data-tour="milestones"]'],
+  // The notes box (signed in only; for a guest there's nothing to light, so the panel centres).
+  ['[data-tour="desk-notes"]'],
   ['[data-tour="subject-filter"]'],
 ];
 
@@ -90,12 +96,22 @@ function anchorPanel(target: Rect | null, panelHeight: number): PanelPos {
 export default function OnboardingWizard({
   onFinish,
   onSkip,
+  signedIn = true,
+  levels = null,
+  onFinishLevels,
 }: {
   onFinish: (subjectIds: SubjectId[] | null, customSubjects: CustomSubject[]) => void;
   onSkip: () => void;
+  signedIn?: boolean;
+  /** Signed in: pick subjects as in Practice (full catalog, HL/SL), saved through onFinishLevels. */
+  levels?: { core: UserSubject[]; catalog: Subject[] } | null;
+  onFinishLevels?: (picks: SubjectPick[]) => void;
 }) {
   const dialogRef = useRef<HTMLDivElement>(null);
   const [step, setStep] = useState(0);
+  const [picks, setPicks] = useState<SubjectPick[]>(() => (levels ? picksFromCore(levels.core) : []));
+  // With levels it's all six or none (they can pick later from Edit subjects).
+  const picksShort: number = levels && picks.length > 0 && picks.length < MAX_SUBJECTS ? MAX_SUBJECTS - picks.length : 0;
   // Every IB Diploma student takes both TOK and the Extended Essay, so they
   // start pre-checked — the user can still uncheck them, but starting from
   // "nothing selected" would make almost everyone do the same first click.
@@ -103,6 +119,15 @@ export default function OnboardingWizard({
   const [customSubjects, setCustomSubjects] = useState<CustomSubject[]>([]);
   const [spotlight, setSpotlight] = useState<Rect | null>(null);
   const [panelPos, setPanelPos] = useState<PanelPos | null>(null);
+  // Phones: the tour is a bottom sheet (no spotlight, no floating card).
+  const [isPhone, setIsPhone] = useState(false);
+  useEffect(() => {
+    const mq = window.matchMedia(`(max-width: ${MOBILE_BREAKPOINT - 1}px)`);
+    const sync = () => setIsPhone(mq.matches);
+    sync();
+    mq.addEventListener("change", sync);
+    return () => mq.removeEventListener("change", sync);
+  }, []);
 
   // Re-measures the current step's target(s) and repositions both the
   // spotlight cutout and the panel next to it. Below the same breakpoint
@@ -228,6 +253,11 @@ export default function OnboardingWizard({
   }
 
   function handleNext() {
+    if (step === STEP_COUNT - 1 && levels && onFinishLevels) {
+      if (picksShort) return;
+      onFinishLevels(picks);
+      return;
+    }
     if (step === STEP_COUNT - 1) {
       onFinish(selected.size > 0 ? Array.from(selected) : null, customSubjects);
       return;
@@ -269,14 +299,23 @@ export default function OnboardingWizard({
         role="dialog"
         aria-modal="true"
         aria-labelledby="onboarding-title"
-        className="fixed bg-surface-raised glass rounded-xl border border-outline-variant max-h-[85vh] overflow-y-auto p-lg flex flex-col gap-lg transition-all duration-500 ease-in-out"
-        style={{
-          top: panelPos?.top ?? "50%",
-          left: panelPos?.left ?? "50%",
-          width: PANEL_WIDTH,
-          transform: panelPos ? undefined : "translate(-50%, -50%)",
-        }}
+        className={
+          isPhone
+            ? "fixed inset-x-0 bottom-0 bg-surface-raised rounded-t-3xl border-t border-outline-variant shadow-xl max-h-[85vh] overflow-y-auto overscroll-contain px-lg pt-sm pb-[calc(env(safe-area-inset-bottom,0px)+1.25rem)] flex flex-col gap-lg animate-[tabsheet-up_260ms_cubic-bezier(0.2,0.8,0.2,1)]"
+            : "fixed bg-surface-raised glass rounded-xl border border-outline-variant max-h-[85vh] overflow-y-auto p-lg flex flex-col gap-lg transition-all duration-500 ease-in-out"
+        }
+        style={
+          isPhone
+            ? undefined
+            : {
+                top: panelPos?.top ?? "50%",
+                left: panelPos?.left ?? "50%",
+                width: PANEL_WIDTH,
+                transform: panelPos ? undefined : "translate(-50%, -50%)",
+              }
+        }
       >
+        {isPhone && <div className="mx-auto h-1 w-10 shrink-0 rounded-full bg-outline-variant" aria-hidden="true" />}
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-1.5" aria-hidden="true">
             {Array.from({ length: STEP_COUNT }, (_, i) => (
@@ -300,9 +339,22 @@ export default function OnboardingWizard({
 
         <div id="onboarding-title">
           {step === 0 && <StepWelcome />}
-          {step === 1 && <StepCalendar />}
+          {step === 1 && <StepCalendar touch={isPhone} />}
           {step === 2 && <StepTimerMilestones />}
-          {step === 3 && (
+          {step === 3 && <StepDeskNotes touch={isPhone} signedIn={signedIn} />}
+          {step === 4 && levels && (
+            <div className="flex flex-col gap-lg">
+              <div>
+                <h2 className="text-headline-md font-semibold tracking-[-0.02em] text-on-surface">Pick your subjects</h2>
+                <p className="text-body-md text-on-surface-variant mt-1">
+                  {`Your ${MAX_SUBJECTS} diploma subjects, HL or SL. The same list as Practice, and it sets the Hub's subject filter. TOK, EE, CAS and General are in for everyone.`}
+                </p>
+              </div>
+              <SubjectPicker catalog={levels.catalog} value={picks} onChange={setPicks} max={MAX_SUBJECTS} />
+              <HlNudge picks={picks} />
+            </div>
+          )}
+          {step === 4 && !levels && (
             <StepPickSubjects
               selected={selected}
               onToggle={toggleSubject}
@@ -313,21 +365,31 @@ export default function OnboardingWizard({
           )}
         </div>
 
-        <div className="flex items-center justify-between pt-sm border-t border-outline-variant/50">
+        {/* Phones: the buttons stay at the bottom of the sheet while the subject list scrolls. */}
+        <div
+          className={`flex items-center justify-between gap-sm pt-sm border-t border-outline-variant/50 ${
+            isPhone ? "sticky -bottom-[calc(env(safe-area-inset-bottom,0px)+1.25rem)] -mx-lg px-lg pb-[calc(env(safe-area-inset-bottom,0px)+1.25rem)] -mb-[calc(env(safe-area-inset-bottom,0px)+1.25rem)] bg-surface-raised" : ""
+          }`}
+        >
           <button
             type="button"
             onClick={() => setStep((s) => Math.max(0, s - 1))}
             disabled={step === 0}
-            className="px-md py-2 rounded-lg border border-outline-variant text-label-md font-semibold text-on-surface-variant hover:bg-surface-container transition-colors cursor-pointer disabled:opacity-0 disabled:pointer-events-none"
+            className={`px-md py-2 rounded-lg border border-outline-variant text-label-md font-semibold text-on-surface-variant hover:bg-surface-container transition-colors cursor-pointer disabled:pointer-events-none ${
+              isPhone ? "h-12 disabled:hidden" : "disabled:opacity-0"
+            }`}
           >
             Back
           </button>
           <button
             type="button"
             onClick={handleNext}
-            className="px-lg py-2 rounded-lg bg-primary text-on-primary text-label-md font-semibold hover:opacity-90 transition-opacity cursor-pointer"
+            disabled={step === STEP_COUNT - 1 && picksShort > 0}
+            className={`px-lg py-2 rounded-lg bg-primary text-on-primary font-semibold hover:opacity-90 transition-opacity cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed ${
+              isPhone ? "flex-1 h-12 text-body-md" : "text-label-md"
+            }`}
           >
-            {step === STEP_COUNT - 1 ? "Start planning" : "Next"}
+            {step === STEP_COUNT - 1 ? (picksShort ? `Pick ${picksShort} more` : "Start planning") : "Next"}
           </button>
         </div>
       </div>

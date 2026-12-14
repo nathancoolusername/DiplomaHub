@@ -7,7 +7,7 @@ import { getMyHubSubjects } from "@/app/lib/hub-subjects";
 import { getWeekDates, toDateInputValue } from "@/components/hub/calendar/calendar-utils";
 import type { SubjectId } from "@/components/hub/mock-data";
 import type { TaskPracticeSuggestion } from "@/components/hub/calendar/week-calendar";
-import { getBroBrief, getDeskNotes, getDoneWeeks, getPendingHints, getPracticeStats, getRecentSessions, getSuggestions, getUserSubjects, getViewer } from "@/lib/data";
+import { getAllSubjects, getBroBrief, getDeskNotes, getDoneWeeks, getPendingHints, getPracticeStats, getRecentSessions, getSuggestions, getUserSubjects, getViewer } from "@/lib/data";
 import { ResetBanner } from "@/components/reset/ResetBanner";
 import { suggestionHref } from "@/lib/practice/links";
 import { NextStepsRow } from "@/components/hub/pro/NextStepsRow";
@@ -66,7 +66,10 @@ export default async function HubPage({ searchParams }: { searchParams: Promise<
         initialCustomSubjects={hubSubjects.customSubjects}
         resourcesBySubject={resourcesBySubject}
         proTop={
-          pro && (
+          // Guests can try desk notes here; they're kept in the browser until sign-in.
+          !pro ? (
+            <DeskNotes key="desk-notes" initial={[]} page="hub" guest />
+          ) : (
             <>
               <ResetBanner key="reset" doneWeeks={pro.doneWeeks} />
               {/* Up here so it's seen without scrolling. */}
@@ -81,7 +84,7 @@ export default async function HubPage({ searchParams }: { searchParams: Promise<
               <ProNudge key="pro-nudge" spot="hub" title="Let Bro plan these weeks for you" body="Pro turns your test dates into study sessions on this calendar, each one opening the right practice." />
               {isMyp && <MypInterestCard key="myp" initial={mypInterest} />}
               <NextStepsRow key="next-steps" suggestions={pro.nextSteps} />
-              <div key="pick-up-and-brief" className="grid md:grid-cols-2 gap-lg items-stretch">
+              <div key="pick-up-and-brief" className="grid grid-cols-1 md:grid-cols-2 gap-lg items-stretch">
                 <PickUpCard sessions={pro.sessions} />
                 <BroBriefCard brief={pro.brief} isPro={pro.viewer.isPro} />
               </div>
@@ -93,6 +96,7 @@ export default async function HubPage({ searchParams }: { searchParams: Promise<
         openAddOnLoad={openAddOnLoad}
         planItemId={typeof plan === "string" ? plan : null}
         shareSetHintPending={pro?.hints.includes("share-set") ?? false}
+        levelSubjects={pro?.levelSubjects ?? null}
       />
       {pro && <BroButton isPro={pro.viewer.isPro} hintPending={pro.hints.includes("bro-button")} />}
     </>
@@ -100,7 +104,7 @@ export default async function HubPage({ searchParams }: { searchParams: Promise<
 }
 
 async function loadPro() {
-  const [viewer, nextSteps, sessions, brief, stats, userSubjects, hints, doneWeeks, deskNotes] = await Promise.all([
+  const [viewer, nextSteps, sessions, brief, stats, userSubjects, hints, doneWeeks, deskNotes, catalog] = await Promise.all([
     getViewer(),
     getSuggestions("hub"),
     getRecentSessions(3),
@@ -110,6 +114,7 @@ async function loadPro() {
     getPendingHints(),
     getDoneWeeks(),
     getDeskNotes().catch(() => null), // null before migration 20270118120000
+    getAllSubjects(), // for picking subjects with HL/SL (the tour and Edit subjects)
   ]);
   // "Suggested for this task": the same per-subject suggestion as the subject page.
   const practiceBySubject: Record<SubjectId, TaskPracticeSuggestion> = Object.fromEntries(
@@ -122,5 +127,6 @@ async function loadPro() {
       )
     ).filter((e) => e !== null),
   );
-  return { viewer, nextSteps, sessions, brief, stats, hints, practiceBySubject, doneWeeks, deskNotes };
+  const core = userSubjects.filter((us) => us.isCore);
+  return { viewer, nextSteps, sessions, brief, stats, hints, practiceBySubject, doneWeeks, deskNotes, levelSubjects: { core, catalog } };
 }

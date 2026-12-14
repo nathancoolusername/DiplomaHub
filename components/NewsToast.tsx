@@ -54,7 +54,7 @@ export function NewsToast() {
     <div
       role="status"
       aria-labelledby="news-toast-title"
-      className="fixed bottom-md left-md right-md sm:right-auto z-50 sm:w-80 rounded-xl bg-inverse-surface text-inverse-on-surface shadow-xl p-md flex flex-col gap-sm"
+      className="fixed bottom-[calc(var(--tabbar-h)+1rem)] left-md right-md sm:right-auto z-50 sm:w-80 rounded-xl bg-inverse-surface text-inverse-on-surface shadow-xl p-md flex flex-col gap-sm"
     >
       <div className="flex items-start justify-between gap-sm">
         <p id="news-toast-title" className="font-semibold flex items-center gap-xs">

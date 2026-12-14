@@ -40,7 +40,7 @@ export function BroButton({ isPro, hintPending = false, global = false }: { isPr
 
   return (
     <>
-      <div className="fixed right-6 z-40" style={{ bottom: 24 + bottomOffset }}>
+      <div className="fixed right-6 z-40" style={{ bottom: `calc(${24 + bottomOffset}px + var(--tabbar-h))` }}>
         {open && !isPro && !tasting && <UpgradePopover feature="DiplomaBro" onClose={closeBro} className="absolute bottom-full mb-sm right-0" />}
         <FirstTimeHint
           id="bro-button"

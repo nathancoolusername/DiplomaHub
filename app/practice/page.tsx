@@ -71,11 +71,11 @@ export default async function PracticePage({ searchParams }: { searchParams: Pro
       {sessions.length > 0 && <PickUpCard sessions={sessions} />}
 
       <section className="flex flex-col gap-md" aria-labelledby="your-subjects">
-        <div className="flex items-end justify-between gap-md">
+        <div className="flex flex-wrap items-end justify-between gap-x-md gap-y-sm">
           <h2 id="your-subjects" className="font-semibold tracking-[-0.02em] text-headline-md text-on-surface">
             Your subjects
           </h2>
-          <div className="flex items-center gap-sm">
+          <div className="flex flex-wrap items-center gap-sm">
             <Link
               href={links.sets()}
               className={`${pressQuiet} ${sm}`}

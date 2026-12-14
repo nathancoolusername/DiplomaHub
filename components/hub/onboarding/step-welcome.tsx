@@ -1,8 +1,8 @@
 import { CalendarDays, ListChecks, Timer } from "lucide-react";
 
 const POINTS = [
-  { Icon: CalendarDays, text: "A week-at-a-glance calendar for IB assessments, personal tasks, and study blocks." },
-  { Icon: ListChecks, text: "Milestones and deadlines stay visible up top, so nothing sneaks up on you." },
+  { Icon: CalendarDays, text: "A calendar for IB assessments, personal tasks and study blocks, by the week or the month." },
+  { Icon: ListChecks, text: "Milestones and deadlines sit right above the calendar, so nothing sneaks up on you." },
   { Icon: Timer, text: "A built-in focus timer for whenever you're ready to actually sit down and work." },
 ];
 

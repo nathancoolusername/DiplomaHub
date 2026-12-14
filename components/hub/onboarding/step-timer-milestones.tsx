@@ -6,7 +6,7 @@ export default function StepTimerMilestones() {
       <div>
         <h2 className="text-headline-md font-semibold tracking-[-0.02em] text-on-surface">Timer & milestones</h2>
         <p className="text-body-md text-on-surface-variant mt-1">
-          Two more things worth knowing about before you start.
+          Two things that sit around the calendar.
         </p>
       </div>
       <div className="flex flex-col gap-md">
