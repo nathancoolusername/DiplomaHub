@@ -1030,6 +1030,14 @@ main > :is(.h-full, .min-h-full) {
 .dh-wrap-in { animation: dh-wrap-in 420ms cubic-bezier(0.2, 0.8, 0.2, 1); }
 @media (prefers-reduced-motion: reduce) { .dh-wrap-in { animation: none; } }
 
+/* The signed-out homepage's rise (dm-rise, below), used across the site.
+   `.rise`: on arrival, for parts that land after the page (streamed
+   sections, things only the browser can work out). `backwards`, so nothing
+   is left on the element once it's up (its own hover transforms still work).
+   Cards rising as they scroll into view: RiseOnScroll, which plays the same
+   rise (and skips it on fast scrolls). */
+.rise { animation: dm-rise 700ms cubic-bezier(0.2, 0.8, 0.2, 1) backwards; animation-delay: var(--d, 0ms); }
+
 /* Homepage motion (the marked-paper design): text rises in, the red pen draws
    itself, the paper stack floats. Off under prefers-reduced-motion. */
 @keyframes dm-rise { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
@@ -1050,7 +1058,7 @@ main > :is(.h-full, .min-h-full) {
 .dm-sheet-out { animation: dm-sheet-out 700ms cubic-bezier(0.45, 0, 0.25, 1) both; }
 .dm-pop { animation: dm-pop 420ms cubic-bezier(0.2, 0.8, 0.2, 1) both; animation-delay: var(--d, 0ms); }
 @media (prefers-reduced-motion: reduce) {
-  .dm-rise, .dm-pop, .dm-float, .dm-sheet-in { animation: none; }
+  .dm-rise, .dm-pop, .dm-float, .dm-sheet-in, .rise { animation: none; }
   .dm-sheet-out { display: none; }
   .dm-draw { animation: none; stroke-dashoffset: 0; }
   .dm-motion, .dm-motion * { transition: none !important; }

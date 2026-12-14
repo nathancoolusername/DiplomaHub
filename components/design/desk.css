@@ -54,9 +54,23 @@
     linear-gradient(160deg, rgba(255, 255, 255, 0.09), rgba(255, 255, 255, 0.025) 45%, rgba(120, 150, 255, 0.05));
   -webkit-backdrop-filter: blur(18px) saturate(1.5);
   backdrop-filter: blur(18px) saturate(1.5);
+  /* Keeps each card on its own layer with or without the blur, so dropping
+     it for a scroll (below) doesn't make the browser repaint the page under
+     the cards just as the scroll starts (the grid went missing in patches).
+     The blur already made each card a stacking context, so nothing stacks
+     differently. */
+  will-change: opacity;
   border-color: rgba(200, 215, 255, 0.16);
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.16),
     inset 0 -1px 0 rgba(255, 255, 255, 0.04),
     0 18px 40px -26px rgba(0, 0, 0, 0.6);
+}
+/* While scrolling (DeskScrolling sets data-scrolling), no blur: a live
+   backdrop blur on every card cost about half the frame rate on fast
+   scrolls. It's back 150ms after the page stops. */
+[data-theme="midnight"][data-scrolling] .paper-desk .bg-surface-container-lowest.border.rounded-xl,
+[data-theme="midnight"][data-scrolling] .paper-desk .bg-surface-container-lowest.border.rounded-lg {
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
 }

@@ -78,6 +78,13 @@ export function DeskNotes({
   const narrow = useNarrow();
   const pageWidth = usePageWidth(); // 0 on the server: pinned notes draw after hydration
   const hidden = useHidden();
+  // Pinned notes rise in when the page first draws them; after that the layer
+  // also appears for drags, and a held note must not move.
+  const [layerSettled, setLayerSettled] = useState(false);
+  useEffect(() => {
+    const t = setTimeout(() => setLayerSettled(true), 1000);
+    return () => clearTimeout(t);
+  }, []);
 
   // ── Bro sticks a note on from the bar (or it's undone there): the box follows straight away ──
   useEffect(() => {
@@ -523,7 +530,8 @@ export function DeskNotes({
       {/* The page layer: pinned notes scroll with the page, above its content and under the header. */}
       {layerNotes.length > 0 &&
         createPortal(
-          <div className="desk-layer">
+          // Drawn only once the browser knows the page width: rises in rather than popping.
+          <div className={layerSettled ? "desk-layer" : "desk-layer rise"}>
             {layerNotes.map((note, i) => (
               <Note
                 key={note.id}

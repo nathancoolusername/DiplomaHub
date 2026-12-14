@@ -6,6 +6,8 @@ import Navbar from "@/components/Navbar";
 import { NavigationProgress } from "@/components/NavigationProgress";
 import { AuthNav } from "@/components/NavAuth";
 import Footer from "@/components/Footer";
+import { DeskScrolling } from "@/components/design/DeskScrolling";
+import { RiseOnScroll } from "@/components/design/RiseOnScroll";
 import ScrollTopBtn from "@/components/scrollTop";
 import { GlobalBro } from "@/components/shared/bro/GlobalBro";
 import { JsonLd } from "@/components/JsonLd";
@@ -93,6 +95,8 @@ export default function RootLayout({
             <main>{children}</main>
             <Footer />
             <ScrollTopBtn />
+            <DeskScrolling />
+            <RiseOnScroll />
             {/* Pro students: the Bro button on every page (pages with their own take over). */}
             <GlobalBro />
           </div>

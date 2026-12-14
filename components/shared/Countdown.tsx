@@ -34,7 +34,7 @@ export function Countdown({
       {nextItem ? (
         <>
           <p className="font-semibold tracking-[-0.02em] text-headline-lg text-primary leading-none">
-            {itemDays === null ? " " : daysLabel(itemDays)}
+            {itemDays === null ? " " : <span className="rise inline-block">{daysLabel(itemDays)}</span>}
           </p>
           <p className="text-body-md text-on-surface">
             {itemDays === 0 ? "" : "until "}
@@ -42,7 +42,7 @@ export function Countdown({
           </p>
           {session && (
             <p className="text-label-md text-on-surface-variant mt-xs">
-              {sessionDays === null ? " " : `${sessionDays} days until your final exams (${session.label})`}
+              {sessionDays === null ? " " : <span className="rise inline-block">{`${sessionDays} days until your final exams (${session.label})`}</span>}
             </p>
           )}
         </>
@@ -51,7 +51,7 @@ export function Countdown({
           {session && (
             <>
               <p className="font-semibold tracking-[-0.02em] text-headline-lg text-primary leading-none">
-                {sessionDays === null ? " " : `${sessionDays} days`}
+                {sessionDays === null ? " " : <span className="rise inline-block">{`${sessionDays} days`}</span>}
               </p>
               <p className="text-body-md text-on-surface">until your final exams ({session.label})</p>
             </>
