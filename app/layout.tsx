@@ -47,6 +47,15 @@ export const metadata: Metadata = {
   twitter: {
     card: "summary",
   },
+  // Added to the home screen on an iPhone or iPad: opens full screen, named DiplomaHub.
+  // "default" keeps the status bar readable on every theme (black-translucent's
+  // white text would vanish on the light one).
+  appleWebApp: {
+    capable: true,
+    title: "DiplomaHub",
+    statusBarStyle: "default",
+  },
+  applicationName: "DiplomaHub",
 };
 
 const websiteJsonLd = {

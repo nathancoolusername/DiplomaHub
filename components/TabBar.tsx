@@ -15,6 +15,7 @@ import {
   LayoutGrid,
   LogIn,
   PencilLine,
+  Smartphone,
   Sparkles,
   Ticket,
   Trophy,
@@ -24,6 +25,8 @@ import {
 import { ThemeSwitcher } from "./ThemeSwitcher";
 import { useNavMyp } from "./nav-myp";
 import { useNavSignedIn } from "./nav-auth";
+import { canInstall, promptInstall, useInstallApp } from "./install-app";
+import { InstallSteps } from "./install/InstallSteps";
 
 // Phones and iPads (below lg): an app-style tab bar along the bottom in place
 // of the old menu button. Computers keep the links in the top bar.
@@ -180,6 +183,7 @@ export function TabBar() {
                 );
               })}
             </nav>
+            <InstallRow />
             <div className="mt-md flex items-center justify-between gap-md rounded-2xl border border-outline-variant bg-surface px-md py-sm">
               <span className="text-body-md text-on-surface">Theme</span>
               <ThemeSwitcher popoverAlign="right" />
@@ -246,5 +250,34 @@ export function TabBar() {
         </div>
       </nav>
     </>
+  );
+}
+
+/** "Get the app" in More: the install prompt where the browser has one, the steps where it hasn't. */
+function InstallRow() {
+  const install = useInstallApp();
+  const [steps, setSteps] = useState(false);
+  if (!canInstall(install.kind)) return null;
+  return (
+    <div className="mt-md rounded-2xl border border-outline-variant bg-surface px-md py-sm">
+      <div className="flex items-center gap-md">
+        <span className="w-9 h-9 shrink-0 rounded-xl bg-primary text-on-primary flex items-center justify-center" aria-hidden="true">
+          <Smartphone size={18} />
+        </span>
+        <span className="flex flex-col min-w-0 flex-1">
+          <span className="text-body-md font-semibold text-on-surface">Get the app</span>
+          <span className="text-label-md text-on-surface-variant">DiplomaHub on your home screen, full screen.</span>
+        </span>
+        <button
+          type="button"
+          onClick={() => (install.kind === "prompt" ? void promptInstall() : setSteps((v) => !v))}
+          aria-expanded={install.kind === "prompt" ? undefined : steps}
+          className="shrink-0 rounded-xl bg-primary text-on-primary px-md py-xs text-label-md font-semibold cursor-pointer active:translate-y-px"
+        >
+          {install.kind === "prompt" ? "Install" : steps ? "Hide" : "How"}
+        </button>
+      </div>
+      {steps && <InstallSteps kind={install.kind} className="mt-sm" />}
+    </div>
   );
 }

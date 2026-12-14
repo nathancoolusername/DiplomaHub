@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useState, useRef, useEffect } from "react";
 import { ChevronDown } from "lucide-react";
 import { DiplomaProBadge } from "@/components/DiplomaProBadge";
+import { canInstall, promptInstall, useInstallApp } from "@/components/install-app";
 
 export default function ProfileDropdown({
   display_name,
@@ -24,6 +25,8 @@ export default function ProfileDropdown({
   isAmbassador?: boolean;
 }) {
   const [isOpen, setIsOpen] = useState(false);
+  // "Install app": the browser's prompt on Chrome and Edge, the steps page elsewhere.
+  const install = useInstallApp();
   const ref = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -89,6 +92,23 @@ export default function ProfileDropdown({
           <Link href="/squads" onClick={() => setIsOpen(false)} className="block px-md py-sm text-body-lg transition-colors hover:bg-surface-container text-primary font-serif">
             Squads
           </Link>
+          {canInstall(install.kind) &&
+            (install.kind === "prompt" ? (
+              <button
+                type="button"
+                onClick={() => {
+                  setIsOpen(false);
+                  void promptInstall();
+                }}
+                className="cursor-pointer w-full text-left px-md py-sm text-body-lg transition-colors hover:bg-surface-container text-primary font-serif"
+              >
+                Install app
+              </button>
+            ) : (
+              <Link href="/app" onClick={() => setIsOpen(false)} className="block px-md py-sm text-body-lg transition-colors hover:bg-surface-container text-primary font-serif">
+                {install.kind === "mac" ? "Add to Dock" : "Install app"}
+              </Link>
+            ))}
           {isAdmin && (
             <Link href="/admin">
               <button

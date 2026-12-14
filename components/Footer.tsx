@@ -46,6 +46,13 @@ export default function Footer() {
               For MYP students
             </Link>
             <Link
+              href="/app"
+              prefetch={false}
+              className="text-on-surface-variant text-body-md hover:text-primary hover:underline"
+            >
+              Get the app
+            </Link>
+            <Link
               href="/roadmap"
               prefetch={false}
               className="text-on-surface-variant text-body-md hover:text-primary hover:underline"
