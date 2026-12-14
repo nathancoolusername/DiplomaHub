@@ -3,6 +3,8 @@
 import { useMemo, useRef, useState, useTransition } from "react";
 import { AlertTriangle, ArrowRightToLine, Check, Plus, Power, Search, Trash2, Undo2 } from "lucide-react";
 import {
+  findDeadlineAnswers,
+  getDeadlinePrompt,
   saveDeadlinePrompt,
   setDeadlinePromptActive,
   tryDeadlineAnswer,
@@ -35,10 +37,15 @@ const blank = (): DbPrompt => ({ slug: "", subject: "", text: "", fuzzy: true, d
  * through the same checks as an import and keeps answer stats. The try box
  * runs the game's own matcher on the saved prompt.
  */
-export function DeadlineEditor({ initial }: { initial: DbPrompt[] }) {
+export function DeadlineEditor({ initial, lazy = false }: { initial: DbPrompt[]; lazy?: boolean }) {
   const [prompts, setPrompts] = useState(initial);
-  const [slug, setSlug] = useState<string | null>(initial[0]?.slug ?? null);
-  const [draft, setDraft] = useState<DbPrompt | null>(initial[0] ? structuredClone(initial[0]) : null);
+  // lazy: the list came without answers; a prompt's answers load when it's opened.
+  const [loaded, setLoaded] = useState<Set<string>>(() => new Set(lazy ? [] : initial.map((p) => p.slug)));
+  const [answerHits, setAnswerHits] = useState<{ q: string; slugs: Set<string> } | null>(null);
+  const searchTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const first = lazy ? null : (initial[0] ?? null);
+  const [slug, setSlug] = useState<string | null>(first?.slug ?? null);
+  const [draft, setDraft] = useState<DbPrompt | null>(first ? structuredClone(first) : null);
   const [isNew, setIsNew] = useState(false);
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState<Filter>("all");
@@ -50,6 +57,7 @@ export function DeadlineEditor({ initial }: { initial: DbPrompt[] }) {
   if (seen !== initial) {
     setSeen(initial);
     setPrompts(initial);
+    setLoaded(new Set(lazy ? [] : initial.map((p) => p.slug)));
   }
   const saved = prompts.find((p) => p.slug === slug) ?? null;
   const dirty = isNew || (!!draft && !!saved && JSON.stringify(draft) !== JSON.stringify(saved));
@@ -59,8 +67,44 @@ export function DeadlineEditor({ initial }: { initial: DbPrompt[] }) {
     const q = query.trim().toLowerCase();
     return prompts.filter((p) =>
       (filter === "all" ? true : filter === "off" ? !p.active : p.active && !reviewed(p))
-      && (!q || p.slug.includes(q) || p.text.toLowerCase().includes(q) || p.answers.some((a) => a[0].toLowerCase().includes(q))));
-  }, [prompts, query, filter]);
+      && (!q || p.slug.includes(q) || p.text.toLowerCase().includes(q) || p.answers.some((a) => a[0].toLowerCase().includes(q))
+        || (answerHits?.q === q && answerHits.slugs.has(p.slug))));
+  }, [prompts, query, filter, answerHits]);
+
+  // Answers aren't in the list (lazy), so the search asks the server which prompts have a matching answer.
+  function search(value: string) {
+    setQuery(value);
+    if (!lazy) return;
+    if (searchTimer.current) clearTimeout(searchTimer.current);
+    const q = value.trim().toLowerCase();
+    if (q.length < 3) return setAnswerHits(null);
+    searchTimer.current = setTimeout(async () => {
+      const r = await findDeadlineAnswers(q);
+      if (r.success) setAnswerHits({ q, slugs: new Set(r.data) });
+    }, 300);
+  }
+
+  /** Shows a prompt, fetching its answers first if they aren't here yet. */
+  function show(next: DbPrompt, after?: () => void) {
+    if (loaded.has(next.slug)) {
+      setSlug(next.slug);
+      setDraft(structuredClone(next));
+      after?.();
+      return;
+    }
+    setSlug(next.slug);
+    setDraft(null);
+    start(async () => {
+      const r = await getDeadlinePrompt(next.slug);
+      if (!r.success) return setMsg({ ok: false, text: r.error });
+      const p = r.data;
+      setPrompts((ps) => ps.map((x) => (x.slug === p.slug ? p : x)));
+      setLoaded((l) => new Set(l).add(p.slug));
+      setSlug(p.slug);
+      setDraft(structuredClone(p));
+      after?.();
+    });
+  }
   const groups = useMemo(() => {
     const m = new Map<string, DbPrompt[]>();
     for (const p of visible) m.set(p.subject, [...(m.get(p.subject) ?? []), p]);
@@ -71,10 +115,9 @@ export function DeadlineEditor({ initial }: { initial: DbPrompt[] }) {
 
   function open(next: DbPrompt) {
     if (dirty && !confirm("Leave without saving your changes?")) return;
-    setSlug(next.slug);
-    setDraft(structuredClone(next));
     setIsNew(false);
     setMsg(null);
+    show(next);
   }
   function startNew() {
     if (dirty && !confirm("Leave without saving your changes?")) return;
@@ -95,12 +138,13 @@ export function DeadlineEditor({ initial }: { initial: DbPrompt[] }) {
       if (!r.success) return setMsg({ ok: false, text: r.error });
       const p = r.data.prompt;
       setPrompts((ps) => (ps.some((x) => x.slug === p.slug) ? ps.map((x) => (x.slug === p.slug ? p : x)) : [...ps, p]));
+      setLoaded((l) => new Set(l).add(p.slug));
       setIsNew(false);
       setMsg({ ok: true, text: "Saved.", warnings: r.data.warnings });
       if (opts.next) {
         const order = groups.flatMap(([, ps]) => ps);
         const after = order.slice(order.findIndex((x) => x.slug === p.slug) + 1).find((x) => x.active && !reviewed(x));
-        if (after && !r.data.warnings.length) { setSlug(after.slug); setDraft(structuredClone(after)); setMsg(null); return; }
+        if (after && !r.data.warnings.length) { setMsg(null); show(after); return; }
       }
       setSlug(p.slug);
       setDraft(structuredClone(p));
@@ -134,7 +178,7 @@ export function DeadlineEditor({ initial }: { initial: DbPrompt[] }) {
           <label className="relative">
             <span className="sr-only">Search prompts and answers</span>
             <Search size={14} className="absolute left-sm top-1/2 -translate-y-1/2 text-on-surface-variant" aria-hidden="true" />
-            <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search prompts and answers" className={`${INPUT} pl-xl`} />
+            <input value={query} onChange={(e) => search(e.target.value)} placeholder="Search prompts and answers" className={`${INPUT} pl-xl`} />
           </label>
           <div className="flex gap-xs" role="group" aria-label="Show">
             {(["all", "todo", "off"] as const).map((f) => (
@@ -156,7 +200,7 @@ export function DeadlineEditor({ initial }: { initial: DbPrompt[] }) {
                       className={`w-full text-left px-md py-xs flex items-center gap-xs text-body-md ${p.slug === slug ? "bg-primary/10" : "hover:bg-surface-container"} ${p.active ? "text-on-surface" : "text-on-surface-variant line-through"}`}>
                       <span className={`shrink-0 w-4 ${reviewed(p) ? "text-primary" : "text-transparent"}`} aria-label={reviewed(p) ? "reviewed" : undefined}><Check size={14} /></span>
                       <span className="truncate">{p.text}</span>
-                      <span className="ml-auto text-label-sm text-on-surface-variant tabular-nums">{p.answers.length}</span>
+                      {loaded.has(p.slug) && <span className="ml-auto text-label-sm text-on-surface-variant tabular-nums">{p.answers.length}</span>}
                     </button>
                   </li>
                 ))}
@@ -185,7 +229,9 @@ export function DeadlineEditor({ initial }: { initial: DbPrompt[] }) {
           onToggleActive={toggleActive}
         />
       ) : (
-        <div className="p-lg text-body-md text-on-surface-variant">The bank is empty. Upload the files below, or start a new prompt.</div>
+        <div className="p-lg text-body-md text-on-surface-variant">
+          {slug ? "Loading the answers…" : prompts.length ? "Pick a prompt on the left to see and edit its answers." : "The bank is empty. Upload the files below, or start a new prompt."}
+        </div>
       )}
     </section>
   );

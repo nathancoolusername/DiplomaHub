@@ -161,15 +161,52 @@ export async function importDeadlineBank(files: unknown, retireMissing: boolean)
   }
 }
 
-/** The whole bank, for the editor. */
-export async function getDeadlineBank(): Promise<ActionResult<DbPrompt[]>> {
+export type DeadlinePromptList = { prompts: DbPrompt[]; answers: number };
+
+/**
+ * The prompt list for the editor, WITHOUT answers or deny lists (the bank has
+ * ~180k answer rows and ~1 MB of deny forms, too much to load with the page). Each prompt's answers come with
+ * getDeadlinePrompt when it's opened. `answers` is the total count.
+ */
+export async function getDeadlinePromptList(): Promise<ActionResult<DeadlinePromptList>> {
+  const admin = await requireAdmin();
+  if (!admin) return { success: false, error: "Not authorised" };
+  const [prompts, count] = await Promise.all([
+    admin.from("dl_prompts").select("slug, subject, text, fuzzy, active, file, position, extra").order("slug"),
+    admin.from("dl_prompt_answers").select("id", { count: "estimated", head: true }),
+  ]);
+  if (prompts.error) return { success: false, error: /does not exist|schema cache/i.test(prompts.error.message) ? "Run migration 56 (Deadline) first." : prompts.error.message };
+  return {
+    success: true,
+    data: {
+      prompts: prompts.data.map((p) => ({ ...p, deny: [], extra: p.extra ?? {}, answers: [] })),
+      answers: count.count ?? 0,
+    },
+  };
+}
+
+/** One prompt with all its answers, for the editor. */
+export async function getDeadlinePrompt(slug: string): Promise<ActionResult<DbPrompt>> {
   const admin = await requireAdmin();
   if (!admin) return { success: false, error: "Not authorised" };
   try {
-    return { success: true, data: await readBank(admin) };
+    const p = await readPrompt(admin, { slug });
+    return p ? { success: true, data: withoutId(p) } : { success: false, error: "That prompt isn't in the bank." };
   } catch (e) {
     return { success: false, error: (e as Error).message };
   }
+}
+
+/** Slugs of prompts with an answer (or spelling) containing the text, for the editor's search. */
+export async function findDeadlineAnswers(text: string): Promise<ActionResult<string[]>> {
+  const admin = await requireAdmin();
+  if (!admin) return { success: false, error: "Not authorised" };
+  const q = text.trim().replace(/[%_,()\\]/g, " ").trim();
+  if (q.length < 3) return { success: true, data: [] };
+  const r = await admin.from("dl_prompt_answers").select("dl_prompts!inner(slug)").ilike("canonical", `%${q}%`).limit(500);
+  if (r.error) return { success: false, error: r.error.message };
+  const rows = r.data as unknown as { dl_prompts: { slug: string } | { slug: string }[] }[];
+  return { success: true, data: [...new Set(rows.flatMap((x) => (Array.isArray(x.dl_prompts) ? x.dl_prompts : [x.dl_prompts]).map((p) => p.slug)))] };
 }
 
 export type DeadlinePromptEdit = DbPrompt;
