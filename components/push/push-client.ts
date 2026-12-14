@@ -27,11 +27,27 @@ export function permission(): NotificationPermission {
   return typeof Notification === "undefined" ? "denied" : Notification.permission;
 }
 
+// Safari (and the installed iPhone app) only lets subscribe() ask for
+// permission as the direct result of a tap: any await before it and the tap
+// no longer counts. So the service worker is registered when the page opens
+// (prepare), and on the tap subscribe() is the first thing that runs.
+let ready: ServiceWorkerRegistration | null = null;
+let preparing: Promise<ServiceWorkerRegistration> | null = null;
+
 async function registration(): Promise<ServiceWorkerRegistration> {
   const existing = await navigator.serviceWorker.getRegistration("/");
-  if (existing) return existing;
-  await navigator.serviceWorker.register("/sw.js", { scope: "/", updateViaCache: "none" });
+  if (!existing) await navigator.serviceWorker.register("/sw.js", { scope: "/", updateViaCache: "none" });
   return navigator.serviceWorker.ready;
+}
+
+/** Registers the service worker ahead of the tap. Safe to call often. */
+export function prepare(): Promise<ServiceWorkerRegistration> | null {
+  if (pushSupport() !== "ok") return null;
+  if (!preparing) {
+    preparing = registration().then((r) => (ready = r));
+    preparing.catch(() => (preparing = null));
+  }
+  return preparing;
 }
 
 export async function currentSubscription(): Promise<PushSubscription | null> {
@@ -55,16 +71,28 @@ export function deviceName(): string {
   return isStandalone() ? `${what} app` : browser ? `${what}, ${browser}` : what;
 }
 
-/** Asks for permission (must follow a tap), subscribes, and saves this device. */
+/**
+ * Subscribes (the browser asks for permission here) and saves this device.
+ * Call it straight from a tap, before any await: see prepare().
+ */
 export async function turnOn(): Promise<{ ok: true } | { ok: false; error: string }> {
   const key = process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY;
   if (!key) return { ok: false, error: "Reminders aren't switched on for the site yet." };
   if (pushSupport() !== "ok") return { ok: false, error: "This browser can't show reminders." };
-  const asked = await Notification.requestPermission();
-  if (asked !== "granted") return { ok: false, error: asked === "denied" ? "Notifications are blocked for DiplomaHub in this browser's settings." : "No reminders, then. You can turn them on any time." };
+  const options: PushSubscriptionOptionsInit = { userVisibleOnly: true, applicationServerKey: keyBytes(key) };
+  // Still inside the tap: subscribe now if the service worker is ready (it
+  // usually is, from prepare()); otherwise wait for it and hope the browser
+  // still counts the tap.
+  const subscribing = ready ? ready.pushManager.subscribe(options) : null;
+  let sub: PushSubscription;
   try {
-    const reg = await registration();
-    const sub = (await reg.pushManager.getSubscription()) ?? (await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: keyBytes(key) }));
+    sub = await (subscribing ?? (await (prepare() ?? registration())).pushManager.subscribe(options));
+  } catch (e) {
+    if (permission() === "denied") return { ok: false, error: "Notifications are blocked for DiplomaHub in this browser's settings." };
+    console.error("push subscribe", e);
+    return { ok: false, error: `This browser wouldn't set up reminders (${errorName(e)}). Try again?` };
+  }
+  try {
     const json = sub.toJSON() as BrowserSubscription;
     const saved = await savePushDevice({ subscription: json, tz: Intl.DateTimeFormat().resolvedOptions().timeZone ?? null, device: deviceName() });
     if (!saved.success) {
@@ -73,10 +101,12 @@ export async function turnOn(): Promise<{ ok: true } | { ok: false; error: strin
     }
     return { ok: true };
   } catch (e) {
-    console.error("push subscribe", e);
-    return { ok: false, error: "This browser wouldn't set up reminders. Try again?" };
+    console.error("push save", e);
+    return { ok: false, error: `Couldn't save this device (${errorName(e)}). Try again?` };
   }
 }
+
+const errorName = (e: unknown) => (e instanceof Error ? `${e.name}: ${e.message}`.slice(0, 120) : String(e).slice(0, 120));
 
 export async function turnOff(): Promise<void> {
   const sub = await currentSubscription();

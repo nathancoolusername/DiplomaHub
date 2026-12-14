@@ -6,7 +6,7 @@ import { BellOff, BellRing, CalendarClock, Flame, Send } from "lucide-react";
 import { getReminderPrefs, sendTestReminder, setReminderPref, type ReminderKind, type ReminderPrefs } from "@/app/lib/actions/push";
 import { InstallSteps } from "@/components/install/InstallSteps";
 import { press, pressQuiet } from "@/components/design/kit";
-import { currentSubscription, permission, pushSupport, turnOff, turnOn, type PushSupport } from "./push-client";
+import { currentSubscription, permission, prepare, pushSupport, turnOff, turnOn, type PushSupport } from "./push-client";
 
 // Reminders on /reminders: this device on or off, which reminders, a test.
 
@@ -37,6 +37,7 @@ export function RemindersPanel({ signedIn }: { signedIn: boolean }) {
     // eslint-disable-next-line react-hooks/set-state-in-effect
     void refresh();
     if (!signedIn) return;
+    void prepare()?.catch(() => {});
     void getReminderPrefs().then((r) => r.success && setPrefs(r.data));
   }, [refresh, signedIn]);
 

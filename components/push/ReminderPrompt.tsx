@@ -1,9 +1,9 @@
 "use client";
 
-import { useState, useSyncExternalStore } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import { BellRing, X } from "lucide-react";
-import { permission, pushSupport, turnOn } from "./push-client";
+import { permission, prepare, pushSupport, turnOn } from "./push-client";
 
 // On the Hub, for signed-in students whose browser can get reminders and
 // who haven't said yes or no yet: "Get a reminder the evening before".
@@ -24,6 +24,11 @@ export function ReminderPrompt() {
     }
   });
   const [state, setState] = useState<"ask" | "busy" | "done" | { error: string }>("ask");
+  // Ready before the tap (Safari only allows subscribing straight from it).
+  const show = ready && !closed && !!process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY && pushSupport() === "ok" && permission() === "default";
+  useEffect(() => {
+    if (show) void prepare()?.catch(() => {});
+  }, [show]);
 
   if (!ready || closed || !process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY) return null;
   if (state === "ask" && (pushSupport() !== "ok" || permission() !== "default")) return null;
