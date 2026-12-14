@@ -1,6 +1,8 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { after } from "next/server";
+import { pushToUsers } from "@/lib/push/notify";
 import { createClient } from "../supabase/server";
 import { createAdminClient } from "../supabase/admin";
 import { cancelSignup } from "@/lib/stripe/signup";
@@ -406,6 +408,8 @@ export async function notifyWaitlistLaunch(): Promise<ActionResult<{ sent: numbe
       .from("notifications")
       .insert(to.map((user_id) => ({ user_id, actor_id: null, type: "admin_pro_upgrade", message: WAITLIST_LAUNCH_MESSAGE, link: "/pro/join" })));
     if (e3) return { success: false, error: e3.message };
+    // Like everything in the bell, also as a notification.
+    after(() => pushToUsers(to, "messages", { title: "DiplomaHub", body: WAITLIST_LAUNCH_MESSAGE, url: "/pro/join", tag: "waitlist-launch" }));
   }
   revalidatePath("/admin/waitlist");
   return { success: true, data: { sent: to.length, alreadyJoined: skipJoined.size, alreadyNotified: [...skipNotified].filter((id) => !skipJoined.has(id)).length } };
