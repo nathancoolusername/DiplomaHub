@@ -25,6 +25,10 @@ function readSeen(id: string): boolean {
   }
 }
 
+function isInstalledApp(): boolean {
+  return window.matchMedia("(display-mode: standalone)").matches || (navigator as Navigator & { standalone?: boolean }).standalone === true;
+}
+
 export function NewsToast() {
   const prefs = useViewerPrefs();
   const pathname = usePathname();
@@ -43,7 +47,9 @@ export function NewsToast() {
     dismissTurn();
   }, [id, dismissTurn]);
 
-  const onTarget = !!news && (pathname === news.href || pathname.startsWith(`${news.href}/`));
+  // "Get the app" isn't news to someone already in the installed app: counts as seen.
+  const inApp = useSyncExternalStore(noop, isInstalledApp, () => false);
+  const onTarget = !!news && (pathname === news.href || pathname.startsWith(`${news.href}/`) || (!!news.notInApp && inApp));
   useEffect(() => {
     if (show && onTarget) dismiss();
   }, [show, onTarget, dismiss]);
