@@ -1,7 +1,5 @@
 import Link from "next/link";
-import { ProTag } from "@/components/shared/ProTag";
-import { AmbassadorTag } from "@/components/shared/AmbassadorTag";
-import { StreakTag } from "@/components/shared/StreakTag";
+import { LeaderName } from "@/components/leaderboard/LeaderName";
 import { getCurrentUserId } from "@/app/lib/get-current-user";
 import { HideToggle } from "@/components/leaderboard/HideToggle";
 import { gameDay, sprintNumber } from "@/lib/flags/daily";
@@ -104,19 +102,15 @@ export async function FlagsBoard({ view, page, tabs, href }: { view: View; page:
       ) : (
         <ol className="rounded-lg bg-surface-container-lowest border border-outline-variant divide-y divide-outline-variant overflow-hidden">
           {board.rows.map((r) => (
-            <li key={`${r.rank}-${r.name}`} className={`flex items-center gap-md px-lg py-sm ${r.isMe ? "bg-primary-fixed/40" : ""}`}>
+            <li key={`${r.rank}-${r.name}`} className={`flex items-center gap-sm px-md sm:gap-md sm:px-lg py-sm ${r.isMe ? "bg-primary-fixed/40" : ""}`}>
               <span className={`w-8 h-8 shrink-0 inline-flex items-center justify-center rounded-[50%] text-label-md font-bold tabular-nums ${r.rank <= 3 ? MEDALS[r.rank - 1] : "text-on-surface-variant"}`}>
                 {r.rank}
               </span>
-              <span className="flex-1 min-w-0 truncate text-body-md font-semibold text-on-surface">
-                {r.name}
-                {r.isPro && <ProTag />}{r.isAmbassador && <AmbassadorTag />}<StreakTag days={r.streak} />
-                {r.isMe && <span className="ml-xs text-label-sm font-normal text-on-surface-variant">(you)</span>}
-              </span>
+              <LeaderName name={r.name} isPro={r.isPro} isAmbassador={r.isAmbassador} streak={r.streak} isMe={r.isMe} sub={formatTime(r.seconds)} />
               <span className="shrink-0 text-body-md font-semibold text-on-surface tabular-nums">
                 {r.correct}/{r.total}
               </span>
-              <span className="shrink-0 w-14 text-right text-body-md text-on-surface-variant tabular-nums">{formatTime(r.seconds)}</span>
+              <span className="hidden sm:inline shrink-0 w-14 text-right text-body-md text-on-surface-variant tabular-nums">{formatTime(r.seconds)}</span>
             </li>
           ))}
         </ol>

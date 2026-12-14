@@ -92,6 +92,9 @@ export default function ProfileDropdown({
           <Link href="/squads" onClick={() => setIsOpen(false)} className="block px-md py-sm text-body-lg transition-colors hover:bg-surface-container text-primary font-serif">
             Squads
           </Link>
+          <Link href="/reminders" onClick={() => setIsOpen(false)} className="block px-md py-sm text-body-lg transition-colors hover:bg-surface-container text-primary font-serif">
+            Reminders
+          </Link>
           {canInstall(install.kind) &&
             (install.kind === "prompt" ? (
               <button

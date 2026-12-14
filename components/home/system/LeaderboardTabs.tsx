@@ -1,12 +1,10 @@
 "use client";
 
 import { useState } from "react";
+import { LeaderName } from "@/components/leaderboard/LeaderName";
 import { useSeen } from "@/components/home/marked/useSeen";
 import Link from "next/link";
 import { Avatar } from "@/components/avatar";
-import { ProTag } from "@/components/shared/ProTag";
-import { AmbassadorTag } from "@/components/shared/AmbassadorTag";
-import { StreakTag } from "@/components/shared/StreakTag";
 import type { HomeBoard } from "@/lib/marketing/home-leaderboard";
 
 const MEDALS = ["bg-[#f5c542] text-[#3d2e00]", "bg-[#c9d1dc] text-[#25303d]", "bg-[#d99a5b] text-[#3a2105]"];
@@ -53,7 +51,7 @@ export function LeaderboardTabs({ boards }: { boards: HomeBoard[] }) {
           {board.rows.map((r, i) => (
             <li
               key={`${board.id}-${r.rank}-${r.userId ?? r.name}`}
-              className={`dm-motion flex items-center gap-md px-lg py-sm transition-[opacity,transform] duration-500 ease-out ${seen ? "opacity-100 translate-x-0" : "opacity-0 translate-x-4"}`}
+              className={`dm-motion flex items-center gap-sm px-md sm:gap-md sm:px-lg py-sm transition-[opacity,transform] duration-500 ease-out ${seen ? "opacity-100 translate-x-0" : "opacity-0 translate-x-4"}`}
               style={{ transitionDelay: `${150 + i * 90}ms` }}
             >
               <span
@@ -64,18 +62,7 @@ export function LeaderboardTabs({ boards }: { boards: HomeBoard[] }) {
                 {r.rank}
               </span>
               <Avatar src={r.avatarUrl} name={r.name} size={32} />
-              <span className="flex-1 min-w-0 truncate text-body-md font-semibold text-on-surface">
-                {r.userId ? (
-                  <Link href={`/profile/${r.userId}`} prefetch={false} className="hover:text-primary">
-                    {r.name}
-                  </Link>
-                ) : (
-                  r.name
-                )}
-                {r.isPro && <ProTag />}
-                {r.isAmbassador && <AmbassadorTag />}
-                <StreakTag days={r.streak} />
-              </span>
+              <LeaderName name={r.name} href={r.userId ? `/profile/${r.userId}` : null} prefetch={false} isPro={r.isPro} isAmbassador={r.isAmbassador} streak={r.streak} />
               <span className="shrink-0 flex flex-col items-end leading-tight">
                 <span className="text-body-md font-semibold text-on-surface tabular-nums">{r.value}</span>
                 {r.sub && <span className="text-label-sm text-on-surface-variant tabular-nums">{r.sub}</span>}

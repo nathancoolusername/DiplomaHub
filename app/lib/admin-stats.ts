@@ -395,3 +395,21 @@ export async function getAdminBandNumbers(): Promise<AdminBandNumbers | null> {
     return null;
   }
 }
+
+/** Admin → App: the installed app (opens per device a day) and reminders (migration 20270124120000). */
+export type AppStats = {
+  devices_today: number;
+  people_today: number;
+  devices_7d: number;
+  people_7d: number;
+  devices_30d: number;
+  people_30d: number;
+  devices_ever: number;
+  platforms: Labelled[];
+  series: DayPoint[];
+  reminder_people: number;
+  reminder_devices: number;
+  reminders_off: { deadlines: number; streak: number };
+  sent: { label: "deadlines" | "streak"; today: number; week: number; range: number }[];
+};
+export const getAppStats = (days: number) => call<AppStats>("admin_app_stats", days);

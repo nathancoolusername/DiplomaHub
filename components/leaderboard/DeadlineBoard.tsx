@@ -1,7 +1,5 @@
 import Link from "next/link";
-import { ProTag } from "@/components/shared/ProTag";
-import { AmbassadorTag } from "@/components/shared/AmbassadorTag";
-import { StreakTag } from "@/components/shared/StreakTag";
+import { LeaderName } from "@/components/leaderboard/LeaderName";
 import { getCurrentUserId } from "@/app/lib/get-current-user";
 import { Avatar } from "@/components/avatar";
 import { HideToggle } from "@/components/leaderboard/HideToggle";
@@ -64,16 +62,22 @@ export async function DeadlineBoard({ view, tabs, href }: { view: "week" | "all"
       ) : (
         <ol className="rounded-lg bg-surface-container-lowest border border-outline-variant divide-y divide-outline-variant overflow-hidden">
           {rows.map((r) => (
-            <li key={r.userId} className={`flex items-center gap-md px-lg py-sm ${r.userId === userId ? "bg-primary-fixed/40" : ""}`}>
+            <li key={r.userId} className={`flex items-center gap-sm px-md sm:gap-md sm:px-lg py-sm ${r.userId === userId ? "bg-primary-fixed/40" : ""}`}>
               <span className={`w-8 h-8 shrink-0 inline-flex items-center justify-center rounded-[50%] text-label-md font-bold tabular-nums ${r.rank <= 3 ? MEDALS[r.rank - 1] : "text-on-surface-variant"}`}>
                 {r.rank}
               </span>
               <Avatar src={r.avatarUrl} name={r.displayName} size={32} />
-              <Link href={`/profile/${r.userId}`} className="flex-1 min-w-0 truncate text-body-md font-semibold text-on-surface hover:text-primary">
-                {r.displayName}{r.isPro && <ProTag />}{r.isAmbassador && <AmbassadorTag />}<StreakTag days={r.streak} />{r.userId === userId && <span className="ml-xs text-label-sm font-normal text-on-surface-variant">(you)</span>}
-              </Link>
+              <LeaderName
+                name={r.displayName}
+                href={`/profile/${r.userId}`}
+                isPro={r.isPro}
+                isAmbassador={r.isAmbassador}
+                streak={r.streak}
+                isMe={r.userId === userId}
+                sub={`${r.games} game${r.games === 1 ? "" : "s"}`}
+              />
               <span className="shrink-0 text-body-md font-semibold text-on-surface tabular-nums">🏆 {r.wins}</span>
-              <span className="shrink-0 w-20 text-right text-label-md text-on-surface-variant tabular-nums">{r.games} game{r.games === 1 ? "" : "s"}</span>
+              <span className="hidden sm:inline shrink-0 w-20 text-right text-label-md text-on-surface-variant tabular-nums">{r.games} game{r.games === 1 ? "" : "s"}</span>
             </li>
           ))}
         </ol>
