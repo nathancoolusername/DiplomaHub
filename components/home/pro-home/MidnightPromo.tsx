@@ -54,7 +54,7 @@ export function MidnightPromo({ isPro: viewerIsPro }: { isPro: boolean }) {
     // shows the Midnight look whatever theme is active.
     <section
       data-theme="midnight"
-      className="midnight-surface relative overflow-hidden rounded-lg p-lg flex flex-wrap items-center gap-md text-on-surface"
+      className="rise midnight-surface relative overflow-hidden rounded-lg p-lg flex flex-wrap items-center gap-md text-on-surface"
       aria-labelledby="midnight-promo"
     >
       <div className="flex-1 min-w-60 flex flex-col gap-xs">

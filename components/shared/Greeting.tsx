@@ -31,8 +31,16 @@ export function Greeting({
 
   return (
     <h1 className={`${pageTitle} ${className}`}>
-      {/* Invisible placeholder keeps the height until the local time is known. */}
-      {text ?? <span className="invisible">Good afternoon, {firstName}</span>}
+      {/* Invisible placeholder keeps the height until the local time is known;
+          then the greeting rises in whole (the time one only: the practice
+          line is there from the start). */}
+      {text === null ? (
+        <span className="invisible">Good afternoon, {firstName}</span>
+      ) : variant === "time" ? (
+        <span className="rise inline-block">{text}</span>
+      ) : (
+        text
+      )}
     </h1>
   );
 }

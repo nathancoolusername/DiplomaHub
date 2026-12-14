@@ -26,7 +26,9 @@ export default async function Dashboard() {
       {/* Streams in: Home never waits for the admin numbers. */}
       {isAdmin(userId) && (
         <Suspense fallback={<AdminHomeBandSkeleton />}>
-          <AdminHomeBand />
+          <div className="rise">
+            <AdminHomeBand />
+          </div>
         </Suspense>
       )}
       <SignedInHome />

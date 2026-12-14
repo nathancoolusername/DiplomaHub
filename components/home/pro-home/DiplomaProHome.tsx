@@ -28,6 +28,7 @@ import { AmbassadorHomeCard } from "./AmbassadorHomeCard";
 import { HomeNudge } from "./HomeNudge";
 import { OnboardingGate } from "@/components/onboarding/OnboardingGate";
 import { DeskNotes } from "@/components/desk-notes/DeskNotes";
+import { Bone } from "@/components/shared/Skeleton";
 import { MypHomeCard } from "@/components/myp/MypHomeCard";
 import { kicker, press, pressQuiet, sm } from "@/components/design/kit";
 
@@ -94,15 +95,25 @@ async function HomeLower({ lower, hintPending }: { lower: ReturnType<typeof load
   );
 }
 
-/** Keeps the page's height while HomeLower loads, so nothing below jumps much. */
+/**
+ * Shaped like HomeLower (carousel, With friends, codes), so the page keeps
+ * its height while it loads and nothing below jumps when it lands.
+ */
 function HomeLowerSkeleton() {
   return (
     <div aria-hidden="true" className="flex flex-col gap-xl">
-      <div className="h-56 rounded-xl border border-outline-variant bg-surface-container-lowest animate-pulse" />
-      <div className="grid gap-md lg:grid-cols-2">
-        <div className="h-40 rounded-xl border border-outline-variant bg-surface-container-lowest animate-pulse" />
-        <div className="h-40 rounded-xl border border-outline-variant bg-surface-container-lowest animate-pulse" />
+      <div className="flex flex-col gap-md">
+        <Bone className="h-7 w-52" />
+        <Bone sheet className="h-56" />
       </div>
+      <div className="flex flex-col gap-md">
+        <Bone className="h-4 w-24" />
+        <div className="grid gap-md lg:grid-cols-2">
+          <Bone sheet className="h-40" />
+          <Bone sheet className="h-40" />
+        </div>
+      </div>
+      <Bone sheet className="h-24" />
     </div>
   );
 }
@@ -180,8 +191,11 @@ export async function DiplomaProHome({
         <ReviewCard isPro={viewer.isPro} freeLeft={freeReviews?.open ? freeReviews.left : 0} hasProjects={reviewProjects > 0} />
         <GamesCard />
 
+        {/* The wrappers' `rise` brings each streamed part up as it lands (as on the signed-out homepage). */}
         <Suspense fallback={<HomeLowerSkeleton />}>
-          <HomeLower lower={data.lower} hintPending={hints.includes("strength-map")} />
+          <div className="rise flex flex-col gap-xl">
+            <HomeLower lower={data.lower} hintPending={hints.includes("strength-map")} />
+          </div>
         </Suspense>
 
         {/* Everything else, quieter: Pro, seasonal cards, ambassadors. */}
@@ -192,7 +206,10 @@ export async function DiplomaProHome({
           <ProNudge spot="home" title="DiplomaPro: your IA marked like a moderator would" body="Plus Bro on every page for hints, practice built for you and your weeks planned." />
           <WrappedHomeCard />
           <Suspense fallback={null}>
-            <AmbassadorHomeCard />
+            {/* empty:hidden: no gap left behind for everyone who isn't an ambassador. */}
+            <div className="rise empty:hidden">
+              <AmbassadorHomeCard />
+            </div>
           </Suspense>
           <MidnightPromo isPro={viewer.isPro} />
         </section>
@@ -203,7 +220,9 @@ export async function DiplomaProHome({
         <div className="max-w-[1200px] mx-auto w-full">
           {/* Its own query: streamed, so it doesn't wait for (or hold up) the rest. */}
           <Suspense fallback={<div aria-hidden="true" className="h-72" />}>
-            <DashboardResources hubSubjects={hubSubjects} />
+            <div className="rise">
+              <DashboardResources hubSubjects={hubSubjects} />
+            </div>
           </Suspense>
         </div>
       </div>

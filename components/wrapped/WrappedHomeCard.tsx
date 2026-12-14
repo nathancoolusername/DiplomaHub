@@ -15,7 +15,7 @@ export function WrappedHomeCard() {
   return (
     <Link
       href={`/wrapped?year=${y}`}
-      className="group relative overflow-hidden flex items-center gap-md rounded-2xl bg-[#1a1446] text-white px-lg py-md hover:ring-2 hover:ring-[#c6ff3d]"
+      className="rise group relative overflow-hidden flex items-center gap-md rounded-2xl bg-[#1a1446] text-white px-lg py-md hover:ring-2 hover:ring-[#c6ff3d]"
     >
       <span className="absolute -right-10 -top-10 w-40 h-40 rounded-full bg-[#6d4bff] opacity-50 blur-2xl" aria-hidden="true" />
       <span className="relative w-11 h-11 shrink-0 rounded-2xl bg-[#c6ff3d] text-[#1a1446] flex items-center justify-center" aria-hidden="true">
