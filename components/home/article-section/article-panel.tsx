@@ -1,6 +1,6 @@
 import { Download, FileText } from "lucide-react";
 import type { Resource } from "@/app/lib/types";
-import { SubjectTags, ResourceTypeTag } from "@/components/pills";
+import { SubjectTags, ResourceTypeTag, LevelTagPill } from "@/components/pills";
 import { DownloadButton } from "@/components/resources/DownloadButton";
 import { LikeButton } from "@/components/likeButton";
 import { SaveButton } from "@/components/saveButton";
@@ -29,6 +29,7 @@ export default function Panel({ resource }: Props) {
               <FileText size={30} />{" "}
               <div className="flex flex-row flex-wrap gap-sm">
                 {SubjectTags[resource.subject_tag]}{" "}
+                <LevelTagPill level={resource.level_tag} />
                 {ResourceTypeTag[resource.type_tag]}
               </div>
             </div>

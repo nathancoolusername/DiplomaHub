@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import { allSubjects } from "@/lib/catalog";
 import { IA_SUBJECTS } from "@/lib/review/labels";
 import { NewProjectForm } from "@/components/review/NewProjectForm";
+import { ChangeSubjects } from "@/components/practice/overview/ChangeSubjects";
 
 export const metadata: Metadata = { title: "New project (demo)", robots: { index: false } };
 
@@ -27,7 +28,19 @@ export default function NewProjectDemoPage() {
   return (
     <div className="max-w-[720px] mx-auto px-md py-xl flex flex-col gap-lg">
       <h1 className="font-serif font-bold text-headline-lg text-on-surface">New project</h1>
-      <NewProjectForm subjects={subjects} />
+      <NewProjectForm
+        subjects={subjects}
+        changeSubjects={
+          <ChangeSubjects
+            key="change-subjects"
+            label="Change your subjects"
+            catalog={allSubjects()}
+            core={allSubjects()
+              .filter((s) => s.id in MINE)
+              .map((s) => ({ subject: s, level: MINE[s.id], levelSet: true, isCore: true }))}
+          />
+        }
+      />
     </div>
   );
 }

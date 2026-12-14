@@ -92,6 +92,16 @@ export const SUBJECT_TAG_GROUPS: SubjectTagGroup[] = [
   },
 ];
 
+/** HL/SL on a resource (resources.level_tag, migration 20270120120000). */
+export const LEVEL_TAGS = ["HL", "SL", "HL & SL"] as const;
+export type LevelTag = (typeof LEVEL_TAGS)[number];
+
+/** Core and general tags (TOK, EE, CAS, General) have no HL or SL. */
+const NO_LEVEL_TAGS = new Set(["TOK", "EE", "CAS", "General"]);
+export function tagHasLevels(tag: string): boolean {
+  return !!tag && !NO_LEVEL_TAGS.has(tag);
+}
+
 /** Every tag, in picker order. */
 export const ALL_SUBJECT_TAGS: string[] = SUBJECT_TAG_GROUPS.flatMap((g) => g.tags.map((x) => x.tag));
 

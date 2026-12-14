@@ -215,6 +215,8 @@ async function codeProblem(admin: ReturnType<typeof createAdminClient>, code: st
   if (clash) return "That code is already a student's invite code. Pick another.";
   const { data: taken } = await admin.from("ambassadors").select("user_id").eq("code", code).neq("user_id", userId).maybeSingle();
   if (taken) return "Another ambassador has that code.";
+  const { data: extra } = await admin.from("ambassador_codes").select("ambassador_id").eq("code", code).maybeSingle();
+  if (extra) return extra.ambassador_id === userId ? "That's already one of their extra codes." : "Another ambassador has that code.";
   return null;
 }
 

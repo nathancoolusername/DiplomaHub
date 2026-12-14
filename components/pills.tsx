@@ -27,6 +27,16 @@ function subjectPill(tag: string, active: boolean): JSX.Element {
 export const SubjectTags: Record<string, JSX.Element> = Object.fromEntries(BROWSE_SUBJECT_TAGS.map((tag) => [tag, subjectPill(tag, false)]));
 export const ActiveSubjectTags: Record<string, JSX.Element> = Object.fromEntries(BROWSE_SUBJECT_TAGS.map((tag) => [tag, subjectPill(tag, true)]));
 
+/** A resource's HL/SL (resources.level_tag), next to its subject pill. Nothing when it isn't set. */
+export function LevelTagPill({ level }: { level: string | null | undefined }) {
+  if (!level) return null;
+  return (
+    <span className="px-md py-sm rounded-xl text-label-md font-bold border border-outline-variant text-on-surface" title={level === "HL & SL" ? "For HL and SL" : `For ${level}`}>
+      {level}
+    </span>
+  );
+}
+
 export const ResourceTypeTag: Record<string, JSX.Element> = {
   "Exemplar - IA": (
     <span

@@ -1,19 +1,20 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { getCurrentUserId } from "@/app/lib/get-current-user";
-import { getUserSubjects } from "@/lib/data";
+import { getAllSubjects, getUserSubjects } from "@/lib/data";
 import { getReviewAccess } from "@/lib/data/supabase/reviews";
 import { allSubjects } from "@/lib/catalog";
 import { IA_SUBJECTS } from "@/lib/review/labels";
 import { links } from "@/lib/practice/links";
 import { NewProjectForm } from "@/components/review/NewProjectForm";
+import { ChangeSubjects } from "@/components/practice/overview/ChangeSubjects";
 
 export const metadata: Metadata = { title: "New coursework project", robots: { index: false } };
 
 export default async function NewReviewProjectPage() {
   if (!(await getCurrentUserId())) redirect("/login?next=/review/new");
   if (!(await getReviewAccess().catch(() => null))?.canStart) redirect(links.plans()); // Pro, or a free review left
-  const userSubjects = await getUserSubjects();
+  const [userSubjects, catalog] = await Promise.all([getUserSubjects(), getAllSubjects()]);
   const mine = userSubjects.map((s) => s.subject.id as string);
   const levels = Object.fromEntries(userSubjects.filter((s) => s.levelSet).map((s) => [s.subject.id as string, s.level]));
   // The student's subjects first, then the rest.
@@ -28,7 +29,10 @@ export default async function NewReviewProjectPage() {
         <h1 className="font-semibold tracking-[-0.02em] text-headline-lg text-on-surface">New project</h1>
         <p className="text-body-md text-on-surface-variant">One project per piece of coursework. You&apos;ll upload drafts to it next.</p>
       </header>
-      <NewProjectForm subjects={subjects} />
+      <NewProjectForm
+        subjects={subjects}
+        changeSubjects={<ChangeSubjects key="change-subjects" core={userSubjects.filter((s) => s.isCore)} catalog={catalog} label={userSubjects.some((s) => s.isCore) ? "Change your subjects" : "Add your subjects"} />}
+      />
     </div>
     </div>
   );
