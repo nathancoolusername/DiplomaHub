@@ -49,14 +49,25 @@ export async function pushToUsers(userIds: string[], kind: InstantKind, message:
   }
 }
 
-/** The push for a bell notification (createNotification): which kind, and what it says. */
+/** The title an admin's bell alert gets on the lock screen. */
+function adminTitle(message: string, link: string): string {
+  if (/^New ambassador application/i.test(message)) return "New ambassador application";
+  if (link.startsWith("/admin/ambassadors#messages")) return "Ambassador message";
+  return "DiplomaHub admin";
+}
+
+/**
+ * The push for a bell notification (createNotification): every bell
+ * notification is also pushed. Which kind (for the switches), and what it says.
+ */
 export function bellPush(type: string, message: string, link: string, ambassadorThread: string): { kind: InstantKind; message: PushMessage } {
   const fromUs = type.startsWith("admin_");
+  const forAdmin = link.startsWith("/admin");
   return {
     kind: fromUs ? "messages" : "activity",
     message: {
-      title: link === ambassadorThread ? "Message from Nathan" : fromUs ? "DiplomaHub" : "On your posts",
-      body: message,
+      title: forAdmin ? adminTitle(message, link) : link === ambassadorThread ? "Message from Nathan" : fromUs ? "DiplomaHub" : "On your posts",
+      body: forAdmin ? message.replace(/^New ambassador application:\s*/i, "") : message,
       url: link.startsWith("/") ? link : "/",
       tag: fromUs ? `message-${Date.now()}` : "activity",
     },
