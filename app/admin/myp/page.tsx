@@ -100,7 +100,7 @@ export default async function AdminMypPage() {
                 {m.list.map((s) => (
                   <tr key={s.id} className="border-t border-outline-variant">
                     <td className="py-xs pr-md">
-                      <Link href={`/admin/activity?u=${s.id}`} className="font-semibold text-on-surface hover:text-primary">
+                      <Link href={`/admin/activity?range=30&u=${s.id}`} className="font-semibold text-on-surface hover:text-primary">
                         {s.name}
                       </Link>
                     </td>

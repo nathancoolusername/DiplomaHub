@@ -1,13 +1,20 @@
 import Link from "next/link";
 import { FEATURES, getActivityList, getPersonActivity, type ActivePerson, type FeatureKey } from "@/app/lib/admin-activity";
-import { parseRange } from "@/app/lib/admin-stats";
-import { Empty, PageHeader, Panel, RangeSelect, StatCard, StatGrid, StatsError } from "@/components/admin/ui";
+import { Empty, PageHeader, Panel, StatCard, StatGrid, StatsError } from "@/components/admin/ui";
 import { AmbassadorTag } from "@/components/shared/AmbassadorTag";
 
 type Props = { searchParams: Promise<{ range?: string; u?: string; f?: string; q?: string }> };
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const SHOWN = 150;
+// Today is the default; 1 = since midnight today.
+const PERIODS = [
+  { days: 1, param: null, label: "Today" },
+  { days: 7, param: "7", label: "Week" },
+  { days: 30, param: "30", label: "Month" },
+  { days: 90, param: "90", label: "90 days" },
+] as const;
+type Period = (typeof PERIODS)[number];
 const FILTERS = [
   { key: "all", label: "Everyone" },
   { key: "ambassadors", label: "Ambassadors" },
@@ -23,7 +30,10 @@ const total = (p: ActivePerson) => Object.values(p.counts).reduce((n, c) => n + 
 // ?u=<id> opens one student's last 30 days and timeline.
 export default async function AdminActivityPage({ searchParams }: Props) {
   const sp = await searchParams;
-  const range = parseRange(sp.range);
+  const period: Period = PERIODS.find((p) => p.param !== null && p.param === sp.range) ?? PERIODS[0];
+  const range = period.days;
+  const isToday = range === 1;
+  const inRange = isToday ? "today" : `in the last ${range} days`;
   const filter = FILTERS.some((f) => f.key === sp.f) ? (sp.f as (typeof FILTERS)[number]["key"]) : "all";
   const q = (sp.q ?? "").trim().toLowerCase().slice(0, 80);
   const selected = sp.u && UUID.test(sp.u) ? sp.u : null;
@@ -47,7 +57,7 @@ export default async function AdminActivityPage({ searchParams }: Props) {
   const { people, today, active7d, active30d, missing } = list.data;
   const link = (extra: Record<string, string | null>) => {
     const p = new URLSearchParams();
-    if (range !== 30) p.set("range", String(range));
+    if (period.param) p.set("range", period.param);
     if (filter !== "all") p.set("f", filter);
     if (q) p.set("q", q);
     for (const [k, v] of Object.entries(extra)) if (v === null) p.delete(k);
@@ -63,6 +73,8 @@ export default async function AdminActivityPage({ searchParams }: Props) {
     if (q && !p.name.toLowerCase().includes(q) && !p.email.toLowerCase().includes(q)) return false;
     return true;
   });
+  // Today everyone has 1 day at most, so most done comes first.
+  if (isToday) filtered.sort((a, b) => total(b) - total(a) || b.daysActive - a.daysActive);
   const usedBy = (k: FeatureKey) => people.filter((p) => p.counts[k] > 0).length;
 
   return (
@@ -73,7 +85,11 @@ export default async function AdminActivityPage({ searchParams }: Props) {
         <StatCard accent label="Active today" value={today} />
         <StatCard label="Active this week" value={active7d} hint="opened the site in the last 7 days" />
         <StatCard label="Active this month" value={active30d} hint="in the last 30 days" />
-        <StatCard label={`Did something (${range}d)`} value={people.filter((p) => total(p) > 0).length} hint={`of ${people.length} active in ${range} days`} />
+        <StatCard
+          label={isToday ? "Did something today" : `Did something (${range}d)`}
+          value={people.filter((p) => total(p) > 0).length}
+          hint={`of ${people.length} active ${inRange}`}
+        />
       </StatGrid>
 
       {person && person.ok && person.data && (
@@ -110,7 +126,7 @@ export default async function AdminActivityPage({ searchParams }: Props) {
           <FeatureChips counts={person.data.person.counts} />
 
           {person.data.events.length === 0 ? (
-            <Empty>Nothing in the last {range} days.</Empty>
+            <Empty>Nothing {inRange}.</Empty>
           ) : (
             <ol className="flex flex-col divide-y divide-outline-variant rounded-xl border border-outline-variant">
               {person.data.events.map((e, i) => (
@@ -131,7 +147,7 @@ export default async function AdminActivityPage({ searchParams }: Props) {
       )}
       {person && person.ok && !person.data && <Empty>That account doesn&apos;t exist anymore.</Empty>}
 
-      <Panel title="What people use" description={`How many of the ${people.length} students active in the last ${range} days used each part.`}>
+      <Panel title="What people use" description={`How many of the ${people.length} students active ${inRange} used each part.`}>
         <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-sm">
           {FEATURES.map((f) => (
             <div key={f.key} className="rounded-xl bg-surface-container-low px-md py-sm min-w-0">
@@ -146,9 +162,27 @@ export default async function AdminActivityPage({ searchParams }: Props) {
         {missing.length > 0 && <p className="text-label-sm text-on-surface-variant">Couldn&apos;t read: {missing.join(", ")}.</p>}
       </Panel>
 
-      <Panel title="People" description="Most active first: days on DiplomaHub, then how much they did. The numbers are things done in the range (sets finished, Hub items added, questions to Bro…).">
+      <Panel
+        title={isToday ? "On today" : "People"}
+        description={
+          isToday
+            ? "Everyone who opened DiplomaHub or did something today (since midnight UTC), most done first. Switch to Week or Month for the most active over longer."
+            : `Most active first: days on DiplomaHub, then how much they did. The numbers are things done ${inRange} (sets finished, Hub items added, questions to Bro…).`
+        }
+      >
         <div className="flex flex-wrap items-center gap-sm">
-          <RangeSelect basePath="/admin/activity" range={range} />
+          <nav aria-label="Time range" className="inline-flex flex-wrap rounded-full border border-outline-variant bg-surface-container-lowest p-0.5">
+            {PERIODS.map((pr) => (
+              <Link
+                key={pr.label}
+                href={link({ range: pr.param, u: null })}
+                aria-current={pr.days === range ? "true" : undefined}
+                className={`rounded-full px-md py-1 text-label-md font-semibold ${pr.days === range ? "bg-primary text-on-primary" : "text-on-surface-variant hover:text-primary"}`}
+              >
+                {pr.label}
+              </Link>
+            ))}
+          </nav>
           <nav aria-label="Filter" className="inline-flex flex-wrap rounded-full border border-outline-variant bg-surface-container-lowest p-0.5">
             {FILTERS.map((f) => (
               <Link
@@ -162,7 +196,7 @@ export default async function AdminActivityPage({ searchParams }: Props) {
             ))}
           </nav>
           <form action="/admin/activity" method="get" className="flex gap-xs ml-auto min-w-0">
-            {range !== 30 && <input type="hidden" name="range" value={range} />}
+            {period.param && <input type="hidden" name="range" value={period.param} />}
             {filter !== "all" && <input type="hidden" name="f" value={filter} />}
             <input
               name="q"
@@ -193,9 +227,17 @@ export default async function AdminActivityPage({ searchParams }: Props) {
                     <p className="text-label-sm text-on-surface-variant break-all">{p.email}</p>
                   </div>
                   <p className="text-label-md text-right text-on-surface-variant">
-                    <span className="font-semibold text-on-surface tabular-nums">{p.daysActive}</span> of {range} days
-                    <br />
-                    {p.lastSeen ? `last on ${dateFmt(p.lastSeen)}` : "no visit recorded"}
+                    {isToday ? (
+                      <>
+                        <span className="font-semibold text-on-surface tabular-nums">{total(p)}</span> thing{total(p) === 1 ? "" : "s"} done today
+                      </>
+                    ) : (
+                      <>
+                        <span className="font-semibold text-on-surface tabular-nums">{p.daysActive}</span> of {range} days
+                        <br />
+                        {p.lastSeen ? `last on ${dateFmt(p.lastSeen)}` : "no visit recorded"}
+                      </>
+                    )}
                   </p>
                 </div>
                 <FeatureChips counts={p.counts} />
