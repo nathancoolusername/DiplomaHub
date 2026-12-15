@@ -92,7 +92,7 @@ function LevelToggle({ id, name, level, onChange }: { id: string; name: string; 
 }
 
 /**
- * `max` subjects to pick (6 for the diploma, 1 for an extra class). With
+ * `min` to `max` subjects to pick (6 to 8 for the diploma, 1 for an extra class). With
  * `levels`, each picked pill gets HL / SL on it.
  */
 export function SubjectPicker({
@@ -100,6 +100,7 @@ export function SubjectPicker({
   value,
   onChange,
   max,
+  min = max,
   exclude = [],
   levels = true,
   practiceIds = null,
@@ -108,6 +109,8 @@ export function SubjectPicker({
   value: SubjectPick[];
   onChange: (next: SubjectPick[]) => void;
   max: number;
+  /** How many they need at least, for the count at the bottom (default: `max`). */
+  min?: number;
   /** Subjects that can't be picked here (e.g. already taken). */
   exclude?: SubjectId[];
   levels?: boolean;
@@ -231,14 +234,14 @@ export function SubjectPicker({
             Add
           </button>
         </form>
-        <p className="text-[11px] text-on-surface-variant">Your own subjects count towards your six but have no practice questions yet.</p>
+        <p className="text-[11px] text-on-surface-variant">Your own subjects count as one of your subjects but have no practice questions yet.</p>
       </div>
 
       {max > 1 && (
         <p className="text-label-sm text-on-surface-variant">
-          {value.length} of {max} subjects selected
+          {value.length < min ? `${value.length} of ${min}` : value.length} subjects selected
           {levels && value.length > 0 ? ` (${hl} HL, ${value.length - hl} SL)` : ""}
-          {atCap ? " — unselect one to pick a different subject." : "."} TOK, EE and CAS are included for everyone.
+          {atCap ? ". That's the most you can pick: unselect one to pick a different subject." : value.length >= min ? `. Taking more? You can pick up to ${max}.` : "."} TOK, EE and CAS are included for everyone.
         </p>
       )}
     </div>

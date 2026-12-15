@@ -588,7 +588,7 @@ const lvl = (v: unknown): Lvl | null => (v === "HL" || v === "SL" ? v : null);
 /**
  * propose_settings: checks each change against their account and returns a
  * card; nothing changes until they tap Apply. Theme, exam session, HL/SL,
- * extra classes, swapping one of the six subjects, the public Pro badge.
+ * extra classes, swapping one of their main subjects, the public Pro badge.
  */
 export async function runProposeSettings(input: Record<string, unknown>): Promise<Result<SettingsCard>> {
   const [mine, sessions, session, theme, pro] = await Promise.all([getUserSubjects(), getExamSessions(), getExamSession(), getThemePreference(), getProStatus()]);
@@ -623,15 +623,15 @@ export async function runProposeSettings(input: Record<string, unknown>): Promis
   for (const id of Array.isArray(input.remove_classes) ? (input.remove_classes as unknown[]).slice(0, 4) : []) {
     const u = mine.find((x) => x.subject.id === id);
     if (!u) return { ok: false, reason: `They don't take ${String(id)}.` };
-    if (u.isCore) return { ok: false, reason: `${u.subject.shortName} is one of their six subjects: swap it for another instead (swap_core).` };
+    if (u.isCore) return { ok: false, reason: `${u.subject.shortName} is one of their main subjects: swap it for another instead (swap_core).` };
     ops.push({ op: "remove_class", subjectId: u.subject.id, label: "Extra class", before: u.subject.shortName, after: "Removed" });
   }
   for (const r of Array.isArray(input.swap_core) ? (input.swap_core as Record<string, unknown>[]).slice(0, 3) : []) {
     const from = mine.find((x) => x.subject.id === r.from && x.isCore);
     const to = all.find((x) => x.id === r.to);
-    if (!from) return { ok: false, reason: `${String(r.from)} isn't one of their six subjects.` };
+    if (!from) return { ok: false, reason: `${String(r.from)} isn't one of their main subjects.` };
     if (!to) return { ok: false, reason: `Unknown subject ${String(r.to)}.` };
-    if (mine.some((x) => x.isCore && x.subject.id === to.id)) return { ok: false, reason: `${to.shortName} is already one of their six.` };
+    if (mine.some((x) => x.isCore && x.subject.id === to.id)) return { ok: false, reason: `${to.shortName} is already one of their main subjects.` };
     const level = lvl(r.level) ?? from.level;
     ops.push({ op: "swap_core", from: from.subject.id, to: to.id, level, label: "Subject", before: `${from.subject.shortName} ${from.level}`, after: `${to.shortName} ${level}` });
   }
@@ -642,6 +642,6 @@ export async function runProposeSettings(input: Record<string, unknown>): Promis
   return {
     ok: true,
     card: { type: "settings", status: "proposed", ops },
-    note: `Shown as a card with an "Apply" button. Nothing changes until they tap it, so don't say it's done.${ops.some((o) => o.op === "swap_core") ? " Swapping a subject keeps their practice history; the old subject just leaves their six." : ""}`,
+    note: `Shown as a card with an "Apply" button. Nothing changes until they tap it, so don't say it's done.${ops.some((o) => o.op === "swap_core") ? " Swapping a subject keeps their practice history; the old subject just leaves their main subjects." : ""}`,
   };
 }

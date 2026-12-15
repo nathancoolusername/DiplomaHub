@@ -18,7 +18,7 @@ import { CodesLink } from "@/components/codes/CodesLink";
 import { kicker, pressQuiet, sm } from "@/components/design/kit";
 import "@/components/design/desk.css";
 
-// Practice: usage at the top, unfinished sets, the six subjects, strength maps, extra classes, past sets.
+// Practice: usage at the top, unfinished sets, their subjects, strength maps, extra classes, past sets.
 export default async function PracticePage({ searchParams }: { searchParams: Promise<{ code?: string }> }) {
   // From a share link (/join/CODE): open Enter a code, filled in.
   const { code } = await searchParams;

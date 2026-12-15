@@ -45,7 +45,7 @@ import type { SubjectPick } from "@/components/practice/SubjectPicker";
 import type { Subject, UserSubject } from "@/lib/data/types";
 import { setCoreSubjectsAction } from "@/app/practice/actions";
 import { useRouter } from "next/navigation";
-import { computeMySubjectIds } from "./onboarding/subject-cap";
+import { MIN_SUBJECTS, computeMySubjectIds } from "./onboarding/subject-cap";
 import { defaultHubSession } from "./format";
 import { HUB_SESSION_OVERRIDE_KEY_PREFIX, sessionIdFromLabel, sessionLabelFromId } from "@/lib/exam-sessions";
 import { setExamSessionAction } from "@/app/actions/viewer";
@@ -167,7 +167,7 @@ export default function Hub({
   planItemId?: string | null;
   /** The one-time "Share a set" tip hasn't been dismissed yet (it shows once there are 5+ items). */
   shareSetHintPending?: boolean;
-  /** Signed in: the six with HL/SL and the full catalog, so subjects are picked as in Practice. */
+  /** Signed in: their subjects with HL/SL and the full catalog, so subjects are picked as in Practice. */
   levelSubjects?: { core: UserSubject[]; catalog: Subject[] } | null;
 }) {
   const [items, dispatch] = useReducer(itemsReducer, initialItems);
@@ -712,7 +712,7 @@ export default function Hub({
     }
   }
 
-  // Signed in with the HL/SL picker: the six go to user_subjects (as in Practice), then the
+  // Signed in with the HL/SL picker: their subjects go to user_subjects (as in Practice), then the
   // set-up is marked done. The page reloads its data, which brings the Hub's filter along.
   function completeOnboardingWithLevels(picks: SubjectPick[]) {
     setShowOnboarding(false);
@@ -720,7 +720,7 @@ export default function Hub({
     void (async () => {
       setSavesInFlight((n) => n + 1);
       try {
-        if (picks.length === 6) await setCoreSubjectsAction(picks);
+        if (picks.length >= MIN_SUBJECTS) await setCoreSubjectsAction(picks);
         const done = await completeHubOnboardingAction(null, []);
         if (!done.success) throw new Error(done.error);
         router.refresh();

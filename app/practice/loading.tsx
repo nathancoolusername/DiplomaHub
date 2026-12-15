@@ -1,6 +1,6 @@
 import { Bone, CardBone, SkeletonPage } from "@/components/shared/Skeleton";
 
-// Practice (app/practice/page.tsx): greeting, plan banner, your six subjects, strength maps.
+// Practice (app/practice/page.tsx): greeting, plan banner, your subjects, strength maps.
 export default function PracticeLoading() {
   return (
     <SkeletonPage desk className="max-w-[1200px] mx-auto px-md md:px-xl py-12 md:py-14 flex flex-col gap-xl">

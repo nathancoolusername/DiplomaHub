@@ -9,7 +9,7 @@ import {
   type SubjectId,
 } from "../mock-data";
 import { getSubjectColor } from "../subject-colors";
-import { MAX_SUBJECTS, CORE_SUBJECT_IDS, countNonCore, isCoreSubject } from "./subject-cap";
+import { MAX_SUBJECTS, MIN_SUBJECTS, CORE_SUBJECT_IDS, countNonCore, isCoreSubject } from "./subject-cap";
 
 const GROUPS: SubjectGroup[] = ["math", "language", "social_sciences", "science", "arts"];
 const CORE_SUBJECTS = SUBJECTS.filter((s) => CORE_SUBJECT_IDS.includes(s.id));
@@ -79,7 +79,7 @@ export default function StepPickSubjects({
       <div>
         <h2 className="text-headline-md font-semibold tracking-[-0.02em] text-on-surface">Pick your subjects</h2>
         <p className="text-body-md text-on-surface-variant mt-1">
-          {`Choose the ${MAX_SUBJECTS} subjects you're taking. TOK, EE, CAS and General are already in for everyone. Missing one? Add it at the bottom. This sets the Hub's subject filter; you can change it any time.`}
+          {`Choose the ${MIN_SUBJECTS} subjects you're taking, or up to ${MAX_SUBJECTS} if you take extra. TOK, EE, CAS and General are already in for everyone. Missing one? Add it at the bottom. This sets the Hub's subject filter; you can change it any time.`}
         </p>
       </div>
 
@@ -176,8 +176,8 @@ export default function StepPickSubjects({
       </div>
 
       <p className="text-label-sm text-on-surface-variant">
-        {nonCoreCount} of {MAX_SUBJECTS} subjects selected
-        {atCap ? " — unselect one to pick a different subject." : "."}
+        {nonCoreCount < MIN_SUBJECTS ? `${nonCoreCount} of ${MIN_SUBJECTS}` : nonCoreCount} subjects selected
+        {atCap ? ", the most you can pick. Unselect one to pick a different subject." : "."}
       </p>
     </div>
   );

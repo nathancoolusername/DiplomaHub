@@ -6,9 +6,7 @@ import { allSubjects, subjectById } from "@/lib/catalog";
 import { check, db, requireUserId, rpc } from "./client";
 import { getNextTimedItem } from "./calendar";
 import { getProStatus } from "./pro";
-
-/** IB students take six subjects; extra classes are any number on top. */
-export const CORE_SUBJECT_COUNT = 6;
+import { MAX_SUBJECTS, MIN_SUBJECTS } from "@/lib/subject-count";
 
 type UserRow = {
   id: string;
@@ -138,9 +136,9 @@ export async function getAllSubjects(): Promise<Subject[]> {
   return allSubjects();
 }
 
-/** Replaces the six core subjects. An extra class that becomes core stops being an extra. */
+/** Replaces the core subjects (six to eight). An extra class that becomes core stops being an extra. */
 export async function setCoreSubjects(core: SubjectChoice[]): Promise<void> {
-  if (core.length !== CORE_SUBJECT_COUNT) throw new Error(`Pick exactly ${CORE_SUBJECT_COUNT} subjects`);
+  if (core.length < MIN_SUBJECTS || core.length > MAX_SUBJECTS) throw new Error(`Pick ${MIN_SUBJECTS} to ${MAX_SUBJECTS} subjects`);
   if (new Set(core.map((c) => c.subjectId)).size !== core.length) throw new Error("Each subject can only be picked once");
   if (!core.every(validChoice)) throw new Error("Unknown subject or level");
   const uid = await requireUserId();
@@ -189,7 +187,7 @@ export async function getOnboardingSubjects(): Promise<SubjectChoice[]> {
   return current
     .filter((s) => s.isCore)
     .map((s) => ({ subjectId: s.subject.id, level: s.level, ...(isCustomSubjectId(s.subject.id) ? { name: s.subject.name } : {}) }))
-    .slice(0, CORE_SUBJECT_COUNT);
+    .slice(0, MAX_SUBJECTS);
 }
 
 export type OnboardingAnswers = {
@@ -201,7 +199,14 @@ export type OnboardingAnswers = {
 };
 
 export async function completeOnboarding(a: OnboardingAnswers): Promise<void> {
-  await rpc("complete_onboarding", { p: a });
+  try {
+    await rpc("complete_onboarding", { p: a });
+  } catch (e) {
+    // Before migration 20270127120000 the function takes exactly six: save those, then all of them.
+    if (a.subjects.length <= MIN_SUBJECTS || !(e instanceof Error) || !e.message.includes("exactly six")) throw e;
+    await rpc("complete_onboarding", { p: { ...a, subjects: a.subjects.slice(0, MIN_SUBJECTS) } });
+    await setCoreSubjects(a.subjects);
+  }
 }
 
 export const HINT_IDS = ["strength-map", "bro-button", "midnight", "share-set"] as const;
@@ -242,7 +247,7 @@ export async function getGettingStarted(): Promise<GettingStarted> {
   check(marked.error);
   check(saved.error);
   const now: GettingStarted = {
-    pickSubjects: subjects.filter((s) => s.isCore).length >= CORE_SUBJECT_COUNT,
+    pickSubjects: subjects.filter((s) => s.isCore).length >= MIN_SUBJECTS,
     addCountdownTest: timed !== null,
     finishFirstSet: (marked.count ?? 0) > 0,
     saveOrEnterCode: (saved.count ?? 0) > 0,

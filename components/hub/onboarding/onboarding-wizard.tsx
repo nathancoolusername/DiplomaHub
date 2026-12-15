@@ -12,7 +12,7 @@ import StepDeskNotes from "./step-desk-notes";
 import { SubjectPicker, type SubjectPick } from "@/components/practice/SubjectPicker";
 import { HlNudge, picksFromCore } from "@/components/practice/overview/ChangeSubjects";
 import type { Subject, UserSubject } from "@/lib/data/types";
-import { CORE_SUBJECT_IDS, MAX_SUBJECTS, countNonCore, toggleWithCap } from "./subject-cap";
+import { CORE_SUBJECT_IDS, MAX_SUBJECTS, MIN_SUBJECTS, countNonCore, toggleWithCap } from "./subject-cap";
 
 function getFocusable(root: HTMLElement | null): HTMLElement[] {
   if (!root) return [];
@@ -110,8 +110,8 @@ export default function OnboardingWizard({
   const dialogRef = useRef<HTMLDivElement>(null);
   const [step, setStep] = useState(0);
   const [picks, setPicks] = useState<SubjectPick[]>(() => (levels ? picksFromCore(levels.core) : []));
-  // With levels it's all six or none (they can pick later from Edit subjects).
-  const picksShort: number = levels && picks.length > 0 && picks.length < MAX_SUBJECTS ? MAX_SUBJECTS - picks.length : 0;
+  // With levels it's at least six or none (they can pick later from Edit subjects).
+  const picksShort: number = levels && picks.length > 0 && picks.length < MIN_SUBJECTS ? MIN_SUBJECTS - picks.length : 0;
   // Every IB Diploma student takes both TOK and the Extended Essay, so they
   // start pre-checked — the user can still uncheck them, but starting from
   // "nothing selected" would make almost everyone do the same first click.
@@ -347,10 +347,10 @@ export default function OnboardingWizard({
               <div>
                 <h2 className="text-headline-md font-semibold tracking-[-0.02em] text-on-surface">Pick your subjects</h2>
                 <p className="text-body-md text-on-surface-variant mt-1">
-                  {`Your ${MAX_SUBJECTS} diploma subjects, HL or SL. The same list as Practice, and it sets the Hub's subject filter. TOK, EE, CAS and General are in for everyone.`}
+                  {`Your ${MIN_SUBJECTS} diploma subjects, HL or SL, or up to ${MAX_SUBJECTS} if you take extra. The same list as Practice, and it sets the Hub's subject filter. TOK, EE, CAS and General are in for everyone.`}
                 </p>
               </div>
-              <SubjectPicker catalog={levels.catalog} value={picks} onChange={setPicks} max={MAX_SUBJECTS} />
+              <SubjectPicker catalog={levels.catalog} value={picks} onChange={setPicks} min={MIN_SUBJECTS} max={MAX_SUBJECTS} />
               <HlNudge picks={picks} />
             </div>
           )}
