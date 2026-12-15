@@ -49,8 +49,9 @@ const HUB_ITEM_COLUMNS =
 const HUB_ITEM_COLUMNS_WITH_SET = `${HUB_ITEM_COLUMNS}, hub_set_id`;
 
 // Hub's Next steps, Bro's brief and Home's suggestions/countdown are built
-// from hub_items on the server; re-render them after a change that moves,
-// adds, removes or completes an item (the client keeps its own item state).
+// from hub_items on the server. Only for one-off changes: revalidating makes
+// the save itself wait for the whole Hub to render, and saves run one at a
+// time. The everyday edits below don't; hub.tsx refreshes once they settle.
 function refreshPlans() {
   revalidatePath("/hub");
   revalidatePath("/");
@@ -118,7 +119,6 @@ export async function createHubItem(item: HubItem): Promise<ActionResult<HubItem
   const row = { ...hubItemToRow(item), owner_id: user.id };
   const { data, error } = await supabase.from("hub_items").insert(row).select().single();
   if (error) return { success: false, error: error.message };
-  refreshPlans();
   return { success: true, data: rowToHubItem(data as HubItemRow) };
 }
 
@@ -143,7 +143,6 @@ export async function updateHubItemTime(
     .eq("owner_id", user.id);
 
   if (error) return { success: false, error: error.message };
-  refreshPlans();
   return { success: true, data: null };
 }
 
@@ -187,7 +186,6 @@ export async function updateHubItemStatus(
     .eq("owner_id", user.id);
 
   if (error) return { success: false, error: error.message };
-  refreshPlans();
   return { success: true, data: null };
 }
 
@@ -249,7 +247,6 @@ export async function updateHubItemDetails(id: string, details: HubItemDetails):
     .eq("owner_id", user.id);
 
   if (error) return { success: false, error: error.message };
-  refreshPlans();
   return { success: true, data: null };
 }
 
@@ -271,7 +268,6 @@ export async function deleteHubItem(id: string): Promise<ActionResult<null>> {
   if (!data || data.length === 0) {
     return { success: false, error: "Item not found" };
   }
-  refreshPlans();
   return { success: true, data: null };
 }
 

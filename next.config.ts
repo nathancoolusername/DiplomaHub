@@ -59,6 +59,11 @@ const nextConfig = {
   // pdf.js reads review drafts on the server (Ask Bro about a comment); load it from node_modules, not bundled.
   serverExternalPackages: ["pdfjs-dist"],
   experimental: {
+    // Opening a page queues a scroll to its top. On pages that load their own
+    // CSS (desk.css on Home, Hub and Practice) the old handler trips over the
+    // stylesheet tag and leaves that scroll waiting, so the first save or
+    // refresh afterwards threw the page to the top. This is Next's fix for it.
+    appNewScrollHandler: true,
     serverActions: {
       bodySizeLimit: "20mb",
       // VS Code's port-forwarding ("Ports" tab) injects an

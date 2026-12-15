@@ -62,15 +62,17 @@ export type TaskDetailsPanelProps = {
 export default function TaskDetailsPanel(props: TaskDetailsPanelProps) {
   const { variant, panelLeft, panelWidth, side, onClose } = props;
   const panelRef = useRef<HTMLDivElement>(null);
+  const bodyRef = useRef<HTMLDivElement>(null);
 
   // Move focus in on mount, return it to whatever triggered the open on
   // unmount. Deliberately separate from the keydown effect below so that
   // typing in the notes field (which re-renders this component) never
-  // re-steals focus back to the first element.
+  // re-steals focus back to the first element. preventScroll: the panel is as
+  // tall as the calendar, so focusing its top threw the page up there.
   useEffect(() => {
     const prevActive = document.activeElement as HTMLElement | null;
-    getFocusable(panelRef.current)[0]?.focus();
-    return () => prevActive?.focus?.();
+    getFocusable(panelRef.current)[0]?.focus({ preventScroll: true });
+    return () => prevActive?.focus?.({ preventScroll: true });
   }, []);
 
   useEffect(() => {
@@ -95,6 +97,27 @@ export default function TaskDetailsPanel(props: TaskDetailsPanelProps) {
     document.addEventListener("keydown", handleKeyDown);
     return () => document.removeEventListener("keydown", handleKeyDown);
   }, [onClose]);
+
+  // Desktop: the details stick below the navbar, so opening a task far down the
+  // calendar shows them right there. Their height is kept to the part of the
+  // calendar still on screen, or the sticky box would be pushed up out of view.
+  useEffect(() => {
+    if (variant !== "panel") return;
+    function fit() {
+      const body = bodyRef.current;
+      const box = panelRef.current?.getBoundingClientRect();
+      if (!body || !box) return;
+      const stickyTop = parseFloat(getComputedStyle(body).top) || 0;
+      body.style.setProperty("--panel-fit", `${Math.max(280, box.bottom - Math.max(box.top, stickyTop))}px`);
+    }
+    fit();
+    window.addEventListener("scroll", fit, { passive: true });
+    window.addEventListener("resize", fit);
+    return () => {
+      window.removeEventListener("scroll", fit);
+      window.removeEventListener("resize", fit);
+    };
+  }, [variant]);
 
   const content = <PanelContent {...props} />;
 
@@ -131,14 +154,19 @@ export default function TaskDetailsPanel(props: TaskDetailsPanelProps) {
       role="dialog"
       aria-modal="false"
       aria-label={`${props.item.title} details`}
-      className="absolute top-0 bottom-0 bg-surface-raised glass z-30 overflow-y-auto p-lg flex flex-col gap-md rounded-xl"
+      className="absolute top-0 bottom-0 bg-surface-raised glass z-30 rounded-xl"
       style={{
         left: panelLeft,
         width: panelWidth,
         boxShadow: shadow,
       }}
     >
-      {content}
+      <div
+        ref={bodyRef}
+        className="sticky top-[calc(4rem+env(safe-area-inset-top))] max-h-[min(var(--panel-fit,100%),calc(100dvh-4rem-env(safe-area-inset-top)-var(--tabbar-h)))] overflow-y-auto p-lg flex flex-col gap-md"
+      >
+        {content}
+      </div>
     </div>
   );
 }
