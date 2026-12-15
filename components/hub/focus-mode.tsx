@@ -97,7 +97,7 @@ export default function FocusMode({
   // the running session, which would be a much more destructive surprise.
   useEffect(() => {
     const prevActive = document.activeElement as HTMLElement | null;
-    getFocusable(rootRef.current)[0]?.focus();
+    getFocusable(rootRef.current)[0]?.focus({ preventScroll: true });
     const prevOverflow = document.body.style.overflow;
     document.body.style.overflow = "hidden";
     function handleKeyDown(e: KeyboardEvent) {
@@ -112,7 +112,7 @@ export default function FocusMode({
     return () => {
       document.removeEventListener("keydown", handleKeyDown);
       document.body.style.overflow = prevOverflow;
-      prevActive?.focus?.();
+      prevActive?.focus?.({ preventScroll: true });
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);

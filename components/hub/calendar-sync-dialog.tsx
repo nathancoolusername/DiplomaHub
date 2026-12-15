@@ -38,8 +38,8 @@ export default function CalendarSyncDialog({
 
   useEffect(() => {
     const prevActive = document.activeElement as HTMLElement | null;
-    getFocusable(dialogRef.current)[0]?.focus();
-    return () => prevActive?.focus?.();
+    getFocusable(dialogRef.current)[0]?.focus({ preventScroll: true });
+    return () => prevActive?.focus?.({ preventScroll: true });
   }, []);
 
   useEffect(() => {

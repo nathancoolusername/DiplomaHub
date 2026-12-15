@@ -288,6 +288,8 @@ export default function Hub({
   const [studyWeekDates] = useState<Date[]>(() => getWeekDates(new Date()));
   const [studyLogEntries, setStudyLogEntries] = useState<StudyLogEntry[]>(initialStudyLog);
 
+  const hubSubjectsKey = hubSubjects?.join("|") ?? "";
+
   // One-time client-only setup: guests hydrate from localStorage (server
   // has no access to it), signed-in users seed their filter from saved
   // subject picks, and either kind of first-timer gets the wizard. Every
@@ -351,8 +353,9 @@ export default function Hub({
     }, 0);
     return () => clearTimeout(id);
     // savedSessionId is only read once, on load (like the rest of this one-time setup); it isn't a trigger.
+    // hubSubjects by content: every refresh brings a new array, which would switch hidden subjects back on.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [userId, hasOnboarded, hubSubjects]);
+  }, [userId, hasOnboarded, hubSubjectsKey]);
 
   // Guests: sync the whole local items/study-log state to localStorage
   // whenever it changes. One effect covers every mutation type (move,
@@ -578,6 +581,26 @@ export default function Hub({
     setTimer((t) => ({ ...INITIAL_TIMER_STATE, taskId: t.taskId }));
   }
 
+  // Next steps, Bro's brief and the practice cards are built on the server from
+  // these items. Refreshed once, after the changes pause, so quick edits never
+  // wait for the page to render. (router.refresh() keeps the scroll position.)
+  const plansTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(
+    () => () => {
+      if (plansTimer.current) clearTimeout(plansTimer.current);
+    },
+    [],
+  );
+  function refreshPlansSoon() {
+    if (plansTimer.current) clearTimeout(plansTimer.current);
+    plansTimer.current = setTimeout(() => router.refresh(), 1500);
+  }
+
+  // Saves a change the server-built cards depend on (time, status, details, add, delete).
+  async function persistPlan(promise: Promise<ActionResult<unknown>>, message?: string) {
+    if (await persistOrRevert(promise, message)) refreshPlansSoon();
+  }
+
   // Shows a visible error and re-syncs from the server whenever a
   // background save fails, instead of leaving the optimistic UI update
   // looking like it succeeded (see the `actionError` state comment above).
@@ -593,23 +616,24 @@ export default function Hub({
       const fresh = await getHubItems();
       if (fresh.success) dispatch({ type: "SET_ALL", items: fresh.data });
     }
+    return result.success;
   }
 
   function handleMoveItem(id: string, start: Date, end: Date) {
     dispatch({ type: "MOVE", id, start, end });
-    if (userId) persistOrRevert(updateHubItemTimeAction(id, start, end));
+    if (userId) persistPlan(updateHubItemTimeAction(id, start, end));
   }
 
   function handleResizeItem(id: string, end: Date) {
     dispatch({ type: "RESIZE", id, end });
     if (!userId) return;
     const item = items.find((i) => i.id === id);
-    if (item) persistOrRevert(updateHubItemTimeAction(id, item.start, end));
+    if (item) persistPlan(updateHubItemTimeAction(id, item.start, end));
   }
 
   function handleUpdateTime(itemId: string, start: Date, end: Date) {
     dispatch({ type: "UPDATE_TIME", id: itemId, start, end });
-    if (userId) persistOrRevert(updateHubItemTimeAction(itemId, start, end));
+    if (userId) persistPlan(updateHubItemTimeAction(itemId, start, end));
   }
 
   function handleToggleStage(itemId: string, stageIndex: number) {
@@ -627,7 +651,7 @@ export default function Hub({
     const item = items.find((i) => i.id === itemId);
     if (!item) return;
     const newStatus: HubItemStatus = item.status === "done" ? "todo" : "done";
-    persistOrRevert(updateHubItemStatusAction(itemId, newStatus));
+    persistPlan(updateHubItemStatusAction(itemId, newStatus));
   }
 
   function handleUpdateNotes(itemId: string, notes: string) {
@@ -641,7 +665,7 @@ export default function Hub({
 
   function handleAddItem(item: HubItem) {
     dispatch({ type: "ADD", item });
-    if (userId) persistOrRevert(createHubItemAction(item), "Couldn't save this item — try again.");
+    if (userId) persistPlan(createHubItemAction(item), "Couldn't save this item — try again.");
   }
 
   function openEditDialog(itemId: string) {
@@ -652,7 +676,7 @@ export default function Hub({
   function handleEditItem(id: string, details: HubItemDetails) {
     dispatch({ type: "UPDATE_DETAILS", id, details });
     if (userId) {
-      persistOrRevert(updateHubItemDetailsAction(id, details), "Couldn't save your edits — try again.");
+      persistPlan(updateHubItemDetailsAction(id, details), "Couldn't save your edits — try again.");
     }
   }
 
@@ -660,7 +684,7 @@ export default function Hub({
     dispatch({ type: "DELETE", id: itemId });
     if (selectedItemId === itemId) setSelectedItemId(null);
     if (userId) {
-      persistOrRevert(deleteHubItemAction(itemId), "Couldn't delete this item — try again.");
+      persistPlan(deleteHubItemAction(itemId), "Couldn't delete this item — try again.");
     }
   }
 

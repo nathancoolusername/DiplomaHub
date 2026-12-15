@@ -193,7 +193,8 @@ export default function WeekCalendar({
   return (
     <div
       data-tour="calendar"
-      className="bg-surface-container-lowest border border-outline-variant rounded-xl overflow-hidden flex flex-col"
+      // overflow-clip, not hidden: hidden would stop the details panel sticking to the screen.
+      className="bg-surface-container-lowest border border-outline-variant rounded-xl overflow-clip flex flex-col"
     >
       {onPrev && onNext && onToday && onChangeView && (
         <CalendarToolbar view="week" onChangeView={onChangeView} onPrev={onPrev} onNext={onNext} onToday={onToday} label={rangeLabel} onAdd={onAdd} />
