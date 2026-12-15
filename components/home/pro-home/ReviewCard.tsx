@@ -3,15 +3,13 @@ import { ChevronRight, FileCheck2 } from "lucide-react";
 
 /**
  * Coursework review on Home: IA, EE and TOK drafts marked against the
- * criteria. Without Pro it opens the review while they have a free one
- * (everyone gets one, plus one per friend invited), else the Pro page.
+ * criteria. Without Pro the tag says how many free ones are left
+ * (everyone gets one, plus one per friend invited); /review says how to get more.
  */
 export function ReviewCard({ isPro, freeLeft, hasProjects = false }: { isPro: boolean; freeLeft: number; hasProjects?: boolean }) {
-  // Their own reviews are always theirs to read, Pro or not.
-  const open = isPro || freeLeft > 0 || hasProjects;
   return (
     <Link
-      href={open ? "/review" : "/pro"}
+      href="/review"
       className="group rounded-lg bg-surface-container-lowest border border-outline-variant px-lg py-md flex items-center gap-md hover:border-primary"
     >
       <span className="w-10 h-10 shrink-0 rounded-xl bg-primary-fixed text-on-primary-fixed flex items-center justify-center" aria-hidden="true">

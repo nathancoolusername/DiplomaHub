@@ -47,7 +47,7 @@ export default function ProfileDropdown({
           className="flex flex-row cursor-pointer text-body-md text-on-surface hover:border-primary transition-colors flex-1 min-w-0 justify-between"
         >
           <span className="text-body-md sm:text-body-lg text-primary font-bold font-serif flex flex-col min-w-0">
-            <span className="block max-w-[9rem] truncate sm:max-w-[14rem]">{display_name}</span>
+            <span className="block max-w-[9rem] truncate sm:max-w-[14rem] lg:max-w-[9rem] min-[85rem]:max-w-[14rem]">{display_name}</span>
             {is_pro && (
               <DiplomaProBadge className="hidden sm:block text-on-primary-fixed-variant text-label-md self-start font-bold" />
             )}
@@ -58,7 +58,7 @@ export default function ProfileDropdown({
         </button>
         <Link
           href="/leaderboard"
-          className="hidden sm:inline text-label-md text-on-surface-variant hover:text-primary hover:underline shrink-0 whitespace-nowrap"
+          className="hidden sm:inline lg:hidden xl:inline text-label-md text-on-surface-variant hover:text-primary hover:underline shrink-0 whitespace-nowrap"
         >
           {points}pts
         </Link>

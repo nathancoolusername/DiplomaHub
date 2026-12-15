@@ -28,7 +28,7 @@ async function guard<T>(fn: () => Promise<T>, needsAccess = true): Promise<Actio
   try {
     if (needsAccess) {
       const access = await getReviewAccess();
-      if (!access.canStart) return { ok: false, error: noReviewsLeft(!!access.free && access.free.left > 0) };
+      if (!access.canStart) return { ok: false, error: noReviewsLeft(!!access.free && !access.free.open) };
     }
     return { ok: true, data: await fn() };
   } catch (e) {

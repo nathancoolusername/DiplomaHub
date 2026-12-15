@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { redirect } from "next/navigation";
 import { FileText, Plus } from "lucide-react";
 import { getCurrentUserId } from "@/app/lib/get-current-user";
 import { getViewer } from "@/lib/data";
@@ -15,6 +14,7 @@ import { links } from "@/lib/practice/links";
 import { AllowancePill } from "@/components/review/AllowancePill";
 import { InviteCard } from "@/components/review/InviteCard";
 import { InviteCodeBox } from "@/components/review/InviteCodeBox";
+import { SyncNavFreeReviews } from "@/components/nav-free-reviews";
 import { canClaimInvite, canUseFree, freeReviewsOpen, getInviteUrl } from "@/lib/review/free";
 import { FreeReviewLanding } from "@/components/review/FreeReviewLanding";
 import { h2, press, sm } from "@/components/design/kit";
@@ -27,7 +27,7 @@ export const metadata: Metadata = {
 // /review: the student's IA, EE and TOK projects, each with its drafts and
 // reviews, and what they can still use: Pro's 6 a month, or a free review
 // (one each, plus one per friend who signs up with their invite link).
-// Without Pro or a free review left, only students with projects get in.
+// With neither, it stays open (it's in the menu) and says how to get more.
 // Signed out, it's the page that sells the free review.
 export default async function ReviewHomePage() {
   const uid = await getCurrentUserId();
@@ -40,13 +40,14 @@ export default async function ReviewHomePage() {
     throw e;
   }
   const canStart = viewer.isPro || canUseFree(allowance.free);
-  if (!canStart && projects.length === 0) redirect(links.plans());
   const free = allowance.free;
+  const noMore = !!free && !free.open ? "Free reviews have all been given out for now." : "You've used your free review.";
 
   const contexts = Object.fromEntries(await Promise.all(projects.map(async (p) => [p.id, await reviewContext(uid, p.subjectId, p.level)] as const)));
 
   return (
     <div className="dh-page-bg bg-surface-container-low min-h-[calc(100vh-4rem)]">
+      {free && <SyncNavFreeReviews uid={uid} left={canUseFree(free) ? free.left : 0} />}
     <div className="max-w-[1100px] mx-auto px-md md:px-xl py-12 md:py-14 flex flex-col gap-lg">
       <header className="flex flex-col gap-sm">
         <h1 className={`${h2} md:text-[2.75rem] md:leading-[1.1]`}>Coursework review</h1>
@@ -75,9 +76,13 @@ export default async function ReviewHomePage() {
       {projects.length === 0 ? (
         <section className="rounded-lg border border-dashed border-outline-variant p-xl flex flex-col items-center text-center gap-sm">
           <FileText size={28} className="text-primary" aria-hidden="true" />
-          <p className="font-semibold tracking-[-0.02em] text-headline-md text-on-surface">Nothing here yet</p>
+          <p className="font-semibold tracking-[-0.02em] text-headline-md text-on-surface">{canStart ? "Nothing here yet" : noMore}</p>
           <p className="text-body-md text-on-surface-variant max-w-[480px]">
-            Start a project for each piece of coursework: your Maths IA, your EE, your TOK essay. Every draft you upload stays with it, so you can see your marks move.
+            {canStart
+              ? "Start a project for each piece of coursework: your Maths IA, your EE, your TOK essay. Every draft you upload stays with it, so you can see your marks move."
+              : free?.open && free.friends < free.inviteMax
+                ? "Invite a friend with your link above for another one, or join DiplomaPro for 6 a month."
+                : "DiplomaPro gives you 6 a month, for any mix of IAs, your EE and TOK."}
           </p>
         </section>
       ) : (

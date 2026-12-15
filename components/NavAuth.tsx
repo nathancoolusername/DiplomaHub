@@ -10,6 +10,7 @@ import ProfileDropdown from "./profileMenu";
 import { NotificationBell } from "./notifications/NotificationBell";
 import { setNavMyp } from "./nav-myp";
 import { setNavSignedIn } from "./nav-auth";
+import { setNavFreeReviewsFor } from "./nav-free-reviews";
 
 type NavUser = { id: string; display_name: string; points: number; is_pro: boolean; is_ambassador: boolean; is_myp: boolean };
 
@@ -20,6 +21,9 @@ type NavUser = { id: string; display_name: string; points: number; is_pro: boole
 const NAV_TTL_MS = 60_000;
 const FRESH_PATHS = ["/practice/attempts/", "/leaderboard", "/profile"];
 let navCache: { user: NavUser; at: number } | null = null;
+
+/** Who gets "2 free" beside Coursework: not Pro (6 a month), not MYP (no Coursework link). */
+const freeReviewsUser = (u: NavUser) => (u.is_pro || u.is_myp ? null : u.id);
 
 // Rendered in the browser on purpose. As a server component in the root
 // layout, this read the session (via headers()) and queried the users row
@@ -51,6 +55,7 @@ export function AuthNav() {
         navCache = null;
         setNavMyp(false);
         setNavSignedIn(false);
+        setNavFreeReviewsFor(null);
         if (!cancelled) setUser(null);
         return;
       }
@@ -58,6 +63,7 @@ export function AuthNav() {
       if (fresh && !FRESH_PATHS.some((p) => pathname.startsWith(p))) {
         setNavMyp(navCache!.user.is_myp);
         setNavSignedIn(true);
+        setNavFreeReviewsFor(freeReviewsUser(navCache!.user));
         if (!cancelled) setUser(navCache!.user);
         return;
       }
@@ -78,6 +84,7 @@ export function AuthNav() {
       navCache = next ? { user: next, at: Date.now() } : null;
       setNavMyp(next?.is_myp ?? false);
       setNavSignedIn(!!next);
+      setNavFreeReviewsFor(next && freeReviewsUser(next));
       if (!cancelled) setUser(next);
     })();
     return () => {
