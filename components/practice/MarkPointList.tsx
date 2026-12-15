@@ -42,7 +42,11 @@ export function MarkPointList({
               <span className={`w-12 shrink-0 font-mono text-label-md font-bold tabular-nums ${on ? "text-pen" : "text-primary"}`}>{code}</span>
               <span className="flex-1 text-body-md text-on-surface min-w-0">
                 <MathMarkdown inline>{point.text}</MathMarkdown>
-                {point.note && <span className="block text-label-sm text-on-surface-variant mt-0.5">{point.note}</span>}
+                {point.note && (
+                  <MathMarkdown inline className="block text-label-sm text-on-surface-variant mt-0.5">
+                    {point.note}
+                  </MathMarkdown>
+                )}
               </span>
             </>
           );

@@ -12,8 +12,11 @@ import "katex/dist/katex.min.css";
 // Tables yes; single-tilde strikethrough no ("~5 cm" must stay as written).
 const GFM: [typeof remarkGfm, { singleTilde: boolean }] = [remarkGfm, { singleTilde: false }];
 
+/** `\begin{array}` with its column layout, e.g. `{c|ccc}`. */
+const ARRAY_START = /\\begin\{array\}(?:\[[a-z]\])?\{[^{}$]*\}/y;
+
 /**
- * Fixes two things in maths before rendering:
+ * Fixes these in maths before rendering:
  * - Money is written `$\$125$`. KaTeX reads `\$` as a dollar sign, but the
  *   Markdown maths parser ends the maths at that `$`, which printed
  *   "\125$". Inside maths `\$` becomes `\char36{}` (same glyph, no `$`).
@@ -22,6 +25,8 @@ const GFM: [typeof remarkGfm, { singleTilde: boolean }] = [remarkGfm, { singleTi
  * - A `|` inside maths (|x|, \left| … \right|, set builders) becomes
  *   `\vert{}`, the same symbol: table rows are split on every `|`, even
  *   one inside $…$, which broke cells apart.
+ *   The column layout of an array (`\begin{array}{c|cc}`) keeps its `|`:
+ *   there it draws the table's line, and KaTeX rejects anything else.
  * Outside maths, escapes are ordinary Markdown and are left alone.
  */
 export function protectMathDollars(md: string): string {
@@ -48,6 +53,15 @@ export function protectMathDollars(md: string): string {
     if (c === "|" && inMath) {
       out += "\\vert{}";
       continue;
+    }
+    if (c === "\\" && inMath) {
+      ARRAY_START.lastIndex = i;
+      const layout = ARRAY_START.exec(md)?.[0];
+      if (layout) {
+        out += layout;
+        i += layout.length - 1;
+        continue;
+      }
     }
     if (c === "\\" && i + 1 < md.length) {
       // any other escape: copy both characters untouched
@@ -112,6 +126,11 @@ const blockComponents: Components = {
   ),
 };
 
+// Data tables written as maths (an array with a vertical line) scroll sideways
+// when they are wider than a phone, like the pipe tables above.
+const WIDE_ARRAYS =
+  "[&_.katex:has(.vertical-separator)]:inline-block [&_.katex:has(.vertical-separator)]:max-w-full [&_.katex:has(.vertical-separator)]:align-middle [&_.katex:has(.vertical-separator)]:overflow-x-auto [&_.katex:has(.vertical-separator)]:overflow-y-hidden [&_.katex:has(.vertical-separator)]:py-1";
+
 // For short fragments (MCQ options, mark points): no block wrappers.
 const inlineComponents: Components = {
   ...blockComponents,
@@ -132,7 +151,7 @@ export function MathMarkdown({
 }) {
   const Wrapper = inline ? "span" : "div";
   return (
-    <Wrapper className={`math-md ${className}`}>
+    <Wrapper className={`math-md ${WIDE_ARRAYS} ${className}`}>
       <ReactMarkdown
         remarkPlugins={[GFM, remarkMath]}
         rehypePlugins={[rehypeKatex]}
