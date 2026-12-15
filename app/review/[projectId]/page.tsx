@@ -17,6 +17,7 @@ import { criteriaView } from "@/lib/review/view";
 import { reviewContext } from "@/lib/review/context";
 import { ProjectView } from "@/components/review/ProjectView";
 import type { Report } from "@/lib/review/report";
+import { SyncNavFreeReviews } from "@/components/nav-free-reviews";
 
 export const metadata: Metadata = { title: "Coursework review", robots: { index: false } };
 
@@ -52,6 +53,7 @@ export default async function ReviewProjectPage({ params, searchParams }: { para
 
   return (
     <div className="dh-page-bg bg-surface-container-low min-h-[calc(100vh-4rem)]">
+      {allowance.free && <SyncNavFreeReviews uid={uid} left={canUseFree(allowance.free) ? allowance.free.left : 0} />}
     <div className="max-w-[1320px] mx-auto px-md md:px-xl py-12 md:py-14">
       {offer && (
         <a

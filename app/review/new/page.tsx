@@ -5,7 +5,6 @@ import { getAllSubjects, getUserSubjects } from "@/lib/data";
 import { getReviewAccess } from "@/lib/data/supabase/reviews";
 import { allSubjects } from "@/lib/catalog";
 import { IA_SUBJECTS } from "@/lib/review/labels";
-import { links } from "@/lib/practice/links";
 import { NewProjectForm } from "@/components/review/NewProjectForm";
 import { ChangeSubjects } from "@/components/practice/overview/ChangeSubjects";
 
@@ -13,7 +12,7 @@ export const metadata: Metadata = { title: "New coursework project", robots: { i
 
 export default async function NewReviewProjectPage() {
   if (!(await getCurrentUserId())) redirect("/login?next=/review/new");
-  if (!(await getReviewAccess().catch(() => null))?.canStart) redirect(links.plans()); // Pro, or a free review left
+  if (!(await getReviewAccess().catch(() => null))?.canStart) redirect("/review"); // Pro, or a free review left; /review says how to get more
   const [userSubjects, catalog] = await Promise.all([getUserSubjects(), getAllSubjects()]);
   const mine = userSubjects.map((s) => s.subject.id as string);
   const levels = Object.fromEntries(userSubjects.filter((s) => s.levelSet).map((s) => [s.subject.id as string, s.level]));

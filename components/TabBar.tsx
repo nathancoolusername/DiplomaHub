@@ -8,6 +8,7 @@ import {
   BarChart3,
   BookOpen,
   CalendarDays,
+  FileCheck2,
   FileText,
   Gamepad2,
   GraduationCap,
@@ -26,6 +27,7 @@ import {
 import { ThemeSwitcher } from "./ThemeSwitcher";
 import { useNavMyp } from "./nav-myp";
 import { useNavSignedIn } from "./nav-auth";
+import { useNavFreeReviews } from "./nav-free-reviews";
 import { canInstall, promptInstall, useInstallApp } from "./install-app";
 import { InstallSteps } from "./install/InstallSteps";
 
@@ -68,6 +70,7 @@ export function TabBar() {
   const pathname = usePathname();
   const signedIn = useNavSignedIn();
   const isMyp = useNavMyp();
+  const freeReviews = useNavFreeReviews();
   const [moreOpen, setMoreOpen] = useState(false);
   const hidden = HIDDEN_ON.some((re) => re.test(pathname));
 
@@ -99,16 +102,25 @@ export function TabBar() {
 
   if (hidden) return null;
 
-  // Home and Hub for everyone (signed out, Hub and Practice lead to sign-in first). Pro sits at the top of More.
+  // Home and Hub for everyone (signed out, Hub and Practice lead to sign-in first). Coursework and Pro sit at the top of More.
   const tabs: Tab[] = [
     { label: "Home", href: "/", icon: House },
     { label: "Hub", href: "/hub", icon: CalendarDays },
     { label: "Practice", href: "/practice", icon: PencilLine },
     { label: "Games", href: "/games", icon: Gamepad2, also: ["/forty-five", "/play", "/flags"] },
   ];
-  const featured = [
-    ...(isMyp ? [{ label: "MYP", sub: "Personal Project, criteria, resources", href: "/myp", icon: GraduationCap, also: [] as string[] }] : []),
-    { label: "DiplomaPro", sub: "IA and EE reviews, DiplomaBro, Midnight", href: "/pro", icon: Sparkles, also: ["/bro", "/review"] },
+  // MYP students get their own page there instead of Coursework (it only marks DP work).
+  const featured: { label: string; sub: string; href: string; icon: typeof House; also?: string[]; badge?: string }[] = [
+    isMyp
+      ? { label: "MYP", sub: "Personal Project, criteria, resources", href: "/myp", icon: GraduationCap }
+      : {
+          label: "Coursework",
+          sub: "IA, EE and TOK marked",
+          href: "/review",
+          icon: FileCheck2,
+          badge: freeReviews > 0 ? `${freeReviews} free` : undefined,
+        },
+    { label: "DiplomaPro", sub: "More reviews, DiplomaBro, Midnight", href: "/pro", icon: Sparkles, also: ["/bro"] },
   ];
   const onTab = tabs.some((t) => matches(pathname, [t.href, ...(t.also ?? [])]));
   const moreActive =
@@ -159,6 +171,9 @@ export function TabBar() {
                       <span className="text-body-md font-semibold">{f.label}</span>
                       <span className="text-label-md opacity-85 truncate">{f.sub}</span>
                     </span>
+                    {f.badge && (
+                      <span className="ml-auto shrink-0 rounded-full bg-on-primary text-primary px-sm py-0.5 text-label-md font-semibold whitespace-nowrap">{f.badge}</span>
+                    )}
                   </Link>
                 );
               })}

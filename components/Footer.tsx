@@ -25,6 +25,13 @@ export default function Footer() {
               Leaderboard
             </Link>
             <Link
+              href="/articles"
+              prefetch={false}
+              className="text-on-surface-variant text-body-md hover:text-primary hover:underline"
+            >
+              Articles
+            </Link>
+            <Link
               href="/codes"
               prefetch={false}
               className="text-on-surface-variant text-body-md hover:text-primary hover:underline"

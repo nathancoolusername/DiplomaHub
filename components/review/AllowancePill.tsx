@@ -17,7 +17,7 @@ export function AllowancePill({ allowance }: { allowance: ReviewAllowance }) {
           <span className="font-semibold tabular-nums">{freeText}</span> left
         </span>
       );
-    const budgetGone = !!allowance.free && !allowance.free.open && allowance.free.left > 0;
+    const budgetGone = !!allowance.free && !allowance.free.open;
     return <span className={pill}>{budgetGone ? "Free reviews are all given out for now" : "Free review used"}</span>;
   }
 
