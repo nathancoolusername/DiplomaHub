@@ -539,7 +539,7 @@ export function SetPlayer({
           {question.type === "mcq" && question.options ? (
             <div className="flex flex-col gap-md">
               <div className="flex items-start gap-md">
-                <div className="flex-1 text-body-lg text-on-surface">
+                <div className="flex-1 text-body-lg text-on-surface min-w-0">
                   <MathMarkdown>{question.parts[0].textMd}</MathMarkdown>
                 </div>
                 <span className="shrink-0 font-semibold text-on-surface tabular-nums">[{question.totalMarks}]</span>

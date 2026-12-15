@@ -66,7 +66,7 @@ export function McqAnswer({
                 </svg>
               )}
             </span>
-            <span className="text-body-lg">
+            <span className="text-body-lg min-w-0">
               <MathMarkdown inline>{option.textMd}</MathMarkdown>
             </span>
             {(isCorrect || isWrongPick) && (
