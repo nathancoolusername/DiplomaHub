@@ -9,6 +9,7 @@ import { completeOnboardingAction } from "@/app/onboarding/actions";
 import { Segmented } from "@/components/shared/Segmented";
 import { Switch } from "@/components/shared/Switch";
 import { SubjectPicker, type SubjectPick } from "@/components/practice/SubjectPicker";
+import { MAX_SUBJECTS, MIN_SUBJECTS } from "@/lib/subject-count";
 import { links } from "@/lib/practice/links";
 import { HUB_SESSION_OVERRIDE_KEY_PREFIX, sessionIdFromLabel } from "@/lib/exam-sessions";
 import { useMarkOnboardingOpen } from "@/components/shared/onboarding-open";
@@ -30,7 +31,7 @@ const field = "rounded-lg border border-outline-variant bg-surface-container-low
 
 /**
  * Shown once to everyone new to this version of DiplomaHub: exam session,
- * six subjects with HL/SL, and the next test (optional, nudged), so the
+ * six to eight subjects with HL/SL, and the next test (optional, nudged), so the
  * countdown, subject boxes and strength maps are real from day one.
  */
 export function OnboardingWizard({
@@ -47,7 +48,7 @@ export function OnboardingWizard({
   currentSessionId: string | null;
   /** Set when no session is saved yet: the session this student picked in the Hub on this device is used. */
   userId?: string | null;
-  /** Six starting rows: current core subjects, else the Hub's picks, topped up. */
+  /** Starting rows: the student's current core subjects (may be fewer than six). */
   initialSubjects: Row[];
   catalog: Subject[];
   practiceIds?: string[] | null;
@@ -98,7 +99,7 @@ export function OnboardingWizard({
     });
   };
 
-  const canNext = step !== 2 || rows.length === 6;
+  const canNext = step !== 2 || rows.length >= MIN_SUBJECTS;
 
   return (
     <div className="fixed inset-0 z-[90] bg-background overflow-y-auto" role="dialog" aria-modal="true" aria-labelledby="onboarding-title">
@@ -168,12 +169,12 @@ export function OnboardingWizard({
             {step === 2 && (
               <>
                 <h1 id="onboarding-title" className="font-serif font-bold text-headline-md text-on-surface">
-                  Your six subjects
+                  Your subjects
                 </h1>
                 <p className="text-body-md text-on-surface-variant -mt-sm">
-                  Pick the six you take, then HL or SL for each. You can add extra classes later on the Practice page.
+                  Pick the {MIN_SUBJECTS} you take (up to {MAX_SUBJECTS} if you take extra), then HL or SL for each. You can add extra classes later on the Practice page.
                 </p>
-                <SubjectPicker catalog={catalog} value={rows} onChange={setRows} max={6} practiceIds={practiceIds} />
+                <SubjectPicker catalog={catalog} value={rows} onChange={setRows} min={MIN_SUBJECTS} max={MAX_SUBJECTS} practiceIds={practiceIds} />
               </>
             )}
 
@@ -266,7 +267,7 @@ export function OnboardingWizard({
               )}
               {step < 4 ? (
                 <button type="button" onClick={() => setStep(step + 1)} disabled={!canNext} className={primary}>
-                  {step === 2 && rows.length !== 6 ? `Pick ${6 - rows.length} more` : step === 0 ? "Get started" : "Next"} <ArrowRight size={16} aria-hidden="true" />
+                  {step === 2 && rows.length < MIN_SUBJECTS ? `Pick ${MIN_SUBJECTS - rows.length} more` : step === 0 ? "Get started" : "Next"} <ArrowRight size={16} aria-hidden="true" />
                 </button>
               ) : (
                 <>

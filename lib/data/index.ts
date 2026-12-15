@@ -17,7 +17,6 @@ export {
   setCoreSubjects,
   addExtraClass,
   removeExtraClass,
-  CORE_SUBJECT_COUNT,
   needsOnboarding,
   getOnboardingSubjects,
   completeOnboarding,

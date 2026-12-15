@@ -1,13 +1,12 @@
+import { MAX_SUBJECTS, MIN_SUBJECTS } from "@/lib/subject-count";
 import type { SubjectId } from "../mock-data";
 
-// Every IB Diploma student takes exactly 6 subject courses on top of the
+// IB Diploma students take 6 subject courses, some 7 or 8, on top of the
 // TOK/EE/CAS core (plus "General" as a catch-all, treated the same way
 // here) — these four are pre-checked and free, they never count against
 // the cap, so the cap only applies to the other 12 subject choices. A
-// user's own custom subject counts the same as a built-in one here — it
-// represents a real 7th course only in the sense that it occupies one of
-// the 6 slots, same as picking any other subject would.
-export const MAX_SUBJECTS = 6;
+// user's own custom subject takes up a slot like any built-in one.
+export { MAX_SUBJECTS, MIN_SUBJECTS };
 export const CORE_SUBJECT_IDS: SubjectId[] = ["ee", "tok", "cas", "general"];
 
 export function isCoreSubject(id: SubjectId): boolean {
@@ -20,8 +19,8 @@ export function countNonCore(selected: Set<SubjectId>): number {
   return count;
 }
 
-// Toggles `id` in `selected`, silently refusing to add a 7th non-core
-// subject rather than bumping one out — the disabled pill styling in
+// Toggles `id` in `selected`, silently refusing to go past MAX_SUBJECTS
+// non-core subjects rather than bumping one out — the disabled pill styling in
 // StepPickSubjects is what actually communicates the cap to the user.
 export function toggleWithCap(selected: Set<SubjectId>, id: SubjectId): Set<SubjectId> {
   const next = new Set(selected);

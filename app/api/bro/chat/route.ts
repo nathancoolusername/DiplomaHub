@@ -277,7 +277,7 @@ const TOOLS: Anthropic.Beta.BetaTool[] = [
   {
     name: "propose_settings",
     description:
-      "Propose changes to the student's DiplomaHub settings when they ask: theme, exam session, HL/SL for a subject, adding or removing an extra class, swapping one of their six subjects for another, showing or hiding their Pro badge. They see a before/after card and nothing changes until they tap Apply. Give only what changes.",
+      "Propose changes to the student's DiplomaHub settings when they ask: theme, exam session, HL/SL for a subject, adding or removing an extra class, swapping one of their main subjects for another, showing or hiding their Pro badge. They see a before/after card and nothing changes until they tap Apply. Give only what changes.",
     input_schema: {
       type: "object",
       properties: {
@@ -291,7 +291,7 @@ const TOOLS: Anthropic.Beta.BetaTool[] = [
           type: "array",
           items: { type: "object", properties: { subject_id: { type: "string" }, level: { type: "string", enum: ["HL", "SL"] } }, required: ["subject_id"] },
         },
-        remove_classes: { type: "array", items: { type: "string" }, description: "Extra classes (not their six) to remove, by subject id" },
+        remove_classes: { type: "array", items: { type: "string" }, description: "Extra classes (not their main subjects) to remove, by subject id" },
         swap_core: {
           type: "array",
           items: {
@@ -299,7 +299,7 @@ const TOOLS: Anthropic.Beta.BetaTool[] = [
             properties: { from: { type: "string" }, to: { type: "string" }, level: { type: "string", enum: ["HL", "SL"] } },
             required: ["from", "to"],
           },
-          description: "Replace one of their six subjects with another",
+          description: "Replace one of their main subjects with another",
         },
         hide_pro_badge: { type: "boolean" },
       },

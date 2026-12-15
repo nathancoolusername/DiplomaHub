@@ -11,7 +11,7 @@ import { subjectRequestKey } from "@/lib/data/request-key";
 import { SubjectCard } from "./SubjectCard";
 import { Spinner } from "@/components/spinner";
 
-/** Subjects a student practises beyond their six, plus the "Add a class" card. */
+/** Subjects a student practises beyond their main ones, plus the "Add a class" card. */
 export function ExtraClasses({
   extras,
   maps,

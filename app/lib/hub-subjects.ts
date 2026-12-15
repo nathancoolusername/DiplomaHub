@@ -9,7 +9,7 @@ import type { CustomSubject, SubjectId } from "@/components/hub/mock-data";
 
 // The Hub's subjects, read from user_subjects (the one list both Practice
 // and the Hub use) instead of users.hub_subjects, which goes in Stage 2.
-// The student's six (is_core) in the Hub's ids: language courses become the
+// The student's main subjects (is_core) in the Hub's ids: language courses become the
 // Hub's one language ("english_b" → "english"), and custom subjects come with
 // their names. TOK/EE/CAS/General aren't stored: the Hub always adds them.
 
