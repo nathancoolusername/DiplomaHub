@@ -2,6 +2,7 @@ import Link from "next/link";
 import { LeaderName } from "@/components/leaderboard/LeaderName";
 import { getCurrentUserId } from "@/app/lib/get-current-user";
 import { Avatar } from "@/components/avatar";
+import { MyAvatar } from "@/components/shared/MyAvatar";
 import { HideToggle } from "@/components/leaderboard/HideToggle";
 import { getDeadlineLeaderboard, getMyDeadlineStanding } from "@/lib/data";
 import { pageTitle } from "@/components/design/kit";
@@ -66,7 +67,7 @@ export async function DeadlineBoard({ view, tabs, href }: { view: "week" | "all"
               <span className={`w-8 h-8 shrink-0 inline-flex items-center justify-center rounded-[50%] text-label-md font-bold tabular-nums ${r.rank <= 3 ? MEDALS[r.rank - 1] : "text-on-surface-variant"}`}>
                 {r.rank}
               </span>
-              <Avatar src={r.avatarUrl} name={r.displayName} size={32} />
+              {r.userId === userId ? <MyAvatar src={r.avatarUrl} name={r.displayName} size={32} /> : <Avatar src={r.avatarUrl} name={r.displayName} size={32} />}
               <LeaderName
                 name={r.displayName}
                 href={`/profile/${r.userId}`}

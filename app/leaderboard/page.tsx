@@ -5,6 +5,7 @@ import type { LeaderboardPage, LeaderboardPeriod, LeaderboardStanding } from "@/
 import { getContributionBoard, getLeaderboard, getMyContribution, getMyStanding } from "@/lib/data";
 import { getCurrentUserId } from "@/app/lib/get-current-user";
 import { Avatar } from "@/components/avatar";
+import { MyAvatar } from "@/components/shared/MyAvatar";
 import { HideToggle } from "@/components/leaderboard/HideToggle";
 import { FortyFiveBoard } from "@/components/leaderboard/FortyFiveBoard";
 import { DeadlineBoard } from "@/components/leaderboard/DeadlineBoard";
@@ -196,7 +197,7 @@ function Rows({ rows }: { rows: LeaderboardPage["rows"] }) {
             >
               {r.rank}
             </span>
-            <Avatar src={r.avatarUrl} name={r.displayName} size={32} />
+            {r.isMe ? <MyAvatar src={r.avatarUrl} name={r.displayName} size={32} /> : <Avatar src={r.avatarUrl} name={r.displayName} size={32} />}
             <LeaderName name={r.displayName} href={r.userId ? `/profile/${r.userId}` : null} isPro={r.isPro} isAmbassador={r.isAmbassador} streak={r.streak} isMe={r.isMe} />
             <span className="shrink-0 text-body-md font-semibold text-on-surface tabular-nums">{r.points.toLocaleString()} pts</span>
           </li>
