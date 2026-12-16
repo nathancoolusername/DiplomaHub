@@ -1,3 +1,4 @@
+import { avatarColour, ownPhoto } from "@/lib/avatar";
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { getCurrentUser, getCurrentUserProfile } from "@/app/lib/get-current-user";
@@ -37,7 +38,8 @@ export default async function EditProfilePage() {
     <EditProfile
       userId={profile.id}
       name={profile.display_name ?? ""}
-      photo={profile.avatar_url && !profile.avatar_url.includes("defaultprofile") ? profile.avatar_url : null}
+      photo={ownPhoto(profile.avatar_url)}
+      colour={avatarColour(profile.avatar_url, profile.display_name)}
       year={profile.ib_year}
       email={profile.email}
       emailConfirmed={!!user.email_confirmed_at}

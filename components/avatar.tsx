@@ -1,6 +1,8 @@
 import Image from "next/image";
 import { initialsFor } from "@/app/lib/initials";
+import { avatarColour, ownPhoto } from "@/lib/avatar";
 
+/** Someone's picture, or their initials on their colour until they add one. */
 export function Avatar({
   src,
   name,
@@ -12,10 +14,11 @@ export function Avatar({
   size: number;
   className?: string;
 }) {
-  if (src) {
+  const photo = ownPhoto(src);
+  if (photo) {
     return (
       <Image
-        src={src}
+        src={photo}
         width={size}
         height={size}
         alt={name}
@@ -27,8 +30,8 @@ export function Avatar({
 
   return (
     <div
-      style={{ width: size, height: size }}
-      className={`rounded-full bg-surface-container-low border-1 border-outline-variant flex items-center justify-center text-primary font-bold shrink-0 ${className}`}
+      style={{ width: size, height: size, backgroundColor: avatarColour(src, name), fontSize: Math.round(size * 0.4) }}
+      className={`rounded-full flex items-center justify-center text-white font-semibold leading-none select-none shrink-0 ${className}`}
     >
       {initialsFor(name)}
     </div>

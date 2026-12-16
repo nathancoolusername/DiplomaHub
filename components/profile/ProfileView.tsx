@@ -1,3 +1,4 @@
+import { avatarColour, ownPhoto } from "@/lib/avatar";
 import Image from "next/image";
 import Link from "next/link";
 import type { PublicProfile } from "@/app/lib/types";
@@ -41,7 +42,7 @@ export function ProfileView({
   const hidden = user.hide_from_leaderboard;
   const lines = markLines({ record, points: user.points, rank, downloads, likes });
   const joined = new Date(user.created_at).toLocaleDateString("en-GB", { month: "long", year: "numeric", timeZone: "UTC" });
-  const photo = user.avatar_url && !user.avatar_url.includes("defaultprofile") ? user.avatar_url : null;
+  const photo = ownPhoto(user.avatar_url);
   const sheet = self || lines.length > 0;
   // Most students practise and never publish: then it's just them and their mark sheet, centred.
   const solo = !self && shelf.resources.length + shelf.articles.length + shelf.comments.length === 0;
@@ -53,7 +54,7 @@ export function ProfileView({
           {photo ? (
             <Image src={photo} height={160} width={160} alt="" className="h-28 w-28 md:h-36 md:w-36 shrink-0 rounded-[50%] object-cover border border-outline-variant shadow-[0_18px_32px_-20px_rgb(12_18_34/0.45)]" />
           ) : (
-            <div aria-hidden="true" className="h-28 w-28 md:h-36 md:w-36 shrink-0 rounded-[50%] border border-outline-variant bg-surface-container-lowest flex items-center justify-center text-[2.75rem] font-semibold tracking-[-0.03em] text-on-surface shadow-[0_18px_32px_-20px_rgb(12_18_34/0.45)]">
+            <div aria-hidden="true" style={{ backgroundColor: avatarColour(user.avatar_url, user.display_name) }} className="h-28 w-28 md:h-36 md:w-36 shrink-0 rounded-[50%] flex items-center justify-center text-[2.75rem] font-semibold tracking-[-0.03em] text-white shadow-[0_18px_32px_-20px_rgb(12_18_34/0.45)]">
               {initialsFor(user.display_name)}
             </div>
           )}
@@ -119,7 +120,7 @@ export function ProfileView({
               {...shelf}
               self={self}
               profileUserId={user.id}
-              author={{ display_name: user.display_name, avatar_url: photo, is_pro: user.is_pro, ib_year: user.ib_year }}
+              author={{ display_name: user.display_name, avatar_url: user.avatar_url, is_pro: user.is_pro, ib_year: user.ib_year }}
             />
           )}
         </div>

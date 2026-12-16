@@ -5,6 +5,7 @@ import { WelcomeFlow } from "@/components/welcome/WelcomeFlow";
 import { hasAmbassador } from "@/lib/ambassadors";
 import { nameProblem } from "@/lib/names";
 import { canClaimInvite } from "@/lib/review/free";
+import { ownPhoto } from "@/lib/avatar";
 import { SETUP_LATER_COOKIE, isStartingName } from "@/lib/welcome";
 
 /**
@@ -51,7 +52,7 @@ export async function Welcome({ next = null, setup = true, canWait = false }: { 
       name={await nameToOffer(viewer.displayName, starting)}
       askName={askName}
       askCode={askCode}
-      avatarUrl={avatar && !avatar.includes("defaultprofile") ? avatar : null}
+      avatarUrl={ownPhoto(avatar)}
       year={year}
       setup={setup}
       canWait={canWait}
