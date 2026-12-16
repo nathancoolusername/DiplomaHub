@@ -4,6 +4,7 @@ import { md, pressQuiet } from "@/components/design/kit";
 import { useFormStatus } from "react-dom";
 import { signInWithGoogle } from "@/app/auth/actions";
 import { Spinner } from "@/components/spinner";
+import { SourceField } from "./SourceField";
 
 // "Continue with Google", first on every log-in and sign-up page. One button
 // for both: Google signs in an existing account or creates a new one, and
@@ -28,6 +29,7 @@ export function GoogleButton({ next, inviteCode }: { next?: string | null; invit
     <form action={signInWithGoogle}>
       {next && <input type="hidden" name="next" value={next} />}
       {inviteCode && <input type="hidden" name="invite_code" value={inviteCode} />}
+      <SourceField />
       <Submit />
     </form>
   );

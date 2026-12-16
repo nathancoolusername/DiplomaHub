@@ -12,6 +12,8 @@ export default function robots(): MetadataRoute.Robots {
       disallow: [
         "/admin",
         "/profile/edit",
+        "/welcome",
+        "/unsubscribe",
         "/login",
         "/signup",
         "/forgot-password",

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useState, type CSSProperties, type FormEvent } from "react";
 import { Check, Plus, X } from "lucide-react";
 import type { Level, Subject, SubjectId } from "@/lib/data/types";
 import { makeCustomSubjectId } from "@/components/hub/mock-data";
@@ -53,7 +53,7 @@ export function SubjectPill({
       style={
         active
           ? { backgroundColor: color.base, borderColor: color.base, color: color.onBase }
-          : { borderColor: "var(--color-outline-variant)", color: "var(--color-on-surface-variant)" }
+          : { borderColor: "var(--color-outline-variant)", color: "var(--color-on-surface-variant)", backgroundColor: "var(--pill-bg, transparent)" }
       }
     >
       {active && <Check size={14} />}
@@ -104,6 +104,7 @@ export function SubjectPicker({
   exclude = [],
   levels = true,
   practiceIds = null,
+  bare = false,
 }: {
   catalog: Subject[];
   value: SubjectPick[];
@@ -116,6 +117,8 @@ export function SubjectPicker({
   levels?: boolean;
   /** Subjects that have practice questions (null = unknown: show no marks). */
   practiceIds?: string[] | null;
+  /** Just the subjects: the page around it (Welcome) explains and counts. */
+  bare?: boolean;
 }) {
   const [customName, setCustomName] = useState("");
   const picked = new Set(value.map((v) => v.subjectId));
@@ -141,8 +144,8 @@ export function SubjectPicker({
   };
 
   return (
-    <div className="flex flex-col gap-lg">
-      {levels && (
+    <div className="flex flex-col gap-lg" style={bare ? ({ "--pill-bg": "var(--color-surface-container-lowest)" } as CSSProperties) : undefined}>
+      {levels && !bare && (
         <p className="text-label-md text-on-surface-variant">
           Tap a subject, then choose <strong className="text-on-surface">HL</strong> or <strong className="text-on-surface">SL</strong> on it.
         </p>
@@ -152,14 +155,14 @@ export function SubjectPicker({
         if (subjects.length === 0) return null;
         return (
           <div key={group} className="flex flex-col gap-sm">
-            <span className="text-label-sm font-semibold text-on-surface-variant">{label}</span>
+            <span className={bare ? "text-label-lg font-semibold text-on-surface" : "text-label-sm font-semibold text-on-surface-variant"}>{bare ? label.replace(/^Group \d · | \(.*$/g, "") : label}</span>
             <div className="flex flex-wrap gap-sm">
               {subjects.map((s) => {
                 const pill = (
                   <SubjectPill
                     key={s.id}
                     id={s.id}
-                    name={s.name}
+                    name={bare ? s.shortName : s.name}
                     active={picked.has(s.id)}
                     disabled={!picked.has(s.id) && atCap && max !== 1}
                     noPractice={!!practiceIds && !practiceIds.includes(s.id)}
@@ -182,13 +185,13 @@ export function SubjectPicker({
       {practiceIds && catalog.some((s) => !practiceIds.includes(s.id)) && (
         <p className="flex items-center gap-xs text-label-sm text-on-surface-variant">
           <span className="w-1.5 h-1.5 rounded-[50%] bg-current opacity-50 shrink-0" aria-hidden="true" />
-          No practice questions for this subject yet. You can still pick it for your Hub and countdowns, and practice appears when questions are added.
+          {bare ? "No practice questions yet. Pick it anyway: your planner and countdowns still work." : "No practice questions for this subject yet. You can still pick it for your Hub and countdowns, and practice appears when questions are added."}
         </p>
       )}
 
       {/* Your own subjects, as in the Hub */}
       <div className="flex flex-col gap-sm pt-sm border-t border-outline-variant/50">
-        <span className="text-label-sm font-semibold text-on-surface-variant">Your subjects</span>
+        <span className="text-label-sm font-semibold text-on-surface-variant">{bare ? "Not listed?" : "Your subjects"}</span>
         {customs.length > 0 && (
           <div className="flex flex-wrap gap-sm">
             {customs.map((c) => {
@@ -234,10 +237,10 @@ export function SubjectPicker({
             Add
           </button>
         </form>
-        <p className="text-[11px] text-on-surface-variant">Your own subjects count as one of your subjects but have no practice questions yet.</p>
+        {!bare && <p className="text-[11px] text-on-surface-variant">Your own subjects count as one of your subjects but have no practice questions yet.</p>}
       </div>
 
-      {max > 1 && (
+      {max > 1 && !bare && (
         <p className="text-label-sm text-on-surface-variant">
           {value.length < min ? `${value.length} of ${min}` : value.length} subjects selected
           {levels && value.length > 0 ? ` (${hl} HL, ${value.length - hl} SL)` : ""}

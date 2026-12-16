@@ -4,6 +4,8 @@ import { NextResponse } from "next/server";
 import { cookies } from "next/headers";
 import { resolveOrigin } from "@/app/lib/resolveOrigin";
 import { isSafeNext } from "@/app/lib/isSafeNext";
+import { welcomeUrl } from "@/lib/welcome";
+import { recordSignupSource } from "@/lib/signup-source-record";
 import { INVITE_COOKIE, recordInvite } from "@/lib/review/free";
 
 export async function GET(request: Request) {
@@ -40,22 +42,23 @@ export async function GET(request: Request) {
 
     // A brand-new Google account that came through a friend's invite link:
     // the friend gets a free review. (Only for an account made just now.)
+    const isNew = Date.now() - new Date(data.user.created_at).getTime() < 10 * 60_000;
+    if (isNew) await recordSignupSource(data.user.id, searchParams.get("src"));
     const invite = cookieStore.get(INVITE_COOKIE)?.value;
     if (invite) {
-      if (Date.now() - new Date(data.user.created_at).getTime() < 10 * 60_000) await recordInvite(data.user.id, invite);
+      if (isNew) await recordInvite(data.user.id, invite);
       response.cookies.delete(INVITE_COOKIE);
     }
 
-    // check if this user still needs to finish their profile
+    // does this account still have to say which year they're in?
     const { data: profile } = await supabase
       .from("users")
       .select("ib_year")
       .eq("id", data.user.id)
       .single();
 
-    const destination = profile?.ib_year
-      ? (safeNext ?? "/")
-      : `/profile/edit${safeNext ? `?next=${encodeURIComponent(safeNext)}` : ""}`; // keeps e.g. /pro/join after the profile
+    // New here (or never finished): Welcome asks their year, then opens `next`.
+    const destination = profile?.ib_year ? (safeNext ?? "/") : welcomeUrl(safeNext);
 
     return NextResponse.redirect(`${origin}${destination}`, {
       headers: response.headers, // carry over the session cookies we set above

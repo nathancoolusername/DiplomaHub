@@ -2,6 +2,7 @@
 
 import { useEffect } from "react";
 import { usePathname } from "next/navigation";
+import { visitSource } from "@/lib/signup-source";
 import { REF_COOKIE, REF_MAX_AGE_S, cleanRef } from "@/lib/ref";
 
 // On any page opened from a tagged link (?ref=groupchat): remember the ref
@@ -10,6 +11,8 @@ import { REF_COOKIE, REF_MAX_AGE_S, cleanRef } from "@/lib/ref";
 
 export function RefCapture() {
   const pathname = usePathname();
+  // How this visit started, kept in memory until a sign-up (lib/signup-source.ts).
+  useEffect(() => void visitSource(), []);
   useEffect(() => {
     const ref = cleanRef(new URLSearchParams(window.location.search).get("ref"));
     if (!ref) return;

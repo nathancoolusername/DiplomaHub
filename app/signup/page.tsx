@@ -8,6 +8,7 @@ import { AuthShell, Field } from "@/components/design/AuthShell";
 import { field, md, press } from "@/components/design/kit";
 import { Spinner } from "@/components/spinner";
 import { isSafeNext } from "@/app/lib/isSafeNext";
+import { SourceField } from "@/components/auth/SourceField";
 import { GoogleButton, OrEmail } from "@/components/auth/GoogleButton";
 
 export default function SignupPage({ searchParams }: { searchParams: Promise<{ next?: string; invited?: string; i?: string; amb?: string; code_error?: string; year?: string }> }) {
@@ -26,7 +27,7 @@ export default function SignupPage({ searchParams }: { searchParams: Promise<{ n
   const [codeError, setCodeError] = useState(params.code_error === "1");
   const [loading, setLoading] = useState(false);
   const [type, setType] = useState("password");
-  // A Deadline guest signing up keeps their games: say so, and start from their guest name.
+  // A Deadline guest signing up keeps their games and guest name: say so.
   const [guestName, setGuestName] = useState<string | null>(null);
   useEffect(() => {
     let cancelled = false;
@@ -40,19 +41,15 @@ export default function SignupPage({ searchParams }: { searchParams: Promise<{ n
   async function handleSubmit(formData: FormData) {
     setError(null);
 
-    const password = formData.get("password") as string;
-    const confirm = formData.get("confirm_password") as string;
-    if (password !== confirm) {
-      setError("Passwords don't match");
-      return;
-    }
-
     setLoading(true);
     const result = await signUp(formData);
-    if (result && !result.success) {
+    if (!result.success) {
       setError(result.error);
       setLoading(false);
+      return;
     }
+    // Full page load, as on log-in: the proxy must see the new session cookie.
+    window.location.assign(result.data.next);
   }
 
   function onSubmit(e: FormEvent<HTMLFormElement>) {
@@ -61,10 +58,10 @@ export default function SignupPage({ searchParams }: { searchParams: Promise<{ n
   }
 
   return (
-    <AuthShell title="Create your free account" sub="Practice, your Hub and the library, free. Takes a minute.">
+    <AuthShell title="Create your free account" sub="Practice, your Hub and the library. No card needed.">
       {ambassador && guestName === null && (
         <p className="rounded-lg border-l-2 border-pen bg-surface-container-low px-md py-sm text-body-md text-on-surface">
-          A DiplomaHub ambassador invited you. Sign up with their code below and you get an extra IA, EE or TOK review.
+          A DiplomaHub ambassador invited you. Sign up with their code and you get an extra IA, EE or TOK review.
         </p>
       )}
       {invited && !ambassador && guestName === null && (
@@ -74,7 +71,7 @@ export default function SignupPage({ searchParams }: { searchParams: Promise<{ n
         <p className="rounded-lg border-l-2 border-pen bg-surface-container-low px-md py-sm text-body-md text-on-surface">You&apos;ve been playing Deadline as a guest. Sign up here and your games and wins come with you.</p>
       )}
 
-      {showCode ? (
+      {showCode && (
         <Field
           label={
             <>
@@ -110,10 +107,6 @@ export default function SignupPage({ searchParams }: { searchParams: Promise<{ n
             className={`${field} uppercase tracking-wider`}
           />
         </Field>
-      ) : (
-        <button type="button" onClick={() => setShowCode(true)} className="self-start text-label-md font-semibold text-primary hover:underline cursor-pointer">
-          Got an invite or ambassador code?
-        </button>
       )}
 
       {/* Google makes a new account, so a Deadline guest (whose games carry over by email sign-up) doesn't get it. */}
@@ -127,13 +120,11 @@ export default function SignupPage({ searchParams }: { searchParams: Promise<{ n
       <form onSubmit={onSubmit} className="flex flex-col gap-md">
         {next && <input type="hidden" name="next" value={next} />}
         <input type="hidden" name="invite_code" value={inviteCode} />
-        <Field label="Display name" htmlFor="su-name">
-          <input id="su-name" key={guestName ?? "new"} name="display_name" required autoComplete="nickname" defaultValue={guestName ?? undefined} className={field} />
-        </Field>
+        <SourceField />
         <Field label="Email" htmlFor="su-email">
           <input id="su-email" name="email" type="email" required autoComplete="email" className={field} />
         </Field>
-        <Field label="Password" htmlFor="su-password">
+        <Field label="Password" htmlFor="su-password" hint={<p className="text-label-md text-on-surface-variant">At least 6 characters.</p>}>
           <div className="relative">
             <input id="su-password" name="password" type={type} required minLength={6} autoComplete="new-password" className={`${field} pr-11`} />
             <button
@@ -146,20 +137,7 @@ export default function SignupPage({ searchParams }: { searchParams: Promise<{ n
             </button>
           </div>
         </Field>
-        <Field label="Confirm password" htmlFor="su-confirm">
-          <input id="su-confirm" name="confirm_password" type={type} required minLength={6} autoComplete="new-password" className={field} />
-        </Field>
-        <Field label="I am a..." htmlFor="su-year">
-          <select id="su-year" name="ib_year" required className={field} defaultValue={params.year === "MYP" ? "MYP" : ""}>
-            <option value="">Select one</option>
-            <option value="MYP">MYP student</option>
-            <option value="Pre-IB">Pre-IB</option>
-            <option value="DP1">DP1</option>
-            <option value="DP2">DP2</option>
-            <option value="Alumni">Alumni</option>
-            <option value="Educator">Educator</option>
-          </select>
-        </Field>
+        {params.year === "MYP" && <input type="hidden" name="ib_year" value="MYP" />}
 
         {error && (
           <p role="alert" className="text-label-md text-error">
@@ -173,12 +151,19 @@ export default function SignupPage({ searchParams }: { searchParams: Promise<{ n
         </button>
       </form>
 
-      <p className="text-body-md text-on-surface-variant border-t border-outline-variant pt-md">
+      <div className="flex flex-col gap-sm border-t border-outline-variant pt-md">
+        {!showCode && (
+            <button type="button" onClick={() => setShowCode(true)} className="self-start text-label-md font-semibold text-primary hover:underline cursor-pointer">
+              Got an invite or ambassador code?
+            </button>
+        )}
+        <p className="text-body-md text-on-surface-variant">
         Already have an account?{" "}
         <a href={next ? `/login?next=${encodeURIComponent(next)}` : "/login"} className="font-semibold text-primary hover:underline">
           Log in
         </a>
-      </p>
+        </p>
+      </div>
     </AuthShell>
   );
 }
