@@ -37,6 +37,8 @@ export type EditProfileProps = {
   userId: string;
   name: string;
   photo: string | null;
+  /** Behind their initials while they have no photo. */
+  colour: string;
   year: IbYear | null;
   email: string;
   emailConfirmed: boolean;
@@ -163,7 +165,7 @@ export function EditProfile(p: EditProfileProps) {
         <section aria-label="Name, photo and year" className={`${card} relative px-md py-xl flex flex-col items-center gap-lg`}>
           <Saved show={saved === "you"} />
           <label className="group flex flex-col items-center gap-xs cursor-pointer">
-            <span className="relative flex h-32 w-32 items-center justify-center overflow-hidden rounded-[50%] border border-outline-variant bg-surface-container-low text-[2.75rem] font-semibold tracking-[-0.03em] text-on-surface shadow-[0_18px_32px_-20px_rgb(12_18_34/0.45)] group-focus-within:outline-2 group-focus-within:outline-offset-2 group-focus-within:outline-primary">
+            <span style={!photo && !photoBusy && initialsFor(name) ? { backgroundColor: p.colour, color: "#fff" } : undefined} className="relative flex h-32 w-32 items-center justify-center overflow-hidden rounded-[50%] border border-outline-variant bg-surface-container-low text-[2.75rem] font-semibold tracking-[-0.03em] text-on-surface shadow-[0_18px_32px_-20px_rgb(12_18_34/0.45)] group-focus-within:outline-2 group-focus-within:outline-offset-2 group-focus-within:outline-primary">
               {photoBusy ? (
                 <Spinner size={24} />
               ) : photo ? (

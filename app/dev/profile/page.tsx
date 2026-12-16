@@ -26,6 +26,7 @@ export default async function ProfileDemo({ searchParams }: { searchParams: Prom
         userId="demo"
         name="Maya"
         photo={null}
+        colour="#2c6e4f"
         year={(p.year as "DP2" | undefined) ?? "DP2"}
         email="maya@example.com"
         emailConfirmed={!p.unconfirmed}
