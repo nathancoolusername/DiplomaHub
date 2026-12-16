@@ -9,36 +9,31 @@ import { resolveOrigin } from "../lib/resolveOrigin";
 import { requireField, requireOneOf } from "../lib/validation";
 import { checkRateLimit, getClientIp } from "../lib/ratelimit";
 import { isSafeNext } from "../lib/isSafeNext";
+import { parseSource } from "@/lib/signup-source";
+import { recordSignupSource } from "@/lib/signup-source-record";
+import { IB_YEARS, NAME_PLACEHOLDER, welcomeUrl } from "@/lib/welcome";
 import type { ActionResult } from "../lib/types";
 import { cancelSignup } from "@/lib/stripe/signup";
 import { nameProblem } from "@/lib/names";
 import { INVITE_COOKIE, INVITE_COOKIE_MAX_AGE, codeExists, parseInviteCode, recordInviteFromCookie } from "@/lib/review/free";
 
-const IB_YEAR_OPTIONS = ["MYP", "Pre-IB", "DP1", "DP2", "Alumni", "Educator"];
+const IB_YEAR_OPTIONS: string[] = [...IB_YEARS];
 
+// Returns where to go, like signIn below (the browser does a full page load).
+// The form asks only for an email and password: their name, photo and year are
+// the first questions on /welcome, the same for Google accounts.
 export async function signUp(
   formData: FormData,
-): Promise<ActionResult<null> | void> {
+): Promise<ActionResult<{ next: string }>> {
   const rateLimit = await checkRateLimit("auth", await getClientIp());
   if (!rateLimit.allowed) return { success: false, error: rateLimit.error };
 
   const supabase = await createClient();
 
-  const displayName = requireField(
-    formData.get("display_name"),
-    "Display name",
-    100,
-  );
-  if ("error" in displayName) return { success: false, error: displayName.error };
-  const nameIssue = nameProblem(displayName.value);
-  if (nameIssue) return { success: false, error: nameIssue };
-
-  const ibYear = requireOneOf(
-    formData.get("ib_year"),
-    "IB year",
-    IB_YEAR_OPTIONS,
-  );
-  if ("error" in ibYear) return { success: false, error: ibYear.error };
+  // Only known already on the MYP page's link (/signup?year=MYP).
+  const ibYear = IB_YEAR_OPTIONS.find((y) => y === formData.get("ib_year")) ?? null;
+  const yearKnown = ibYear ? { ib_year: ibYear } : {};
+  const after = welcomeUrl(formData.get("next") as string | null);
 
   // A friend's invite code typed (or filled in from their link). Optional, but
   // if it's there it has to be a real one, before any account is made.
@@ -62,7 +57,7 @@ export async function signUp(
     const { error: upgradeError } = await supabase.auth.updateUser({
       email,
       password,
-      data: { display_name: displayName.value, ib_year: ibYear.value },
+      data: yearKnown, // they keep their guest name; Welcome lets them change it
     });
     if (upgradeError) {
       return {
@@ -72,23 +67,27 @@ export async function signUp(
           : upgradeError.message,
       };
     }
-    await supabase.from("users").update({ display_name: displayName.value, ib_year: ibYear.value }).eq("id", current.id);
+    if (ibYear) await supabase.from("users").update(yearKnown).eq("id", current.id);
+    await recordSignupSource(current.id, formData.get("src"));
     await recordInviteFromCookie(current.id, inviteCode); // a friend's invite link or code: they get a free review
     // A fresh token, so the site sees a full account (not a guest) straight away.
     await supabase.auth.refreshSession();
-    redirect(isSafeNext(formData.get("next") as string | null) ?? "/profile/edit");
+    return { success: true, data: { next: after } };
   }
 
   const { data: created, error } = await supabase.auth.signUp({
     email,
     password,
-    options: { data: { display_name: displayName.value, ib_year: ibYear.value } },
+    options: { data: { display_name: NAME_PLACEHOLDER, ...yearKnown } },
   });
 
   if (error) return { success: false, error: error.message };
-  if (created.user) await recordInviteFromCookie(created.user.id, inviteCode); // a friend's invite link or code: they get a free review
-  // A shared code link sends people here with ?next=/codes?c=… so the code is waiting for them.
-  redirect(isSafeNext(formData.get("next") as string | null) ?? "/profile/edit");
+  if (created.user) {
+    await recordSignupSource(created.user.id, formData.get("src"));
+    await recordInviteFromCookie(created.user.id, inviteCode); // a friend's invite link or code: they get a free review
+  }
+  // A shared code link sends people here with ?next=/codes?c=…: Welcome asks their year, then opens it.
+  return { success: true, data: { next: after } };
 }
 
 // Returns where to go instead of redirecting: the browser then does a full
@@ -118,9 +117,12 @@ export async function signInWithGoogle(formData: FormData) {
   const supabase = await createClient();
   const origin = resolveOrigin(await headers());
   const safeNext = isSafeNext(formData.get("next") as string | null);
-  const redirectTo = safeNext
-    ? `${origin}/auth/callback?next=${encodeURIComponent(safeNext)}`
-    : `${origin}/auth/callback`;
+  const params = new URLSearchParams();
+  if (safeNext) params.set("next", safeNext);
+  // How the visit started, saved by the callback if Google makes a new account.
+  const src = formData.get("src");
+  if (parseSource(src)) params.set("src", String(src));
+  const redirectTo = `${origin}/auth/callback${params.size ? `?${params}` : ""}`;
 
   // A friend's invite code from the sign-up page: the callback credits it if
   // Google makes a new account (same cookie as the /invite/<code> link).

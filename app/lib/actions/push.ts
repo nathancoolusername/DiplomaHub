@@ -13,8 +13,8 @@ import { createAdminClient } from "../supabase/admin";
 // (migration 20270124120000): the push keys never come back to the browser.
 
 export type BrowserSubscription = { endpoint: string; keys: { p256dh: string; auth: string } };
-export type ReminderPrefs = { deadlines: boolean; streak: boolean; messages: boolean; activity: boolean; news: boolean };
-const KINDS: (keyof ReminderPrefs)[] = ["deadlines", "streak", "messages", "activity", "news"];
+export type ReminderPrefs = { deadlines: boolean; streak: boolean; messages: boolean; activity: boolean; news: boolean; email: boolean };
+const KINDS: (keyof ReminderPrefs)[] = ["deadlines", "streak", "messages", "activity", "news", "email"];
 export type ReminderKind = keyof ReminderPrefs;
 
 const MISSING = /push_subscriptions|notification_prefs|save_push_subscription|schema cache|does not exist/i;
@@ -62,7 +62,7 @@ export async function getReminderPrefs(): Promise<ActionResult<ReminderPrefs & {
   const userId = await getCurrentUserId();
   if (!userId) return { success: false, error: "Log in first" };
   const supabase = await createClient();
-  // "*": messages, activity and news only exist after migration 20270125120000 (on until then).
+  // "*": messages, activity and news only exist after migration 20270125120000, email after 20270129120000 (on until then).
   const { data, error } = await supabase.from("notification_prefs").select("*").eq("user_id", userId).maybeSingle();
   if (error) return { success: false, error: friendly(error.message) };
   const row = (data ?? {}) as Partial<Record<keyof ReminderPrefs, boolean>>;

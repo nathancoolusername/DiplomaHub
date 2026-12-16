@@ -10,7 +10,7 @@ const link = "text-primary hover:underline";
 
 export function PrivacyDecember2026() {
   return (
-    <LegalPage title="DiplomaHub Privacy Policy" updated="Last updated: 01/12/2026">
+    <LegalPage title="DiplomaHub Privacy Policy" updated="Last updated: 16/12/2026">
       <P>
         DiplomaHub (&quot;we&quot;, &quot;us&quot;, &quot;our&quot;) operates diplomahub.org (the &quot;Platform&quot;), a platform for IB Diploma Programme
         students, alumni and contributors with study resources, articles, a personal planner (the Hub), practice questions, progress tracking, games, and
@@ -100,6 +100,11 @@ export function PrivacyDecember2026() {
           <li>Your IP address or account ID, briefly, to limit how many requests can be made (rate limiting) and prevent abuse</li>
           <li>Error reports when something breaks (what failed, browser and device details)</li>
           <li>Anonymous page-view statistics without cookies (Vercel Web Analytics)</li>
+          <li>
+            How you found us, saved with your account when you sign up: the site you came from (its name only), any campaign tags in the link, and the first page
+            you opened. We don&apos;t use a cookie for this.
+          </li>
+          <li>Which study emails we sent you and when, so you don&apos;t get one twice</li>
           <li>When a calendar app last fetched your private calendar link, if you created one</li>
         </UL>
       </Section>
@@ -111,6 +116,10 @@ export function PrivacyDecember2026() {
           <li>To provide DiplomaPro: DiplomaBro, coursework reviews, the brief, limits and the Pro badge</li>
           <li>To take payments, manage your plan, handle cancellations, withdrawals and refunds, and keep the records the law requires</li>
           <li>To send account emails (sign-up confirmation, password reset) and service messages about your account or plan</li>
+          <li>
+            To send occasional study emails (for example about an unfinished set or your exams coming up). Every one has a link to stop them, and you can switch
+            them off under Notifications
+          </li>
           <li>To keep the Platform secure, prevent abuse and cheating, enforce our Terms, and fix errors</li>
           <li>To understand how the Platform is used and improve it (we use aggregated statistics for this where possible)</li>
         </UL>
@@ -187,7 +196,7 @@ export function PrivacyDecember2026() {
             <B>Stripe</B>: payments (Section 8)
           </li>
           <li>
-            <B>Resend</B>: sending account emails
+            <B>Resend</B>: sending account emails and study emails
           </li>
           <li>
             <B>Upstash</B>: rate limiting

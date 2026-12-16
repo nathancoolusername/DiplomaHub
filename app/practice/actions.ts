@@ -40,6 +40,7 @@ import {
   type SubjectChoice,
 } from "@/lib/data";
 import { links } from "@/lib/practice/links";
+import { buildQuickSet } from "./quick-set";
 
 // Thin wrappers. Server actions are reachable by direct POST, so each one
 // starts with getViewer(), which throws for signed-out callers; ownership is
@@ -250,25 +251,8 @@ export async function streakSetAction(): Promise<never> {
   await getViewer();
   const us = (await getStreakSubject().catch(() => null)) ?? (await fallbackStreakSubject());
   if (!us) redirect(links.practice());
-  const base: BuildSettings = {
-    subtopicIds: [],
-    questionType: "mcq",
-    count: 3,
-    difficulty: "exam",
-    paper: null,
-    calculator: true,
-    includeHl: us.level === "HL",
-    timer: "off",
-    mcqFeedback: "each",
-    answerOn: "screen",
-  };
-  // Multiple choice first: marked instantly, about a minute. Subjects without
-  // 3 multiple-choice questions (English, essays-only) fall back to mixed.
-  const mcq = await previewSet(us.subject.id, "mcq_short", us.level, base).catch(() => null);
-  const settings: BuildSettings = mcq && mcq.matching >= 3 ? base : { ...base, questionType: "mix" };
-  const built = await buildSet(us.subject.id, "mcq_short", us.level, settings, { writtenCap: null, save: false });
-  const set = await applyName(built, `Streak set: ${us.subject.shortName}`);
-  redirect(links.play(set.id));
+  const setId = await buildQuickSet(us, `Streak set: ${us.subject.shortName}`);
+  redirect(links.play(setId));
 }
 
 /** The streak set's subject before the daily rotation: latest set's, else first core. */

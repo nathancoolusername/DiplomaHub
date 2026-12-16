@@ -18,7 +18,7 @@ export default async function PracticeLayout({ children }: { children: React.Rea
     <div className="dh-page-bg bg-surface-container-low min-h-[calc(100vh-4rem)]">
       {children}
       <BroButton isPro={viewer.isPro} hintPending={hints.includes("bro-button")} />
-      <OnboardingGate />
+      <OnboardingGate next="/practice" />
     </div>
   );
 }
