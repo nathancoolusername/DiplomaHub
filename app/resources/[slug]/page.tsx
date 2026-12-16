@@ -267,7 +267,7 @@ export default async function resourcePage({
               <p className="text-body-md text-on-surface-variant">
                 {resource.author.display_name} shares resources with the DiplomaHub community.
               </p>
-              <Link href={`/profile/${resource.author_id}`} className={`${pressQuiet} ${sm} justify-center`}>
+              <Link href={`/profile/${resource.author_id}`} prefetch={false} className={`${pressQuiet} ${sm} justify-center`}>
                 View profile
               </Link>
             </section>

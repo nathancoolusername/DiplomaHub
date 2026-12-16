@@ -1,21 +1,14 @@
 "use client";
 
-import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Logo } from "./Logo";
+import { HoverLink } from "./HoverLink";
 import { ThemeSwitcher } from "./ThemeSwitcher";
 import { MidnightTip } from "./MidnightTip";
 import { StyleTip } from "./StyleTip";
 import { NewsToast } from "./NewsToast";
 import { useNavMyp } from "./nav-myp";
 import { useNavFreeReviews } from "./nav-free-reviews";
-
-// /hub is the only route with a loading.tsx, which makes it the one dynamic
-// route Next prefetches automatically — and without a client cache for it,
-// so a navbar link visible on every page meant an extra server render of
-// the layout + loading shell on nearly every page view. Navigating there
-// still shows the loading skeleton; it just isn't fetched ahead of time.
-const NO_PREFETCH = new Set(["/hub"]);
 
 // IA, EE and TOK reviews. Its own link since 2026-12-15: inside Pro, students didn't find their free ones.
 const COURSEWORK_LINK = { label: "Coursework", href: "/review" };
@@ -61,10 +54,9 @@ export default function Navbar({ authSlot }: { authSlot: React.ReactNode }) {
               {navLinks.map((link) => {
                 const isActive = isActiveLink(link, pathname);
                 return (
-                  <Link
+                  <HoverLink
                     key={link.href}
                     href={link.href}
-                    prefetch={NO_PREFETCH.has(link.href) ? false : undefined}
                     aria-current={isActive ? "page" : undefined}
                     className={`text-body-md whitespace-nowrap transition-colors ${link.href === "/articles" ? "hidden xl:inline " : ""}${
                       isActive ? "text-on-surface font-semibold" : "text-on-surface-variant hover:text-on-surface"
@@ -74,7 +66,7 @@ export default function Navbar({ authSlot }: { authSlot: React.ReactNode }) {
                     {link === COURSEWORK_LINK && freeReviews > 0 && (
                       <span className="ml-1.5 rounded-full bg-primary text-on-primary px-2 py-0.5 text-label-sm font-semibold whitespace-nowrap">{freeReviews} free</span>
                     )}
-                  </Link>
+                  </HoverLink>
                 );
               })}
             </nav>

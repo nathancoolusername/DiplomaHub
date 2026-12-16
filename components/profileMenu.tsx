@@ -58,6 +58,7 @@ export default function ProfileDropdown({
         </button>
         <Link
           href="/leaderboard"
+          prefetch={false}
           className="hidden sm:inline lg:hidden xl:inline text-label-md text-on-surface-variant hover:text-primary hover:underline shrink-0 whitespace-nowrap"
         >
           {points}pts
@@ -67,7 +68,7 @@ export default function ProfileDropdown({
         <div
           className={`absolute right-0 top-full mt-xs bg-surface-raised glass border border-outline-variant rounded-xl shadow-md z-10 min-w-full overflow-hidden`}
         >
-          <Link href={`/profile/${id}`}>
+          <Link href={`/profile/${id}`} prefetch={false}>
             <button
               onClick={() => {
                 setIsOpen(false);
@@ -78,21 +79,21 @@ export default function ProfileDropdown({
             </button>
           </Link>
           {/* Phones don't show the points beside the name, so the leaderboard is here too. */}
-          <Link href="/leaderboard" onClick={() => setIsOpen(false)} className="sm:hidden block px-md py-sm text-body-lg transition-colors hover:bg-surface-container text-primary font-serif">
+          <Link href="/leaderboard" prefetch={false} onClick={() => setIsOpen(false)} className="sm:hidden block px-md py-sm text-body-lg transition-colors hover:bg-surface-container text-primary font-serif">
             Leaderboard · {points} pts
           </Link>
           {isAmbassador && (
-            <Link href="/ambassador" onClick={() => setIsOpen(false)} className="block px-md py-sm text-body-lg transition-colors hover:bg-surface-container text-primary font-serif">
+            <Link href="/ambassador" prefetch={false} onClick={() => setIsOpen(false)} className="block px-md py-sm text-body-lg transition-colors hover:bg-surface-container text-primary font-serif">
               Ambassador page
             </Link>
           )}
-          <Link href="/codes" onClick={() => setIsOpen(false)} className="block px-md py-sm text-body-lg transition-colors hover:bg-surface-container text-primary font-serif">
+          <Link href="/codes" prefetch={false} onClick={() => setIsOpen(false)} className="block px-md py-sm text-body-lg transition-colors hover:bg-surface-container text-primary font-serif">
             Codes
           </Link>
-          <Link href="/squads" onClick={() => setIsOpen(false)} className="block px-md py-sm text-body-lg transition-colors hover:bg-surface-container text-primary font-serif">
+          <Link href="/squads" prefetch={false} onClick={() => setIsOpen(false)} className="block px-md py-sm text-body-lg transition-colors hover:bg-surface-container text-primary font-serif">
             Squads
           </Link>
-          <Link href="/reminders" onClick={() => setIsOpen(false)} className="block px-md py-sm text-body-lg transition-colors hover:bg-surface-container text-primary font-serif">
+          <Link href="/reminders" prefetch={false} onClick={() => setIsOpen(false)} className="block px-md py-sm text-body-lg transition-colors hover:bg-surface-container text-primary font-serif">
             Notifications
           </Link>
           {canInstall(install.kind) &&
@@ -108,12 +109,12 @@ export default function ProfileDropdown({
                 Install app
               </button>
             ) : (
-              <Link href="/app" onClick={() => setIsOpen(false)} className="block px-md py-sm text-body-lg transition-colors hover:bg-surface-container text-primary font-serif">
+              <Link href="/app" prefetch={false} onClick={() => setIsOpen(false)} className="block px-md py-sm text-body-lg transition-colors hover:bg-surface-container text-primary font-serif">
                 {install.kind === "mac" ? "Add to Dock" : "Install app"}
               </Link>
             ))}
           {isAdmin && (
-            <Link href="/admin">
+            <Link href="/admin" prefetch={false}>
               <button
                 onClick={() => {
                   setIsOpen(false);

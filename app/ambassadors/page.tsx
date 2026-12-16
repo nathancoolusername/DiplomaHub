@@ -52,6 +52,7 @@ export default async function AmbassadorsPage() {
             <li key={a.userId} className="min-w-0">
               <Link
                 href={`/profile/${a.userId}`}
+                prefetch={false}
                 className="h-full min-w-0 flex items-center gap-md rounded-xl bg-surface-container-lowest border border-outline-variant p-lg hover:border-on-surface-variant transition-colors"
               >
                 {ambassadorPhoto(a) ? (
