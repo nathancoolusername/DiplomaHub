@@ -26,7 +26,7 @@ export const ADMIN_GROUPS: { label: string; tabs: AdminTab[] }[] = [
   {
     label: "People",
     tabs: [
-      { href: "/admin/users", label: "Users", Icon: Users, keywords: "accounts ban mute guests trust" },
+      { href: "/admin/users", label: "Users", Icon: Users, keywords: "accounts ban mute guests" },
       { href: "/admin/pro", label: "Pro", Icon: Crown, keywords: "subscription entitlements give pro" },
       { href: "/admin/signups", label: "Sign-ups", Icon: UserPlus, keywords: "stripe trial pay" },
       { href: "/admin/ambassadors", label: "Ambassadors", Icon: BadgeCheck, keywords: "codes referral school badge letter" },

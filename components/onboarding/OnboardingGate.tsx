@@ -1,13 +1,21 @@
+import { cookies } from "next/headers";
 import { getAllSubjects, getExamSessions, getOnboardingSubjects, getSubjectsWithQuestions, getViewer, needsOnboarding } from "@/lib/data";
 import { getCurrentUser, getCurrentUserProfile } from "@/app/lib/get-current-user";
 import { WelcomeFlow } from "@/components/welcome/WelcomeFlow";
+import { hasAmbassador } from "@/lib/ambassadors";
 import { nameProblem } from "@/lib/names";
-import { isStartingName } from "@/lib/welcome";
+import { canClaimInvite } from "@/lib/review/free";
+import { SETUP_LATER_COOKIE, isStartingName } from "@/lib/welcome";
 
-/** The Welcome screens over Home and Practice, for anyone who hasn't finished them. */
-export async function OnboardingGate({ next = null }: { next?: string | null }) {
+/**
+ * The Welcome screens over Home and Practice, for anyone who hasn't finished
+ * them. `canWait` (Home): they can look around first, and aren't asked again
+ * that day; Practice always needs their subjects.
+ */
+export async function OnboardingGate({ next = null, canWait = false }: { next?: string | null; canWait?: boolean }) {
   if (!(await needsOnboarding())) return null;
-  return <Welcome next={next} />;
+  if (canWait && (await cookies()).has(SETUP_LATER_COOKIE)) return null;
+  return <Welcome next={next} canWait={canWait} />;
 }
 
 /**
@@ -23,7 +31,7 @@ async function nameToOffer(current: string, starting: boolean): Promise<string> 
 }
 
 /** The Welcome screens with this student's data (also the whole of /welcome). */
-export async function Welcome({ next = null, setup = true }: { next?: string | null; setup?: boolean }) {
+export async function Welcome({ next = null, setup = true, canWait = false }: { next?: string | null; setup?: boolean; canWait?: boolean }) {
   const [viewer, sessions, initialSubjects, catalog, practiceIds, profile] = await Promise.all([
     getViewer(),
     getExamSessions(),
@@ -35,13 +43,18 @@ export async function Welcome({ next = null, setup = true }: { next?: string | n
   const starting = isStartingName(profile?.display_name, profile?.email);
   const year = profile?.ib_year ?? null;
   const avatar = profile?.avatar_url ?? null;
+  const askName = starting || !year;
+  // Only while nobody has been credited for them (a code at sign-up or a link already does that).
+  const askCode = askName && (await Promise.all([canClaimInvite(viewer.id), hasAmbassador(viewer.id)]).then(([open, taken]) => open && !taken, () => false));
   return (
     <WelcomeFlow
       name={await nameToOffer(viewer.displayName, starting)}
-      askName={starting || !year}
+      askName={askName}
+      askCode={askCode}
       avatarUrl={avatar && !avatar.includes("defaultprofile") ? avatar : null}
       year={year}
       setup={setup}
+      canWait={canWait}
       next={next}
       sessions={sessions}
       savedSessionId={viewer.examSessionId}

@@ -45,7 +45,7 @@ export async function toggleSave(
 }
 
 // Discussions were deliberately dropped from this query (2026-09 cleanup) —
-// ProfileInfo.tsx, the only caller of getSavedItems(), never rendered a
+// ProfileShelf.tsx, the only caller of getSavedItems(), never rendered a
 // "Saved Discussions" list (removed along with /community), so fetching
 // and resolving them here was pure wasted work on every profile-page load:
 // a join, a follow-up top_reply lookup, and an extra likes query, none of

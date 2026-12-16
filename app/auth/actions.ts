@@ -6,7 +6,6 @@ import { createAdminClient } from "../lib/supabase/admin";
 import { redirect } from "next/navigation";
 import { cookies, headers } from "next/headers";
 import { resolveOrigin } from "../lib/resolveOrigin";
-import { requireField, requireOneOf } from "../lib/validation";
 import { checkRateLimit, getClientIp } from "../lib/ratelimit";
 import { isSafeNext } from "../lib/isSafeNext";
 import { parseSource } from "@/lib/signup-source";
@@ -14,7 +13,6 @@ import { recordSignupSource } from "@/lib/signup-source-record";
 import { IB_YEARS, NAME_PLACEHOLDER, welcomeUrl } from "@/lib/welcome";
 import type { ActionResult } from "../lib/types";
 import { cancelSignup } from "@/lib/stripe/signup";
-import { nameProblem } from "@/lib/names";
 import { INVITE_COOKIE, INVITE_COOKIE_MAX_AGE, codeExists, parseInviteCode, recordInviteFromCookie } from "@/lib/review/free";
 
 const IB_YEAR_OPTIONS: string[] = [...IB_YEARS];
@@ -246,47 +244,4 @@ export async function deleteAccount(): Promise<ActionResult<null> | void> {
 
   await supabase.auth.signOut();
   redirect("/");
-}
-
-// app/actions.ts — add this
-export async function updateProfile(
-  formData: FormData,
-): Promise<ActionResult<null>> {
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  if (!user) return { success: false, error: "Not logged in" };
-
-  const displayName = requireField(
-    formData.get("display_name"),
-    "Display name",
-    100,
-  );
-  if ("error" in displayName) return { success: false, error: displayName.error };
-  // Only a new name is checked: an old email-style name (kehaoren2010) can
-  // stay while the student edits something else. The database enforces the same.
-  const { data: current } = await supabase.from("users").select("display_name").eq("id", user.id).maybeSingle();
-  if (displayName.value !== current?.display_name) {
-    const nameIssue = nameProblem(displayName.value);
-    if (nameIssue) return { success: false, error: nameIssue };
-  }
-
-  const ibYear = requireOneOf(
-    formData.get("ib_year"),
-    "IB year",
-    IB_YEAR_OPTIONS,
-  );
-  if ("error" in ibYear) return { success: false, error: ibYear.error };
-
-  const { error } = await supabase
-    .from("users")
-    .update({
-      display_name: displayName.value,
-      ib_year: ibYear.value,
-    })
-    .eq("id", user.id);
-
-  if (error) return { success: false, error: error.message };
-  return { success: true, data: null };
 }

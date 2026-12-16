@@ -14,11 +14,9 @@ const DISPLAY_COUNT = 6;
 export default async function DashboardResources({
   hubSubjects,
   compact = false,
-  washed = false,
 }: {
   hubSubjects: string[] | null;
   compact?: boolean;
-  washed?: boolean;
 }) {
   let resources: Resource[] = [];
   const isPersonalized = !!hubSubjects && hubSubjects.length > 0;
@@ -58,7 +56,6 @@ export default async function DashboardResources({
           : "Pick your subjects in the Hub to personalize this list — for now, here's what's new."
       }
       compact={compact}
-      washed={washed}
     />
   );
 }

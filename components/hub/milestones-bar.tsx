@@ -25,7 +25,6 @@ export default function MilestonesBar({
 }) {
   return (
     <div
-      data-tour="milestones"
       className="bg-surface-container-lowest border border-outline-variant rounded-xl px-md py-sm flex flex-col gap-sm"
     >
       <div data-tour="subject-filter" className="flex items-center gap-1.5 overflow-x-auto pb-1">

@@ -4,7 +4,7 @@
 import { createClient } from "../supabase/server";
 import type { ActionResult, PublicProfile, Article, Resource } from "@/app/lib/types";
 
-type ProfileComment = {
+export type ProfileComment = {
   id: string;
   user_id: string;
   resource_id: string | null;
@@ -24,7 +24,8 @@ export async function getPublicProfile(userId: string): Promise<
     totalLikes: number;
     total_downloads: number;
     drafts: Article[] | null;
-    rank: number;
+    /** Place by sharing points; null when hidden from leaderboards or on 0 points. */
+    rank: number | null;
   }>
 > {
   const supabase = await createClient();
@@ -41,14 +42,14 @@ export async function getPublicProfile(userId: string): Promise<
   const [
     { data: articles, error: articlesError },
     { data: resources, error: resourcesError },
-    // /community was retired, but a profile's historical discussion likes
-    // still count toward its displayed total — just as a plain like_count
-    // sum, not the full row (no author join, no top_reply resolution, no
-    // per-viewer isLiked/isSaved — ProfileInfo.tsx never rendered a
-    // "Discussions" list, so fetching more than this sum was pure waste on
-    // every profile-page load).
+    // /community was retired, but the likes its discussions got still count.
     { data: discussionLikeCounts, error: discussionsError },
     { count: higherRankedCount },
+    { data: drafts, error: draftError },
+    { data: commentsWritten },
+    {
+      data: { user: viewer },
+    },
   ] = await Promise.all([
     supabase
       .from("articles")
@@ -63,20 +64,26 @@ export async function getPublicProfile(userId: string): Promise<
       .eq("published", true)
       .order("created_at", { ascending: false }),
     supabase.from("discussions").select("like_count").eq("author_id", userId),
-    // Leaderboard rank — count of users strictly ahead on points, +1.
+    // Same rule as the Contribution board: hidden students don't count.
     supabase
       .from("public_profiles")
       .select("id", { count: "exact", head: true })
+      .eq("hide_from_leaderboard", false)
       .gt("points", user.points),
+    supabase
+      .from("articles")
+      .select("*, author:public_profiles(display_name, is_pro, avatar_url)")
+      .eq("author_id", userId)
+      .eq("published", false)
+      .order("created_at", { ascending: false }),
+    supabase
+      .from("comments")
+      .select("*, resource:resources(title), article:articles(title, slug)")
+      .eq("user_id", userId)
+      .order("created_at", { ascending: false }),
+    supabase.auth.getUser(),
   ]);
-  const rank = (higherRankedCount ?? 0) + 1;
-
-  const { data: drafts, error: draftError } = await supabase
-    .from("articles")
-    .select("*, author:public_profiles(display_name, is_pro, avatar_url)")
-    .eq("author_id", userId)
-    .eq("published", false)
-    .order("created_at", { ascending: false });
+  const rank = user.hide_from_leaderboard || user.points <= 0 ? null : (higherRankedCount ?? 0) + 1;
 
   if (articlesError) return { success: false, error: articlesError.message };
   if (resourcesError) return { success: false, error: resourcesError.message };
@@ -90,10 +97,6 @@ export async function getPublicProfile(userId: string): Promise<
   // isLiked/isSaved reflect the CURRENT VIEWER, not the profile owner —
   // someone else's profile still needs to show whether *I* liked/saved
   // their content.
-  const {
-    data: { user: viewer },
-  } = await supabase.auth.getUser();
-
   const likedArticleIds = new Set<string>();
   const likedResourceIds = new Set<string>();
   const savedArticleIds = new Set<string>();
@@ -141,12 +144,6 @@ export async function getPublicProfile(userId: string): Promise<
     isLiked: likedArticleIds.has(a.id),
     isSaved: savedArticleIds.has(a.id),
   }));
-
-  const { data: commentsWritten } = await supabase
-    .from("comments")
-    .select("*, resource:resources(title), article:articles(title, slug)")
-    .eq("user_id", userId)
-    .order("created_at", { ascending: false });
 
   const totalLikes =
     articles.reduce((sum, a) => sum + a.like_count, 0) +

@@ -4,6 +4,9 @@ import { isSafeNext } from "@/app/lib/isSafeNext";
 
 export const WELCOME_PATH = "/welcome";
 
+/** Set for a day by "Look around first": Home stops showing Welcome over itself. */
+export const SETUP_LATER_COOKIE = "dh_setup_later";
+
 export const IB_YEARS = ["MYP", "Pre-IB", "DP1", "DP2", "Alumni", "Educator"] as const;
 export type IbYear = (typeof IB_YEARS)[number];
 
