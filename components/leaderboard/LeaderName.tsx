@@ -11,7 +11,6 @@ import { StreakTag } from "@/components/shared/StreakTag";
 export function LeaderName({
   name,
   href,
-  prefetch,
   isPro,
   isAmbassador,
   streak,
@@ -20,7 +19,6 @@ export function LeaderName({
 }: {
   name: string;
   href?: string | null;
-  prefetch?: boolean;
   isPro?: boolean;
   isAmbassador?: boolean;
   streak?: number;
@@ -31,7 +29,7 @@ export function LeaderName({
     <span className="flex-1 min-w-0 flex flex-col">
       <span className="flex items-center min-w-0 text-body-md font-semibold text-on-surface">
         {href ? (
-          <Link href={href} prefetch={prefetch} className="min-w-0 truncate hover:text-primary">
+          <Link href={href} prefetch={false} className="min-w-0 truncate hover:text-primary">
             {name}
           </Link>
         ) : (

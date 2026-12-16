@@ -75,18 +75,21 @@ export default function Footer() {
             </Link>
             <Link
               href="/legal/impressum"
+              prefetch={false}
               className="text-on-surface-variant text-body-md hover:text-primary hover:underline"
             >
               Impressum
             </Link>
             <Link
               href="/legal/privacy-policy"
+              prefetch={false}
               className="text-on-surface-variant text-body-md hover:text-primary hover:underline"
             >
               Privacy Policy
             </Link>
             <Link
               href="/legal/terms-of-service"
+              prefetch={false}
               className="text-on-surface-variant text-body-md hover:text-primary hover:underline"
             >
               Terms of Service

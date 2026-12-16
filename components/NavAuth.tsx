@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import { HoverLink } from "./HoverLink";
 import { usePathname } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 import { createClient } from "@/app/lib/supabase/client";
@@ -99,15 +99,15 @@ export function AuthNav() {
   if (!user) {
     return (
       <div className="flex items-center gap-sm sm:gap-md">
-        <Link href="/login" className="whitespace-nowrap text-body-md text-on-surface-variant hover:text-on-surface">
+        <HoverLink href="/login" className="whitespace-nowrap text-body-md text-on-surface-variant hover:text-on-surface">
           Log in
-        </Link>
-        <Link
+        </HoverLink>
+        <HoverLink
           href="/signup"
           className="inline-flex items-center whitespace-nowrap rounded-lg bg-primary text-on-primary px-md py-2 sm:py-1.5 text-body-md font-semibold shadow-[0_2px_0_rgb(0_0_0/0.28)] transition-transform hover:bg-primary/92 active:translate-y-px active:shadow-none"
         >
           Start free
-        </Link>
+        </HoverLink>
       </div>
     );
   }

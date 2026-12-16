@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { HoverLink } from "@/components/HoverLink";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import {
@@ -161,6 +162,7 @@ export function TabBar() {
                   <Link
                     key={f.href}
                     href={f.href}
+                    prefetch={false}
                     onClick={() => setMoreOpen(false)}
                     className="flex items-center gap-md rounded-2xl bg-primary text-on-primary px-md py-md shadow-[0_2px_0_rgb(0_0_0/0.2)] active:translate-y-px"
                   >
@@ -209,6 +211,7 @@ export function TabBar() {
               <div className="mt-md grid grid-cols-2 gap-sm">
                 <Link
                   href="/login"
+                  prefetch={false}
                   onClick={() => setMoreOpen(false)}
                   className="inline-flex items-center justify-center gap-xs rounded-xl border border-outline-variant bg-surface py-sm text-body-md font-semibold text-on-surface"
                 >
@@ -216,6 +219,7 @@ export function TabBar() {
                 </Link>
                 <Link
                   href="/signup"
+                  prefetch={false}
                   onClick={() => setMoreOpen(false)}
                   className="inline-flex items-center justify-center rounded-xl bg-primary text-on-primary py-sm text-body-md font-semibold"
                 >
@@ -236,10 +240,9 @@ export function TabBar() {
             const active = !moreOpen && matches(pathname, [t.href, ...(t.also ?? [])]);
             const Icon = t.icon;
             return (
-              <Link
+              <HoverLink
                 key={t.href}
                 href={t.href}
-                prefetch={t.href === "/hub" ? false : undefined}
                 aria-current={active ? "page" : undefined}
                 onClick={(e) => {
                   // Tapping the tab you're on goes back to the top, like an app.
@@ -252,7 +255,7 @@ export function TabBar() {
               >
                 <Icon size={22} strokeWidth={active ? 2.2 : 1.8} aria-hidden="true" />
                 <span className="truncate max-w-full">{t.label}</span>
-              </Link>
+              </HoverLink>
             );
           })}
           <button

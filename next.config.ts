@@ -100,6 +100,13 @@ const nextConfig = {
         headers: securityHeaders,
       },
       {
+        // Flag pictures: without this every browser asked for all ~200 again
+        // on each visit to the game. A month, so a corrected flag still
+        // arrives; rename the file if one has to change at once.
+        source: "/flags/:file(.+\\.svg)",
+        headers: [{ key: "Cache-Control", value: "public, max-age=2592000" }],
+      },
+      {
         // The reminders service worker (public/sw.js): always checked for a
         // new version, never served stale from a cache.
         source: "/sw.js",

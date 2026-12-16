@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { HoverLink } from "./HoverLink";
 
 // The site wordmark, not a document heading — used in the navbar, footer,
 // and every auth page.
@@ -15,10 +15,10 @@ export function Logo({
       : "text-body-lg sm:text-headline-md";
 
   return (
-    <Link href="/">
+    <HoverLink href="/">
       <span className={`font-serif ${sizeClass} font-bold flex flex-row`}>
         {prefix}Diploma<span className="text-primary">Hub</span>
       </span>
-    </Link>
+    </HoverLink>
   );
 }

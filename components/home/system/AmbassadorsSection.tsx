@@ -98,6 +98,7 @@ export async function AmbassadorsSection() {
                 <li key={a.userId} className={`${i > 0 ? "-ml-2.5" : ""} ${i >= PHONE_FACES ? "hidden sm:block" : ""}`}>
                   <Link
                     href={`/profile/${a.userId}`}
+                    prefetch={false}
                     title={a.country ? `${a.displayName} · ${a.country}` : a.displayName}
                     aria-label={a.displayName}
                     className="block rounded-[50%] ring-2 ring-surface hover:-translate-y-0.5 hover:z-10 relative transition-transform"

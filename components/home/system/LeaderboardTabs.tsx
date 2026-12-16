@@ -62,7 +62,7 @@ export function LeaderboardTabs({ boards }: { boards: HomeBoard[] }) {
                 {r.rank}
               </span>
               <Avatar src={r.avatarUrl} name={r.name} size={32} />
-              <LeaderName name={r.name} href={r.userId ? `/profile/${r.userId}` : null} prefetch={false} isPro={r.isPro} isAmbassador={r.isAmbassador} streak={r.streak} />
+              <LeaderName name={r.name} href={r.userId ? `/profile/${r.userId}` : null} isPro={r.isPro} isAmbassador={r.isAmbassador} streak={r.streak} />
               <span className="shrink-0 flex flex-col items-end leading-tight">
                 <span className="text-body-md font-semibold text-on-surface tabular-nums">{r.value}</span>
                 {r.sub && <span className="text-label-sm text-on-surface-variant tabular-nums">{r.sub}</span>}
