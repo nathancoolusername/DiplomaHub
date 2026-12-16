@@ -7,6 +7,7 @@ import { CalendarCheck, Check, Crown, Link2, LogOut, PenLine, RefreshCw, UserMin
 import type { SquadBoard } from "@/lib/data";
 import { leaveSquadAction, newSquadCodeAction, removeSquadMemberAction, renameSquadAction } from "@/app/squads/actions";
 import { Avatar } from "@/components/avatar";
+import { MyAvatar } from "@/components/shared/MyAvatar";
 import { Spinner } from "@/components/spinner";
 import { links } from "@/lib/practice/links";
 import { formatTime } from "@/lib/forty-five/dates";
@@ -143,7 +144,7 @@ export function SquadBoardView({ board }: { board: SquadBoard }) {
                 <span className="text-label-md font-bold text-on-surface-variant tabular-nums">{i + 1}</span>
                 <span className="flex items-center gap-sm min-w-0">
                   <span className="relative shrink-0">
-                    <Avatar src={m.avatarUrl} name={m.displayName} size={32} />
+                    {m.isMe ? <MyAvatar src={m.avatarUrl} name={m.displayName} size={32} /> : <Avatar src={m.avatarUrl} name={m.displayName} size={32} />}
                     {!m.isMe && online.has(m.userId) && (
                       <span className="absolute -right-0.5 -bottom-0.5 h-3 w-3 rounded-full bg-secondary ring-2 ring-surface-container-lowest" title="Online now" aria-label="online now" />
                     )}

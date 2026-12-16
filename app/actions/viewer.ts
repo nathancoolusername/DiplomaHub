@@ -35,8 +35,8 @@ export async function getViewerPrefsAction(): Promise<ViewerPrefs> {
   const midnightTip = !!dismissed && !dismissed.includes("midnight") && access("midnight_theme", viewer.isPro).allowed && theme !== "midnight";
   const styleTip = !!dismissed && !dismissed.includes("style") && (appearance?.accent ?? "blue") === "blue";
   let news = dismissed ? pendingAnnouncement(dismissed) : null;
-  // Once the dated news is seen: the one-time profile tip (default picture or email name, after practising once).
-  if (dismissed && !news && !dismissed.includes(PROFILE_NEWS_ID)) {
+  // First, once: the profile tip, for older accounts with no picture or still called by their email name.
+  if (dismissed && !dismissed.includes(PROFILE_NEWS_ID)) {
     const defaults = await getProfileDefaults();
     if (defaults) news = profileAnnouncement(defaults);
   }
