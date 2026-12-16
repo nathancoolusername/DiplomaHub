@@ -1,8 +1,7 @@
 import type { Metadata } from "next";
-import Image from "next/image";
 import Link from "next/link";
 import { MessageCircle } from "lucide-react";
-import { initialsFor } from "@/app/lib/initials";
+import { Avatar } from "@/components/avatar";
 import { ambassadorPhoto, getMyAmbassador, getMyAmbassadorApplication, getPublicAmbassadors, LEAD_AMBASSADOR_ID } from "@/lib/ambassadors";
 import { getCurrentUserId } from "@/app/lib/get-current-user";
 import { ApplyForm, Sent } from "@/components/ambassador/ApplyForm";
@@ -55,13 +54,9 @@ export default async function AmbassadorsPage() {
                 prefetch={false}
                 className="h-full min-w-0 flex items-center gap-md rounded-xl bg-surface-container-lowest border border-outline-variant p-lg hover:border-on-surface-variant transition-colors"
               >
-                {ambassadorPhoto(a) ? (
-                  <Image src={ambassadorPhoto(a)!} alt="" width={56} height={56} className="w-14 h-14 rounded-[50%] object-cover shrink-0" />
-                ) : (
-                  <span className="w-14 h-14 shrink-0 rounded-[50%] bg-surface-container flex items-center justify-center text-primary font-semibold" aria-hidden="true">
-                    {initialsFor(a.displayName)}
-                  </span>
-                )}
+                <span aria-hidden="true" className="shrink-0">
+                  <Avatar src={ambassadorPhoto(a)} name={a.displayName} size={56} className="rounded-[50%]!" />
+                </span>
                 <span className="flex flex-col min-w-0">
                   <span className="font-semibold text-on-surface [overflow-wrap:anywhere]">{a.displayName}</span>
                   {a.userId === LEAD_AMBASSADOR_ID && <span className="text-label-md font-semibold text-pen">Lead Ambassador</span>}

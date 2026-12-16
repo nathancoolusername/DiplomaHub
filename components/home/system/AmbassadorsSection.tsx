@@ -1,7 +1,7 @@
-import Image from "next/image";
 import Link from "next/link";
 import { ArrowRight, MoreHorizontal, Ticket } from "lucide-react";
-import { initialsFor } from "@/app/lib/initials";
+import { Avatar } from "@/components/avatar";
+import { ownPhoto } from "@/lib/avatar";
 import { ambassadorPhoto, getPublicAmbassadors, type PublicAmbassador } from "@/lib/ambassadors";
 import { getHomepageStats } from "@/app/lib/actions/site-stats";
 import { Paper } from "@/components/design/Paper";
@@ -21,10 +21,7 @@ export async function AmbassadorsSection() {
   const st = statsResult.success ? statsResult.data : null;
   // Faces like About's ambassadors card: real photos first, then a "…" to
   // everyone on /ambassadors. Phones show fewer so the row never wraps.
-  const hasPhoto = (a: PublicAmbassador) => {
-    const url = ambassadorPhoto(a);
-    return !!url && !url.includes("defaultprofile");
-  };
+  const hasPhoto = (a: PublicAmbassador) => !!ownPhoto(ambassadorPhoto(a));
   const shown = [...ambassadors].sort((a, b) => Number(hasPhoto(b)) - Number(hasPhoto(a))).slice(0, MAX_FACES);
   const countries = new Set(ambassadors.map((a) => a.country).filter(Boolean)).size;
 
@@ -135,17 +132,9 @@ export async function AmbassadorsSection() {
 
 /** An ambassador's photo, or their initials. */
 export function Face({ a, size, ring = false }: { a: PublicAmbassador; size: number; ring?: boolean }) {
-  const cls = `shrink-0 rounded-[50%] ${ring ? "ring-2 ring-surface" : ""}`;
-  const photo = ambassadorPhoto(a);
-  return photo ? (
-    <Image src={photo} alt="" width={size} height={size} className={`${cls} object-cover`} style={{ width: size, height: size }} />
-  ) : (
-    <span
-      className={`${cls} bg-surface-container flex items-center justify-center text-primary font-bold text-label-sm`}
-      style={{ width: size, height: size }}
-      aria-hidden="true"
-    >
-      {initialsFor(a.displayName)}
+  return (
+    <span aria-hidden="true" className="shrink-0">
+      <Avatar src={ambassadorPhoto(a)} name={a.displayName} size={size} className={`rounded-[50%]! ${ring ? "ring-2 ring-surface" : ""}`} />
     </span>
   );
 }
