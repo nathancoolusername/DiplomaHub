@@ -16,7 +16,6 @@ export type Resource = {
   published: boolean;
   /** Hidden until the admin approves it (migration 20270108120000). */
   pending_review?: boolean;
-  community_trust: number;
   isLiked?: boolean;
   isSaved?: boolean;
   author: {
@@ -98,7 +97,6 @@ export type PublicProfile = {
   ib_year: "MYP" | "Pre-IB" | "DP1" | "DP2" | "Alumni" | "Educator" | null;
   points: number;
   is_pro: boolean;
-  author_trust_score: number;
   created_at: string;
   hide_from_leaderboard: boolean;
 };
@@ -112,7 +110,6 @@ export type UserProfile = {
   is_pro: boolean;
   pro_expires_at: string | null;
   hide_pro_badge: boolean;
-  author_trust_score: number;
   ib_year: "MYP" | "Pre-IB" | "DP1" | "DP2" | "Alumni" | "Educator" | null;
   avatar_url: string;
   bio: string | null;

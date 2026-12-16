@@ -3,7 +3,7 @@
 import { use, useEffect, useState, FormEvent } from "react";
 import { createClient } from "@/app/lib/supabase/client";
 import { signUp } from "../auth/actions";
-import { Eye, EyeOff } from "lucide-react";
+import { Eye, EyeOff, Ticket } from "lucide-react";
 import { AuthShell, Field } from "@/components/design/AuthShell";
 import { field, md, press } from "@/components/design/kit";
 import { Spinner } from "@/components/spinner";
@@ -71,7 +71,18 @@ export default function SignupPage({ searchParams }: { searchParams: Promise<{ n
         <p className="rounded-lg border-l-2 border-pen bg-surface-container-low px-md py-sm text-body-md text-on-surface">You&apos;ve been playing Deadline as a guest. Sign up here and your games and wins come with you.</p>
       )}
 
-      {showCode && (
+      {/* Above both ways of signing up, because the code counts for either. */}
+      {!showCode ? (
+        <button
+          type="button"
+          onClick={() => setShowCode(true)}
+          className="group w-full flex items-center gap-sm rounded-lg border border-dashed border-on-surface-variant/50 px-md py-sm text-left cursor-pointer transition-colors hover:border-primary"
+        >
+          <Ticket size={20} className="shrink-0 text-primary" aria-hidden="true" />
+          <span className="text-body-md font-semibold text-on-surface">Have an invite or ambassador code?</span>
+          <span className="ml-auto shrink-0 text-label-lg font-semibold text-primary group-hover:underline">Add it</span>
+        </button>
+      ) : (
         <Field
           label={
             <>
@@ -92,6 +103,8 @@ export default function SignupPage({ searchParams }: { searchParams: Promise<{ n
         >
           <input
             id="invite_code"
+            // Opened with "Add it": ready to type. Filled in from a link: leave the page alone.
+            autoFocus={!params.i}
             value={inviteCode}
             onChange={(e) => {
               setInviteCode(e.target.value);
@@ -151,19 +164,12 @@ export default function SignupPage({ searchParams }: { searchParams: Promise<{ n
         </button>
       </form>
 
-      <div className="flex flex-col gap-sm border-t border-outline-variant pt-md">
-        {!showCode && (
-            <button type="button" onClick={() => setShowCode(true)} className="self-start text-label-md font-semibold text-primary hover:underline cursor-pointer">
-              Got an invite or ambassador code?
-            </button>
-        )}
-        <p className="text-body-md text-on-surface-variant">
+      <p className="text-body-md text-on-surface-variant border-t border-outline-variant pt-md">
         Already have an account?{" "}
         <a href={next ? `/login?next=${encodeURIComponent(next)}` : "/login"} className="font-semibold text-primary hover:underline">
           Log in
         </a>
-        </p>
-      </div>
+      </p>
     </AuthShell>
   );
 }

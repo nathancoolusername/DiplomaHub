@@ -10,6 +10,7 @@ export const metadata: Metadata = { title: "Welcome (demo)", robots: { index: fa
 //   ?year=DP2                   name and year known already
 //   ?at=levels|test|ready       open on a later screen, with six subjects (&eight=1 for eight)
 //   ?only=1                     came for something else: just name and year
+//   ?wait=1                    as over Home: can look around first
 //   ?name=…  ?next=/review      their name; where they were going
 export default async function WelcomeDemo({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
   if (process.env.NODE_ENV === "production") notFound();
@@ -20,6 +21,8 @@ export default async function WelcomeDemo({ searchParams }: { searchParams: Prom
       demo
       name={p.name ?? "Maya"}
       askName={!p.year}
+      askCode
+      canWait={!!p.wait}
       year={p.year ?? null}
       setup={!p.only}
       next={p.next ?? null}

@@ -126,3 +126,5 @@ export type { MarksWonBack, SquadSummary, SquadMember, SquadBoard, SquadPeriod, 
 export { joinRoom, getRoomState, createRoom, getDeadlineStats, getMyDeadlineStanding, getDeadlineLeaderboard, getSquadDeadline, logDeadlineEvent } from "./supabase/deadline";
 export type { JoinRoomResult, DeadlineStats, DeadlineStanding, DeadlineLeader, SquadDeadline } from "./supabase/deadline";
 export { getWrapped } from "./supabase/wrapped";
+// What a public profile shows: streak, points and game bests, from the leaderboard views
+export { getProfileRecord, type ProfileRecord } from "./supabase/profile";

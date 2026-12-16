@@ -843,7 +843,6 @@ export default function Hub({
 
   const focusTask = timer.taskId ? (items.find((i) => i.id === timer.taskId) ?? null) : null;
   const timerTaskTitle = focusTask?.title ?? null;
-  const timerActive = timer.status !== "idle";
   const completedSessionsForTask = timer.taskId ? (completedSessionsByTask[timer.taskId] ?? 0) : 0;
   const focusSessionNumber = (completedSessionsForTask % SESSIONS_PER_CYCLE) + 1;
   const focusResources = focusTask?.subjectId ? (resourcesBySubject[focusTask.subjectId] ?? []) : [];
@@ -895,9 +894,8 @@ export default function Hub({
 
       {proTop}
 
-      {/* Today at a glance: what's on, what's due, the timer. */}
-      {/* The timer only sits up here while a session is going; at rest it's a slim bar at the bottom. */}
-      <div className={`grid gap-lg items-stretch md:grid-cols-2 ${timerActive ? "xl:grid-cols-[1.1fr_1fr_auto]" : ""}`}>
+      {/* Today at a glance: what's on and what's due. */}
+      <div className="grid gap-lg items-stretch md:grid-cols-2">
         <TodayFocus
           items={items}
           onSelect={selectItem}
@@ -906,18 +904,6 @@ export default function Hub({
           onAddItem={() => setIsAddDialogOpen(true)}
         />
         <UpcomingDeadlinesCard items={items} onSelect={selectItem} limit={4} />
-        {timerActive && (
-          <div className="md:col-span-2 xl:col-span-1 xl:w-64">
-            <FocusTimerCard
-              timerState={timer}
-              taskTitle={timerTaskTitle}
-              onStartOrResume={startOrResumeTimer}
-              onPause={pauseTimer}
-              onReset={resetTimer}
-              onEnterFocusMode={openFocusMode}
-            />
-          </div>
-        )}
       </div>
 
       {/* The calendar, with its subject filter and this week's all-day milestones right above it. */}
@@ -982,17 +968,14 @@ export default function Hub({
 
       {practiceCard}
 
-      {!timerActive && (
-        <FocusTimerCard
-          compact
-          timerState={timer}
-          taskTitle={timerTaskTitle}
-          onStartOrResume={startOrResumeTimer}
-          onPause={pauseTimer}
-          onReset={resetTimer}
-          onEnterFocusMode={openFocusMode}
-        />
-      )}
+      <FocusTimerCard
+        timerState={timer}
+        taskTitle={timerTaskTitle}
+        onStartOrResume={startOrResumeTimer}
+        onPause={pauseTimer}
+        onReset={resetTimer}
+        onEnterFocusMode={openFocusMode}
+      />
 
       {selectedItem && panelVariant === "sheet" && (
         <TaskDetailsPanel variant="sheet" item={selectedItem} onClose={closePanel} {...panelActions} />
@@ -1122,7 +1105,8 @@ export default function Hub({
       {showOnboarding && (
         <OnboardingWizard
           onFinish={(subjectIds, newCustomSubjects) => completeOnboarding(subjectIds, newCustomSubjects)}
-          onSkip={() => completeOnboarding(null, [])}
+          // Signed in: skipping leaves any subjects they already have alone.
+          onSkip={() => (userId && levelSubjects ? completeOnboardingWithLevels([]) : completeOnboarding(null, []))}
           signedIn={!!userId}
           levels={userId ? levelSubjects : null}
           onFinishLevels={completeOnboardingWithLevels}
@@ -1145,7 +1129,7 @@ export default function Hub({
       )}
 
       {showGuestSaveBanner && (
-        <div className="fixed bottom-[calc(var(--tabbar-h)+2rem)] left-1/2 -translate-x-1/2 z-100 w-[calc(100%-2rem)] max-w-[28rem] sm:w-auto flex flex-wrap items-center justify-center gap-sm sm:gap-md bg-surface-container-lowest border border-outline-variant rounded-lg sm:rounded-full shadow-lg px-lg py-sm">
+        <div className={`fixed ${timer.status === "idle" ? "bottom-[calc(var(--tabbar-h)+2rem)]" : "bottom-[calc(var(--tabbar-h)+6rem)]"} left-1/2 -translate-x-1/2 z-100 w-[calc(100%-2rem)] max-w-[28rem] sm:w-auto flex flex-wrap items-center justify-center gap-sm sm:gap-md bg-surface-container-lowest border border-outline-variant rounded-lg sm:rounded-full shadow-lg px-lg py-sm`}>
           <span className="text-label-md text-on-surface text-center">
             Planning as a guest — sign in to save your progress.
           </span>

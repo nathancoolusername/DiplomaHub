@@ -3,7 +3,6 @@
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import {
-  updateAuthorTrustScore,
   deleteUserAsAdmin,
   getUsersPage,
   type AdminUserRow,
@@ -109,7 +108,6 @@ export function UsersTable({
             <tr className="border-b-1 border-outline-variant text-on-surface-variant text-label-md uppercase">
               <th className="p-md">User</th>
               <th className="p-md">Points</th>
-              <th className="p-md">Trust Score</th>
               <th className="p-md">Pro</th>
               <th className="p-md">Joined</th>
               <th className="p-md">Actions</th>
@@ -121,7 +119,7 @@ export function UsersTable({
             ))}
             {!loading && items.length === 0 && (
               <tr>
-                <td className="p-md text-on-surface-variant" colSpan={6}>
+                <td className="p-md text-on-surface-variant" colSpan={5}>
                   No users found.
                 </td>
               </tr>
@@ -146,11 +144,9 @@ function UserRow({
   user: AdminUserRow;
   onDelete: () => void;
 }) {
-  const [score, setScore] = useState(user.author_trust_score);
   const proUntil = user.pro_expires_at === "infinity" ? Infinity : user.pro_expires_at ? Date.parse(user.pro_expires_at) : 0;
   // eslint-disable-next-line react-hooks/purity -- a render-time clock is fine for this label
   const isPro = user.is_pro && proUntil > Date.now();
-  const [savingScore, setSavingScore] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [clearing, setClearing] = useState(false);
   const [cleared, setCleared] = useState(false);
@@ -183,14 +179,6 @@ function UserRow({
     if (result.success) setR((prev) => ({ ...prev, [key]: on, ...(reason !== undefined ? { reason } : {}) }));
     else setError(result.error);
     setBusy(null);
-  }
-
-  async function handleSaveScore() {
-    setSavingScore(true);
-    setError(null);
-    const result = await updateAuthorTrustScore(user.id, score);
-    if (!result.success) setError(result.error);
-    setSavingScore(false);
   }
 
   async function handleClearProfile() {
@@ -254,26 +242,6 @@ function UserRow({
         </Link>
       </td>
       <td className="p-md">
-        <div className="flex flex-row items-center gap-sm">
-          <input
-            type="number"
-            min={0}
-            max={100}
-            value={score}
-            onChange={(e) => setScore(Number(e.target.value))}
-            className="w-20 border rounded-lg px-sm py-1"
-          />
-          <button
-            onClick={handleSaveScore}
-            disabled={savingScore || score === user.author_trust_score}
-            className="text-primary font-semibold disabled:opacity-40 cursor-pointer"
-          >
-            {savingScore ? "Saving..." : "Save"}
-          </button>
-        </div>
-        {error && <p className="text-error text-label-sm mt-xs">{error}</p>}
-      </td>
-      <td className="p-md">
         <Link
           href={`/admin/pro?user=${user.id}`}
           title={isPro ? (proUntil === Infinity ? "Unlimited" : `Until ${new Date(proUntil).toLocaleDateString()}`) : "Give or end Pro on the Pro page"}
@@ -294,6 +262,7 @@ function UserRow({
           <span className="text-on-surface-variant text-label-sm">—</span>
         ) : (
           <div className="flex flex-col items-start gap-xs">
+            {error && <p className="text-error text-label-sm">{error}</p>}
             <button
               onClick={handleResetName}
               disabled={busy !== null || name === "Player"}

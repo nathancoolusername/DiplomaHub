@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import { cache } from "react";
 import { getPublishedResource, getPublicComments } from "@/app/lib/public-content";
-import { Calendar, FileText, BadgeCheck, Pencil } from "lucide-react";
+import { Calendar, FileText, Pencil } from "lucide-react";
 import { Breadcrumb } from "@/components/Breadcrumb";
 import { SubjectTags, ResourceTypeTag, LevelTagPill } from "@/components/pills";
 import { DownloadButton } from "@/components/resources/DownloadButton";
@@ -125,8 +125,6 @@ export default async function resourcePage({
     author: { "@type": "Person", name: resource.author.display_name },
     url: `https://www.diplomahub.org/resources/${resource.id}`,
   };
-
-  const trust = Math.max(0, Math.min(100, Math.round(Number(resource.community_trust) || 0)));
 
   return (
     <ViewerProvider target={{ resource_id: resource.id }} authorId={resource.author_id}>
@@ -270,24 +268,6 @@ export default async function resourcePage({
               <Link href={`/profile/${resource.author_id}`} prefetch={false} className={`${pressQuiet} ${sm} justify-center`}>
                 View profile
               </Link>
-            </section>
-
-            {/* Community trust: a plain score on paper, with a bar, in the theme's own colours. */}
-            <section className="bg-surface-container-lowest p-lg border border-outline-variant rounded-xl flex flex-col gap-sm" aria-labelledby="trust">
-              <div className="flex items-center justify-between gap-sm">
-                <h2 id="trust" className={kicker}>
-                  Community trust
-                </h2>
-                <BadgeCheck size={20} className="text-primary" aria-hidden="true" />
-              </div>
-              <p className="text-[2.75rem] leading-none font-semibold tracking-[-0.03em] text-on-surface tabular-nums">
-                {trust}
-                <span className="text-headline-md text-on-surface-variant">%</span>
-              </p>
-              <div className="h-1.5 rounded-full bg-surface-container overflow-hidden" aria-hidden="true">
-                <div className="h-full rounded-full bg-primary" style={{ width: `${trust}%` }} />
-              </div>
-              <p className="text-label-md text-on-surface-variant">From the author&apos;s activity and how students use this resource. Everyone starts at 50%.</p>
             </section>
           </aside>
         </div>

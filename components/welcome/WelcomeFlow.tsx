@@ -1,8 +1,9 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState, useTransition, type CSSProperties, type ReactNode } from "react";
+import { useEffect, useRef, useState, useTransition, type CSSProperties, type ReactNode } from "react";
 import { unstable_rethrow } from "next/navigation";
-import { ArrowLeft, Camera } from "lucide-react";
+import { ArrowLeft, Camera, Ticket } from "lucide-react";
+import { redeemInviteCode } from "@/app/lib/actions/invite";
 import { uploadAvatar } from "@/app/lib/actions/upload";
 import { initialsFor } from "@/app/lib/initials";
 import { completeOnboardingAction, saveNameAction, saveYearAction, startFirstSetAction } from "@/app/onboarding/actions";
@@ -19,7 +20,7 @@ import { HUB_SESSION_OVERRIDE_KEY_PREFIX, sessionIdFromLabel } from "@/lib/exam-
 import { NAME_MAX, nameProblem } from "@/lib/names";
 import { streakRotation } from "@/lib/practice/streak-subject";
 import { MAX_SUBJECTS, MIN_SUBJECTS } from "@/lib/subject-count";
-import type { IbYear } from "@/lib/welcome";
+import { SETUP_LATER_COOKIE, type IbYear } from "@/lib/welcome";
 import "@/components/design/desk.css";
 import "./welcome.css";
 
@@ -38,12 +39,16 @@ export type WelcomeProps = {
   name: string;
   /** Ask their name (new accounts). */
   askName?: boolean;
+  /** Offer a box for an invite or ambassador code: nobody has been credited for them yet. */
+  askCode?: boolean;
   /** Their own photo, if they have one. */
   avatarUrl?: string | null;
   /** Null: ask it. */
   year: string | null;
   /** False when only their name and year are missing and they came for something else (a game room, a shared code). */
   setup?: boolean;
+  /** Over Home: they can look around first instead. */
+  canWait?: boolean;
   /** Where they were going before signing up. */
   next?: string | null;
   sessions: ExamSession[];
@@ -79,7 +84,17 @@ const title = "font-semibold tracking-[-0.035em] text-on-surface text-balance ou
 const lede = "text-body-lg text-on-surface-variant text-balance max-w-[34rem]";
 
 export function WelcomeFlow(props: WelcomeProps) {
-  const { askName = false, setup = true, next = null, savedSessionId, userId, initialSubjects, catalog, practiceIds, demo = false } = props;
+  const [waiting, setWaiting] = useState(false);
+  if (waiting) return null;
+  const later = () => {
+    if (!props.demo) document.cookie = `${SETUP_LATER_COOKIE}=1; path=/; max-age=86400; samesite=lax`;
+    setWaiting(true);
+  };
+  return <Flow {...props} onLater={props.canWait ? later : undefined} />;
+}
+
+function Flow({ onLater, ...props }: WelcomeProps & { onLater?: () => void }) {
+  const { askName = false, askCode = false, setup = true, next = null, savedSessionId, userId, initialSubjects, catalog, practiceIds, demo = false } = props;
   useMarkOnboardingOpen();
 
   // Decided once: saving their year mustn't take that screen away while they're on it.
@@ -98,6 +113,10 @@ export function WelcomeFlow(props: WelcomeProps) {
   const [name, setName] = useState(props.name);
   const [photo, setPhoto] = useState(props.avatarUrl ?? null);
   const [photoBusy, setPhotoBusy] = useState(false);
+  // An invite or ambassador code they didn't add at sign-up (Google from the log-in page, say). Continue saves it with the name.
+  const [codeBox, setCodeBox] = useState<"closed" | "open" | "done">("closed");
+  const [code, setCode] = useState("");
+  const [codeError, setCodeError] = useState<string | null>(null);
   const firstName = name.trim().split(/\s+/)[0] ?? "";
   const [year, setYear] = useState(props.year);
   const [sessionId, setSessionId] = useState(savedSessionId ?? sessionFor(props.year));
@@ -151,25 +170,30 @@ export function WelcomeFlow(props: WelcomeProps) {
   };
   const forward = () => show(screens[at + 1]);
 
-  const leave = useCallback(
-    (href: string, why = "leave") => {
-      setLeaving(why);
-      if (demo) {
-        setTimeout(() => setLeaving(null), 900);
-        return;
-      }
-      // A full page load: every page then knows their year, subjects and session.
-      window.location.assign(href);
-    },
-    [demo],
-  );
+  const leave = (href: string, why = "leave") => {
+    setLeaving(why);
+    if (demo) {
+      setTimeout(() => setLeaving(null), 900);
+      return;
+    }
+    // A full page load: every page then knows their year, subjects and session.
+    window.location.assign(href);
+  };
 
   const saveName = () =>
     start(async () => {
       setError(null);
+      setCodeError(null);
       try {
         const problem = demo ? nameProblem(name) : (await saveNameAction(name)).error;
         if (problem) return setError(problem);
+        if (codeBox === "open" && code.trim()) {
+          const data = new FormData();
+          data.set("code", code);
+          const r = demo ? { success: /^sarah$/i.test(code.trim()), error: "That code doesn't exist. Check it with your friend." } : await redeemInviteCode(data);
+          if (!r.success) return setCodeError(r.error);
+          setCodeBox("done");
+        }
         if (at + 1 < screens.length) setScreen(screens[at + 1]);
         else leave(next ?? "/");
       } catch {
@@ -304,6 +328,11 @@ export function WelcomeFlow(props: WelcomeProps) {
               <button type="button" onClick={forward} className={`${press} px-xl py-3 text-body-lg cursor-pointer`}>
                 Set up my desk
               </button>
+              {onLater && (
+                <button type="button" onClick={onLater} className="block mx-auto mt-sm px-md py-2 text-label-lg font-semibold text-on-surface-variant hover:text-on-surface cursor-pointer">
+                  Look around first
+                </button>
+              )}
             </div>
           </Centre>
         )}
@@ -352,6 +381,39 @@ export function WelcomeFlow(props: WelcomeProps) {
                 className="w-full border-0 border-b-2 border-outline-variant bg-transparent px-sm py-sm text-center text-[clamp(1.6rem,5vw,2.25rem)] font-semibold tracking-[-0.03em] text-on-surface outline-none transition-colors placeholder:text-on-surface-variant/50 focus:border-primary"
               />
               <Problem>{error}</Problem>
+              {askCode && codeBox === "closed" && (
+                <button type="button" onClick={() => setCodeBox("open")} className="inline-flex items-center gap-xs rounded-lg px-sm py-2 text-label-lg font-semibold text-primary hover:underline cursor-pointer">
+                  <Ticket size={18} aria-hidden="true" /> Have an invite or ambassador code?
+                </button>
+              )}
+              {askCode && codeBox === "open" && (
+                <div className="w-full flex flex-col gap-xs text-left">
+                  <label htmlFor="welcome-code" className="text-label-lg font-semibold text-on-surface">
+                    Invite or ambassador code <span className="font-normal text-on-surface-variant">(optional)</span>
+                  </label>
+                  <input
+                    id="welcome-code"
+                    autoFocus
+                    value={code}
+                    onChange={(e) => {
+                      setCode(e.target.value);
+                      setCodeError(null);
+                    }}
+                    maxLength={40}
+                    autoCapitalize="characters"
+                    autoComplete="off"
+                    spellCheck={false}
+                    placeholder="e.g. K7QM2XPA or SARAH"
+                    aria-invalid={!!codeError || undefined}
+                    aria-describedby="welcome-code-note"
+                    className={`${field} uppercase tracking-wider`}
+                  />
+                  <p id="welcome-code-note" role={codeError ? "alert" : undefined} className={`text-label-md ${codeError ? "text-error" : "text-on-surface-variant"}`}>
+                    {codeError ? `${codeError} Or leave it empty.` : "A friend's code gets them a free coursework review; an ambassador's code gets you an extra one."}
+                  </p>
+                </div>
+              )}
+              {askCode && codeBox === "done" && <p className="text-label-lg font-semibold text-primary">Code added.</p>}
               <button type="submit" disabled={busy || photoBusy || !!leaving || !name.trim()} className={`${press} px-xl py-3 text-body-lg cursor-pointer`}>
                 {(busy || !!leaving) && <Spinner size={18} />}
                 Continue

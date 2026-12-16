@@ -17,7 +17,7 @@ export default async function AdminUsersPage({ searchParams }: Props) {
     <>
       <PageHeader
         title="Users"
-        description="Search accounts and guests, reset a bad name, mute, take someone off the leaderboards, ban, set trust scores, clear a profile, or delete an account. Names with blocked words or junk are tagged. Pro is given and ended on the Pro tab; the totals and graphs are on Overview."
+        description="Search accounts and guests, reset a bad name, mute, take someone off the leaderboards, ban, clear a profile, or delete an account. Names with blocked words or junk are tagged. Pro is given and ended on the Pro tab; the totals and graphs are on Overview."
       />
       <UsersTable key={q} initialSearch={q} initialItems={result.data.items} initialTotalCount={result.data.totalCount} />
     </>

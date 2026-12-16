@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, type ReactNode } from "react";
+import { md, pressQuiet } from "@/components/design/kit";
 
 export function LoadMoreList<T>({
   items,
@@ -31,7 +32,7 @@ export function LoadMoreList<T>({
       {shown < items.length && (
         <button
           onClick={() => setShown(shown + pageSize)}
-          className="text-primary font-bold border-1 border-outline-variant h-15 w-68 rounded-xl self-center hover:bg-surface-container-low cursor-pointer"
+          className={`${pressQuiet} ${md} self-center cursor-pointer`}
         >
           Load more
         </button>

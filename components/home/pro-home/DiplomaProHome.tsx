@@ -2,8 +2,9 @@ import { Suspense } from "react";
 import Link from "next/link";
 import { ProNudge } from "@/components/pro/ProNudge";
 import { CalendarDays, Dumbbell } from "lucide-react";
+import type { ExamSession } from "@/lib/data/types";
 import type { HubItem } from "@/components/hub/mock-data";
-import { getBroBrief, getDeskNotes, getDoneWeeks, getMySquads, getExamSession, getGettingStarted, getMyStanding, getNextTimedItem, getPendingHints, getSharingStats, getStrengthMaps, getSuggestions, getViewer, getMyStreak } from "@/lib/data";
+import { getBroBrief, getDeskNotes, getDoneWeeks, getMySquads, getExamSession, getGettingStarted, getMyStanding, getNextTimedItem, getPendingHints, getSharingStats, getStrengthMaps, getSuggestions, getViewer, getMyStreak, getExamSessions, needsOnboarding } from "@/lib/data";
 import { countMyReviewProjects, getMyFreeReviews } from "@/lib/data/supabase/reviews";
 import { links } from "@/lib/practice/links";
 import { Greeting } from "@/components/shared/Greeting";
@@ -16,6 +17,7 @@ import { ReviewCard } from "./ReviewCard";
 import DashboardNextDays from "@/components/home/dashboard-next-days";
 import DashboardResources from "@/components/home/dashboard-resources";
 import { GettingStartedCard } from "./GettingStartedCard";
+import { SetupCard } from "./SetupCard";
 import { ResetBanner } from "@/components/reset/ResetBanner";
 import { WrappedHomeCard } from "@/components/wrapped/WrappedHomeCard";
 import { SquadsCard } from "./SquadsCard";
@@ -60,6 +62,7 @@ export function loadDiplomaProHome() {
     countMyReviewProjects().catch(() => 0),
     getMyStreak(), // null before migration 20270113120000
     getDeskNotes().catch(() => null), // null before migration 20270118120000
+    needsOnboarding(), // no exams or subjects yet: Home asks for them first
   ]);
   const lower = Promise.all([
     getStrengthMaps(),
@@ -71,6 +74,13 @@ export function loadDiplomaProHome() {
   top.catch(() => {});
   lower.catch(() => {});
   return { top, lower };
+}
+
+/** The session on the set-up card: theirs if they've said, otherwise the next one. */
+async function nextExams(own: ExamSession | null): Promise<{ label: string; days: number } | null> {
+  const daysTo = (s: ExamSession) => Math.ceil((new Date(s.firstExamDate).getTime() - Date.now()) / 86_400_000);
+  const s = own ?? (await getExamSessions().catch(() => [])).filter((x) => daysTo(x) > 0).sort((a, b) => daysTo(a) - daysTo(b))[0];
+  return s && daysTo(s) > 0 ? { label: s.label, days: daysTo(s) } : null;
 }
 
 /** Strength maps, With friends and codes: below the fold, streamed in. */
@@ -131,7 +141,10 @@ export async function DiplomaProHome({
   /** MYP students: their MYP page comes first. */
   isMyp?: boolean;
 }) {
-  const [viewer, session, nextItem, suggestions, gettingStarted, hints, brief, doneWeeks, freeReviews, reviewProjects, streak, deskNotes] = await data.top;
+  const [viewer, session, nextItem, suggestions, gettingStarted, hints, brief, doneWeeks, freeReviews, reviewProjects, streak, deskNotes, unfinished] = await data.top;
+  // Not set up yet: the set-up card leads, and parts with nothing in them wait until it's done.
+  const settingUp = unfinished && !isMyp;
+  const exams = settingUp ? await nextExams(session) : null;
   const moreSuggestions = suggestions[0]?.headline ? suggestions.slice(1) : suggestions;
 
   return (
@@ -145,50 +158,54 @@ export async function DiplomaProHome({
             <Greeting firstName={viewer.firstName} />
             <HomeNudge suggestion={suggestions[0]} broLine={brief?.nudge ?? null} />
           </div>
-          <Countdown nextItem={nextItem} session={session} />
+          {(!settingUp || nextItem) && <Countdown nextItem={nextItem} session={session} />}
         </header>
 
         {isMyp && <MypHomeCard />}
 
         {/* Time-sensitive, shown only when they apply: new-student checklist, the Sunday Reset. */}
-        <GettingStartedCard progress={gettingStarted} />
+        {settingUp ? <SetupCard exams={exams} /> : <GettingStartedCard progress={gettingStarted} />}
         <ResetBanner doneWeeks={doneWeeks} />
         {/* Phones and iPads, from the second visit, until it's installed or closed. */}
         <InstallCard where="home" minVisits={2} />
 
         {/* Do this next: the suggestions and the two ways in. */}
-        <section className="grid md:grid-cols-[1fr_auto] gap-sm items-stretch" aria-label="Suggestions">
-          {/* The first suggestion is the line under the greeting; the cards are the next ones. */}
-          <div className={`grid gap-md items-stretch ${suggestionGridCols(moreSuggestions.length)}`}>
-            {moreSuggestions.map((s) => (
-              <SuggestionCard key={s.id} suggestion={s} compact />
-            ))}
-          </div>
-          <div className="flex md:flex-col gap-sm md:w-36">
-            <Link
-              href={links.practice()}
-              className={`${press} ${sm} flex-1 justify-center`}
-            >
-              <Dumbbell size={18} aria-hidden="true" /> Practice
-            </Link>
-            <Link
-              href={links.hub()}
-              prefetch={false}
-              className={`${pressQuiet} ${sm} flex-1 justify-center`}
-            >
-              <CalendarDays size={18} aria-hidden="true" /> Hub
-            </Link>
-          </div>
-        </section>
+        {(!settingUp || moreSuggestions.length > 0) && (
+          <section className="grid md:grid-cols-[1fr_auto] gap-sm items-stretch" aria-label="Suggestions">
+            {/* The first suggestion is the line under the greeting; the cards are the next ones. */}
+            <div className={`grid gap-md items-stretch ${suggestionGridCols(moreSuggestions.length)}`}>
+              {moreSuggestions.map((s) => (
+                <SuggestionCard key={s.id} suggestion={s} compact />
+              ))}
+            </div>
+            <div className="flex md:flex-col gap-sm md:w-36">
+              <Link
+                href={links.practice()}
+                className={`${press} ${sm} flex-1 justify-center`}
+              >
+                <Dumbbell size={18} aria-hidden="true" /> Practice
+              </Link>
+              <Link
+                href={links.hub()}
+                prefetch={false}
+                className={`${pressQuiet} ${sm} flex-1 justify-center`}
+              >
+                <CalendarDays size={18} aria-hidden="true" /> Hub
+              </Link>
+            </div>
+          </section>
+        )}
 
         {/* Their sticky notes (and Bro's): the same desk as on the Hub and Practice. */}
         {deskNotes && <DeskNotes initial={deskNotes} page="home" />}
 
         {/* Your week: what's due, then the streak. */}
-        <section className="flex flex-col gap-md" aria-label="Your week">
-          <DashboardNextDays items={nextDaysItems} />
-          {streak && <StreakCard streak={streak} />}
-        </section>
+        {(!settingUp || nextDaysItems.length > 0) && (
+          <section className="flex flex-col gap-md" aria-label="Your week">
+            <DashboardNextDays items={nextDaysItems} />
+            {streak && <StreakCard streak={streak} />}
+          </section>
+        )}
 
         {/* Coursework review and the games: up here, they're what students come back for. */}
         <ReviewCard isPro={viewer.isPro} freeLeft={freeReviews?.open ? freeReviews.left : 0} hasProjects={reviewProjects > 0} />
@@ -231,9 +248,12 @@ export async function DiplomaProHome({
       </div>
 
       <BroButton isPro={viewer.isPro} hintPending={hints.includes("bro-button")} />
-      <Suspense fallback={null}>
-        <OnboardingGate />
-      </Suspense>
+      {/* MYP students have no Diploma subjects or exams to set up. */}
+      {settingUp && (
+        <Suspense fallback={null}>
+          <OnboardingGate canWait />
+        </Suspense>
+      )}
     </div>
   );
 }
