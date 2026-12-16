@@ -2,7 +2,7 @@ import Image from "next/image";
 import Link from "next/link";
 import type { Metadata } from "next";
 import { ArrowRight, BookOpen, Lightbulb, MessageSquareText, Users } from "lucide-react";
-import { initialsFor } from "@/app/lib/initials";
+import { Avatar } from "@/components/avatar";
 import { ambassadorPhoto, getPublicAmbassadors, LEAD_AMBASSADOR_ID } from "@/lib/ambassadors";
 import { Paper } from "@/components/design/Paper";
 import { card, h2, kicker, lede, md, pageLede, pageTitle, press, pressQuiet, tint, wrap } from "@/components/design/kit";
@@ -155,13 +155,7 @@ export default async function About() {
               <span className="flex items-center shrink-0" aria-hidden="true">
                 {faces.map((a, i) => (
                   <span key={a.userId} className={`rounded-[50%] ring-2 ring-surface-container-lowest ${i > 0 ? "-ml-3" : ""}`}>
-                    {ambassadorPhoto(a) ? (
-                      <Image src={ambassadorPhoto(a)!} alt="" width={48} height={48} className="w-12 h-12 rounded-[50%] object-cover" />
-                    ) : (
-                      <span className="w-12 h-12 rounded-[50%] bg-surface-container flex items-center justify-center text-primary font-bold text-label-md">
-                        {initialsFor(a.displayName)}
-                      </span>
-                    )}
+                    <Avatar src={ambassadorPhoto(a)} name={a.displayName} size={48} className="rounded-[50%]!" />
                   </span>
                 ))}
                 {more > 0 && (
