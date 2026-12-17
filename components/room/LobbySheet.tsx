@@ -2,9 +2,10 @@
 
 import { useEffect, useState } from "react";
 import { Check, Copy, Flag, LayoutGrid, ListChecks, Play, Repeat2, Timer, type LucideIcon } from "lucide-react";
-import { subjectById, topicTree } from "@/lib/catalog";
+import { subjectById } from "@/lib/catalog";
 import { COUNTS, MAX_PEOPLE, SWAP_COUNTS, type Kind, type Menu, type RoomActions, type RoomState, type Setup } from "@/lib/room/types";
 import { press, pressQuiet, sm } from "@/components/design/kit";
+import { questionsIn, TopicPick, topicRows, validPicks } from "./TopicPick";
 
 const chip = (on: boolean) =>
   `rounded-lg border px-sm py-1.5 text-left text-label-lg transition-colors cursor-pointer ${on ? "border-primary bg-primary text-on-primary font-semibold" : "border-outline-variant bg-surface-container-lowest text-on-surface hover:border-on-surface-variant"}`;
@@ -64,12 +65,17 @@ function Invite({ code, people }: { code: string; people: number }) {
 const tablesFor = (n: number) => (n <= 8 ? 1 : n <= 12 ? 3 : n <= 16 ? 4 : 5);
 
 const KINDS: { kind: Kind; name: string; icon: LucideIcon; line: (people: number) => string }[] = [
-  { kind: "practice", name: "Practice round", icon: ListChecks, line: () => "Multiple choice, everyone at once. The answer after each one." },
-  { kind: "swap", name: "Swap and mark", icon: Repeat2, line: () => "Everyone writes an answer, then marks someone else's. No names." },
+  { kind: "practice", name: "Practice round", icon: ListChecks, line: () => "Everyone gets the same question at the same time." },
   { kind: "flags", name: "Flags race", icon: Flag, line: () => "The same 20 flags. First to name them all." },
   { kind: "forty_five", name: "Forty-Five race", icon: LayoutGrid, line: () => "A past puzzle against the clock, first to find the four groups." },
   { kind: "deadline", name: "Deadline", icon: Timer, line: (n) => (n > 8 ? `${tablesFor(n)} tables, then a final for the winners.` : "One table, last one in wins. More than 8 people make several tables and a final.") },
 ];
+
+/** The two ways to do a practice round. A subject has one or both. */
+const WAYS = [
+  { kind: "practice", name: "Multiple choice", icon: ListChecks, line: "The answer after each one, and how the room voted." },
+  { kind: "swap", name: "Swap and mark", icon: Repeat2, line: "Everyone writes an answer, then marks someone else's. No names." },
+] as const;
 
 function HostSetup({ actions, setup, setSetup, people, mySubjects }: { actions: Pick<RoomActions, "menu" | "start">; setup: Partial<Setup>; setSetup: (s: Partial<Setup>) => void; people: number; mySubjects: string[] }) {
   const [menu, setMenu] = useState<Menu | null | undefined>(undefined);
@@ -77,28 +83,33 @@ function HostSetup({ actions, setup, setSetup, people, mySubjects }: { actions: 
   const [error, setError] = useState<string | null>(null);
   useEffect(() => { let on = true; void actions.menu().then((m) => { if (on) setMenu(m); }); return () => { on = false; }; }, [actions]);
 
-  const kind = setup.kind ?? "practice";
-  const now = KINDS.find((k) => k.kind === kind)!;
+  // Practice rounds and swap and mark are one choice: the subject decides which of the two there is.
+  const questions = !setup.kind || setup.kind === "practice" || setup.kind === "swap";
+  const subjects = [...new Set([...(menu?.practice ?? []), ...(menu?.swap ?? [])].map((o) => o.subject_id))]
+    .sort((a, b) => Number(mySubjects.includes(b)) - Number(mySubjects.includes(a)) || (subjectById(a)?.shortName ?? a).localeCompare(subjectById(b)?.shortName ?? b));
+  const subjectId = subjects.find((id) => id === setup.subject) ?? subjects[0];
+  const ways = WAYS.map((w) => ({ ...w, option: menu?.[w.kind].find((o) => o.subject_id === subjectId) })).filter((w) => w.option);
+  const way = ways.find((w) => w.kind === setup.kind) ?? ways[0];
+  const subject = way?.option;
+  const kind: Kind = questions ? way?.kind ?? "practice" : setup.kind!;
+  const now = KINDS.find((k) => k.kind === (questions ? "practice" : kind))!;
   const swap = kind === "swap";
-  const options = kind === "practice" ? menu?.practice : swap ? menu?.swap : [];
-  const subject = options?.find((o) => o.subject_id === setup.subject) ?? options?.find((o) => mySubjects.includes(o.subject_id)) ?? options?.[0];
   const level = setup.level ?? "SL";
   const count = setup.count ?? 10, swapCount = setup.swapCount ?? 2;
-  const topics = subject
-    ? topicTree(subject.subject_id)
-        .map((t) => ({ code: t.code, name: t.name, n: subject.topics.find((x) => x.code === t.code)?.[level === "HL" ? "hl" : "sl"] ?? 0 }))
-        .filter((t) => t.n > 0)
-    : [];
-  const picked = (setup.topics ?? []).filter((c) => topics.some((t) => t.code === c));
-  const available = topics.filter((t) => !picked.length || picked.includes(t.code)).reduce((s, t) => s + t.n, 0);
+  const canHard = !!subject?.topics.some((t) => t.hl_hard !== undefined);
+  const hard = canHard && !!setup.hard;
+  const rows = subject ? topicRows(subject, level, hard) : [];
+  const picked = validPicks(rows, setup.topics ?? []);
+  // Everything they picked has run out (hard on, or SL): say so, don't quietly use all topics.
+  const lost = !!setup.topics?.length && !picked.length;
+  const available = lost ? 0 : questionsIn(rows, picked);
   const total = Math.min(swap ? swapCount : count, available);
-  const questions = kind === "practice" || swap;
   const need = kind === "deadline" && people < 2;
 
   async function start() {
     setBusy(true);
     setError(null);
-    const r = await actions.start({ kind, subject: subject?.subject_id ?? "", topics: picked, level, count, swapCount });
+    const r = await actions.start({ kind, subject: subjectId ?? "", topics: picked, level, count, swapCount, hard });
     setBusy(false);
     if (!r.ok)
       setError(r.reason === "no_questions" ? (questions ? "No questions for those topics. Choose others." : "No past puzzles to race on yet.")
@@ -111,7 +122,7 @@ function HostSetup({ actions, setup, setSetup, people, mySubjects }: { actions: 
       <div className="flex flex-col gap-xs">
         <div className="flex flex-wrap gap-xs" role="group" aria-label="Activity">
           {KINDS.map((k) => (
-            <button key={k.kind} type="button" aria-pressed={k.kind === kind} onClick={() => { setError(null); setSetup({ ...setup, kind: k.kind }); }} className={`${chip(k.kind === kind)} inline-flex items-center gap-xs`}>
+            <button key={k.kind} type="button" aria-pressed={k === now} onClick={() => { setError(null); setSetup({ ...setup, kind: k.kind }); }} className={`${chip(k === now)} inline-flex items-center gap-xs`}>
               <k.icon size={15} aria-hidden="true" />{k.name}
             </button>
           ))}
@@ -124,28 +135,23 @@ function HostSetup({ actions, setup, setSetup, people, mySubjects }: { actions: 
       {questions && subject && (
         <>
           <div className="flex flex-wrap gap-xs border-t border-outline-variant pt-md" role="group" aria-label="Subject">
-            {options!.map((o) => (
-              <button key={o.subject_id} type="button" aria-pressed={o === subject} onClick={() => setSetup({ ...setup, subject: o.subject_id, topics: [] })} className={chip(o === subject)}>
-                {subjectById(o.subject_id)?.shortName ?? o.subject_id}
+            {subjects.map((id) => (
+              <button key={id} type="button" aria-pressed={id === subjectId} onClick={() => setSetup({ ...setup, subject: id, topics: [] })} className={chip(id === subjectId)}>
+                {subjectById(id)?.shortName ?? id}
               </button>
             ))}
           </div>
-          <details className="group rounded-lg border border-outline-variant" open={picked.length > 0 || undefined}>
-            <summary className="cursor-pointer px-sm py-2 text-label-lg text-on-surface">
-              Topics: <span className="font-semibold">{picked.length ? `${picked.length} chosen` : "all of them"}</span>
-            </summary>
-            <div className="flex flex-wrap gap-xs px-sm pb-sm" role="group" aria-label="Topics">
-              {topics.map((t) => {
-                const on = picked.includes(t.code);
-                return (
-                  <button key={t.code} type="button" aria-pressed={on} className={chip(on)}
-                    onClick={() => setSetup({ ...setup, topics: on ? picked.filter((c) => c !== t.code) : [...picked, t.code] })}>
-                    {t.name}
-                  </button>
-                );
-              })}
-            </div>
-          </details>
+          <div className="flex flex-col gap-xs">
+            {ways.length > 1 && <div className="flex flex-wrap gap-xs" role="group" aria-label="How">
+              {ways.map((w) => (
+                <button key={w.kind} type="button" aria-pressed={w === way} onClick={() => setSetup({ ...setup, kind: w.kind })} className={`${chip(w === way)} inline-flex items-center gap-xs`}>
+                  <w.icon size={15} aria-hidden="true" />{w.name}
+                </button>
+              ))}
+            </div>}
+            <p className="text-body-md text-on-surface-variant">{ways.length === 1 && <strong className="font-semibold text-on-surface">{way!.name}. </strong>}{way!.line}</p>
+          </div>
+          <TopicPick key={subjectId} rows={rows} picked={picked} onChange={(topics) => setSetup({ ...setup, topics })} />
           <div className="flex flex-wrap items-center gap-x-lg gap-y-sm">
             <div className="flex items-center gap-xs" role="group" aria-label="Level">
               {(["SL", "HL"] as const).map((l) => <button key={l} type="button" aria-pressed={level === l} onClick={() => setSetup({ ...setup, level: l })} className={chip(level === l)}>{l}</button>)}
@@ -157,13 +163,24 @@ function HostSetup({ actions, setup, setSetup, people, mySubjects }: { actions: 
               })}
               <span className="text-label-lg text-on-surface-variant">{swap ? "questions, about 10 minutes each" : "questions"}</span>
             </div>
+            {canHard && (
+              <button type="button" aria-pressed={hard} onClick={() => setSetup({ ...setup, hard: !hard })} className={`${chip(hard)} inline-flex items-center gap-xs`}>
+                {hard && <Check size={15} aria-hidden="true" />}Hard questions only
+              </button>
+            )}
           </div>
         </>
       )}
 
+      {questions && subject && available === 0 && (
+        <p className="text-body-md text-on-surface">
+          No {hard ? "hard " : ""}{level} questions {lost ? "in those topics" : "here"}. {hard ? <button type="button" onClick={() => setSetup({ ...setup, hard: false })} className="font-semibold text-primary hover:underline cursor-pointer">Turn hard off</button>
+            : <button type="button" onClick={() => setSetup({ ...setup, topics: [] })} className="font-semibold text-primary hover:underline cursor-pointer">Use all topics</button>}
+        </p>
+      )}
       <div className="flex flex-wrap items-center gap-sm">
         <button type="button" onClick={start} disabled={busy || need || (questions && total === 0)} className={`${press} px-lg py-2.5 text-body-md cursor-pointer`}>
-          <Play size={16} aria-hidden="true" />{busy ? "Starting…" : questions ? `Start ${total} question${total === 1 ? "" : "s"}` : kind === "deadline" ? "Deal the tables" : "Start the race"}
+          <Play size={16} aria-hidden="true" />{busy ? "Starting…" : questions ? `Start ${total} ${hard ? "hard " : ""}question${total === 1 ? "" : "s"}` : kind === "deadline" ? "Deal the tables" : "Start the race"}
         </button>
         {people < 2 && <span className="text-label-md text-on-surface-variant">{need ? "Deadline needs two people. Send the code first." : "It's only you so far. Send the code first."}</span>}
       </div>

@@ -47,7 +47,7 @@ export function QuestionSheet({ state, offset, actions }: { state: RoomState; of
       <header className="flex items-center justify-between gap-md">
         <p className="min-w-0 text-label-lg text-on-surface-variant">
           <span className="font-semibold text-on-surface tabular-nums">Question {act.position + 1} of {act.total}</span>
-          <span className="max-sm:hidden"> · {subjectById(act.subject_id ?? "")?.shortName} {act.level}</span>
+          <span className="max-sm:hidden"> · {subjectById(act.subject_id ?? "")?.shortName} {act.level}{act.hard && ", hard"}</span>
         </p>
         {open && act.opened_at && act.seconds
           ? <Countdown key={key} openedAt={act.opened_at} seconds={act.seconds} offset={offset} />

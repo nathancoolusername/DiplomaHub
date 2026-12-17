@@ -61,7 +61,7 @@ export function ResultsSheet({ state, actions }: { state: RoomState; actions: Pi
     <div className="rm-sheet flex flex-col gap-lg">
       <header className="flex items-start justify-between gap-md">
         <div>
-          <p className="text-label-md text-on-surface-variant">{subject ? `${subject} ${act.level}, ${act.total} question${act.total === 1 ? "" : "s"}` : NAME[act.kind]}</p>
+          <p className="text-label-md text-on-surface-variant">{subject ? `${subject} ${act.level}, ${act.total} ${act.hard ? "hard " : ""}question${act.total === 1 ? "" : "s"}` : NAME[act.kind]}</p>
           <h2 className="text-headline-lg font-semibold tracking-[-0.02em] text-on-surface">{TITLE[act.kind]}</h2>
         </div>
         {score && (
