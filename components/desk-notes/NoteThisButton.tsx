@@ -54,7 +54,8 @@ export function NoteThisButton({ link }: { link: { href: string; label: string }
   const paper = NOTE_PAPER[colour];
 
   return (
-    <div ref={box} className="relative">
+    // Phones: placed against the question's card instead of this button, which can sit too far left for it to fit.
+    <div ref={box} className="relative max-sm:static">
       <button
         type="button"
         onClick={() => (stuck ? undefined : setOpen((o) => !o))}
@@ -69,7 +70,7 @@ export function NoteThisButton({ link }: { link: { href: string; label: string }
       </button>
 
       {open && (
-        <div className="absolute right-0 top-full mt-xs z-40 w-[16rem] flex flex-col gap-sm rounded-xl border border-outline-variant bg-surface-container-lowest p-sm shadow-[0_18px_40px_-24px_rgb(12_18_34/0.45)]">
+        <div className="absolute right-0 top-full max-sm:right-sm max-sm:top-auto mt-xs z-40 w-[16rem] flex flex-col gap-sm rounded-xl border border-outline-variant bg-surface-container-lowest p-sm shadow-[0_18px_40px_-24px_rgb(12_18_34/0.45)]">
           <div
             className="relative rounded-sm px-sm pt-sm pb-xs"
             style={{ background: `linear-gradient(to bottom, ${paper.fold}80 0, transparent 1.2rem), ${paper.paper}`, color: "#26232e", transform: "rotate(-1.2deg)" }}
