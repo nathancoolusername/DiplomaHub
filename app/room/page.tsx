@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { Flag, LayoutGrid, ListChecks, Repeat2, Timer, type LucideIcon } from "lucide-react";
 import { getCurrentPlayer } from "@/app/lib/get-current-user";
 import { pageLede, pageTitle, wrap } from "@/components/design/kit";
 import { RoomStart } from "@/components/room/RoomStart";
@@ -9,6 +10,16 @@ export const metadata: Metadata = {
   robots: { index: false },
 };
 
+// What a host can start (components/room/LobbySheet.tsx). The subjects are the
+// ones rm_menu() offers in the lobby: update them here when the bank grows.
+const ACTIVITIES: { name: string; icon: LucideIcon; text: string; subjects?: string }[] = [
+  { name: "Practice round", icon: ListChecks, text: "Multiple choice, everyone at once. Then the answer, how the room voted and why.", subjects: "Biology, Chemistry, Physics, Maths AA, Maths AI" },
+  { name: "Swap and mark", icon: Repeat2, text: "Write an answer, then mark someone else's with the markscheme. No names.", subjects: "Biology, Business, Computer Science, Economics, ESS, Geography" },
+  { name: "Flags race", icon: Flag, text: "The same 20 flags. First to name them all." },
+  { name: "Forty-Five race", icon: LayoutGrid, text: "A past puzzle against the clock." },
+  { name: "Deadline", icon: Timer, text: "More than 8 people make several tables, then a final for the winners." },
+];
+
 // Live rooms' front page: open one, or join with a code.
 export default async function RoomsPage() {
   const player = await getCurrentPlayer();
@@ -17,19 +28,25 @@ export default async function RoomsPage() {
       <div className={`${wrap} grid items-start gap-xl lg:grid-cols-[1.15fr_1fr] lg:gap-x-[4rem]`}>
         <header className="flex flex-col gap-md">
           <h1 className={pageTitle}>Practise round one table.</h1>
-          <p className={pageLede}>Open a room, send the code, and everyone gets the same question at the same time. 2 to 20 people.</p>
+          <p className={pageLede}>Open a room, send the code, and do it together: practice, marking each other, or a game. 2 to 20 people.</p>
         </header>
         <div className="lg:col-start-2 lg:row-span-2 lg:row-start-1">
           <RoomStart canOpen={!!player && !player.guest} />
         </div>
         <div className="flex flex-col gap-md">
-          <ol className="flex max-w-[34rem] list-decimal flex-col gap-sm pl-lg text-body-lg text-on-surface marker:text-on-surface-variant">
-            <li>The host picks a subject, the topics and how many questions.</li>
-            <li>Everyone answers. Nobody is told what you chose.</li>
-            <li>You see the answer, how the room voted and why. Then argue about it in the chat.</li>
-            <li>Your answers go into your own practice, so you can redo the ones you missed.</li>
-          </ol>
-          <p className="text-body-md text-on-surface-variant">Multiple choice, so Biology, Chemistry, Physics and Maths AA for now.</p>
+          <ul className="flex max-w-[36rem] flex-col divide-y divide-outline-variant border-y border-outline-variant">
+            {ACTIVITIES.map((a) => (
+              <li key={a.name} className="flex gap-md py-md">
+                <a.icon size={20} className="mt-0.5 shrink-0 text-primary" aria-hidden="true" />
+                <div className="min-w-0">
+                  <h2 className="text-body-lg font-semibold text-on-surface">{a.name}</h2>
+                  <p className="text-body-md text-on-surface-variant">{a.text}</p>
+                  {a.subjects && <p className="pt-0.5 text-label-md text-on-surface">{a.subjects}</p>}
+                </div>
+              </li>
+            ))}
+          </ul>
+          <p className="max-w-[36rem] text-body-md text-on-surface-variant">The host picks what&apos;s next, as often as you like. Practice answers go into your own practice, so you can redo the ones you missed.</p>
         </div>
       </div>
     </div>
