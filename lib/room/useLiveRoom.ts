@@ -170,8 +170,8 @@ export function useLiveRoom(code: string, initial: RoomState) {
     };
     return {
       menu: async () => { const { data } = await supabase.rpc("rm_menu"); return (data as Menu | null) ?? null; },
-      start: (s) => s.kind === "practice" ? then("rm_start", { p_subject: s.subject, p_topics: s.topics, p_level: s.level, p_count: s.count })
-        : s.kind === "swap" ? then("rm_start_swap", { p_subject: s.subject, p_topics: s.topics, p_level: s.level, p_count: s.swapCount })
+      start: (s) => s.kind === "practice" ? then("rm_start", { p_subject: s.subject, p_topics: s.topics, p_level: s.level, p_count: s.count, ...(s.hard && { p_hard: true }) })
+        : s.kind === "swap" ? then("rm_start_swap", { p_subject: s.subject, p_topics: s.topics, p_level: s.level, p_count: s.swapCount, ...(s.hard && { p_hard: true }) })
         : then("rm_start_game", { p_kind: s.kind }),
       answer: (position, choice) => doing("rm_answer", { p_position: position, p_choice: choice }),
       write: (position, body, done) => doing("rm_write", { p_position: position, p_body: body, p_done: done }),

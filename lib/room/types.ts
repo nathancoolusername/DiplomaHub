@@ -58,6 +58,8 @@ export type Activity = {
   kind: Kind;
   subject_id: string | null;
   level: "SL" | "HL" | null;
+  /** The host asked for hard questions only. */
+  hard?: boolean;
   total: number;
   position: number;
   seconds: number | null;
@@ -141,10 +143,12 @@ export function toRoomQuestion(q: RawQuestion): RoomQuestion {
 export const toParts = (m: RawMarkscheme): Markscheme["parts"] =>
   (m.markscheme ?? []).map((p) => ({ label: p.label, answerMd: p.answer_md ?? "", markschemeMd: p.markscheme_md ?? "", markPoints: p.mark_points ?? [] }));
 
-export type SubjectOption = { subject_id: string; topics: { code: string; sl: number; hl: number }[] };
+/** How many questions at each level, and how many of them are hard (no `_hard` and no `subs` before migration 20270204120000). */
+export type Counts = { sl: number; hl: number; sl_hard?: number; hl_hard?: number };
+export type SubjectOption = { subject_id: string; topics: (Counts & { code: string; subs?: (Counts & { code: string })[] })[] };
 export type Menu = { practice: SubjectOption[]; swap: SubjectOption[] };
-/** What the host is putting together. `count` is for a practice round, `swapCount` for swap and mark. */
-export type Setup = { kind: Kind; subject: string; topics: string[]; level: "SL" | "HL"; count: number; swapCount: number };
+/** What the host is putting together. `count` is for multiple choice, `swapCount` for swap and mark; `topics` takes topic and subtopic codes. */
+export type Setup = { kind: Kind; subject: string; topics: string[]; level: "SL" | "HL"; count: number; swapCount: number; hard: boolean };
 type Done = { ok: boolean; reason?: string };
 export type GuessResult = Done & { result?: "correct" | "one_away" | "wrong"; locked_until?: string; finished?: boolean; place?: number | null };
 

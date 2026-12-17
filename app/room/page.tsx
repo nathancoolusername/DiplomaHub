@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Flag, LayoutGrid, ListChecks, Repeat2, Timer, type LucideIcon } from "lucide-react";
+import { Flag, LayoutGrid, ListChecks, Timer, type LucideIcon } from "lucide-react";
 import { getCurrentPlayer } from "@/app/lib/get-current-user";
 import { pageLede, pageTitle, wrap } from "@/components/design/kit";
 import { RoomStart } from "@/components/room/RoomStart";
@@ -12,9 +12,14 @@ export const metadata: Metadata = {
 
 // What a host can start (components/room/LobbySheet.tsx). The subjects are the
 // ones rm_menu() offers in the lobby: update them here when the bank grows.
-const ACTIVITIES: { name: string; icon: LucideIcon; text: string; subjects?: string }[] = [
-  { name: "Practice round", icon: ListChecks, text: "Multiple choice, everyone at once. Then the answer, how the room voted and why.", subjects: "Biology, Chemistry, Physics, Maths AA, Maths AI" },
-  { name: "Swap and mark", icon: Repeat2, text: "Write an answer, then mark someone else's with the markscheme. No names.", subjects: "Biology, Business, Computer Science, Economics, ESS, Geography" },
+const ACTIVITIES: { name: string; icon: LucideIcon; text: string; ways?: { name: string; text: string; subjects: string }[] }[] = [
+  {
+    name: "Practice round", icon: ListChecks, text: "The same question for everyone, at the same time. Choose topics or subtopics, or only hard questions.",
+    ways: [
+      { name: "Multiple choice", text: "See the answer, how the room voted and why.", subjects: "Biology, Chemistry, Physics, Maths AA, Maths AI" },
+      { name: "Swap and mark", text: "Write an answer, then mark someone else's with the markscheme. No names.", subjects: "Biology, Business, Computer Science, Economics, ESS, Geography" },
+    ],
+  },
   { name: "Flags race", icon: Flag, text: "The same 20 flags. First to name them all." },
   { name: "Forty-Five race", icon: LayoutGrid, text: "A past puzzle against the clock." },
   { name: "Deadline", icon: Timer, text: "More than 8 people make several tables, then a final for the winners." },
@@ -41,7 +46,12 @@ export default async function RoomsPage() {
                 <div className="min-w-0">
                   <h2 className="text-body-lg font-semibold text-on-surface">{a.name}</h2>
                   <p className="text-body-md text-on-surface-variant">{a.text}</p>
-                  {a.subjects && <p className="pt-0.5 text-label-md text-on-surface">{a.subjects}</p>}
+                  {a.ways?.map((w) => (
+                    <div key={w.name} className="mt-sm border-l-2 border-outline-variant pl-sm">
+                      <p className="text-body-md text-on-surface-variant"><strong className="font-semibold text-on-surface">{w.name}.</strong> {w.text}</p>
+                      <p className="text-label-md text-on-surface">{w.subjects}</p>
+                    </div>
+                  ))}
                 </div>
               </li>
             ))}

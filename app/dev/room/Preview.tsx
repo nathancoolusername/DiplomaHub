@@ -76,7 +76,7 @@ export function RoomPreview({ n, phase, host, guest, at }: { n: number; phase?: 
   const actions: RoomActions = useMemo(() => {
     const set = (f: (s: Engine) => Engine) => { if (ref.current) setE(f(ref.current)); return Promise.resolve({ ok: true }); };
     return {
-      menu: async () => { const all = ["biology", "chemistry", "physics", "math-aa", "mathematics-aa"].filter((id) => topicTree(id).length).map((id): SubjectOption => ({ subject_id: id, topics: topicTree(id).map((x, i) => ({ code: x.code, sl: 40 + i, hl: 60 + i })) })); return { practice: all, swap: all.slice(0, 2) }; },
+      menu: async () => { const all = ["biology", "chemistry", "physics", "math_aa", "economics", "ess"].filter((id) => topicTree(id).length).map((id): SubjectOption => ({ subject_id: id, topics: topicTree(id).map((x, i) => ({ code: x.code, sl: 40 + i, hl: 60 + i, sl_hard: i === 1 ? 0 : 7, hl_hard: 12, subs: x.subtopics.map((s, j) => ({ code: s.code, sl: j === 2 ? 0 : 8, hl: 12, sl_hard: i === 1 ? 0 : j % 3, hl_hard: 1 + (j % 3) })) })) })); return { practice: all.slice(0, 4), swap: [all[0], ...all.slice(4)] }; },
       start: (x) => x.kind !== "practice" ? (window.location.search = `?act=${x.kind}&n=${ref.current?.players.length ?? 12}`, Promise.resolve({ ok: true })) : set((s) => open({ ...s, total: x.count, right: {}, done: {}, subject: x.subject }, 0)),
       answer: (_, c) => set((s) => ({ ...s, answers: { ...s.answers, [ME]: c }, players: s.players.map((p) => (p.user_id === ME ? { ...p, answered: true } : p)), version: s.version + 1 })),
       next: () => set((s) => (s.phase === "question" ? close(s) : s.pos + 1 >= s.total ? finish(s) : open(s, s.pos + 1))),
