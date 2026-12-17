@@ -68,8 +68,8 @@ export type AmbassadorStats = {
   active30d: number;
 };
 
-/** Sajid: the Lead Ambassador (About and /ambassadors show the title). */
-export const LEAD_AMBASSADOR_ID = "900e82ba-7e3b-4d83-9515-f4eb1bfb9408";
+/** Sajid: Community and Growth Lead, and still an ambassador (About and /ambassadors show the title). */
+export const COMMUNITY_LEAD_ID = "900e82ba-7e3b-4d83-9515-f4eb1bfb9408";
 
 export type PublicAmbassador = {
   userId: string;

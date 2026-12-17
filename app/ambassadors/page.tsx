@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { MessageCircle } from "lucide-react";
 import { Avatar } from "@/components/avatar";
-import { ambassadorPhoto, getMyAmbassador, getMyAmbassadorApplication, getPublicAmbassadors, LEAD_AMBASSADOR_ID } from "@/lib/ambassadors";
+import { ambassadorPhoto, getMyAmbassador, getMyAmbassadorApplication, getPublicAmbassadors, COMMUNITY_LEAD_ID } from "@/lib/ambassadors";
 import { getCurrentUserId } from "@/app/lib/get-current-user";
 import { ApplyForm, Sent } from "@/components/ambassador/ApplyForm";
 import { kicker, md, pageLede, pageTitle, press } from "@/components/design/kit";
@@ -59,7 +59,7 @@ export default async function AmbassadorsPage() {
                 </span>
                 <span className="flex flex-col min-w-0">
                   <span className="font-semibold text-on-surface [overflow-wrap:anywhere]">{a.displayName}</span>
-                  {a.userId === LEAD_AMBASSADOR_ID && <span className="text-label-md font-semibold text-pen">Lead Ambassador</span>}
+                  {a.userId === COMMUNITY_LEAD_ID && <span className="text-label-md font-semibold text-pen">Community and Growth Lead</span>}
                   {(a.school || a.country) && (
                     <span className="text-body-md text-on-surface-variant [overflow-wrap:anywhere]">{[a.school, a.country].filter(Boolean).join(" · ")}</span>
                   )}
