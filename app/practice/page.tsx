@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Library } from "lucide-react";
+import { BarChart3, Library } from "lucide-react";
 import { getAllSubjects, getMyStanding, getMySubjectRequests, getPastSets, getSavedSets, subjectRequestKey, getPendingHints, getRecentSessions, getStrengthMaps, getSubjectsWithQuestions, getUsage, getUserSubjects, getViewer, getMyStreak, syncStreakTimeZone, getDeskNotes } from "@/lib/data";
 import { DeskNotes } from "@/components/desk-notes/DeskNotes";
 import { StreakCard } from "@/components/practice/StreakCard";
@@ -16,6 +16,7 @@ import { RankCard } from "@/components/leaderboard/RankCard";
 import { CodeFromLink } from "@/components/practice/overview/CodeFromLink";
 import { CodesLink } from "@/components/codes/CodesLink";
 import { kicker, pressQuiet, sm } from "@/components/design/kit";
+import { RoomsLink } from "@/components/room/RoomsPromo";
 import "@/components/design/desk.css";
 
 // Practice: usage at the top, unfinished sets, their subjects, strength maps, extra classes, past sets.
@@ -64,6 +65,8 @@ export default async function PracticePage({ searchParams }: { searchParams: Pro
         </div>
       )}
 
+      <RoomsLink title="Practise with friends, live" text="Open a room: everyone gets the same question at the same time, 2 to 20 people." />
+
       {/* Same notes as on Home and the Hub. */}
       {deskNotes && <DeskNotes initial={deskNotes} page="practice" />}
 
@@ -83,6 +86,9 @@ export default async function PracticePage({ searchParams }: { searchParams: Pro
               <Library size={16} aria-hidden="true" />
               Your sets
               {savedSets.length > 0 && <span className="rounded-full bg-primary/10 text-primary px-1.5 text-label-sm tabular-nums">{savedSets.length}</span>}
+            </Link>
+            <Link href="/progress" className={`${pressQuiet} ${sm}`}>
+              <BarChart3 size={16} aria-hidden="true" /> Progress
             </Link>
             <CodesLink />
             <ChangeSubjects core={core} catalog={catalog} practiceIds={practiceIds} />

@@ -1,9 +1,9 @@
-import { Upload } from "lucide-react";
+import { FileText, Upload } from "lucide-react";
 import type { Metadata } from "next";
 import ResourceGrid from "@/components/resources/resources-grid";
 import { getResourceCountsBySubject, getResourcesPage } from "../lib/actions/resources";
 import Link from "next/link";
-import { kicker, md, pageLede, pageTitle, press, wrapWide } from "@/components/design/kit";
+import { kicker, md, pageLede, pageTitle, press, pressQuiet, wrapWide } from "@/components/design/kit";
 
 export const metadata: Metadata = {
   title: "Resources",
@@ -36,9 +36,14 @@ export default async function ResourcesPage({
           <h1 className={pageTitle}>Resources</h1>
           <p className={pageLede}>Notes, exemplar IAs, EEs and TOK essays, and revision guides from IB students, free to everyone.</p>
         </div>
-        <Link href="/resources/upload" className={`${press} ${md} shrink-0 self-start md:self-auto`}>
-          <Upload size={18} aria-hidden="true" /> Share a resource
-        </Link>
+        <div className="flex shrink-0 flex-wrap gap-sm self-start md:self-auto">
+          <Link href="/articles" className={`${pressQuiet} ${md}`}>
+            <FileText size={18} aria-hidden="true" /> Articles
+          </Link>
+          <Link href="/resources/upload" className={`${press} ${md}`}>
+            <Upload size={18} aria-hidden="true" /> Share a resource
+          </Link>
+        </div>
       </header>
 
       <ResourceGrid

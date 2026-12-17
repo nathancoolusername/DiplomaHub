@@ -14,12 +14,15 @@ export function McqAnswer({
   selected,
   correctOption,
   onSelect,
+  votes,
 }: {
   options: McqOption[];
   selected: string | null;
   /** Set once feedback is showing. */
   correctOption: string | null;
   onSelect: (key: string) => void;
+  /** A study room, once the answer shows: how many people chose each option. */
+  votes?: Record<string, number>;
 }) {
   const locked = correctOption !== null;
   const correct = correctOption;
@@ -71,8 +74,14 @@ export function McqAnswer({
             </span>
             {(isCorrect || isWrongPick) && (
               <span className="ml-auto flex items-center gap-xs shrink-0">
-                <span className={`${hand} text-[1.3rem] leading-none text-pen`}>{isCorrect ? "correct answer" : "your answer"}</span>
+                <span className={`${hand} text-[1.3rem] leading-none text-pen ${votes ? "max-xl:sr-only" : ""}`}>{isCorrect ? "correct answer" : "your answer"}</span>
                 <PenMark right={isCorrect} size={28} />
+              </span>
+            )}
+            {votes && (
+              <span className={`${isCorrect || isWrongPick ? "" : "ml-auto"} min-w-6 shrink-0 text-right text-body-md font-semibold tabular-nums text-on-surface-variant`}>
+                {votes[option.key] ?? 0}
+                <span className="sr-only"> {votes[option.key] === 1 ? "person" : "people"} chose this</span>
               </span>
             )}
           </button>

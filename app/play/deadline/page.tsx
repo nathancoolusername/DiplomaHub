@@ -4,6 +4,7 @@ import { Timer, Trophy } from "lucide-react";
 import { getCurrentPlayer } from "@/app/lib/get-current-user";
 import { GuestUpgrade } from "@/components/deadline/Guest";
 import { getDeadlineStats, getMyDeadlineStanding, getMySquads, logDeadlineEvent } from "@/lib/data";
+import { RoomsLink } from "@/components/room/RoomsPromo";
 import { PlayStart, SquadGameButton } from "@/components/deadline/PlayStart";
 import { h3, kicker, pageLede, pageTitle, wrap } from "@/components/design/kit";
 import { DeadlinePreview, TierKey } from "@/components/games/Previews";
@@ -86,6 +87,8 @@ export default async function DeadlinePlayPage() {
             </dl>
           </section>
         )}
+
+        <RoomsLink title="More than 8 of you? Open a room" text="Up to 20 people split into tables, and the winners meet in a final." />
 
         {squads.length > 0 && (
           <section className="flex flex-col gap-sm" aria-labelledby="dl-squads">

@@ -23,6 +23,7 @@ import {
   Ticket,
   Trophy,
   Users,
+  UsersRound,
   X,
 } from "lucide-react";
 import { ThemeSwitcher } from "./ThemeSwitcher";
@@ -43,6 +44,7 @@ const HIDDEN_ON = [
   /^\/practice\/attempts\/[^/]+$/,
   /^\/wrapped(\/|$)/,
   /^\/play\/deadline\/[^/]+$/,
+  /^\/room\/[^/]+$/,
   /^\/(login|signup|forgot-password|reset-password|onboarding)(\/|$)/,
   /^\/pro\/(join|pay|welcome)(\/|$)/,
   /^\/articles\/(write|[^/]+\/edit)$/,
@@ -57,7 +59,7 @@ const MORE_LINKS: { label: string; href: string; icon: typeof House; signedIn?: 
   { label: "Resources", href: "/resources", icon: BookOpen },
   { label: "Articles", href: "/articles", icon: FileText },
   { label: "Leaderboard", href: "/leaderboard", icon: Trophy },
-  { label: "Squads", href: "/squads", icon: Users, signedIn: true },
+  { label: "Squads", href: "/squads", icon: UsersRound, signedIn: true },
   { label: "Notifications", href: "/reminders", icon: Bell, signedIn: true },
   { label: "Codes", href: "/codes", icon: Ticket },
   { label: "About", href: "/about", icon: Info },
@@ -121,6 +123,7 @@ export function TabBar() {
           icon: FileCheck2,
           badge: freeReviews > 0 ? `${freeReviews} free` : undefined,
         },
+    { label: "Rooms", sub: "Practise with friends, live", href: "/room", icon: Users },
     { label: "DiplomaPro", sub: "More reviews, DiplomaBro, Midnight", href: "/pro", icon: Sparkles, also: ["/bro"] },
   ];
   const onTab = tabs.some((t) => matches(pathname, [t.href, ...(t.also ?? [])]));

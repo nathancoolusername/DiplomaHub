@@ -32,7 +32,7 @@ export function RedeemBox({ initialCode = "" }: { initialCode?: string }) {
   // Ambassador codes can use any letter (e.g. OLIVIA), so lookalikes only
   // explain a code that wasn't found; they don't stop you trying.
   const bad = result && !result.ok && result.reason === "not_found" ? lookalikes(value) : [];
-  // 3 is the shortest ambassador code; 4 characters is a Deadline room unless it's an ambassador's.
+  // 3 is the shortest ambassador code; 4 characters is a room (live or Deadline) unless it's an ambassador's.
   const canSubmit = code.length >= 3 && !busy;
 
   const finish = (r: CodeBoxResult) => {
@@ -47,7 +47,7 @@ export function RedeemBox({ initialCode = "" }: { initialCode?: string }) {
     if (!canSubmit) return;
     setHubSet(null);
     start(async () => {
-      if (code.length === 4 && !(await isAmbassadorCodeAction(code))) return router.push(`/play/deadline/${code}?via=code`);
+      if (code.length === 4 && !(await isAmbassadorCodeAction(code))) return router.push(`/room/${code}`);
       const r = await redeemAnyCodeAction(code);
       if (!r.ok && r.reason === "needs_choice") {
         setResult(null);

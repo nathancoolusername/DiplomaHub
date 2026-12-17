@@ -90,8 +90,17 @@ export default function ProfileDropdown({
           <Link href="/codes" prefetch={false} onClick={() => setIsOpen(false)} className="block px-md py-sm text-body-lg transition-colors hover:bg-surface-container text-primary font-serif">
             Codes
           </Link>
+          <Link href="/progress" prefetch={false} onClick={() => setIsOpen(false)} className="block px-md py-sm text-body-lg transition-colors hover:bg-surface-container text-primary font-serif">
+            Progress
+          </Link>
+          <Link href="/room" prefetch={false} onClick={() => setIsOpen(false)} className="block px-md py-sm text-body-lg transition-colors hover:bg-surface-container text-primary font-serif">
+            Rooms
+          </Link>
           <Link href="/squads" prefetch={false} onClick={() => setIsOpen(false)} className="block px-md py-sm text-body-lg transition-colors hover:bg-surface-container text-primary font-serif">
             Squads
+          </Link>
+          <Link href="/articles" prefetch={false} onClick={() => setIsOpen(false)} className="block px-md py-sm text-body-lg transition-colors hover:bg-surface-container text-primary font-serif">
+            Articles
           </Link>
           <Link href="/reminders" prefetch={false} onClick={() => setIsOpen(false)} className="block px-md py-sm text-body-lg transition-colors hover:bg-surface-container text-primary font-serif">
             Notifications

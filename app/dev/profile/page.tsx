@@ -46,7 +46,7 @@ export default async function ProfileDemo({ searchParams }: { searchParams: Prom
     );
   }
 
-  const none: ProfileRecord = { streak: 0, practicePoints: 0, flags: null, fortyFive: null, deadline: { games: 0, wins: 0, bestStreak: 0 }, shareUses: 0 };
+  const none: ProfileRecord = { streak: 0, gameStreaks: { fortyFive: 0, flags: 0 }, practicePoints: 0, flags: null, fortyFive: null, deadline: { games: 0, wins: 0, bestStreak: 0 }, shareUses: 0 };
   const author = p.who === "author";
   const empty = p.who === "new" || p.who === "hidden";
   const name = author ? "Sample Author" : "Maya";
@@ -60,7 +60,7 @@ export default async function ProfileDemo({ searchParams }: { searchParams: Prom
     <ProfileView
       user={{ id: "demo", display_name: p.name ?? name, avatar_url: "", bio: null, ib_year: p.who === "new" ? null : "DP2", points: author ? 2140 : 0, is_pro: author, created_at: "2026-10-02T10:00:00Z", hide_from_leaderboard: p.who === "hidden" }}
       self={!!p.self}
-      record={empty ? none : { streak: 12, practicePoints: 348, flags: { correct: 171, total: 195, seconds: 402 }, fortyFive: { games: 14, average: 37.6 }, deadline: { games: 9, wins: 4, bestStreak: 2 }, shareUses: author ? 31 : 0 }}
+      record={empty ? none : { streak: 12, gameStreaks: { fortyFive: 4, flags: 6 }, practicePoints: 348, flags: { correct: 171, total: 195, seconds: 402 }, fortyFive: { games: 14, average: 37.6 }, deadline: { games: 9, wins: 4, bestStreak: 2 }, shareUses: author ? 31 : 0 }}
       rank={author ? 3 : null}
       downloads={author ? 4312 : 0}
       likes={author ? 96 : 0}

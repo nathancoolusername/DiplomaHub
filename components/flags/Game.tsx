@@ -4,6 +4,8 @@ import { ProNudge } from "@/components/pro/ProNudge";
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Check, Copy, Flag, Play, RotateCcw, Timer, Trophy } from "lucide-react";
+import { Avatar } from "@/components/avatar";
+import { MyGameStreak, MyGameStreakLine } from "@/components/games/GameStreak";
 import { BY_CODE, flagSrc } from "@/lib/flags/countries";
 import { FLAGS, type Mode } from "@/lib/flags/config";
 import { match } from "@/lib/flags/match";
@@ -441,6 +443,7 @@ export function Game({ board, userId, attempts = null }: { board: FlagBoard; use
             ))}
           </span>
         </div>
+        <MyGameStreakLine game="flags" off={!signedIn} />
         {mode !== "daily" && !!tries && (
           <p className="text-label-md text-on-surface-variant">
             You&apos;ve had <span className="font-semibold text-on-surface tabular-nums">{goes(tries)}</span> at this{signedIn ? "" : " on this browser"}.
@@ -523,6 +526,8 @@ export function Game({ board, userId, attempts = null }: { board: FlagBoard; use
               {mode === "daily" ? "Try all flags" : "Today's sprint"}
             </Link>
           </div>
+          {/* Read again once the run is saved. */}
+          {signedIn && result && <MyGameStreak game="flags" played={result} />}
           {mode === "daily" && <p className="text-label-md text-on-surface-variant">Next sprint in {untilReset(board.nextResetAt)}.</p>}
           {!signedIn && (
             <p className="text-label-md text-on-surface-variant">
@@ -539,6 +544,7 @@ export function Game({ board, userId, attempts = null }: { board: FlagBoard; use
                 {top.map((r) => (
                   <li key={`${r.rank}-${r.name}`} className={`flex items-center gap-sm px-md py-xs text-body-md ${r.isMe ? "bg-primary-fixed/40" : ""}`}>
                     <span className="w-6 text-label-md font-bold text-on-surface-variant tabular-nums">{r.rank}</span>
+                    <Avatar src={r.avatarUrl ?? null} name={r.name} size={24} />
                     <span className="flex-1 min-w-0 truncate font-semibold text-on-surface">{r.name}</span>
                     <span className="tabular-nums text-on-surface">
                       {r.correct}/{r.total}

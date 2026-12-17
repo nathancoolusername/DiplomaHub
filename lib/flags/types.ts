@@ -4,7 +4,7 @@ import type { Answer } from "./engine.ts";
 /** What the page gives the game: which flags, and for the sprint which day. */
 export type FlagBoard = { mode: Mode; codes: string[]; day: string | null; number: number | null; nextResetAt: string | null };
 
-export type BoardRow = { rank: number; name: string; isMe: boolean; correct: number; total: number; seconds: number; isPro?: boolean; isAmbassador?: boolean; streak?: number };
+export type BoardRow = { rank: number; name: string; avatarUrl?: string | null; isMe: boolean; correct: number; total: number; seconds: number; isPro?: boolean; isAmbassador?: boolean; streak?: number };
 
 export type RunResult = {
   correct: number;

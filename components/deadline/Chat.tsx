@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { Flag, MessageCircle, MoreHorizontal, Send, UserX, VolumeX, X } from "lucide-react";
 import type { ChatMessage, RoomActions, RoomPlayer } from "@/lib/deadline/types";
 import { nameOf } from "./bits";
+import "./draft.css"; // .dl-solid
 
 const LIMIT = 200;
 const REASONS: Record<string, string> = {
@@ -13,6 +14,7 @@ const REASONS: Record<string, string> = {
   not_member: "You're not in this room any more.",
   blocked: "That has words that aren't allowed here.",
   repeat: "You just sent that.",
+  question_open: "Chat opens with the answer.",
   restricted: "Your account can't chat right now.",
 };
 
@@ -21,15 +23,17 @@ const REASONS: Record<string, string> = {
  * answer bar submits. Report on anyone else's message; the host can mute.
  */
 export function ChatPanel({
-  messages, players, me, isHost, actions, className = "", autoFocus = false,
+  messages, players, me, isHost, actions, className = "", autoFocus = false, closed,
 }: {
   messages: ChatMessage[];
-  players: RoomPlayer[];
+  players: Pick<RoomPlayer, "user_id" | "name" | "muted">[];
   me: string;
   isHost: boolean;
   actions: Pick<RoomActions, "sendChat" | "report" | "mute" | "kick">;
   className?: string;
   autoFocus?: boolean;
+  /** Why nobody can write right now (a study room closes chat while a question is open). */
+  closed?: string;
 }) {
   const [text, setText] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -116,11 +120,11 @@ export function ChatPanel({
           <label className="flex-1">
             <span className="sr-only">Message the room</span>
             <input value={text} onChange={(e) => { setText(e.target.value.slice(0, LIMIT)); setError(null); }}
-              placeholder={meMuted ? "You're muted" : "Message the room"} disabled={meMuted} autoFocus={autoFocus}
+              placeholder={meMuted ? "You're muted" : closed ?? "Message the room"} disabled={meMuted || !!closed} autoFocus={autoFocus}
               enterKeyHint="send" autoComplete="off"
               className="w-full rounded-full border border-outline-variant bg-surface-container-lowest px-md py-xs text-body-md text-on-surface outline-none focus:border-primary" />
           </label>
-          <button type="submit" aria-label="Send" disabled={!text.trim() || meMuted}
+          <button type="submit" aria-label="Send" disabled={!text.trim() || meMuted || !!closed}
             className="rounded-full p-sm bg-primary text-on-primary disabled:opacity-40 cursor-pointer">
             <Send size={16} />
           </button>
@@ -153,7 +157,7 @@ export function ChatSheet({ open, onClose, children }: { open: boolean; onClose:
   return (
     <div className="fixed inset-0 z-[70] lg:hidden" role="dialog" aria-modal="true" aria-label="Room chat">
       <button type="button" aria-label="Close chat" onClick={onClose} className="absolute inset-0 bg-scrim/40 cursor-default" />
-      <div className="absolute inset-x-0 bottom-0 h-[72dvh] rounded-t-3xl bg-surface-container-lowest flex flex-col">
+      <div className="absolute inset-x-0 bottom-0 h-[72dvh] rounded-t-3xl dl-solid flex flex-col">
         <div className="flex items-center justify-between px-md pt-sm">
           <span className="mx-auto h-1 w-10 rounded-full bg-outline-variant" aria-hidden="true" />
           <button type="button" onClick={onClose} aria-label="Close chat" className="absolute right-sm top-sm p-xs text-on-surface-variant cursor-pointer"><X size={18} /></button>

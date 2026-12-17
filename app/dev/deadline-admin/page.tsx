@@ -100,8 +100,8 @@ function review(iso: (m: number) => string): ReviewPrompt[] {
 
 function reports(iso: (m: number) => string): ReportedMessage[] {
   return [
-    { messageId: "r1", body: "this game is rigged lol, ur all bots", author: { id: "u1", name: "Leo", reportsTotal: 1 }, reporters: ["Maya"], reasons: [], firstAt: iso(25), hidden: false },
-    { messageId: "r2", body: "[something rude]", author: { id: "u2", name: "Sam", reportsTotal: 3 }, reporters: ["Ana", "Ben", "Cai"], reasons: ["rude"], firstAt: iso(200), hidden: true },
-    { messageId: "r3", body: "message from yesterday", author: { id: "u3", name: "Jo", reportsTotal: 1 }, reporters: ["Eli"], reasons: [], firstAt: iso(2000), hidden: null },
+    { messageId: "r1", source: "deadline", body: "this game is rigged lol, ur all bots", author: { id: "u1", name: "Leo", reportsTotal: 1 }, reporters: ["Maya"], reasons: [], firstAt: iso(25), hidden: false },
+    { messageId: "r2", source: "room", body: "[something rude]", author: { id: "u2", name: "Sam", reportsTotal: 3 }, reporters: ["Ana", "Ben", "Cai"], reasons: ["rude"], firstAt: iso(200), hidden: true },
+    { messageId: "r3", source: "note", body: "message from yesterday", author: { id: "u3", name: "Jo", reportsTotal: 1 }, reporters: ["Eli"], reasons: [], firstAt: iso(2000), hidden: null },
   ];
 }

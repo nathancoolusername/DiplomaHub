@@ -14,7 +14,7 @@ import { setBroChatOwner } from "./useBroChat";
 // so static pages stay static.
 
 // No Bro button here: the full-page chat, sign-in pages and Admin.
-const SKIP = [/^\/bro(\/|$)/, /^\/(login|signup|forgot-password|reset-password|auth)(\/|$)/, /^\/admin(\/|$)/, /^\/onboarding(\/|$)/];
+const SKIP = [/^\/bro(\/|$)/, /^\/(login|signup|forgot-password|reset-password|auth)(\/|$)/, /^\/admin(\/|$)/, /^\/onboarding(\/|$)/, /^\/room\/[^/]+$/];
 
 let cached: { userId: string; isPro: boolean; at: number } | null = null;
 const TTL_MS = 60_000;

@@ -7,10 +7,12 @@ import { rpc } from "./client";
 import { getUserSubjects } from "./viewer";
 import { getSubjectsWithQuestions } from "./practice";
 import { streakSubjectFor } from "@/lib/practice/streak-subject";
+import { toGameStreaks, type GameStreaks, type StreakGame } from "@/lib/games/streaks";
 import type { UserSubject } from "@/lib/data/types";
 
 // Practice streaks (migration 20270113120000): days in a row with at least one
-// practice question answered. Games don't count. The database trigger on
+// practice question answered. Games don't count here: Forty-Five and Flags keep
+// their own, below. The database trigger on
 // attempt_answers does the counting; these only read it.
 
 export type PracticeStreak = {
@@ -82,6 +84,24 @@ export async function syncStreakTimeZone(): Promise<void> {
   } catch {
     // Not deployed on Vercel, or before the migration: UTC days.
   }
+}
+
+/** The signed-in student's game streaks, for the server; null before the migration. The games read theirs in the browser (lib/games/useGameStreaks.ts). */
+export async function getMyGameStreaks(): Promise<GameStreaks | null> {
+  try {
+    return toGameStreaks(await rpc("my_game_streaks"));
+  } catch {
+    return null;
+  }
+}
+
+/** Live game streaks for a leaderboard page, like getStreaksFor. */
+export async function getGameStreaksFor(ids: (string | null | undefined)[], game: StreakGame): Promise<Map<string, number>> {
+  const list = [...new Set(ids.filter((x): x is string => !!x))];
+  if (!list.length) return new Map();
+  const { data, error } = await createAdminClient().rpc("game_streaks_for", { p_ids: list, p_game: game });
+  if (error || !data) return new Map();
+  return new Map((data as { user_id: string; streak: number }[]).map((r) => [r.user_id, Number(r.streak)]));
 }
 
 /**

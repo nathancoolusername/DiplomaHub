@@ -16,15 +16,15 @@ const COURSEWORK_LINK = { label: "Coursework", href: "/review" };
 // `also`: other routes that light up this item (Pro covers Bro; Games covers every game).
 const NAV_LINKS: { label: string; href: string; also?: string[] }[] = [
   { label: "Hub", href: "/hub" },
-  { label: "Practice", href: "/practice" },
+  { label: "Practice", href: "/practice", also: ["/progress"] },
   COURSEWORK_LINK,
   { label: "Pro", href: "/pro", also: ["/bro"] },
-  { label: "Progress", href: "/progress" },
+  { label: "Rooms", href: "/room" },
   { label: "Games", href: "/games", also: ["/forty-five", "/play", "/flags"] },
-  { label: "Resources", href: "/resources" },
-  { label: "Articles", href: "/articles" },
-  // The logo is the way home. Roadmap and About live in the footer, and so does
-  // Articles on the narrowest computers, where the bar has no room for it.
+  { label: "Resources", href: "/resources", also: ["/articles"] },
+  // The logo is the way home. Roadmap and About live in the footer. Progress is
+  // reached from Practice and Articles from Resources (both also in the profile menu
+  // and the footer): few people used them up here (2026-12-17).
 ];
 
 function isActiveLink(link: (typeof NAV_LINKS)[number], pathname: string): boolean {
@@ -58,7 +58,7 @@ export default function Navbar({ authSlot }: { authSlot: React.ReactNode }) {
                     key={link.href}
                     href={link.href}
                     aria-current={isActive ? "page" : undefined}
-                    className={`text-body-md whitespace-nowrap transition-colors ${link.href === "/articles" ? "hidden xl:inline " : ""}${
+                    className={`text-body-md whitespace-nowrap transition-colors ${
                       isActive ? "text-on-surface font-semibold" : "text-on-surface-variant hover:text-on-surface"
                     }`}
                   >

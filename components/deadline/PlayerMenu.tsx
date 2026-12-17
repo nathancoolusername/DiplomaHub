@@ -14,7 +14,7 @@ import { nameOf } from "./bits";
  * phone's scrolling row of seats would clip it).
  */
 export function PlayerMenu({ player, enabled, actions, children }: {
-  player: RoomPlayer | undefined;
+  player: Pick<RoomPlayer, "user_id" | "name" | "muted"> | undefined;
   enabled: boolean;
   actions: Pick<RoomActions, "kick" | "mute">;
   children: React.ReactNode;

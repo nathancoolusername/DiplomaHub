@@ -14,6 +14,7 @@ export function LeaderName({
   isPro,
   isAmbassador,
   streak,
+  streakOf,
   isMe,
   sub,
 }: {
@@ -22,6 +23,8 @@ export function LeaderName({
   isPro?: boolean;
   isAmbassador?: boolean;
   streak?: number;
+  /** The game the streak is of; practice otherwise. */
+  streakOf?: string;
   isMe?: boolean;
   sub?: string | null;
 }) {
@@ -38,7 +41,7 @@ export function LeaderName({
         <span className="shrink-0 inline-flex items-center">
           {isPro && <ProTag />}
           {isAmbassador && <AmbassadorTag />}
-          <StreakTag days={streak} />
+          <StreakTag days={streak} of={streakOf} />
           {/* The row is already highlighted; the word only where there's room. */}
           {isMe && <span className="hidden sm:inline ml-xs text-label-sm font-normal text-on-surface-variant">(you)</span>}
         </span>

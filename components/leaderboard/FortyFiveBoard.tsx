@@ -1,4 +1,6 @@
 import Link from "next/link";
+import { Avatar } from "@/components/avatar";
+import { MyAvatar } from "@/components/shared/MyAvatar";
 import { LeaderName } from "@/components/leaderboard/LeaderName";
 import { getCurrentUserId } from "@/app/lib/get-current-user";
 import { HideToggle } from "@/components/leaderboard/HideToggle";
@@ -14,7 +16,7 @@ type View = "daily" | "alltime";
 
 // Forty-Five on /leaderboard: today's puzzle (score desc, then time asc) or
 // all time (total desc, then average, then who got there first). Only daily
-// puzzles played on their day count. Names only; hidden students are left out.
+// puzzles played on their day count. Names and pictures; hidden students are left out.
 export async function FortyFiveBoard({ view, page, tabs, href }: { view: View; page: number; tabs: React.ReactNode; href: (v: View, n?: number) => string }) {
   const userId = await getCurrentUserId();
   const today = gameDay();
@@ -134,11 +136,13 @@ export async function FortyFiveBoard({ view, page, tabs, href }: { view: View; p
               >
                 {r.rank}
               </span>
+              {r.isMe ? <MyAvatar src={r.avatarUrl ?? null} name={r.name} size={32} /> : <Avatar src={r.avatarUrl ?? null} name={r.name} size={32} />}
               <LeaderName
                 name={r.name}
                 isPro={r.isPro}
                 isAmbassador={r.isAmbassador}
                 streak={r.streak}
+                streakOf="Forty-Five"
                 isMe={r.isMe}
                 sub={"score" in r ? formatTime(r.seconds) : `${r.games} game${r.games === 1 ? "" : "s"} · avg ${r.average.toFixed(1)}`}
               />

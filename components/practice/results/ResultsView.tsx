@@ -19,6 +19,7 @@ import { MathMarkdown } from "@/components/shared/MathMarkdown";
 import { QuestionFigures } from "@/components/shared/QuestionFigures";
 import { StrengthTile } from "@/components/shared/strength/StrengthTile";
 import { Paper } from "@/components/design/Paper";
+import { RoomsLink } from "@/components/room/RoomsPromo";
 import { kicker } from "@/components/design/kit";
 import { hand, PenMark, PenScore } from "@/components/home/marked/pen";
 
@@ -128,6 +129,8 @@ export function ResultsView({
           <Users size={14} aria-hidden="true" /> #{squad.rank} of {squad.members} in {squad.name}
         </Link>
       )}
+
+      <RoomsLink title="Do the next ones with friends" text="Open a room and everyone gets the same question at the same time." />
 
       {/* What changed */}
       <section className="rounded-xl bg-surface-container-lowest border border-outline-variant p-lg flex flex-col gap-md">

@@ -88,7 +88,7 @@ export { getSuggestions } from "./supabase/suggestions";
 export { getBroBrief } from "./supabase/brief";
 
 // Leaderboard (practice points)
-export { getMyStreak, getStreakSubject, syncStreakTimeZone, getStreaksFor, type PracticeStreak } from "./supabase/streak";
+export { getMyStreak, getStreakSubject, syncStreakTimeZone, getStreaksFor, getMyGameStreaks, type PracticeStreak } from "./supabase/streak";
 export { getLeaderboard, getMyStanding, getAttemptPoints, setLeaderboardHidden, getContributionBoard, getMyContribution } from "./supabase/leaderboard";
 
 // Pro waitlist ─ pro_waitlist (closed table; join_pro_waitlist, on_pro_waitlist)
@@ -119,12 +119,17 @@ export { getWeeklyReset, markWeeklyReset, getDoneWeeks } from "./supabase/reset"
 export type { WeeklyReset, ResetSession, LostTopic } from "./supabase/reset";
 
 // Squads and marks won back ─ squads, squad_members (migrations 51–52)
-export { getMarksWonBack, getMySquads, getSquadBoard, getSquadsFortyFiveToday, getSquadShelf, shareToSquad, shareResourceToSquad, removeSquadShare, createSquad, joinSquad, leaveSquad, removeSquadMember, renameSquad, newSquadCode } from "./supabase/squads";
-export type { MarksWonBack, SquadSummary, SquadMember, SquadBoard, SquadPeriod, SquadFortyFive, JoinSquadResult, ShelfItem } from "./supabase/squads";
+export { getMarksWonBack, getMySquads, getSquadBoard, getSquadsFortyFiveToday, getSquadShelf, shareToSquad, shareResourceToSquad, removeSquadShare, createSquad, joinSquad, leaveSquad, removeSquadMember, renameSquad, newSquadCode,
+  getSquadPage, getSquadLeague, planSquadSession, setSquadSessionGoing, cancelSquadSession, setSquadLeague, setSquadShareTests, getFriendNotes, sendFriendNote, removeFriendNote, reportFriendNote } from "./supabase/squads";
+export type { MarksWonBack, SquadSummary, SquadMember, SquadBoard, SquadPeriod, SquadFortyFive, JoinSquadResult, ShelfItem, SquadPage, SquadSession, SquadLeague, FriendNote } from "./supabase/squads";
 
 // Deadline ─ the party game (migration 56)
 export { joinRoom, getRoomState, createRoom, getDeadlineStats, getMyDeadlineStanding, getDeadlineLeaderboard, getSquadDeadline, logDeadlineEvent } from "./supabase/deadline";
 export type { JoinRoomResult, DeadlineStats, DeadlineStanding, DeadlineLeader, SquadDeadline } from "./supabase/deadline";
+
+// Live rooms ─ rm_ tables (migration 20270130120000)
+export { joinLiveRoom, getLiveRoom, createLiveRoom, getSquadRooms, getMyOpenRooms } from "./supabase/rooms";
+export type { JoinLiveRoomResult, SquadRoom, OpenRoom } from "./supabase/rooms";
 export { getWrapped } from "./supabase/wrapped";
 // What a public profile shows: streak, points and game bests, from the leaderboard views
 export { getProfileRecord, type ProfileRecord } from "./supabase/profile";

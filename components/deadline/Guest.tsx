@@ -14,7 +14,7 @@ const NAME_MAX = 24;
  * game's security (whose turn it is, who's in the room) works as for anyone.
  * Guests only exist in Deadline: the rest of the site treats them as signed out.
  */
-export function GuestJoin({ className = "" }: { className?: string }) {
+export function GuestJoin({ className = "", note = "Guests can play and chat. Make an account any time to keep your wins." }: { className?: string; note?: string }) {
   const router = useRouter();
   const [name, setName] = useState("");
   const [busy, setBusy] = useState(false);
@@ -41,7 +41,7 @@ export function GuestJoin({ className = "" }: { className?: string }) {
 
   return (
     <form onSubmit={join} className={`flex flex-col gap-xs ${className}`}>
-      <label htmlFor="dl-guest-name" className="text-label-md font-semibold text-on-surface-variant">Or play as a guest, no account</label>
+      <label htmlFor="dl-guest-name" className="text-label-md font-semibold text-on-surface-variant">Or join as a guest, no account</label>
       <div className="flex gap-xs">
         <input id="dl-guest-name" value={name} onChange={(e) => { setName(e.target.value.slice(0, NAME_MAX)); setError(null); }}
           placeholder="Your name" autoComplete="nickname" maxLength={NAME_MAX}
@@ -52,7 +52,7 @@ export function GuestJoin({ className = "" }: { className?: string }) {
         </button>
       </div>
       {error && <p className="text-label-md text-error" role="alert">{error}</p>}
-      <p className="text-label-sm text-on-surface-variant">Guests can play and chat. Make an account any time to keep your wins.</p>
+      <p className="text-label-sm text-on-surface-variant">{note}</p>
     </form>
   );
 }
