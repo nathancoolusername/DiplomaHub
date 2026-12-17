@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useSyncExternalStore } from "react";
+import Link from "next/link";
 import { LogOut } from "lucide-react";
 import { ChatButton, ChatPanel, ChatSheet } from "@/components/deadline/Chat";
 import { ReactionBar } from "@/components/deadline/Reactions";
@@ -85,7 +86,10 @@ export function RoomView({ state, offset, messages, reactions, actions, mySubjec
   const waiting = !isHost && (room.phase === "answer" || room.phase === "review") && <span className="text-label-md text-on-surface-variant">{players.find((p) => p.user_id === room.host_id)?.name ?? "The host"} moves on when you&apos;re ready.</span>;
   const leaveButton = <button type="button" onClick={leave} className="inline-flex items-center gap-xs text-label-md text-on-surface-variant hover:text-error cursor-pointer"><LogOut size={14} aria-hidden="true" />Leave</button>;
   const stopButton = isHost && playing && <button type="button" onClick={stop} className="text-label-md font-semibold text-on-surface-variant hover:text-error cursor-pointer">{steps ? "End round" : "End it here"}</button>;
-  const title = room.squad && !room.saved ? room.squad.name : null;
+  // A squad's room: its name links to the squad (a new tab, so nobody leaves the room by accident).
+  const title = room.squad && !room.saved ? (
+    <Link href={`/squads/${room.squad.id}`} target="_blank" className="font-semibold text-primary hover:underline">{room.squad.name}</Link>
+  ) : null;
 
   // At a Deadline table (or watching the final): that game takes the whole page, with its own chat.
   const table = liveTable(state);

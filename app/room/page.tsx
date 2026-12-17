@@ -1,8 +1,10 @@
 import type { Metadata } from "next";
 import { Flag, LayoutGrid, ListChecks, Timer, type LucideIcon } from "lucide-react";
 import { getCurrentPlayer } from "@/app/lib/get-current-user";
+import { getMySquads } from "@/lib/data";
 import { pageLede, pageTitle, wrap } from "@/components/design/kit";
 import { RoomStart } from "@/components/room/RoomStart";
+import { SquadsBox } from "@/components/room/SquadsBox";
 
 export const metadata: Metadata = {
   title: "Rooms",
@@ -28,6 +30,8 @@ const ACTIVITIES: { name: string; icon: LucideIcon; text: string; ways?: { name:
 // Live rooms' front page: open one, or join with a code.
 export default async function RoomsPage() {
   const player = await getCurrentPlayer();
+  const signedIn = !!player && !player.guest;
+  const squads = signedIn ? await getMySquads() : [];
   return (
     <div className="paper-desk min-h-full px-md py-14 md:py-16">
       <div className={`${wrap} grid items-start gap-xl lg:grid-cols-[1.15fr_1fr] lg:gap-x-[4rem]`}>
@@ -35,8 +39,9 @@ export default async function RoomsPage() {
           <h1 className={pageTitle}>Practise round one table.</h1>
           <p className={pageLede}>Open a room, send the code, and do it together: practice, marking each other, or a game. 2 to 20 people.</p>
         </header>
-        <div className="lg:col-start-2 lg:row-span-2 lg:row-start-1">
-          <RoomStart canOpen={!!player && !player.guest} />
+        <div className="flex flex-col gap-md lg:col-start-2 lg:row-span-2 lg:row-start-1">
+          <RoomStart canOpen={signedIn} />
+          <SquadsBox squads={signedIn ? squads : null} />
         </div>
         <div className="flex flex-col gap-md">
           <ul className="flex max-w-[36rem] flex-col divide-y divide-outline-variant border-y border-outline-variant">
@@ -62,3 +67,4 @@ export default async function RoomsPage() {
     </div>
   );
 }
+
