@@ -18,14 +18,14 @@ const CARDS = [
   {
     icon: Users,
     title: "A squad code",
-    body: "Join a friend's squad: a weekly board for up to 15 friends with practice points, marks won back and who's planned their week.",
+    body: "Join a friend's squad: a weekly board for up to 20 friends with practice points, marks won back and who's planned their week.",
     example: "Q8RT4M",
     foot: "6 characters · anyone in a squad",
   },
   {
     icon: Timer,
-    title: "A Deadline room",
-    body: "Jump into a friend's game of Deadline, the fast typing party game for IB students.",
+    title: "A room",
+    body: "Join a friend's practice room, or their game of Deadline, the typing party game.",
     example: "WXQP",
     foot: "4 characters · while the room is open",
   },

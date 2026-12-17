@@ -2,6 +2,8 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Archive, ChevronRight } from "lucide-react";
 import { card, h3, kicker, pageLede, pageTitle, wrap } from "@/components/design/kit";
+import { RoomsLink } from "@/components/room/RoomsPromo";
+import { MyGameStreakStrip } from "@/components/games/GameStreak";
 import { DeadlinePreview, FlagsPreview, FortyFivePreview } from "@/components/games/Previews";
 
 export const metadata: Metadata = {
@@ -47,6 +49,8 @@ export default function GamesPage() {
         <p className={pageLede}>A few minutes off, for a break between sets or a night with friends. Every game has its own leaderboard.</p>
       </header>
 
+      <RoomsLink title="More than one of you? Open a room" text="Flags race, Forty-Five race and a Deadline tournament for up to 20, with practice rounds in between." />
+
       <ul className="grid gap-md md:grid-cols-2 lg:grid-cols-3">
         {GAMES.map((g) => (
           <li key={g.href}>
@@ -60,6 +64,7 @@ export default function GamesPage() {
                   <span className="text-label-md text-on-surface-variant">{g.kind}</span>
                 </span>
                 <span className="text-body-md text-on-surface-variant">{g.text}</span>
+                {(g.art === "grid" || g.art === "flags") && <MyGameStreakStrip game={g.art === "grid" ? "forty_five" : "flags"} />}
                 <span className="mt-auto pt-sm inline-flex items-center gap-xs text-label-lg font-semibold text-primary">
                   {g.cta} <ChevronRight size={16} aria-hidden="true" className="transition-transform group-hover:translate-x-0.5" />
                 </span>

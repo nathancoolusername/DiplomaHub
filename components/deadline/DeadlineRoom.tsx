@@ -37,7 +37,7 @@ function usePhoneViewportHeight(): number | null {
  * behind a button (it closes itself when your turn starts); in the lobby and
  * end screen, chat sits below.
  */
-export function DeadlineRoom({ state, offset, messages, reactions, actions, onEvent, typing, onTyping }: {
+export function DeadlineRoom({ state, offset, messages, reactions, actions, onEvent, typing, onTyping, embedded = false }: {
   state: RoomState;
   /** ms to add to Date.now() for server time. */
   offset: number;
@@ -50,10 +50,12 @@ export function DeadlineRoom({ state, offset, messages, reactions, actions, onEv
   typing?: TypingStore;
   /** Share what you type while it's your turn. */
   onTyping?: (text: string) => void;
+  /** A table in a live room (components/room): the room starts and ends it, so no Stop and no room code. */
+  embedded?: boolean;
 }) {
   const { room, players, me, round } = state;
   const meP = players.find((p) => p.user_id === me);
-  const isHost = room.host_id === me;
+  const isHost = room.host_id === me && !embedded;
   const playing = room.status === "playing" && !!round;
   // A new prompt opens with a short reveal (New prompt → the prompt → Go); the
   // holder's turn really starts at Go. holdsDraft: the draft is yours, live or not.
@@ -182,7 +184,7 @@ export function DeadlineRoom({ state, offset, messages, reactions, actions, onEv
   // Mid-game, leaving puts you out and stopping ends it for everyone: ask first.
   const stillIn = !!meP && meP.seat !== null && !meP.is_out;
   const leaveGame = () => {
-    if (stillIn && !confirm("Leave the game? You'll be out of this one.")) return;
+    if (stillIn && !confirm(embedded ? "Leave the room? You'll be out of this game." : "Leave the game? You'll be out of this one.")) return;
     void actions.leave();
   };
   const stopGame = async () => {
@@ -215,7 +217,7 @@ export function DeadlineRoom({ state, offset, messages, reactions, actions, onEv
                 )}
               </span>
               <span className="flex items-center gap-xs">
-                <span className="font-mono font-bold tracking-widest text-on-surface-variant">{room.code}</span>
+                {!embedded && <span className="font-mono font-bold tracking-widest text-on-surface-variant">{room.code}</span>}
                 <SoundToggle />
               </span>
               <ChatButton unread={unread} onClick={() => { setSheet(true); onEvent?.("chat_opened"); }} />
@@ -223,7 +225,7 @@ export function DeadlineRoom({ state, offset, messages, reactions, actions, onEv
             {/* Laptop: leave (and stop, for the host) above the table */}
             <div className="hidden lg:flex items-center justify-between gap-sm">
               <button type="button" onClick={leaveGame} className="inline-flex items-center gap-xs text-label-md text-on-surface-variant hover:text-error cursor-pointer">
-                <LogOut size={14} aria-hidden="true" />Leave game
+                <LogOut size={14} aria-hidden="true" />{embedded ? "Leave room" : "Leave game"}
               </button>
               {isHost && (
                 <button type="button" onClick={() => void stopGame()}
@@ -288,7 +290,7 @@ export function DeadlineRoom({ state, offset, messages, reactions, actions, onEv
             </div>
             <div className="flex flex-col gap-xs pt-sm pb-[max(0.5rem,env(safe-area-inset-bottom))] lg:pb-0">
               <AnswerBar roundId={round.id} myTurn={myTurn} upNext={upNext} canPlay={!!meP && meP.seat !== null && !meP.is_out}
-                actions={actions} holderName={nameOf(holder)} onTyping={onTyping} firstUp={holdsDraft && !myTurn} />
+                watching={embedded && meP?.seat == null} actions={actions} holderName={nameOf(holder)} onTyping={onTyping} firstUp={holdsDraft && !myTurn} />
               <ReactionBar onReact={react} />
             </div>
           </>
@@ -324,7 +326,7 @@ export function DeadlineRoom({ state, offset, messages, reactions, actions, onEv
           <p className="m-xs rounded-lg border-2 border-error text-error px-md py-xs text-center text-label-md font-bold">You&apos;re next, get one ready</p>
         )}
         <div className="flex items-center justify-between pl-md pr-xs pt-xs">
-          <p className="font-semibold text-on-surface">Room chat</p>
+          <p className="font-semibold text-on-surface">{embedded ? "Table chat" : "Room chat"}</p>
           <SoundToggle />
         </div>
         {chat}

@@ -4,7 +4,7 @@ import { ProNudge } from "@/components/pro/ProNudge";
 import { CalendarDays, Dumbbell } from "lucide-react";
 import type { ExamSession } from "@/lib/data/types";
 import type { HubItem } from "@/components/hub/mock-data";
-import { getBroBrief, getDeskNotes, getDoneWeeks, getMySquads, getExamSession, getGettingStarted, getMyStanding, getNextTimedItem, getPendingHints, getSharingStats, getStrengthMaps, getSuggestions, getViewer, getMyStreak, getExamSessions, needsOnboarding } from "@/lib/data";
+import { getBroBrief, getDeskNotes, getDoneWeeks, getFriendNotes, getMyOpenRooms, getMySquads, getExamSession, getGettingStarted, getMyStanding, getNextTimedItem, getPendingHints, getSharingStats, getStrengthMaps, getSuggestions, getViewer, getMyStreak, getMyGameStreaks, getExamSessions, needsOnboarding } from "@/lib/data";
 import { countMyReviewProjects, getMyFreeReviews } from "@/lib/data/supabase/reviews";
 import { links } from "@/lib/practice/links";
 import { Greeting } from "@/components/shared/Greeting";
@@ -22,7 +22,10 @@ import { ResetBanner } from "@/components/reset/ResetBanner";
 import { WrappedHomeCard } from "@/components/wrapped/WrappedHomeCard";
 import { SquadsCard } from "./SquadsCard";
 import { GamesCard } from "./GamesCard";
+import { FriendNotes } from "@/components/squads/FriendNotes";
+import { RoomsHero } from "@/components/room/RoomsPromo";
 import { RankCard } from "@/components/leaderboard/RankCard";
+import { GameStreakLinks } from "@/components/games/GameStreak";
 import { StreakCard } from "@/components/practice/StreakCard";
 import { MidnightPromo } from "./MidnightPromo";
 import { CodesCard } from "./CodesCard";
@@ -62,6 +65,9 @@ export function loadDiplomaProHome() {
     countMyReviewProjects().catch(() => 0),
     getMyStreak(), // null before migration 20270113120000
     getDeskNotes().catch(() => null), // null before migration 20270118120000
+    getMyOpenRooms(), // [] before migration 20270131120000
+    getFriendNotes(), // [] before migration 20270201120000
+    getMyGameStreaks(), // null before migration 20270202120000
     needsOnboarding(), // no exams or subjects yet: Home asks for them first
   ]);
   const lower = Promise.all([
@@ -141,7 +147,7 @@ export async function DiplomaProHome({
   /** MYP students: their MYP page comes first. */
   isMyp?: boolean;
 }) {
-  const [viewer, session, nextItem, suggestions, gettingStarted, hints, brief, doneWeeks, freeReviews, reviewProjects, streak, deskNotes, unfinished] = await data.top;
+  const [viewer, session, nextItem, suggestions, gettingStarted, hints, brief, doneWeeks, freeReviews, reviewProjects, streak, deskNotes, openRooms, friendNotes, gameStreaks, unfinished] = await data.top;
   // Not set up yet: the set-up card leads, and parts with nothing in them wait until it's done.
   const settingUp = unfinished && !isMyp;
   const exams = settingUp ? await nextExams(session) : null;
@@ -196,6 +202,8 @@ export async function DiplomaProHome({
           </section>
         )}
 
+        <FriendNotes notes={friendNotes} />
+
         {/* Their sticky notes (and Bro's): the same desk as on the Hub and Practice. */}
         {deskNotes && <DeskNotes initial={deskNotes} page="home" />}
 
@@ -204,12 +212,16 @@ export async function DiplomaProHome({
           <section className="flex flex-col gap-md" aria-label="Your week">
             <DashboardNextDays items={nextDaysItems} />
             {streak && <StreakCard streak={streak} />}
+            {gameStreaks && <GameStreakLinks streaks={gameStreaks} />}
           </section>
         )}
 
         {/* Coursework review and the games: up here, they're what students come back for. */}
         <ReviewCard isPro={viewer.isPro} freeLeft={freeReviews?.open ? freeReviews.left : 0} hasProjects={reviewProjects > 0} />
         <GamesCard />
+
+        {/* Live rooms, with any your squads have open. */}
+        <RoomsHero rooms={openRooms} canOpen />
 
         {/* The wrappers' `rise` brings each streamed part up as it lands (as on the signed-out homepage). */}
         <Suspense fallback={<HomeLowerSkeleton />}>

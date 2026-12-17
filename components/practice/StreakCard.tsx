@@ -10,7 +10,8 @@ import type { PracticeStreak } from "@/lib/data";
 
 /**
  * The practice streak (Practice and Home): days in a row with at least one
- * question answered. Games don't count. Before today's practice it says the
+ * question answered. Games don't count (Forty-Five and Flags have their own:
+ * components/games/GameStreak.tsx). Before today's practice it says the
  * streak ends at midnight and offers 3 quick questions to keep it, in today's
  * subject (it rotates daily through the student's subjects, no languages).
  */
@@ -25,7 +26,7 @@ export function StreakCard({ streak }: { streak: PracticeStreak }) {
     current === 0
       ? best > 1
         ? `Your best was ${days(best)}. Answer one question today to start again.`
-        : "Answer one practice question a day. Your streak shows next to your name on every leaderboard."
+        : "Answer one practice question a day. Your streak shows next to your name on the leaderboard."
       : today
         ? `Today's done. Come back tomorrow to make it ${current + 1}.${best > current ? ` Best: ${days(best)}.` : ""}`
         : "You haven't practised today yet. One question keeps it alive; it ends at midnight.";
@@ -76,7 +77,7 @@ const noop = () => () => {};
  * current run filled, and the letters come from the student's own clock (so
  * they render after hydration).
  */
-function StreakDays({ streak }: { streak: PracticeStreak }) {
+export function StreakDays({ streak, did = "practised" }: { streak: Pick<PracticeStreak, "current" | "today" | "week" | "todayIndex">; /** What was done on a filled day. */ did?: string }) {
   const { current, today, week, todayIndex } = streak;
   const [ref, seen] = useSeen<HTMLDivElement>(0.6);
   const clockDay = useSyncExternalStore(noop, () => new Date().getDay(), () => null);
@@ -89,7 +90,7 @@ function StreakDays({ streak }: { streak: PracticeStreak }) {
   const litIdx = [0, 1, 2, 3, 4, 5, 6].filter(lit);
   const letter = (i: number) => (real ? WEEK[i] : clockDay === null ? "" : LETTERS[(clockDay - 6 + i + 7) % 7]);
   const label = real
-    ? `This week: practised ${litIdx.length} of ${todayAt + 1} days so far. ${current > 0 ? `${current}-day streak.` : "No streak yet."}`
+    ? `This week: ${did} ${litIdx.length} of ${todayAt + 1} days so far. ${current > 0 ? `${current}-day streak.` : "No streak yet."}`
     : current > 0
       ? `${current}-day streak${today ? "" : ", today not done yet"}`
       : "No streak yet";

@@ -6,6 +6,9 @@ import { hand } from "@/components/home/marked/pen";
 // marked in red pen. Only lines with something on them; each opens its
 // leaderboard, where the number comes from.
 
+/** ", 4-day streak" after a game's line, from two days. */
+const run = (days: number) => (days > 1 ? `, ${days}-day streak` : "");
+
 type Line = { label: string; note?: string; mark: string; href?: string };
 
 const n = (x: number) => x.toLocaleString("en-GB");
@@ -29,8 +32,8 @@ export function markLines({
   const lines: (Line | false)[] = [
     r.streak > 0 && { label: "Practice streak", mark: plural(r.streak, "day"), href: "/leaderboard" },
     r.practicePoints > 0 && { label: "Practice points", note: "From finished practice sets", mark: n(r.practicePoints), href: "/leaderboard?period=all" },
-    !!r.fortyFive && { label: "Forty-Five", note: r.fortyFive.games === 1 ? "From one game" : `Average over ${n(r.fortyFive.games)} games`, mark: `${Math.round(r.fortyFive.average)}/45`, href: "/leaderboard?period=forty-five-all" },
-    !!r.flags && { label: "Flags", note: `Best run, in ${time(r.flags.seconds)}`, mark: `${r.flags.correct}/${r.flags.total}`, href: "/leaderboard?period=flags-all" },
+    !!r.fortyFive && { label: "Forty-Five", note: (r.fortyFive.games === 1 ? "From one game" : `Average over ${n(r.fortyFive.games)} games`) + run(r.gameStreaks.fortyFive), mark: `${Math.round(r.fortyFive.average)}/45`, href: "/leaderboard?period=forty-five-all" },
+    !!r.flags && { label: "Flags", note: `Best run, in ${time(r.flags.seconds)}${run(r.gameStreaks.flags)}`, mark: `${r.flags.correct}/${r.flags.total}`, href: "/leaderboard?period=flags-all" },
     r.deadline.wins > 0 && {
       label: "Deadline",
       note: r.deadline.bestStreak > 1 ? `Best run: ${r.deadline.bestStreak} in a row` : `From ${plural(r.deadline.games, "game")}`,

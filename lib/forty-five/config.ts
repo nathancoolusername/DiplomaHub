@@ -15,7 +15,7 @@ export const FORTY_FIVE = {
   /** Hints allowed per game; never for the last group left. */
   maxHints: 3,
   /** Does a lost game keep your streak going? false = only wins count. */
-  streakCountsLosses: false,
+  streakCountsLosses: true,
 } as const;
 
 export function scoreFor(won: boolean, mistakes: number, groupsFound: number, hints = 0): number {

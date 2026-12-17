@@ -9,6 +9,9 @@ import type { HomeBoard } from "@/lib/marketing/home-leaderboard";
 
 const MEDALS = ["bg-[#f5c542] text-[#3d2e00]", "bg-[#c9d1dc] text-[#25303d]", "bg-[#d99a5b] text-[#3a2105]"];
 
+/** Forty-Five and Flags show their own streak; the others practice. */
+const STREAK_OF: Partial<Record<HomeBoard["id"], string>> = { "forty-five": "Forty-Five", flags: "Flags" };
+
 /** The homepage board with a Practice / Forty-Five / Flags switcher. All boards arrive pre-rendered from the server. */
 export function LeaderboardTabs({ boards }: { boards: HomeBoard[] }) {
   const [id, setId] = useState(boards[0].id);
@@ -62,7 +65,7 @@ export function LeaderboardTabs({ boards }: { boards: HomeBoard[] }) {
                 {r.rank}
               </span>
               <Avatar src={r.avatarUrl} name={r.name} size={32} />
-              <LeaderName name={r.name} href={r.userId ? `/profile/${r.userId}` : null} isPro={r.isPro} isAmbassador={r.isAmbassador} streak={r.streak} />
+              <LeaderName name={r.name} href={r.userId ? `/profile/${r.userId}` : null} isPro={r.isPro} isAmbassador={r.isAmbassador} streak={r.streak} streakOf={STREAK_OF[board.id]} />
               <span className="shrink-0 flex flex-col items-end leading-tight">
                 <span className="text-body-md font-semibold text-on-surface tabular-nums">{r.value}</span>
                 {r.sub && <span className="text-label-sm text-on-surface-variant tabular-nums">{r.sub}</span>}

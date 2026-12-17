@@ -266,12 +266,14 @@ const SAY: Partial<Record<SubmitResult["result"], string>> = {
  * focused for a quick fix; a rejected answer can be flagged "That's right!".
  * While it's your turn, what you type is shared live (onTyping).
  */
-export function AnswerBar({ roundId, myTurn, upNext = false, firstUp = false, canPlay, actions, holderName, onTyping }: {
+export function AnswerBar({ roundId, myTurn, upNext = false, firstUp = false, canPlay, watching = false, actions, holderName, onTyping }: {
   roundId: string; myTurn: boolean; canPlay: boolean; actions: Pick<RoomActions, "submit" | "appeal">; holderName: string;
   /** The draft comes to you next (the following seat that's still in): get one ready. */
   upNext?: boolean;
   /** A new prompt's reveal, and you go first: read it, your turn starts at Go. */
   firstUp?: boolean;
+  /** In the room without a seat (the final of a room's Deadline). */
+  watching?: boolean;
   onTyping?: (text: string) => void;
 }) {
   const input = useRef<HTMLInputElement>(null);
@@ -342,7 +344,7 @@ export function AnswerBar({ roundId, myTurn, upNext = false, firstUp = false, ca
   }
 
   if (!canPlay) {
-    return <p className="text-center text-body-md text-on-surface-variant py-sm">You&apos;re out this game. Cheer them on 👀</p>;
+    return <p className="text-center text-body-md text-on-surface-variant py-sm">{watching ? "You're watching this one." : "You're out this game. Cheer them on 👀"}</p>;
   }
   return (
     <form onSubmit={submit} className="flex flex-col gap-xs">

@@ -29,7 +29,7 @@ export async function LeaderboardSection() {
             Five minutes a day adds up.
           </h2>
           <p className="text-body-lg text-on-surface-variant max-w-120">
-            Practise on consecutive days and a flame appears by your name on every board. Miss a day and it starts again.
+            Practise on consecutive days and a flame appears by your name. Forty-Five and Flags each keep one too. Miss a day and it starts again.
           </p>
           <StreakWeek />
           {longest >= 2 && (

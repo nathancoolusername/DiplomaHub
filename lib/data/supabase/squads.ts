@@ -3,6 +3,7 @@ import "server-only";
 import { findSubtopic, subjectById } from "@/lib/catalog";
 import type { SubjectId } from "@/lib/data/types";
 import { toCatalogSubjectId } from "@/lib/hub-subjects";
+import type { NoteColour } from "@/lib/desk-notes";
 import { rpc } from "./client";
 
 // Squads (migration 52) and marks won back (migration 51). Every call goes
@@ -49,6 +50,11 @@ export type SquadMember = {
   /** Forty-Five total for the period (this week or all time) and games played. */
   ffTotal: number;
   ffGames: number;
+  /** Most flags named in one run of all of them, in the period (null: none, or before migration 20270201120000). */
+  flagsBest: number | null;
+  /** This week whatever the period: for the squad's Quest. */
+  questionsWeek: number;
+  wonWeek: number;
 };
 
 export type SquadPeriod = "week" | "all";
@@ -124,6 +130,9 @@ type BoardRow = {
     ff_today?: { score: number; seconds: number } | null;
     ff_total?: number;
     ff_games?: number;
+    flags_best?: number | null;
+    questions_week?: number;
+    won_week?: number;
   }[];
 };
 
@@ -170,6 +179,9 @@ export async function getSquadBoard(id: string, period: SquadPeriod = "week"): P
         ffToday: m.ff_today ?? null,
         ffTotal: Number(m.ff_total) || 0,
         ffGames: Number(m.ff_games) || 0,
+        flagsBest: m.flags_best ?? null,
+        questionsWeek: Number(m.questions_week) || 0,
+        wonWeek: Number(m.won_week) || 0,
       }),
     )
     .sort((a, b) => b.points - a.points || b.wonBack - a.wonBack);
@@ -304,3 +316,90 @@ export async function shareResourceToSquad(squadId: string, resourceId: string, 
 export async function removeSquadShare(id: string): Promise<void> {
   await rpc("remove_squad_share", { p_id: id });
 }
+
+// ── Sessions, what's hard, test dates, the league, notes (migration 20270201120000) ──
+
+export type SquadSession = {
+  id: string;
+  startsAt: string;
+  minutes: number;
+  subjectId: SubjectId | null;
+  note: string | null;
+  by: string | null;
+  canCancel: boolean;
+  going: boolean;
+  people: { userId: string; name: string; avatarUrl: string | null }[];
+};
+export type SquadPage = {
+  sessions: SquadSession[];
+  /** The topics the squad got wrong most in its rooms: never per person. */
+  hard: { subjectId: SubjectId; topicCode: string; subjectName: string; name: string; right: number; answers: number }[];
+  shareTests: boolean;
+  tests: { userId: string; name: string; mock: boolean; subject: string | null; startAt: string }[];
+  league: { on: boolean; hidden: boolean; place: number | null; score: number | null; active: number | null };
+  /** Who you've a note up with already. */
+  noted: string[];
+};
+
+/** Everything on a squad's page that isn't the board; null before the migration or when not a member. */
+export async function getSquadPage(id: string): Promise<SquadPage | null> {
+  if (!/^[0-9a-f-]{36}$/i.test(id)) return null;
+  try {
+    const r = await rpc<{
+      sessions: { id: string; starts_at: string; minutes: number; subject_id: string | null; note: string | null; by: string | null; can_cancel: boolean; going: boolean; people: { user_id: string; name: string; avatar_url: string | null }[] }[];
+      hard: { subject_id: string; subtopic_code: string; topic_code: string; right: number; answers: number }[];
+      share_tests: boolean | null;
+      tests: { user_id: string; name: string; kind: string; subject_id: string | null; start_at: string }[];
+      league: SquadPage["league"];
+      noted: string[];
+    }>("squad_page", { p_squad: id });
+    return {
+      sessions: r.sessions.map((s) => ({
+        id: s.id, startsAt: s.starts_at, minutes: s.minutes, subjectId: s.subject_id as SubjectId | null, note: s.note, by: s.by, canCancel: s.can_cancel, going: s.going,
+        people: s.people.map((p) => ({ userId: p.user_id, name: p.name, avatarUrl: p.avatar_url })),
+      })),
+      hard: r.hard.map((h) => ({ subjectId: h.subject_id as SubjectId, topicCode: h.topic_code, subjectName: subjectName(h.subject_id), name: topicName(h.subject_id, h.subtopic_code), right: Number(h.right), answers: Number(h.answers) })),
+      shareTests: !!r.share_tests,
+      // Hub items keep the Hub's subject ids.
+      tests: r.tests.map((t) => ({ userId: t.user_id, name: t.name, mock: t.kind === "mock", subject: t.subject_id ? subjectById(toCatalogSubjectId(t.subject_id) as SubjectId)?.shortName ?? null : null, startAt: t.start_at })),
+      league: r.league,
+      noted: r.noted,
+    };
+  } catch {
+    return null;
+  }
+}
+
+export type SquadLeague = { rows: { name: string; score: number; place: number; mine: boolean }[]; squads: number; lastWinner: { name: string; score: number } | null };
+
+/** The league between squads: names and scores only. Null before the migration. */
+export async function getSquadLeague(period: SquadPeriod): Promise<SquadLeague | null> {
+  try {
+    const r = await rpc<{ rows: SquadLeague["rows"]; squads: number; last_winner: SquadLeague["lastWinner"] }>("squad_league", { p_period: period });
+    return { rows: r.rows.map((x) => ({ ...x, score: Number(x.score), place: Number(x.place) })), squads: Number(r.squads), lastWinner: r.last_winner };
+  } catch {
+    return null;
+  }
+}
+
+export type SquadDone = { ok: boolean; reason?: string };
+export const planSquadSession = (squad: string, at: string, minutes: number, subject: string | null, note: string | null) =>
+  rpc<SquadDone>("squad_plan_session", { p_squad: squad, p_starts_at: at, p_minutes: minutes, p_subject: subject, p_note: note });
+export const setSquadSessionGoing = (session: string, going: boolean) => rpc<SquadDone>("squad_session_going", { p_session: session, p_going: going });
+export const cancelSquadSession = (session: string) => rpc<SquadDone>("squad_cancel_session", { p_session: session });
+export const setSquadLeague = (squad: string, on: boolean) => rpc<SquadDone>("squad_set_league", { p_squad: squad, p_on: on });
+export const setSquadShareTests = (squad: string, on: boolean) => rpc<SquadDone>("squad_share_tests", { p_squad: squad, p_on: on });
+
+/** Sticky notes friends left on your desk, newest first; [] before the migration. */
+export type FriendNote = { id: string; body: string; colour: NoteColour; from: string; createdAt: string };
+export async function getFriendNotes(): Promise<FriendNote[]> {
+  try {
+    const rows = await rpc<{ id: string; body: string; colour: NoteColour; from: string; created_at: string }[]>("my_friend_notes");
+    return (rows ?? []).map((n) => ({ id: n.id, body: n.body, colour: n.colour, from: n.from, createdAt: n.created_at }));
+  } catch {
+    return [];
+  }
+}
+export const sendFriendNote = (to: string, body: string, colour: string) => rpc<SquadDone>("send_friend_note", { p_to: to, p_body: body, p_colour: colour });
+export const removeFriendNote = (id: string) => rpc<SquadDone>("remove_friend_note", { p_id: id });
+export const reportFriendNote = (id: string) => rpc<SquadDone>("report_friend_note", { p_id: id });

@@ -14,7 +14,7 @@ type DeviceState = "loading" | "on" | "off" | "blocked";
 
 const KINDS: { kind: ReminderKind; icon: typeof Flame; title: string; body: string }[] = [
   { kind: "deadlines", icon: CalendarClock, title: "Deadlines", body: "At 18:00 the evening before anything on your Hub is due, and 3 days before a test, mock or IB component." },
-  { kind: "streak", icon: Flame, title: "Practice streak", body: "At 20:00 if your streak (2 days or more) ends at midnight and you haven't practised yet." },
+  { kind: "streak", icon: Flame, title: "Streaks", body: "In the evening, if a practice, Forty-Five or Flags streak of 2 days or more is about to end. One a day at most." },
   { kind: "messages", icon: MessageCircle, title: "Messages from DiplomaHub", body: "When Nathan messages you (ambassadors, this is your chat) or something changes on your account." },
   { kind: "activity", icon: Heart, title: "Likes and comments", body: "When someone likes or comments on something you shared. One a day at most: the bell has the rest." },
   { kind: "news", icon: Megaphone, title: "News", body: "New features, now and then. In the evening, never more than one a day." },

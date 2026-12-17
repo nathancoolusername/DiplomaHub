@@ -82,7 +82,7 @@ async function fortyFiveBoard(): Promise<HomeBoard> {
     rows: rows.map((r) => ({
       rank: r.rank,
       name: r.name,
-      avatarUrl: null,
+      avatarUrl: r.avatarUrl ?? null,
       value: `${r.total.toLocaleString("en-GB")} pts`,
       sub: `${r.games} ${r.games === 1 ? "game" : "games"}`,
       isPro: !!r.isPro,
@@ -103,7 +103,7 @@ async function flagsBoard(): Promise<HomeBoard> {
     rows: rows.map((r) => ({
       rank: r.rank,
       name: r.name,
-      avatarUrl: null,
+      avatarUrl: r.avatarUrl ?? null,
       value: `${r.correct}/${r.total}`,
       sub: formatTime(r.seconds),
       isPro: !!r.isPro,

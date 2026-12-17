@@ -3,7 +3,9 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { ChevronRight, Crown, Users } from "lucide-react";
 import { getCurrentUserId } from "@/app/lib/get-current-user";
-import { getMySquads } from "@/lib/data";
+import { getMyOpenRooms, getMySquads, getSquadLeague } from "@/lib/data";
+import { OpenRooms, RoomsLink } from "@/components/room/RoomsPromo";
+import { SquadLeagueTable } from "@/components/squads/SquadExtras";
 import { SquadStart } from "@/components/squads/SquadStart";
 import { pageLede, pageTitle } from "@/components/design/kit";
 
@@ -11,9 +13,10 @@ export const metadata: Metadata = { title: "Squads", robots: { index: false } };
 
 // Squads (free): small friend groups with a weekly board. Create one or join
 // with a friend's code.
-export default async function SquadsPage() {
+export default async function SquadsPage({ searchParams }: { searchParams: Promise<{ league?: string }> }) {
+  const period = (await searchParams).league === "all" ? "all" : "week";
   if (!(await getCurrentUserId())) redirect("/login?next=/squads");
-  const squads = await getMySquads();
+  const [squads, rooms, league] = await Promise.all([getMySquads(), getMyOpenRooms(), getSquadLeague(period)]);
 
   return (
     <div className="min-h-full">
@@ -22,9 +25,12 @@ export default async function SquadsPage() {
           <p className="text-label-md font-semibold text-primary">Squads</p>
           <h1 className={pageTitle}>Revise with your friends, not just next to them.</h1>
           <p className={pageLede}>
-            A weekly board for up to 15 friends: practice points, marks won back and who&apos;s planned their week. Grades and results stay private.
+            A weekly board for up to 20 friends: practice points, marks won back and who&apos;s planned their week. Grades and results stay private.
           </p>
         </header>
+
+        <OpenRooms rooms={rooms} />
+        <RoomsLink title="Open a room" text="Round one table, live: practice, races and Deadline for 2 to 20. You don't need a squad." />
 
         {squads.length > 0 && (
           <ul className="flex flex-col gap-sm">
@@ -53,6 +59,8 @@ export default async function SquadsPage() {
         )}
 
         <SquadStart first={squads.length === 0} />
+
+        {league && <SquadLeagueTable league={league} period={period} />}
       </div>
     </div>
   );

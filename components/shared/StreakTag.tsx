@@ -2,11 +2,12 @@ import { Flame } from "lucide-react";
 
 /**
  * The flame after a student's name on leaderboards: days in a row with
- * practice (from 1 day: streaks are new; games don't count). practice_streaks_for.
+ * practice (from 1 day), or on the Forty-Five and Flags boards, days in a row
+ * of that game.
  */
-export function StreakTag({ days }: { days?: number }) {
+export function StreakTag({ days, of = "practice" }: { days?: number; /** What the days are of, e.g. "Flags". */ of?: string }) {
   if (!days || days < 1) return null;
-  const label = `${days}-day practice streak`;
+  const label = `${days}-day ${of} streak`;
   return (
     <span
       title={label}

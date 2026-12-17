@@ -77,7 +77,7 @@ ok(grid.split("\n")[0] === "🟩🟩🟧🟧" && grid.split("\n").length === 5 &
 // Stats
 const g = (date: string, score: number, won = true) => ({ date, score, won });
 const st = statsFrom([g("2026-11-10", 45), g("2026-11-11", 41), g("2026-11-12", 5, false), g("2026-11-13", 45), g("2026-11-14", 37), g("2026-11-15", 41)], "2026-11-16");
-ok(st.streak === 3 && st.maxStreak === 3 && st.played === 6 && st.wins === 5, `streak continues from yesterday (${st.streak}/${st.maxStreak})`);
+ok(st.streak === 6 && st.maxStreak === 6 && st.played === 6 && st.wins === 5, `streak continues from yesterday, a loss included (${st.streak}/${st.maxStreak})`);
 ok(statsFrom([g("2026-11-10", 45)], "2026-11-12").streak === 0, "a missed day breaks the streak");
 ok(statsFrom([g("2026-11-10", 45), g("2026-11-11", 45)], "2026-11-11").streak === 2, "today counts");
 ok(st.distribution[0].score === 45 && st.distribution[0].count === 2 && st.average === 35.7, "distribution and average");

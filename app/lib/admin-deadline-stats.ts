@@ -62,7 +62,8 @@ export async function getDeadlineWaiting(): Promise<{ review: number; reports: n
       all<{ prompt_id: string; norm_text: string }>((f, t) => admin.from("dl_answer_rejects").select("prompt_id, norm_text").eq("status", "new").order("id").range(f, t)),
       all<{ message_id: string }>((f, t) => admin.from("dl_message_reports").select("message_id").order("id").range(f, t)),
     ]);
-    return { review: new Set(rej.map((r) => `${r.prompt_id}|${r.norm_text}`)).size, reports: new Set(rep.map((r) => r.message_id)).size };
+    const other = (await otherReports(admin)).map((r) => r.message_id);
+    return { review: new Set(rej.map((r) => `${r.prompt_id}|${r.norm_text}`)).size, reports: new Set([...rep.map((r) => r.message_id), ...other]).size };
   } catch {
     return { review: 0, reports: 0 };
   }
@@ -234,8 +235,11 @@ export async function getDeadlineReview(): Promise<Result<ReviewPrompt[]>> {
 }
 
 // ── Chat reports ────────────────────────────────────────────────────────
+/** Where it was said: a Deadline room, a live room (chat, or an answer or comment in swap and mark), or a note on a friend's desk. */
+export type ReportSource = "deadline" | "room" | "note";
 export type ReportedMessage = {
   messageId: string;
+  source: ReportSource;
   body: string;
   author: { id: string | null; name: string; reportsTotal: number };
   reporters: string[];
@@ -245,17 +249,42 @@ export type ReportedMessage = {
   hidden: boolean | null;
 };
 
+type ReportRow = { message_id: string; reporter_id: string | null; author_id: string | null; reason: string | null; body_snapshot: string; created_at: string; source: ReportSource };
+
+/** Reports from live rooms and from notes to friends; [] before migrations 20270130120000 and 20270201120000. */
+async function otherReports(admin: ReturnType<typeof createAdminClient>): Promise<ReportRow[]> {
+  const [rooms, notes] = await Promise.all([
+    admin.from("rm_message_reports").select("message_id, reporter_id, author_id, body_snapshot, created_at").order("created_at", { ascending: false }).limit(1000),
+    admin.from("friend_note_reports").select("id, reporter_id, author_id, body_snapshot, created_at").is("resolved_at", null).order("created_at", { ascending: false }).limit(1000),
+  ]);
+  return [
+    ...((rooms.data ?? []) as Omit<ReportRow, "source" | "reason">[]).map((r) => ({ ...r, reason: null, source: "room" as const })),
+    ...((notes.data ?? []) as (Omit<ReportRow, "source" | "reason" | "message_id"> & { id: string })[]).map((r) => ({ ...r, message_id: r.id, reason: null, source: "note" as const })),
+  ];
+}
+
+export type LeagueSquad = { id: string; name: string; hidden: boolean };
+/** Squads whose names are on the public league, to take one off; [] before migration 20270201120000. */
+export async function getLeagueSquads(): Promise<LeagueSquad[]> {
+  const admin = await adminClient();
+  if (!admin) return [];
+  const { data } = await admin.from("squads").select("id, name, league_hidden").eq("in_league", true).order("name").limit(1000);
+  return ((data ?? []) as { id: string; name: string; league_hidden: boolean }[]).map((s) => ({ id: s.id, name: s.name, hidden: s.league_hidden }));
+}
+
 export async function getDeadlineReports(): Promise<Result<ReportedMessage[]>> {
   const admin = await adminClient();
   if (!admin) return { ok: false, error: "Not authorised" };
   try {
-    const reports = await all<{ message_id: string; reporter_id: string | null; author_id: string | null; reason: string | null; body_snapshot: string; created_at: string }>(
+    const deadline = await all<Omit<ReportRow, "source">>(
       (f, t) => admin.from("dl_message_reports").select("message_id, reporter_id, author_id, reason, body_snapshot, created_at").order("created_at", { ascending: false }).order("id").range(f, t));
+    const reports: ReportRow[] = [...deadline.map((r) => ({ ...r, source: "deadline" as const })), ...(await otherReports(admin))].sort((a, b) => b.created_at.localeCompare(a.created_at));
     if (!reports.length) return { ok: true, data: [] };
     const msgIds = [...new Set(reports.map((r) => r.message_id))];
     const people = [...new Set(reports.flatMap((r) => [r.reporter_id, r.author_id]).filter(Boolean))] as string[];
-    const [msgs, names] = await Promise.all([
+    const [msgs, roomMsgs, names] = await Promise.all([
       all<{ id: string; hidden: boolean }>((f, t) => admin.from("dl_room_messages").select("id, hidden").in("id", msgIds).order("id").range(f, t)),
+      admin.from("rm_messages").select("id, hidden").in("id", msgIds.slice(0, 200)).then((r) => (r.data ?? []) as { id: string; hidden: boolean }[]),
       all<{ id: string; display_name: string | null }>((f, t) => admin.from("public_profiles").select("id, display_name").in("id", people.length ? people : ["00000000-0000-0000-0000-000000000000"]).order("id").range(f, t)),
     ]);
     const name = (id: string | null) => (id ? names.find((n) => n.id === id)?.display_name ?? "Someone" : "Deleted account");
@@ -265,9 +294,9 @@ export async function getDeadlineReports(): Promise<Result<ReportedMessage[]>> {
       ok: true,
       data: msgIds.map((id) => {
         const rs = reports.filter((r) => r.message_id === id);
-        const m = msgs.find((x) => x.id === id);
+        const m = msgs.find((x) => x.id === id) ?? roomMsgs.find((x) => x.id === id);
         return {
-          messageId: id, body: rs[0].body_snapshot,
+          messageId: id, source: rs[0].source, body: rs[0].body_snapshot,
           author: { id: rs[0].author_id, name: name(rs[0].author_id), reportsTotal: rs[0].author_id ? byAuthor.get(rs[0].author_id)!.size : 0 },
           reporters: rs.map((r) => name(r.reporter_id)), reasons: [...new Set(rs.map((r) => r.reason).filter(Boolean))] as string[],
           firstAt: rs.map((r) => r.created_at).sort()[0], hidden: m ? m.hidden : null,

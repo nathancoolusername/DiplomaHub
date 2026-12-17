@@ -2,7 +2,11 @@
 
 import { revalidatePath } from "next/cache";
 import { getCurrentUserId } from "@/app/lib/get-current-user";
-import { createSquad, getMySquads, joinSquad, leaveSquad, newSquadCode, removeSquadMember, removeSquadShare, renameSquad, shareResourceToSquad, shareToSquad, type JoinSquadResult } from "@/lib/data";
+import {
+  cancelSquadSession, createSquad, getMySquads, joinSquad, leaveSquad, newSquadCode, planSquadSession, removeFriendNote, removeSquadMember, removeSquadShare, renameSquad, reportFriendNote,
+  sendFriendNote, setSquadLeague, setSquadSessionGoing, setSquadShareTests, shareResourceToSquad, shareToSquad, type JoinSquadResult,
+} from "@/lib/data";
+import { LEAGUE_MESSAGES, NOTE_MESSAGES, SESSION_MESSAGES } from "@/lib/squads";
 
 async function signedIn() {
   if (!(await getCurrentUserId())) throw new Error("Sign in to use squads");
@@ -100,4 +104,44 @@ export async function removeSquadShareAction(squadId: string, id: string): Promi
     throw new Error(message(e, "Couldn't take it off the shelf"));
   }
   revalidatePath(`/squads/${squadId}`);
+}
+
+// ── Sessions, the league, test dates and notes (migration 20270201120000). Each says what went wrong, or null. ──
+
+async function tryIt(run: () => Promise<{ ok: boolean; reason?: string }>, messages: Record<string, string>, path?: string): Promise<string | null> {
+  await signedIn();
+  try {
+    const r = await run();
+    if (path) revalidatePath(path);
+    return r.ok ? null : messages[r.reason ?? ""] ?? "That didn't work. Try again.";
+  } catch {
+    return "That didn't work. Try again.";
+  }
+}
+const page = (squad: string) => `/squads/${squad}`;
+
+export async function planSessionAction(squad: string, at: string, minutes: number, subject: string | null, note: string): Promise<string | null> {
+  if (Number.isNaN(Date.parse(at))) return "Pick a day and a time.";
+  return tryIt(() => planSquadSession(squad, new Date(at).toISOString(), Math.round(minutes) || 45, subject, note.slice(0, 80)), SESSION_MESSAGES, page(squad));
+}
+export async function sessionGoingAction(squad: string, session: string, going: boolean): Promise<string | null> {
+  return tryIt(() => setSquadSessionGoing(session, going), SESSION_MESSAGES, page(squad));
+}
+export async function cancelSessionAction(squad: string, session: string): Promise<string | null> {
+  return tryIt(() => cancelSquadSession(session), SESSION_MESSAGES, page(squad));
+}
+export async function squadLeagueAction(squad: string, on: boolean): Promise<string | null> {
+  return tryIt(() => setSquadLeague(squad, on), LEAGUE_MESSAGES, page(squad));
+}
+export async function shareTestsAction(squad: string, on: boolean): Promise<string | null> {
+  return tryIt(() => setSquadShareTests(squad, on), {}, page(squad));
+}
+export async function sendFriendNoteAction(squad: string, to: string, body: string, colour: string): Promise<string | null> {
+  return tryIt(() => sendFriendNote(to, body.slice(0, 120), colour), NOTE_MESSAGES, page(squad));
+}
+export async function removeFriendNoteAction(id: string): Promise<string | null> {
+  return tryIt(() => removeFriendNote(id), {});
+}
+export async function reportFriendNoteAction(id: string): Promise<string | null> {
+  return tryIt(() => reportFriendNote(id), {});
 }

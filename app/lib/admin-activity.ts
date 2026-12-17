@@ -17,7 +17,7 @@ export const FEATURES = [
   { key: "bro", label: "Bro" },
   { key: "reviews", label: "Reviews" },
   { key: "games", label: "Games" },
-  { key: "squads", label: "Squads & Reset" },
+  { key: "squads", label: "Squads, rooms & Reset" },
   { key: "notes", label: "Desk notes" },
 ] as const;
 export type FeatureKey = (typeof FEATURES)[number]["key"];
@@ -68,6 +68,7 @@ type Source = {
 
 const REVIEW_KIND: Record<string, string> = { ia: "IA", ee: "EE", tok_essay: "TOK essay", tok_exhibition: "TOK exhibition" };
 
+const ROOM_KIND: Record<string, string> = { practice: "a practice round", swap: "swap and mark", flags: "a Flags race", forty_five: "a Forty-Five race", deadline: "Deadline" };
 const SOURCES: Source[] = [
   { table: "practice_sets", user: "owner_id", at: "created_at", feature: "practice", select: "title", text: (r) => `Built a practice set${r.title ? `: ${r.title}` : ""}` },
   { table: "attempts", user: "user_id", at: "finished_at", feature: "practice", text: () => "Finished a practice set" },
@@ -80,6 +81,10 @@ const SOURCES: Source[] = [
   { table: "flag_runs", user: "user_id", at: "finished_at", feature: "games", select: "mode", text: (r) => `Played Flags${r.mode === "daily" ? " (daily)" : ""}` },
   { table: "dl_round_answers", user: "user_id", at: "created_at", feature: "games", text: () => "Played Deadline" },
   { table: "squad_members", user: "user_id", at: "joined_at", feature: "squads", text: () => "Joined a squad" },
+  // Live rooms: who started what, and races (a practice round also shows as a set, Deadline as Deadline).
+  { table: "rm_activities", user: "host_id", at: "started_at", feature: "squads", select: "kind", text: (r) => `Started ${ROOM_KIND[r.kind as string] ?? "a round"} in a live room` },
+  { table: "rm_progress", user: "user_id", at: "last_at", feature: "squads", text: () => "Raced in a live room" },
+  { table: "squad_session_members", user: "user_id", at: "created_at", feature: "squads", text: () => "Said they're in for a squad session" },
   { table: "weekly_resets", user: "user_id", at: "done_at", feature: "squads", text: () => "Did a Sunday Reset" },
   // Notes that still exist (peeled-off ones are deleted). Bro's notes are left out: they're Bro's doing.
   // Never the note's text: students are told only they see their notes.

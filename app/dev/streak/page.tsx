@@ -1,6 +1,8 @@
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import { StreakCard } from "@/components/practice/StreakCard";
+import { GameStreakCard, GameStreakLinks, GameStreakStrip } from "@/components/games/GameStreak";
+import type { GameStreak } from "@/lib/games/streaks";
 import { StreakTag } from "@/components/shared/StreakTag";
 import { ProTag } from "@/components/shared/ProTag";
 import { TasteDemo } from "./TasteDemo";
@@ -10,6 +12,8 @@ import { streakRotation, streakSubjectFor } from "@/lib/practice/streak-subject"
 import type { UserSubject } from "@/lib/data/types";
 
 export const metadata: Metadata = { title: "Streak and Bro taste (demo)", robots: { index: false } };
+
+const g = (x: Partial<GameStreak>): GameStreak => ({ current: 0, best: 0, today: false, week: [false, false, false, false, false, false, false], todayIndex: 3, ...x });
 
 // Dev-only: the streak card in each state, the leaderboard tag, and the free
 // Bro taste in the player, with sample data (no sign-in or migration needed).
@@ -27,6 +31,14 @@ export default function StreakDemoPage() {
       <StreakCard streak={{ current: 5, best: 9, today: true, week: [true, true, true, true, true, false, false], todayIndex: 4 }} />
       <p className="text-label-md text-on-surface-variant">Before migration 20270117120000 (last 7 days, current run only):</p>
       <StreakCard streak={{ current: 4, best: 9, today: false, week: null, todayIndex: null }} />
+
+      <h2 className="font-serif font-bold text-body-lg text-on-surface">Forty-Five and Flags</h2>
+      <GameStreakCard game="flags" streak={g({ current: 6, best: 9, today: true, week: [true, true, true, true, false, false, false] })} />
+      <GameStreakCard game="flags" streak={g({ current: 5, best: 9, week: [true, true, true, false, false, false, false] })} />
+      <GameStreakCard game="forty_five" streak={g({ best: 4, week: [true, true, true, false, false, false, false] })} />
+      <GameStreakCard game="forty_five" streak={g({})} />
+      <div className="max-w-[320px] rounded-xl border border-outline-variant bg-surface-container-lowest p-lg"><GameStreakStrip game="flags" streak={g({ current: 2, best: 9, week: [false, true, true, false, false, false, false] })} /></div>
+      <GameStreakLinks streaks={{ forty_five: g({ current: 12, best: 12, today: true }), flags: g({ current: 3, best: 9 }) }} />
 
       <RotationDemo />
 

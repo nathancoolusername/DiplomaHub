@@ -339,9 +339,23 @@ export async function resolveTypoAccept(slug: string, raw: string, answer: strin
 }
 
 /** A reported chat message: hide it for everyone (if its room still exists), or dismiss the reports. */
-export async function resolveReport(messageId: string, kind: "hide" | "dismiss"): Promise<ActionResult<null>> {
+export async function resolveReport(messageId: string, kind: "hide" | "dismiss", source: "deadline" | "room" | "note" = "deadline"): Promise<ActionResult<null>> {
   const admin = await requireAdmin();
   if (!admin) return { success: false, error: "Not authorised" };
+  if (source !== "deadline") {
+    if (kind === "hide" && source === "room") {
+      const m = await admin.from("rm_messages").update({ hidden: true }).eq("id", messageId).select("room_id").maybeSingle();
+      if (m.error) return { success: false, error: m.error.message };
+      if (m.data) await admin.rpc("rm_send", { p_room: m.data.room_id, p_event: "hide", p_payload: { id: messageId } });
+    }
+    // A note's report stays (it's what stops that person's notes to the student who reported it), marked as seen.
+    const d = source === "room"
+      ? await admin.from("rm_message_reports").delete().eq("message_id", messageId)
+      : await admin.from("friend_note_reports").update({ resolved_at: new Date().toISOString() }).eq("id", messageId);
+    if (d.error) return { success: false, error: d.error.message };
+    revalidatePath("/admin/deadline", "layout");
+    return { success: true, data: null };
+  }
   if (kind === "hide") {
     const m = await admin.from("dl_room_messages").update({ hidden: true }).eq("id", messageId).select("room_id").maybeSingle();
     if (m.error) return { success: false, error: m.error.message };
@@ -349,6 +363,16 @@ export async function resolveReport(messageId: string, kind: "hide" | "dismiss")
   }
   const d = await admin.from("dl_message_reports").delete().eq("message_id", messageId);
   if (d.error) return { success: false, error: d.error.message };
+  revalidatePath("/admin/deadline", "layout");
+  return { success: true, data: null };
+}
+
+/** Takes a squad's name off the public league, or lets it back on. */
+export async function setLeagueHidden(squadId: string, hidden: boolean): Promise<ActionResult<null>> {
+  const admin = await requireAdmin();
+  if (!admin) return { success: false, error: "Not authorised" };
+  const r = await admin.from("squads").update({ league_hidden: hidden }).eq("id", squadId);
+  if (r.error) return { success: false, error: r.error.message };
   revalidatePath("/admin/deadline", "layout");
   return { success: true, data: null };
 }

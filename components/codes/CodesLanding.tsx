@@ -35,7 +35,7 @@ export function CodesLanding({ code }: { code: string }) {
         <p className={pageLede}>
           {code
             ? "It could be a practice set, a Hub deadline or a whole revision plan. Make a free DiplomaHub account (or log in) and it's added to yours. The code stays filled in."
-            : "Practice sets, Hub deadlines and revision plans from friends, a friend's or an ambassador's code for a free IA, EE or TOK review, squads and Deadline rooms: they all go in the same box. Sign up or log in to use one, or to share your own."}
+            : "Practice sets, Hub deadlines and revision plans from friends, a friend's or an ambassador's code for a free IA, EE or TOK review, squads and rooms: they all go in the same box. Sign up or log in to use one, or to share your own."}
         </p>
         <div className="flex flex-wrap gap-sm pt-xs">
           <Link href={signup} className="rounded-lg bg-primary text-on-primary px-lg py-sm text-label-lg font-semibold hover:bg-primary/90">

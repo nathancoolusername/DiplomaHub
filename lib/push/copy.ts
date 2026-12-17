@@ -3,7 +3,8 @@
 
 export type DigestItem = { title: string; kind: string | null; type: string; all_day: boolean; start_at: string };
 export type DigestPayload = { tz: string; tomorrow: DigestItem[]; soon: DigestItem[] };
-export type StreakPayload = { current: number };
+/** `game`: a Forty-Five or Flags streak (with the student's time zone); practice otherwise. */
+export type StreakPayload = { current: number; game?: "forty_five" | "flags"; tz?: string };
 export type PushMessage = { title: string; body: string; url: string; tag: string };
 
 const clip = (s: string, n = 60) => (s.length > n ? `${s.slice(0, n - 1).trimEnd()}…` : s);
@@ -45,6 +46,12 @@ export function digestMessage(p: DigestPayload, day: string): PushMessage {
 }
 
 export function streakMessage(p: StreakPayload, day: string): PushMessage {
+  if (p.game) {
+    // The puzzle and the sprint change at 00:00 UTC, which isn't midnight for most people.
+    const at = timeOf({ title: "", kind: null, type: "", all_day: false, start_at: new Date(Date.parse(`${day}T00:00:00Z`) + 86_400_000).toISOString() }, p.tz ?? "UTC");
+    const [name, body, url] = p.game === "flags" ? ["Flags", "Twenty flags. Two minutes, if you know Kiribati.", "/flags"] : ["Forty-Five", "Today's puzzle is still open. Solved or not, playing it counts.", "/forty-five"];
+    return { title: `Your ${p.current}-day ${name} streak ends at ${at ?? "midnight UTC"}`, body, url, tag: `streak-${day}` };
+  }
   return {
     title: `Your ${p.current}-day streak ends at midnight`,
     body: "Three questions keeps it going. About five minutes.",
@@ -59,6 +66,17 @@ export const TEST_MESSAGE: PushMessage = {
   url: "/hub",
   tag: "test",
 };
+
+/** A planned squad session, in the hour before it (push_sessions_due). */
+export function sessionMessage(p: { session_id: string; squad_id: string; squad: string; subject: string | null; starts_at: string; going: number; tz: string }): PushMessage {
+  const at = timeOf({ title: "", kind: null, type: "", all_day: false, start_at: p.starts_at }, p.tz);
+  return {
+    title: `${clip(p.squad, 40)}${at ? ` at ${at}` : " soon"}`,
+    body: `${p.subject ? `${p.subject}. ` : ""}${p.going > 1 ? `${p.going} of you said you'd be there.` : "You said you'd be there."}`,
+    url: `/squads/${p.squad_id}`,
+    tag: `session-${p.session_id}`,
+  };
+}
 
 /** An announcement (lib/announcements.ts) as a notification. */
 export function newsMessage(a: { id: string; title: string; body: string; href: string }): PushMessage {

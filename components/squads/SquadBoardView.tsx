@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useState, useTransition } from "react";
+import { useState, useTransition, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import { CalendarCheck, Check, Crown, Link2, LogOut, PenLine, RefreshCw, UserMinus, X } from "lucide-react";
 import type { SquadBoard } from "@/lib/data";
@@ -14,11 +14,21 @@ import { formatTime } from "@/lib/forty-five/dates";
 import { FortyFiveMark } from "@/components/forty-five/FortyFiveMark";
 import { useSquadPresence } from "@/lib/deadline/useSquadPresence";
 import { pageTitle } from "@/components/design/kit";
+import { SQUAD_MAX } from "@/lib/squads";
+import { LeaveNote } from "./FriendNotes";
 
 const ghost = "inline-flex items-center gap-xs rounded-lg px-md py-xs text-label-md font-semibold text-on-surface-variant hover:text-primary cursor-pointer disabled:opacity-50";
 
 /** A squad's weekly board: rank by practice points, plus marks won back, Sunday Reset and topics practised. */
-export function SquadBoardView({ board }: { board: SquadBoard }) {
+export function SquadBoardView({ board, noted, children, after }: {
+  board: SquadBoard;
+  /** Who you've a note up with; null before migration 20270201120000 (no notes). */
+  noted?: string[] | null;
+  /** Above the board: rooms, the next session, the Quest. */
+  children?: ReactNode;
+  /** Below it, before "Leave squad". */
+  after?: ReactNode;
+}) {
   const router = useRouter();
   const [busy, start] = useTransition();
   const [error, setError] = useState<string | null>(null);
@@ -96,7 +106,7 @@ export function SquadBoardView({ board }: { board: SquadBoard }) {
             {copied ? <Check size={14} aria-hidden="true" /> : <Link2 size={14} aria-hidden="true" />} {copied ? "Link copied" : "Copy invite link"}
           </button>
           <span className="text-label-md text-on-surface-variant">
-            {board.members.length} of 15 members
+            {board.members.length} of {SQUAD_MAX} members
             {othersOnline > 0 && (
               <span className="ml-sm inline-flex items-center gap-xs text-secondary font-semibold">
                 <span className="h-2 w-2 rounded-full bg-secondary" aria-hidden="true" />{othersOnline} online now
@@ -105,6 +115,8 @@ export function SquadBoardView({ board }: { board: SquadBoard }) {
           </span>
         </div>
       </header>
+
+      {children}
 
       {/* The board */}
       <section className="rounded-lg bg-surface-container-lowest border border-outline-variant p-lg flex flex-col gap-sm" aria-label={week ? "This week's board" : "All-time board"}>
@@ -127,7 +139,7 @@ export function SquadBoardView({ board }: { board: SquadBoard }) {
             <FortyFiveMark /> <span className="whitespace-nowrap"><span className="hidden sm:inline">Today&apos;s </span>Forty-Five</span>
           </Link>
         </div>
-        <div className="hidden sm:grid grid-cols-[1.5rem_1fr_7rem_4rem_4.5rem_3.5rem] gap-sm px-sm text-label-sm text-on-surface-variant">
+        <div className="hidden sm:grid grid-cols-[1.5rem_1fr_7rem_4rem_4.5rem_3rem_3.5rem] gap-sm px-sm text-label-sm text-on-surface-variant">
           <span />
           <span>Member</span>
           <span>Points</span>
@@ -135,12 +147,13 @@ export function SquadBoardView({ board }: { board: SquadBoard }) {
           <span className="text-right" title={week ? "Forty-Five: today's score" : "Forty-Five: all-time total"}>
             {week ? "45 today" : "45 total"}
           </span>
+          <span className="text-right" title={`Flags: most named in one run${week ? " this week" : ""}`}>Flags</span>
           <span className="text-right">{week ? "Reset" : "Weeks"}</span>
         </div>
         <ol className="flex flex-col gap-xs">
           {board.members.map((m, i) => (
             <li key={m.userId} className={`rounded-lg px-sm py-sm flex flex-col gap-xs ${m.isMe ? "bg-primary-fixed" : ""}`}>
-              <div className="grid grid-cols-[1.5rem_1fr_auto] sm:grid-cols-[1.5rem_1fr_7rem_4rem_4.5rem_3.5rem] items-center gap-sm">
+              <div className="grid grid-cols-[1.5rem_1fr_auto] sm:grid-cols-[1.5rem_1fr_7rem_4rem_4.5rem_3rem_3.5rem] items-center gap-sm">
                 <span className="text-label-md font-bold text-on-surface-variant tabular-nums">{i + 1}</span>
                 <span className="flex items-center gap-sm min-w-0">
                   <span className="relative shrink-0">
@@ -157,6 +170,7 @@ export function SquadBoardView({ board }: { board: SquadBoard }) {
                     {/* Phones: the numbers sit under the name. */}
                     <span className="sm:hidden block text-label-sm text-on-surface-variant tabular-nums">
                       {m.points} pts · {m.wonBack} won back · {week ? (m.ffToday ? `45: ${m.ffToday.score} today` : "45: not yet") : `45: ${m.ffTotal}`}
+                      {m.flagsBest !== null ? ` · Flags: ${m.flagsBest}` : ""}
                       {week ? (m.resetDone ? " · week planned" : "") : ` · ${m.resets} weeks planned`}
                     </span>
                   </span>
@@ -171,6 +185,7 @@ export function SquadBoardView({ board }: { board: SquadBoard }) {
                 <span className="hidden sm:block text-right text-label-md tabular-nums text-on-surface" title={week && m.ffToday ? `in ${formatTime(m.ffToday.seconds)}` : undefined}>
                   {week ? (m.ffToday ? <span className="font-bold">{m.ffToday.score}</span> : <span className="text-on-surface-variant">–</span>) : <span className="font-bold">{m.ffTotal}</span>}
                 </span>
+                <span className="hidden sm:block text-right text-label-md tabular-nums text-on-surface">{m.flagsBest !== null ? <span className="font-bold">{m.flagsBest}</span> : <span className="text-on-surface-variant">–</span>}</span>
                 <span className="hidden sm:flex justify-end text-label-md tabular-nums">
                   {week ? (
                     m.resetDone ? <CalendarCheck size={18} className="text-primary" aria-label="Planned their week" /> : <span className="text-on-surface-variant">–</span>
@@ -190,7 +205,7 @@ export function SquadBoardView({ board }: { board: SquadBoard }) {
                   </button>
                 )}
               </div>
-              {(m.practised.length > 0 || (board.isOwner && !m.isMe)) && (
+              {(m.practised.length > 0 || (!m.isMe && (noted || board.isOwner))) && (
                 <div className="flex flex-wrap items-center gap-xs pl-[2.25rem]">
                   {m.practised.map((p) =>
                     m.isMe ? (
@@ -209,6 +224,7 @@ export function SquadBoardView({ board }: { board: SquadBoard }) {
                       </Link>
                     ),
                   )}
+                  {!m.isMe && noted && <LeaveNote squadId={board.id} to={m.userId} name={m.displayName} waiting={noted.includes(m.userId)} />}
                   {board.isOwner && !m.isMe && (
                     <button
                       type="button"
@@ -227,10 +243,12 @@ export function SquadBoardView({ board }: { board: SquadBoard }) {
           <p className="text-body-md text-on-surface-variant px-sm">Just you so far. Send the code to a few friends and the board fills up.</p>
         )}
         <p className="text-label-sm text-on-surface-variant px-sm pt-xs">
-          Points: 1 per mark plus time practised. Won back: lost marks you later got right on a different question. 45: the daily Forty-Five.
+          Points: 1 per mark plus time practised. Won back: lost marks you later got right on a different question. 45: the daily Forty-Five. Flags: the most named in one run of all of them.
           {week ? " Tap a friend's topic to practise it too. The week resets on Monday." : ""}
         </p>
       </section>
+
+      {after}
 
       {error && <p className="text-label-md text-error">{error}</p>}
       <div className="flex flex-wrap gap-sm">

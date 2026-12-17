@@ -6,7 +6,7 @@ import { useBroPlacement } from "./shared/bro/bro-visibility"
 // Pages with their own fixed bottom bar (the set player and marking step)
 // would have this button sitting on top of their actions; Wrapped's story
 // controls sit at the bottom of the screen too.
-const HIDDEN_ON = [/^\/practice\/sets\/[^/]+\/play$/, /^\/practice\/attempts\/[^/]+$/, /^\/wrapped(\/|$)/]
+const HIDDEN_ON = [/^\/practice\/sets\/[^/]+\/play$/, /^\/practice\/attempts\/[^/]+$/, /^\/wrapped(\/|$)/, /^\/(dev\/)?room(\/|$)/]
 
 // Phones and iPads: tapping the tab you're on scrolls to the top instead (TabBar).
 export default function ScrollTopBtn() {

@@ -1,4 +1,6 @@
 import Link from "next/link";
+import { Avatar } from "@/components/avatar";
+import { MyAvatar } from "@/components/shared/MyAvatar";
 import { LeaderName } from "@/components/leaderboard/LeaderName";
 import { getCurrentUserId } from "@/app/lib/get-current-user";
 import { HideToggle } from "@/components/leaderboard/HideToggle";
@@ -15,7 +17,7 @@ type View = "daily" | "all" | "hard";
 const VIEW_LABEL: Record<View, string> = { daily: "Today", all: "All flags", hard: "Hard" };
 
 // Flags on /leaderboard: today's sprint, or each student's best all-flags or hard-mode run.
-// Most flags first, then fastest. Names only; hidden students are left out.
+// Most flags first, then fastest. Names and pictures; hidden students are left out.
 export async function FlagsBoard({ view, page, tabs, href }: { view: View; page: number; tabs: React.ReactNode; href: (v: View, n?: number) => string }) {
   const userId = await getCurrentUserId();
   const day = gameDay();
@@ -106,7 +108,8 @@ export async function FlagsBoard({ view, page, tabs, href }: { view: View; page:
               <span className={`w-8 h-8 shrink-0 inline-flex items-center justify-center rounded-[50%] text-label-md font-bold tabular-nums ${r.rank <= 3 ? MEDALS[r.rank - 1] : "text-on-surface-variant"}`}>
                 {r.rank}
               </span>
-              <LeaderName name={r.name} isPro={r.isPro} isAmbassador={r.isAmbassador} streak={r.streak} isMe={r.isMe} sub={formatTime(r.seconds)} />
+              {r.isMe ? <MyAvatar src={r.avatarUrl ?? null} name={r.name} size={32} /> : <Avatar src={r.avatarUrl ?? null} name={r.name} size={32} />}
+              <LeaderName name={r.name} isPro={r.isPro} isAmbassador={r.isAmbassador} streak={r.streak} streakOf="Flags" isMe={r.isMe} sub={formatTime(r.seconds)} />
               <span className="shrink-0 text-body-md font-semibold text-on-surface tabular-nums">
                 {r.correct}/{r.total}
               </span>

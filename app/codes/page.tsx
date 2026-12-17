@@ -61,8 +61,8 @@ export default async function CodesPage({ searchParams }: Props) {
   // 6 characters is a squad code, or an older practice set code: try the squad
   // first; its page sends a non-squad code back here with set=1.
   if (!amb && code.length === 6 && sp.set !== "1") redirect(`/squads/join/${code}`);
-  // 4 characters is a Deadline room.
-  if (!amb && code.length === 4) redirect(`/play/deadline/${code}?via=code`);
+  // 4 characters is a live room; its page passes a Deadline room's code on.
+  if (!amb && code.length === 4) redirect(`/room/${code}`);
   const userId = await getCurrentUserId();
   if (!userId) return <CodesLanding code={code} />;
 
@@ -84,7 +84,7 @@ export default async function CodesPage({ searchParams }: Props) {
       <header className="flex flex-col gap-sm">
         <h1 className={pageTitle}>Codes</h1>
         <p className={pageLede}>
-          Every code goes in this box: shared sets and plans, a friend&apos;s or an ambassador&apos;s code, squads and Deadline rooms. Below are the ones
+          Every code goes in this box: shared sets and plans, a friend&apos;s or an ambassador&apos;s code, squads and rooms. Below are the ones
           you&apos;ve shared.
         </p>
       </header>

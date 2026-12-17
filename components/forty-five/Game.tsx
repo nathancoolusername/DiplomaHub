@@ -3,12 +3,15 @@
 import { ProNudge } from "@/components/pro/ProNudge";
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Avatar } from "@/components/avatar";
+import { MyGameStreak, MyGameStreakLine } from "@/components/games/GameStreak";
 import { Check, Copy, Lightbulb, Play, Shuffle, ThumbsDown, ThumbsUp, Timer, Trophy, X } from "lucide-react";
 import { FORTY_FIVE } from "@/lib/forty-five/config";
 import { TIERS, type Tier } from "@/lib/forty-five/tiers";
 import type { BoardRow, GuessResponse, HintResponse, MyStats, PlayView, PublicGroup, PublicHint, TodayPuzzle } from "@/lib/forty-five/types";
 import type { GuessRecord } from "@/lib/forty-five/engine";
 import { dayLabel, formatTime } from "@/lib/forty-five/dates";
+import { softHyphens, SolvedRow, tileFont } from "./tiles";
 
 type Reaction = "like" | "dislike" | null;
 
@@ -49,29 +52,6 @@ function guestId(): string | undefined {
   } catch {
     return undefined;
   }
-}
-
-/** Phone tile font: long single words shrink a little so they fit a quarter of the screen. */
-function tileFont(word: string): string {
-  const longest = Math.max(...word.split(/[\s-]+/).map((t) => t.length));
-  return longest <= 6 ? "15px" : longest <= 8 ? "13.5px" : longest <= 9 ? "12.5px" : "11.5px";
-}
-
-/** A soft hyphen near the middle of long words, so a forced break reads "Nucleo-synthesis". */
-function softHyphens(word: string): string {
-  return word
-    .split(" ")
-    .map((t) => {
-      if (t.length < 10 || t.includes("-")) return t;
-      const mid = Math.floor(t.length / 2);
-      const v = (c: string | undefined) => !!c && /[aeiouy]/i.test(c);
-      // Prefer vowel | consonant-vowel ("Extra-version"), nearest the middle, at least 3 letters each side.
-      for (let d = 0; d <= mid; d++)
-        for (const i of [mid + d, mid - d])
-          if (i >= 3 && i <= t.length - 3 && v(t[i - 1]) && !v(t[i]) && v(t[i + 1])) return `${t.slice(0, i)}\u00AD${t.slice(i)}`;
-      return `${t.slice(0, mid)}\u00AD${t.slice(mid)}`;
-    })
-    .join(" ");
 }
 
 const hintsOf = (play: PlayView): PublicHint[] => play.hints ?? [];
@@ -469,6 +449,7 @@ function Intro({ number, date, returning, signedIn, starting, onStart }: { numbe
             {!date && <li>One puzzle a day, the same for everyone. A new one arrives at 00:00 UTC.</li>}
           </ul>
         )}
+        {!date && <MyGameStreakLine game="forty_five" off={!signedIn} />}
         <button
           type="button"
           onClick={onStart}
@@ -499,21 +480,6 @@ function Clock({ startMs, offset, finalSeconds }: { startMs: number | null; offs
       <Timer size={16} aria-hidden="true" />
       <span className="font-semibold text-on-surface">{formatTime(secs)}</span>
     </p>
-  );
-}
-
-function SolvedRow({ group, animate, missed = false }: { group: PublicGroup; animate?: boolean; missed?: boolean }) {
-  const t = TIERS[group.difficulty];
-  return (
-    <div className={`rounded-xl px-md py-sm text-center ${t.bg} ${t.text} ${animate ? "ff-solve" : ""}`}>
-      <p className="text-label-sm font-semibold opacity-90">
-        {t.name}
-        {missed ? " · missed" : ""}
-      </p>
-      <p className="font-semibold tracking-[-0.02em] text-body-lg">{group.label}</p>
-      <p className="text-body-md font-semibold">{group.words.join(", ")}</p>
-      <p className="text-label-md opacity-90 mt-0.5">{group.explanation}</p>
-    </div>
   );
 }
 
@@ -636,6 +602,9 @@ function EndScreen({ puzzle, play, seconds, signedIn, api, here }: { puzzle: Tod
         </div>
       )}
 
+      {/* With the summary, so the game is saved by then. */}
+      {signedIn && !archive && summary && <MyGameStreak game="forty_five" />}
+
       {signedIn && summary?.stats && <Stats stats={summary.stats} today={play.score} />}
 
       {signedIn && summary && !archive && <SquadToday rows={summary.squad ?? []} />}
@@ -658,6 +627,7 @@ function EndScreen({ puzzle, play, seconds, signedIn, api, here }: { puzzle: Tod
             {summary.board.rows.map((r) => (
               <li key={`${r.rank}-${r.name}`} className={`flex items-center gap-sm px-md py-xs text-body-md ${r.isMe ? "bg-primary-fixed/40" : ""}`}>
                 <span className="w-6 text-on-surface-variant tabular-nums">{r.rank}</span>
+                <Avatar src={r.avatarUrl ?? null} name={r.name} size={24} />
                 <span className="flex-1 min-w-0 truncate font-semibold text-on-surface">
                   {r.name}
                   {r.isMe && <span className="ml-xs font-normal text-label-sm text-on-surface-variant">(you)</span>}
@@ -770,7 +740,7 @@ function Stats({ stats, today }: { stats: MyStats; today: number | null }) {
         {[
           ["Played", stats.played],
           ["Average", stats.average ?? "–"],
-          ["Streak", stats.streak],
+          ["Solved", stats.wins],
           ["Best streak", stats.maxStreak],
         ].map(([k, v]) => (
           <div key={k as string} className="rounded-xl bg-surface-container p-xs">
