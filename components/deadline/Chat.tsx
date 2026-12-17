@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Flag, MessageCircle, MoreHorizontal, Send, UserX, VolumeX, X } from "lucide-react";
 import type { ChatMessage, RoomActions, RoomPlayer } from "@/lib/deadline/types";
+import { FloatingItem, FloatingMenu } from "@/components/shared/FloatingMenu";
 import { nameOf } from "./bits";
 import "./draft.css"; // .dl-solid
 
@@ -37,7 +38,6 @@ export function ChatPanel({
 }) {
   const [text, setText] = useState("");
   const [error, setError] = useState<string | null>(null);
-  const [menu, setMenu] = useState<string | null>(null);
   const [reported, setReported] = useState<Set<string>>(new Set());
   const list = useRef<HTMLOListElement>(null);
   const byId = new Map(players.map((p) => [p.user_id, p]));
@@ -77,38 +77,29 @@ export function ChatPanel({
           return (
             <li key={m.id} className={`group relative flex flex-col max-w-[85%] ${mine ? "self-end items-end" : "self-start items-start"}`}>
               {!mine && <span className="text-label-sm font-semibold text-on-surface-variant px-xs">{who ? nameOf(who) : names[m.user_id] ?? "Someone"}</span>}
-              <span className={`rounded-lg px-sm py-xs text-body-md break-words ${mine ? "bg-primary text-on-primary rounded-br-md" : "bg-surface-container text-on-surface rounded-bl-md"}`}>
+              <span className={`max-w-full rounded-lg px-sm py-xs text-body-md break-words ${mine ? "bg-primary text-on-primary rounded-br-md" : "bg-surface-container text-on-surface rounded-bl-md"}`}>
                 {m.body}
               </span>
               {!mine && (
-                <div className="absolute -right-7 top-4">
-                  <button type="button" aria-label={`Options for ${nameOf(who)}'s message`} onClick={() => setMenu(menu === m.id ? null : m.id)}
-                    className="p-1 rounded-full text-on-surface-variant opacity-60 hover:opacity-100 focus-visible:opacity-100 cursor-pointer">
-                    <MoreHorizontal size={14} />
-                  </button>
-                  {menu === m.id && (
-                    <div role="menu" className="absolute right-0 top-6 z-20 min-w-36 rounded-xl border border-outline-variant bg-surface-container-lowest shadow-lg py-xs text-label-md">
-                      <button role="menuitem" type="button" disabled={reported.has(m.id)}
-                        onClick={() => { void actions.report(m.id); setReported(new Set(reported).add(m.id)); setMenu(null); }}
-                        className="w-full flex items-center gap-xs px-sm py-xs hover:bg-surface-container disabled:opacity-50 cursor-pointer">
-                        <Flag size={13} aria-hidden="true" />{reported.has(m.id) ? "Reported" : "Report message"}
-                      </button>
+                <MessageMenu label={`Options for ${nameOf(who)}'s message`}>
+                  {(close) => (
+                    <>
+                      <FloatingItem disabled={reported.has(m.id)} onClick={() => { void actions.report(m.id); setReported(new Set(reported).add(m.id)); close(); }}>
+                        <Flag size={13} className="shrink-0" aria-hidden="true" />{reported.has(m.id) ? "Reported" : "Report message"}
+                      </FloatingItem>
                       {isHost && who && (
-                        <button role="menuitem" type="button" onClick={() => { void actions.mute(m.user_id, !who.muted); setMenu(null); }}
-                          className="w-full flex items-center gap-xs px-sm py-xs hover:bg-surface-container cursor-pointer">
-                          <VolumeX size={13} aria-hidden="true" />{who.muted ? `Unmute ${nameOf(who)}` : `Mute ${nameOf(who)}`}
-                        </button>
+                        <FloatingItem onClick={() => { void actions.mute(m.user_id, !who.muted); close(); }}>
+                          <VolumeX size={13} className="shrink-0" aria-hidden="true" /><span className="min-w-0">{who.muted ? `Unmute ${nameOf(who)}` : `Mute ${nameOf(who)}`}</span>
+                        </FloatingItem>
                       )}
                       {isHost && who && (
-                        <button role="menuitem" type="button"
-                          onClick={() => { if (confirm(`Remove ${nameOf(who)} from the room? They can't come back in.`)) void actions.kick(m.user_id); setMenu(null); }}
-                          className="w-full flex items-center gap-xs px-sm py-xs text-error hover:bg-surface-container cursor-pointer">
-                          <UserX size={13} aria-hidden="true" />Remove from room
-                        </button>
+                        <FloatingItem danger onClick={() => { close(); if (confirm(`Remove ${nameOf(who)} from the room? They can't come back in.`)) void actions.kick(m.user_id); }}>
+                          <UserX size={13} className="shrink-0" aria-hidden="true" />Remove from room
+                        </FloatingItem>
                       )}
-                    </div>
+                    </>
                   )}
-                </div>
+                </MessageMenu>
               )}
             </li>
           );
@@ -131,6 +122,22 @@ export function ChatPanel({
         </div>
       </form>
     </div>
+  );
+}
+
+/** The "…" beside someone's message: report it, or for the host mute and remove. */
+function MessageMenu({ label, children }: { label: string; children: (close: () => void) => React.ReactNode }) {
+  const [open, setOpen] = useState(false);
+  const button = useRef<HTMLButtonElement>(null);
+  const close = () => setOpen(false);
+  return (
+    <>
+      <button ref={button} type="button" aria-label={label} aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen(!open)}
+        className="absolute -right-8 bottom-0 p-2 rounded-full text-on-surface-variant opacity-60 hover:opacity-100 focus-visible:opacity-100 cursor-pointer">
+        <MoreHorizontal size={16} />
+      </button>
+      {open && <FloatingMenu anchor={button} onClose={close} label={label}>{children(close)}</FloatingMenu>}
+    </>
   );
 }
 
