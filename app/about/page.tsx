@@ -3,7 +3,7 @@ import Link from "next/link";
 import type { Metadata } from "next";
 import { ArrowRight, BookOpen, Lightbulb, MessageSquareText, Users } from "lucide-react";
 import { Avatar } from "@/components/avatar";
-import { ambassadorPhoto, getPublicAmbassadors, LEAD_AMBASSADOR_ID } from "@/lib/ambassadors";
+import { ambassadorPhoto, getPublicAmbassadors, COMMUNITY_LEAD_ID } from "@/lib/ambassadors";
 import { Paper } from "@/components/design/Paper";
 import { card, h2, kicker, lede, md, pageLede, pageTitle, press, pressQuiet, tint, wrap } from "@/components/design/kit";
 import { hand } from "@/components/home/marked/pen";
@@ -26,7 +26,7 @@ export const revalidate = 3600;
 // Faces shown in the ambassadors link; the rest become "+N".
 const MAX_AMBASSADOR_FACES = 5;
 
-const SAJID_ID = LEAD_AMBASSADOR_ID;
+const SAJID_ID = COMMUNITY_LEAD_ID;
 const SAJID_AVATAR = "/images/ambassadors/sajid.webp";
 
 const SAJID_ROLES = [
@@ -120,10 +120,10 @@ export default async function About() {
             <div className="flex flex-col gap-sm min-w-0">
               <p className="flex flex-wrap items-baseline gap-x-sm">
                 <span className="font-semibold text-headline-md text-on-surface">Sajid</span>
-                <span className="text-label-lg font-semibold text-pen">Lead Ambassador</span>
+                <span className="text-label-lg font-semibold text-pen">Community and Growth Lead</span>
               </p>
               <p className="text-body-md text-on-surface-variant">
-                Leads DiplomaHub&apos;s ambassadors, shares resources, runs community activities and shapes the site with ideas and honest feedback.
+                Grows DiplomaHub&apos;s community and helps more IB students find it. Shares resources, runs community activities and shapes the site with ideas and honest feedback.
               </p>
               <ul className="flex flex-wrap gap-xs">
                 {SAJID_ROLES.map(({ icon: Icon, title }) => (
