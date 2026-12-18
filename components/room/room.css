@@ -32,3 +32,15 @@
   border: 6px solid color-mix(in srgb, var(--color-primary) 16%, var(--color-surface-container-lowest));
   background: color-mix(in srgb, var(--color-primary) 5%, var(--color-surface-container-lowest));
 }
+
+/* "Show on the board": the room code full screen. Solid, so nothing behind
+   shows through (Midnight's cards are see-through glass); on Midnight it gets
+   the theme's own night sky instead of a flat colour. */
+.rm-board {
+  background: var(--color-background);
+}
+[data-theme="midnight"] .rm-board {
+  background:
+    radial-gradient(120% 60% at 50% 115%, rgba(30, 80, 230, 0.45) 0%, rgba(0, 44, 152, 0.35) 40%, transparent 75%),
+    linear-gradient(180deg, #02040c 0%, #020a2a 45%, #001650 100%);
+}

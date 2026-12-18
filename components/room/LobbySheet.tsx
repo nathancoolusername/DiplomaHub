@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
+import "./room.css";
 import { Check, Copy, Flag, LayoutGrid, ListChecks, MonitorUp, Play, Repeat2, Timer, X, type LucideIcon } from "lucide-react";
 import { subjectById } from "@/lib/catalog";
 import { COUNTS, MAX_PEOPLE, SWAP_COUNTS, type Kind, type Menu, type RoomActions, type RoomState, type Setup } from "@/lib/room/types";
@@ -79,7 +80,7 @@ function BoardCode({ code, host, people, onClose }: { code: string; host: string
   }, [onClose]);
   return createPortal(
     <div role="dialog" aria-modal="true" aria-label={`Room code ${code}`} onClick={onClose}
-      className="fixed inset-0 z-[200] flex cursor-pointer flex-col items-center justify-center gap-[4vh] bg-surface-container-lowest px-lg text-center">
+      className="rm-board fixed inset-0 z-[200] flex cursor-pointer flex-col items-center justify-center gap-[4vh] px-lg text-center">
       <button type="button" autoFocus onClick={onClose} aria-label="Close" className="absolute right-lg top-lg rounded-full p-sm text-on-surface-variant hover:bg-surface-container cursor-pointer"><X size={28} /></button>
       <p className="text-[clamp(1.5rem,3.2vw,3rem)] font-semibold text-on-surface-variant">
         Go to <span className="text-on-surface">{host}/room</span> and type
