@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { WifiOff } from "lucide-react";
 import { card, md, press } from "@/components/design/kit";
+import { RoomBro } from "@/components/room/RoomBro";
 import { RoomView } from "@/components/room/RoomView";
 import type { RoomState, Setup } from "@/lib/room/types";
 import { useLiveRoom } from "@/lib/room/useLiveRoom";
@@ -15,7 +16,7 @@ const GONE: Record<string, string> = {
 };
 
 /** A live room: the hook keeps the state, chat and clock in step with Supabase. */
-export function LiveRoom({ code, initial, mySubjects, preset }: { code: string; initial: RoomState; mySubjects: string[]; preset?: Partial<Setup> }) {
+export function LiveRoom({ code, initial, mySubjects, preset, isPro = false }: { code: string; initial: RoomState; mySubjects: string[]; preset?: Partial<Setup>; isPro?: boolean }) {
   const { gone, live, ...room } = useLiveRoom(code, initial);
   // "Reconnecting" once the live connection has been down for 3 s (not while it first connects).
   const [down, setDown] = useState(false);
@@ -40,6 +41,7 @@ export function LiveRoom({ code, initial, mySubjects, preset }: { code: string; 
         </p>
       )}
       <RoomView {...room} mySubjects={mySubjects} preset={preset} />
+      <RoomBro state={room.state} isPro={isPro} />
     </>
   );
 }

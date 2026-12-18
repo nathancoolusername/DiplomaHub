@@ -225,7 +225,9 @@ export function useBroChat(request: BroOpenRequest | null = null, attemptId: str
             conversationId: chatRef.current,
             timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
             // The question on screen goes by reference; the server loads it from the student's own attempt.
-            question: question ? { attemptId: question.attemptId, questionId: question.questionId } : undefined,
+            question: question && !question.room ? { attemptId: question.attemptId, questionId: question.questionId } : undefined,
+            // A live room's question (once it has closed): loaded from the room, which checks they were in it.
+            roomQuestion: question?.room,
             // A review comment, also by reference: loaded from the student's own draft.
             review: reviewNow ? { draftId: reviewNow.draftId, comment: reviewNow.comment } : undefined,
           }),

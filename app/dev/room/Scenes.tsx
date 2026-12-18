@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { RoomBro } from "@/components/room/RoomBro";
 import { RoomView } from "@/components/room/RoomView";
 import { COUNTRIES } from "@/lib/flags/countries";
 import type { Activity, Kind, Person, Phase, RaceGroup, RoomActions, RoomState } from "@/lib/room/types";
@@ -99,5 +100,10 @@ export function RoomScene({ kind, phase = FIRST[kind], n, host, guest }: { kind:
       return { ok: true, result: "correct" };
     },
   };
-  return <RoomView state={state} offset={0} messages={[]} reactions={[]} actions={actions} />;
+  return (
+    <>
+      <RoomView state={state} offset={0} messages={[]} reactions={[]} actions={actions} />
+      <RoomBro state={state} isPro={false} />
+    </>
+  );
 }

@@ -8,8 +8,12 @@ import { useEffect, useSyncExternalStore } from "react";
 //  - open the bar from elsewhere ("Talk to Bro", prompt chips), with context,
 //  - tell the scroll-to-top button to step aside (Bro takes its corner).
 
-/** A practice question on screen that Bro should help with (owner-checked on the server). */
-export type BroQuestion = { attemptId: string; questionId: string; label: string };
+/**
+ * A practice question on screen that Bro should help with (owner-checked on the server).
+ * `room`: a live room's question once it has closed; then `attemptId` is "" (there's no attempt
+ * until the round ends) and the server loads it from the room instead.
+ */
+export type BroQuestion = { attemptId: string; questionId: string; label: string; room?: { activityId: string; position: number } };
 
 /** A comment from a coursework review (owner-checked and loaded on the server). */
 export type BroReviewRef = { draftId: string; comment: number };
@@ -86,10 +90,13 @@ export function useBroQuestion(q: BroQuestion | null) {
   const attemptId = q?.attemptId ?? null;
   const questionId = q?.questionId ?? null;
   const label = q?.label ?? null;
+  const activityId = q?.room?.activityId ?? null;
+  const position = q?.room?.position ?? null;
   useEffect(() => {
-    set({ question: attemptId && questionId ? { attemptId, questionId, label: label ?? "This question" } : null });
+    const room = activityId && position !== null ? { activityId, position } : undefined;
+    set({ question: (attemptId || room) && questionId ? { attemptId: attemptId ?? "", questionId, label: label ?? "This question", ...(room && { room }) } : null });
     return () => set({ question: null });
-  }, [attemptId, questionId, label]);
+  }, [attemptId, questionId, label, activityId, position]);
 }
 
 /** Called by BroButton while it is on the page; `global` for the site-wide one in the root layout. */
