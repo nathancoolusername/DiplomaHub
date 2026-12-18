@@ -9,7 +9,7 @@ import { DeadlineEditor } from "@/components/admin/DeadlineEditor";
 import { DeadlineBank } from "@/components/admin/DeadlineBank";
 import { DeadlineAnalyticsView } from "@/components/admin/DeadlineAnalyticsView";
 import { DeadlineReview } from "@/components/admin/DeadlineReview";
-import { DeadlineReports } from "@/components/admin/DeadlineReports";
+import { DeadlineReports, NoteBlocks } from "@/components/admin/DeadlineReports";
 
 export const metadata: Metadata = { title: "Deadline admin (demo)", robots: { index: false } };
 
@@ -41,7 +41,15 @@ export default async function DeadlineAdminDemo({ searchParams }: Props) {
       {view === "prompts" && <Prompts />}
       {view === "analytics" && <DeadlineAnalyticsView data={analytics(iso)} range={30} />}
       {view === "review" && <DeadlineReview prompts={review(iso)} />}
-      {view === "reports" && <DeadlineReports reports={reports(iso)} />}
+      {view === "reports" && (
+        <>
+          <DeadlineReports reports={reports(iso)} />
+          <NoteBlocks blocks={[
+            { reportId: "00000000-0000-4000-8000-000000000001", from: "Maya", to: "Leo", body: "hello gooner", at: iso(90), seen: true },
+            { reportId: "00000000-0000-4000-8000-000000000002", from: "Omar", to: "Priya", body: "see you in maths", at: iso(60 * 26), seen: false },
+          ]} />
+        </>
+      )}
     </div>
   );
 }

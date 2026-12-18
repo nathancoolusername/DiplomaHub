@@ -272,6 +272,24 @@ export async function getLeagueSquads(): Promise<LeagueSquad[]> {
   return ((data ?? []) as { id: string; name: string; league_hidden: boolean }[]).map((s) => ({ id: s.id, name: s.name, hidden: s.league_hidden }));
 }
 
+/** Someone who can't leave a student notes because that student reported one (seen or not). */
+export type NoteBlock = { reportId: string; from: string; to: string; body: string; at: string; seen: boolean };
+/** Every note block, newest first, to lift one; [] before migration 20270201120000. */
+export async function getNoteBlocks(): Promise<NoteBlock[]> {
+  const admin = await adminClient();
+  if (!admin) return [];
+  const { data } = await admin.from("friend_note_reports").select("id, reporter_id, author_id, body_snapshot, created_at, resolved_at").order("created_at", { ascending: false }).limit(500);
+  const rows = (data ?? []) as { id: string; reporter_id: string; author_id: string; body_snapshot: string; created_at: string; resolved_at: string | null }[];
+  // One line per pair (the newest report).
+  const byPair = new Map<string, (typeof rows)[number]>();
+  for (const r of rows) if (!byPair.has(`${r.reporter_id}:${r.author_id}`)) byPair.set(`${r.reporter_id}:${r.author_id}`, r);
+  const pairs = [...byPair.values()];
+  const ids = [...new Set(pairs.flatMap((r) => [r.reporter_id, r.author_id]))];
+  const { data: names } = ids.length ? await admin.from("public_profiles").select("id, display_name").in("id", ids) : { data: [] };
+  const name = (id: string) => (names ?? []).find((n: { id: string; display_name: string | null }) => n.id === id)?.display_name ?? "Someone";
+  return pairs.map((r) => ({ reportId: r.id, from: name(r.author_id), to: name(r.reporter_id), body: r.body_snapshot, at: r.created_at, seen: !!r.resolved_at }));
+}
+
 export async function getDeadlineReports(): Promise<Result<ReportedMessage[]>> {
   const admin = await adminClient();
   if (!admin) return { ok: false, error: "Not authorised" };

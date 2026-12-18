@@ -2,9 +2,9 @@
 
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { Check, EyeOff, Flag } from "lucide-react";
-import { resolveReport, setLeagueHidden } from "@/app/lib/actions/admin-deadline";
-import type { LeagueSquad, ReportedMessage } from "@/app/lib/admin-deadline-stats";
+import { Check, EyeOff, Flag, Undo2 } from "lucide-react";
+import { liftNoteBlock, resolveReport, setLeagueHidden } from "@/app/lib/actions/admin-deadline";
+import type { LeagueSquad, NoteBlock, ReportedMessage } from "@/app/lib/admin-deadline-stats";
 
 const BTN = "inline-flex items-center gap-xs rounded-lg px-sm py-xs text-label-md font-semibold disabled:opacity-50 cursor-pointer";
 
@@ -26,6 +26,42 @@ export function LeagueNames({ squads }: { squads: LeagueSquad[] }) {
           </li>
         ))}
       </ul>
+    </section>
+  );
+}
+
+/** Note blocks (a report stops that person's notes to the reporter for good), each with a way to lift it. */
+export function NoteBlocks({ blocks }: { blocks: NoteBlock[] }) {
+  const router = useRouter();
+  const [pending, start] = useTransition();
+  const [error, setError] = useState<string | null>(null);
+  if (!blocks.length) return null;
+  const lift = (b: NoteBlock) => {
+    if (!confirm(`Let ${b.from} leave ${b.to} notes again?`)) return;
+    start(async () => {
+      const res = await liftNoteBlock(b.reportId);
+      if (!res.success) setError(res.error);
+      else router.refresh();
+    });
+  };
+  return (
+    <section className="mt-lg flex flex-col gap-sm">
+      <h2 className="text-headline-sm font-semibold text-on-surface">Blocked from leaving notes</h2>
+      <p className="text-body-md text-on-surface-variant">A report on a note stops that person leaving the reporter another, for good. Lift it if the report was a joke or a mistake.</p>
+      <ul className="flex flex-col divide-y divide-outline-variant rounded-lg border border-outline-variant bg-surface-container-lowest px-md">
+        {blocks.map((b) => (
+          <li key={b.reportId} className="flex flex-wrap items-center justify-between gap-md py-sm">
+            <span className="min-w-0 text-body-md text-on-surface">
+              <strong>{b.from}</strong> can&apos;t leave <strong>{b.to}</strong> notes
+              <span className="block break-words text-label-md text-on-surface-variant">“{b.body}” · {new Date(b.at).toLocaleString("en-GB", { dateStyle: "medium", timeStyle: "short" })}</span>
+            </span>
+            <button type="button" disabled={pending} onClick={() => lift(b)} className={`${BTN} shrink-0 border border-outline-variant text-on-surface`}>
+              <Undo2 size={14} aria-hidden="true" />Lift the block
+            </button>
+          </li>
+        ))}
+      </ul>
+      {error && <p className="text-label-md text-error">{error}</p>}
     </section>
   );
 }
@@ -73,6 +109,11 @@ function ReportRow({ r }: { r: ReportedMessage }) {
         <button type="button" disabled={pending} onClick={() => act("dismiss")} className={`${BTN} border border-outline-variant text-on-surface`}>
           <Check size={14} aria-hidden="true" />{r.hidden === false ? "It's fine: dismiss" : "Done: clear"}
         </button>
+        {r.source === "note" && (
+          <button type="button" disabled={pending} onClick={() => confirm(`Let ${r.author.name} leave notes for them again?`) && start(async () => { const res = await liftNoteBlock(r.messageId); if (!res.success) setError(res.error); else router.refresh(); })} className={`${BTN} border border-outline-variant text-on-surface`}>
+            <Undo2 size={14} aria-hidden="true" />Undo: let them send notes again
+          </button>
+        )}
       </div>
       {error && <p className="text-label-md text-error">{error}</p>}
     </li>

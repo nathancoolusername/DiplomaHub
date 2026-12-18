@@ -368,6 +368,23 @@ export async function resolveReport(messageId: string, kind: "hide" | "dismiss",
 }
 
 /** Takes a squad's name off the public league, or lets it back on. */
+/**
+ * Undo a note report: the reporter's block on that person's notes goes (every
+ * report between those two), so they can leave notes again. The note itself
+ * stays gone. `reportId` is any one of that pair's reports.
+ */
+export async function liftNoteBlock(reportId: string): Promise<ActionResult<null>> {
+  const admin = await requireAdmin();
+  if (!admin) return { success: false, error: "Not authorised" };
+  const r = await admin.from("friend_note_reports").select("reporter_id, author_id").eq("id", reportId).maybeSingle();
+  if (r.error) return { success: false, error: r.error.message };
+  if (!r.data) return { success: true, data: null };
+  const d = await admin.from("friend_note_reports").delete().eq("reporter_id", r.data.reporter_id).eq("author_id", r.data.author_id);
+  if (d.error) return { success: false, error: d.error.message };
+  revalidatePath("/admin/deadline", "layout");
+  return { success: true, data: null };
+}
+
 export async function setLeagueHidden(squadId: string, hidden: boolean): Promise<ActionResult<null>> {
   const admin = await requireAdmin();
   if (!admin) return { success: false, error: "Not authorised" };
