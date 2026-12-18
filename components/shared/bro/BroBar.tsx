@@ -30,7 +30,7 @@ export function BroBar({ onClose, request = null, taste = false }: { onClose: ()
   const question = detached ? null : (request?.question ?? pageQuestion);
   // With a question on screen, Bro opens that practice set's own chat, not the latest general one.
   const { messages, setMessages, loaded, phase, busy, remaining, submit, newChat, hasSent, conversationId, chats, openChat, deleteChat, stop, retry } =
-    useBroChat(request, question?.attemptId ?? null, true);
+    useBroChat(request, question?.attemptId || null, true);
   const dialogRef = useRef<HTMLDivElement>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);

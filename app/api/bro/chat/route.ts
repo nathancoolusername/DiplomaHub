@@ -11,7 +11,7 @@ import { NOTE_COLOURS, NOTE_MAX_CHARS } from "@/lib/desk-notes";
 import { MEMORY_KINDS } from "@/lib/bro/memory-rules";
 import { addResult } from "@/lib/data/supabase/results";
 import { describeResult, RESULT_KINDS } from "@/lib/results";
-import { loadQuestionForBro, questionRef } from "@/lib/bro/question";
+import { loadQuestionForBro, loadRoomQuestionForBro, questionRef, roomQuestionRef } from "@/lib/bro/question";
 import { loadReviewCommentForBro, reviewRef } from "@/lib/bro/review";
 import {
   runBuildSet,
@@ -495,7 +495,7 @@ export async function DELETE(req: Request) {
 export async function POST(req: Request) {
   if (!sameOriginJson(req)) return fail("invalid", "Bad request.", 403);
   const t0 = Date.now();
-  let body: { message?: unknown; opener?: unknown; timeZone?: unknown; conversationId?: unknown; question?: unknown; review?: unknown; warm?: unknown };
+  let body: { message?: unknown; opener?: unknown; timeZone?: unknown; conversationId?: unknown; question?: unknown; roomQuestion?: unknown; review?: unknown; warm?: unknown };
   try {
     body = await req.json();
   } catch {
@@ -512,9 +512,9 @@ export async function POST(req: Request) {
   const userId = await getCurrentUserId();
   const access = await broAccess();
   if (access instanceof NextResponse || !userId) return access instanceof NextResponse ? access : fail("signed_out", "Sign in to talk to Bro.", 401);
-  // The free taste: only about a practice question on screen.
+  // The free taste: only about a practice question on screen (or a live room's, between questions).
   const tasting = access === "free";
-  if (tasting && !questionRef(body.question)) return notPro();
+  if (tasting && !questionRef(body.question) && !roomQuestionRef(body.roomQuestion)) return notPro();
 
   const timeZone = validTimeZone(body.timeZone);
   // The context is built while the message is counted (both are only database reads/writes).
@@ -535,7 +535,9 @@ export async function POST(req: Request) {
 
   // The question open on their screen (player, marking, results): loaded here from their own attempt, never from the browser.
   const qref = questionRef(body.question);
-  const loaded = qref ? await loadQuestionForBro(userId, qref) : null;
+  // Or a live room's question, once it has closed: loaded from the room, only for someone who was in it.
+  const roomRef = qref ? null : roomQuestionRef(body.roomQuestion);
+  const loaded = qref ? await loadQuestionForBro(userId, qref) : roomRef ? await loadRoomQuestionForBro(userId, roomRef) : null;
   const questionBlock = loaded?.block ?? null;
   if (tasting && !loaded) return notPro();
   // A coursework review comment ("Ask Bro" on the review page), loaded from their own draft. Pro only.
@@ -545,11 +547,13 @@ export async function POST(req: Request) {
   // With a question, only a chat about that same attempt: never a general chat or another set's.
   let asked = chatId(body.conversationId);
   if (asked && loaded && qref && (await getConversationAttempt(asked)) !== qref.attemptId) asked = null;
+  // A room question goes in a chat of its own, never into a practice set's chat.
+  if (asked && loaded && roomRef && (await getConversationAttempt(asked)) !== null) asked = null;
   // With a set open, the end of the chat they were in before it (see recentBlock below), read alongside.
   const [context, chat, recent] = await Promise.all([
     contextReady,
     asked ? getBroHistory(asked, HISTORY_TURNS * 2) : Promise.resolve({ conversationId: null, messages: [] }),
-    loaded ? getRecentBroTurns(asked).catch(() => null) : Promise.resolve(null),
+    loaded && qref ? getRecentBroTurns(asked).catch(() => null) : Promise.resolve(null),
   ]);
   const tContext = Date.now();
   const conversationId = chat.conversationId;

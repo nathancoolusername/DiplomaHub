@@ -4,7 +4,7 @@ import type { Metadata } from "next";
 import { getCurrentPlayer } from "@/app/lib/get-current-user";
 import { GuestJoin } from "@/components/deadline/Guest";
 import { card, lift, md, press, pressQuiet } from "@/components/design/kit";
-import { getLiveRoom, getUserSubjects, joinLiveRoom } from "@/lib/data";
+import { getLiveRoom, getProStatus, getUserSubjects, joinLiveRoom } from "@/lib/data";
 import { normalizeCode } from "@/lib/codes";
 import type { RoomState } from "@/lib/room/types";
 import { LiveRoom } from "./LiveRoom";
@@ -58,15 +58,20 @@ export default async function RoomPage({ params, searchParams }: Props) {
   const preset = typeof s === "string" ? { subject: s, topics: typeof t === "string" ? [t] : [] } : undefined;
   const joined = await joinLiveRoom(code);
   if (!joined.ok && joined.reason === "deadline") redirect(`/play/deadline/${code}?via=code`);
-  const [state, subjects] = joined.ok
-    ? await Promise.all([getLiveRoom(code), player.guest ? [] : getUserSubjects().catch(() => [])])
-    : [null, []];
+  const [state, subjects, isPro] = joined.ok
+    ? await Promise.all([
+        getLiveRoom(code),
+        player.guest ? [] : getUserSubjects().catch(() => []),
+        // Bro between questions (components/room/RoomBro.tsx): all of it with Pro, the free taste without.
+        player.guest ? false : getProStatus().then((p) => p.isPro).catch(() => false),
+      ])
+    : [null, [], false];
 
   return (
     <div className="paper-desk min-h-full">
       <div className="mx-auto max-w-[1400px] px-md py-lg md:px-lg">
         {state?.ok ? (
-          <LiveRoom code={code} initial={state as RoomState} mySubjects={subjects.map((s) => s.subject.id)} preset={preset} />
+          <LiveRoom code={code} initial={state as RoomState} mySubjects={subjects.map((s) => s.subject.id)} preset={preset} isPro={isPro} />
         ) : (
           <div className={`${card} mx-auto flex max-w-[28rem] flex-col items-start gap-md p-lg`}>
             <p className="font-mono text-[2.25rem] font-black leading-none tracking-[0.2em] text-on-surface-variant">{code}</p>

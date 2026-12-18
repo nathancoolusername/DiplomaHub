@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
+import { RoomBro } from "@/components/room/RoomBro";
 import { RoomView } from "@/components/room/RoomView";
 import type { ChatMessage, Reaction } from "@/lib/deadline/types";
 import { topicTree } from "@/lib/catalog";
@@ -115,5 +116,10 @@ export function RoomPreview({ n, phase, host, guest, at }: { n: number; phase?: 
     answer: e.phase === "answer" ? { correct_option: q.correct, worked_solution_md: q.why, votes } : undefined,
     my_result: e.done[ME] ? { correct: e.right[ME] ?? 0, answered: e.done[ME], place: 1, gained: 5, attempt_id: guest ? null : "demo" } : null,
   };
-  return <RoomView state={state} offset={0} messages={messages} reactions={reactions} actions={actions} mySubjects={["physics"]} />;
+  return (
+    <>
+      <RoomView state={state} offset={0} messages={messages} reactions={reactions} actions={actions} mySubjects={["physics"]} />
+      <RoomBro state={state} isPro={false} />
+    </>
+  );
 }

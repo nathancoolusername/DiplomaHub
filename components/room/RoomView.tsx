@@ -3,6 +3,8 @@
 import { useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import { LogOut } from "lucide-react";
+import { BroAvatar } from "@/components/shared/BroAvatar";
+import { openBro } from "@/components/shared/bro/bro-visibility";
 import { ChatButton, ChatPanel, ChatSheet } from "@/components/deadline/Chat";
 import { ReactionBar } from "@/components/deadline/Reactions";
 import { card, lift, press, pressQuiet, sm } from "@/components/design/kit";
@@ -83,6 +85,12 @@ export function RoomView({ state, offset, messages, reactions, actions, mySubjec
       {NEXT[room.phase] ?? (last ? "See the results" : "Next question")}
     </button>
   );
+  // Between questions, Bro can help with the one just done (components/room/RoomBro.tsx attaches it).
+  const askBro = !state.me_guest && !!state.question && (room.phase === "answer" || room.phase === "review") && (
+    <button type="button" onClick={() => openBro()} className="inline-flex items-center gap-xs rounded-full border border-outline-variant px-sm py-1 text-label-md font-semibold text-on-surface hover:border-primary hover:text-primary cursor-pointer">
+      <BroAvatar size={16} />Ask Bro about it
+    </button>
+  );
   const waiting = !isHost && (room.phase === "answer" || room.phase === "review") && <span className="text-label-md text-on-surface-variant">{players.find((p) => p.user_id === room.host_id)?.name ?? "The host"} moves on when you&apos;re ready.</span>;
   const leaveButton = <button type="button" onClick={leave} className="inline-flex items-center gap-xs text-label-md text-on-surface-variant hover:text-error cursor-pointer"><LogOut size={14} aria-hidden="true" />Leave</button>;
   const stopButton = isHost && playing && <button type="button" onClick={stop} className="text-label-md font-semibold text-on-surface-variant hover:text-error cursor-pointer">{steps ? "End round" : "End it here"}</button>;
@@ -118,7 +126,7 @@ export function RoomView({ state, offset, messages, reactions, actions, mySubjec
             <div className={`${card} ${lift} relative py-lg pl-14 pr-lg`}>
               <span className="absolute bottom-0 left-10 top-0 w-px bg-margin" aria-hidden="true" />
               {body}
-              {(hostButton || waiting) && <div className="mt-md flex items-center gap-md">{hostButton}{waiting}</div>}
+              {(hostButton || waiting || askBro) && <div className="mt-md flex flex-wrap items-center gap-md">{hostButton}{waiting}{askBro}</div>}
             </div>
           </Table>
         </div>
@@ -146,7 +154,7 @@ export function RoomView({ state, offset, messages, reactions, actions, mySubjec
         </div>
         {playing && (hostButton || room.phase === "answer" || room.phase === "review") && (
           <div className="flex flex-col items-center gap-xs border-t border-outline-variant bg-surface-container-lowest px-md pb-[max(0.5rem,env(safe-area-inset-bottom))] pt-sm">
-            {hostButton || waiting}
+            <div className="flex flex-wrap items-center justify-center gap-sm">{hostButton || waiting}{askBro}</div>
             {!busyPhase && react}
           </div>
         )}

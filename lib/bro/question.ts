@@ -39,15 +39,75 @@ export async function loadQuestionForBro(userId: string, ref: QuestionRef): Prom
 
   const setTitle = ((attempt as unknown as { set: { title: string } | null }).set?.title ?? "Practice").slice(0, 70);
   const q = toQuestion(row);
-  const answer = toAnswer(ans);
   const finished = !!attempt.finished_at;
   const locked = !finished && (attempt.timed || q.type === "extended");
+  return { block: questionBlock(row, toAnswer(ans), finished ? "set finished, reviewing it" : "set in progress", locked), setTitle };
+}
+
+/**
+ * A question from a live room, for "Ask Bro" between questions. Only once that
+ * question has closed (everyone has answered or the clock ran out), and only
+ * for someone who was in the room for it: never a way to see one early, or any
+ * other question in the bank. Their answer comes from the room, not an attempt.
+ */
+export type RoomQuestionRef = { activityId: string; position: number };
+
+export function roomQuestionRef(v: unknown): RoomQuestionRef | null {
+  if (!v || typeof v !== "object") return null;
+  const { activityId, position } = v as Record<string, unknown>;
+  if (typeof activityId !== "string" || !UUID.test(activityId)) return null;
+  if (typeof position !== "number" || !Number.isInteger(position) || position < 0 || position > 50) return null;
+  return { activityId, position };
+}
+
+export async function loadRoomQuestionForBro(userId: string, ref: RoomQuestionRef): Promise<{ block: string; setTitle: string } | null> {
+  const admin = createAdminClient();
+  const [{ data: rq }, { data: act }] = await Promise.all([
+    admin.from("rm_questions").select("question_id, closed_at").eq("activity_id", ref.activityId).eq("position", ref.position).maybeSingle(),
+    admin.from("rm_activities").select("room_id, kind, subject_id").eq("id", ref.activityId).maybeSingle(),
+  ]);
+  if (!rq?.closed_at || !act) return null; // still open, or no such question
+  const [{ data: player }, { data: choice }, { data: paper }, { data: row }] = await Promise.all([
+    admin.from("rm_players").select("user_id").eq("room_id", act.room_id).eq("user_id", userId).maybeSingle(),
+    admin.from("rm_answers").select("choice, correct").eq("activity_id", ref.activityId).eq("position", ref.position).eq("user_id", userId).maybeSingle(),
+    admin.from("rm_papers").select("body, accepted").eq("activity_id", ref.activityId).eq("position", ref.position).eq("author_id", userId).maybeSingle(),
+    admin.from("questions").select("*").eq("id", rq.question_id).maybeSingle(),
+  ]);
+  if (!row || (!player && !choice && !paper)) return null; // they weren't there for it
+
+  const accepted = (paper?.accepted ?? null) as Record<string, number[]> | null;
+  const answer = toAnswer({
+    question_id: row.id,
+    selected_option: choice?.choice ?? null,
+    part_answers: paper?.body ?? {},
+    ticked_points: accepted ?? {},
+    marks_awarded: choice ? (choice.correct ? row.marks : 0) : accepted ? ticked(row, accepted) : null,
+    marked_by: null, // swap and mark: someone else marked it and they took those marks (the line above says so)
+  });
+  const how = act.kind === "swap" ? "a swap and mark round in a live room: everyone wrote an answer and marked someone else's" : "a practice round in a live room";
+  return { block: questionBlock(row, answer, `${how}; this question is over, they're reviewing it before the next one`, false), setTitle: "Live room" };
+}
+
+/** Marks for the ticked points, each part capped at its marks (as dp_ticked_marks). */
+// eslint-disable-next-line @typescript-eslint/no-explicit-any -- a questions row
+function ticked(row: any, picks: Record<string, number[]>): number {
+  const cap = new Map(toQuestion(row).parts.map((p) => [p.label, p.marks]));
+  return toMarkscheme(row).parts.reduce((sum, p) => {
+    const got = [...new Set(picks[p.label] ?? [])].reduce((n, i) => n + (p.markPoints[i]?.marks ?? 0), 0);
+    return sum + Math.min(got, cap.get(p.label) ?? got);
+  }, 0);
+}
+
+/** The question, their answer and (unless locked) the markscheme, as Bro reads it. */
+// eslint-disable-next-line @typescript-eslint/no-explicit-any -- a questions row, as toQuestion takes it
+function questionBlock(row: any, answer: ReturnType<typeof toAnswer>, where: string, locked: boolean): string {
+  const q = toQuestion(row);
   const subject = subjectById(q.subjectId as SubjectId)?.shortName ?? q.subjectId;
   const sub = findSubtopic(q.subjectId as SubjectId, q.subtopicId);
 
   const lines: string[] = [];
   lines.push(
-    `The student has this question open (${finished ? "set finished, reviewing it" : "set in progress"}): ${subject}, ${q.paper}, ${q.totalMarks} marks, ${
+    `The student has this question open (${where}): ${subject}, ${q.paper}, ${q.totalMarks} marks, ${
       q.calculator ? "calculator allowed" : "no calculator"
     }, subtopic ${q.subtopicId}${sub ? ` ${sub.shortName}` : ""}, ${q.type === "mcq" ? "multiple choice" : q.type === "extended" ? "essay" : "written"}.`,
   );
@@ -72,7 +132,7 @@ export async function loadQuestionForBro(userId: string, ref: QuestionRef): Prom
     lines.push(
       "MARKSCHEME: locked. This is a timed set or an essay that isn't finished yet, so the markscheme only unlocks when they finish. Don't give or work out the answer: hints about the method only.",
     );
-    return { block: lines.join("\n"), setTitle };
+    return lines.join("\n");
   }
 
   const ms = toMarkscheme(row);
@@ -89,5 +149,5 @@ export async function loadQuestionForBro(userId: string, ref: QuestionRef): Prom
   if (ms.criteria) for (const c of ms.criteria) lines.push(`Criterion ${clip(JSON.stringify(c), 800)}`);
   if (ms.feedbackPoints?.length) lines.push(`A strong answer includes: ${ms.feedbackPoints.map((f) => clip(f, 300)).join("; ")}`);
   if (ms.workedSolutionMd) lines.push(`WORKED SOLUTION: ${clip(ms.workedSolutionMd, 4000)}`);
-  return { block: lines.join("\n"), setTitle };
+  return lines.join("\n");
 }
