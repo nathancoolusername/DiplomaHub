@@ -3,14 +3,14 @@
 import Link from "next/link";
 import { useSyncExternalStore } from "react";
 import { Sparkles } from "lucide-react";
-import { wrappedYear } from "@/lib/wrapped";
+import { WRAPPED_ON, wrappedYear } from "@/lib/wrapped";
 
 const noop = () => () => {};
 
 /** Home: from 1 December to 15 January, the year's Wrapped is waiting. Worked out in the browser (the student's date). */
 export function WrappedHomeCard() {
   const when = useSyncExternalStore(noop, () => new Date().getMonth() * 100 + new Date().getDate(), () => null);
-  if (when === null || !(when >= 1101 || when <= 15)) return null;
+  if (!WRAPPED_ON || when === null || !(when >= 1101 || when <= 15)) return null;
   const y = wrappedYear();
   return (
     <Link

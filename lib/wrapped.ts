@@ -124,6 +124,13 @@ export type StoryCard = {
 const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
 
 /** Wrapped comes out on 1 December: from then it's this year's, until then last year's. */
+/**
+ * Wrapped is off: DiplomaHub is too young for a year in review (decided
+ * 18 December 2026). Off hides the Home card and the homepage section, and
+ * /wrapped answers 404. Turn it back on for a December with a full year behind it.
+ */
+export const WRAPPED_ON = false;
+
 export function wrappedYear(now = new Date()): number {
   return now.getMonth() === 11 ? now.getFullYear() : now.getFullYear() - 1;
 }

@@ -36,8 +36,8 @@ export default async function RoomsPage() {
     <div className="paper-desk min-h-full px-md py-14 md:py-16">
       <div className={`${wrap} grid items-start gap-xl lg:grid-cols-[1.15fr_1fr] lg:gap-x-[4rem]`}>
         <header className="flex flex-col gap-md">
-          <h1 className={pageTitle}>Practise round one table.</h1>
-          <p className={pageLede}>Open a room, send the code, and do it together: practice, marking each other, or a game. 2 to 20 people.</p>
+          <h1 className={pageTitle}>Practise and play round one table.</h1>
+          <p className={pageLede}>Open a room, send the code or put it on the board, and do it together: practice, marking each other, or a game. 2 to 20 people, so a whole class fits.</p>
         </header>
         <div className="flex flex-col gap-md lg:col-start-2 lg:row-span-2 lg:row-start-1">
           <RoomStart canOpen={signedIn} />
@@ -62,6 +62,12 @@ export default async function RoomsPage() {
             ))}
           </ul>
           <p className="max-w-[36rem] text-body-md text-on-surface-variant">The host picks what&apos;s next, as often as you like. Practice answers go into your own practice, so you can redo the ones you missed.</p>
+          <section className="max-w-[36rem] rounded-lg border-l-2 border-primary bg-surface-container-lowest px-md py-sm" aria-labelledby="in-class">
+            <h2 id="in-class" className="text-body-md font-semibold text-on-surface">In class</h2>
+            <p className="text-body-md text-on-surface-variant">
+              Open a room on the classroom computer and press <strong className="font-semibold text-on-surface">Show on the board</strong>. Everyone joins on their phone with the code, no account needed. A swap and mark question takes 5 to 10 minutes, so 5 of them fill most lessons.
+            </p>
+          </section>
         </div>
       </div>
     </div>

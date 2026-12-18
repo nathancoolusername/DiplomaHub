@@ -7,7 +7,7 @@ import type { RoomActions as DeadlineActions } from "@/lib/deadline/types";
 
 export const MAX_PEOPLE = 20;
 export const COUNTS = [5, 10, 15] as const;
-export const SWAP_COUNTS = [1, 2, 3] as const;
+export const SWAP_COUNTS = [3, 5, 10, 15] as const;
 /** The server keeps answers open this long past the clock (the network takes a moment). */
 export const GRACE_MS = 1000;
 /** Written answers and marking get a little longer: what's still being typed is sent at the bell. */

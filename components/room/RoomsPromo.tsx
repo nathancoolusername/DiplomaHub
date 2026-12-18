@@ -56,7 +56,7 @@ export function RoomsHero({ rooms = [], canOpen }: { rooms?: OpenRoom[]; canOpen
       <div className="flex min-w-0 flex-col gap-md">
         <div className="flex flex-col gap-xs">
           <h2 id="rooms-hero" className={h3}><Link href="/room" className="hover:text-primary">Rooms: do it with friends, live</Link></h2>
-          <p className="max-w-[46ch] text-body-md text-on-surface-variant">2 to 20 people round one table. Same questions, same time. Mark each other&apos;s answers, race through flags, or play Deadline.</p>
+          <p className="max-w-[46ch] text-body-md text-on-surface-variant">2 to 20 people round one table, so a whole class fits. Same questions, same time. Mark each other&apos;s answers, race through flags, or play Deadline.</p>
         </div>
         <OpenRooms rooms={rooms} />
         <RoomStart canOpen={canOpen} bare />
