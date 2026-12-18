@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Check, Copy, Flag, LayoutGrid, ListChecks, Play, Repeat2, Timer, type LucideIcon } from "lucide-react";
+import { createPortal } from "react-dom";
+import { Check, Copy, Flag, LayoutGrid, ListChecks, MonitorUp, Play, Repeat2, Timer, X, type LucideIcon } from "lucide-react";
 import { subjectById } from "@/lib/catalog";
 import { COUNTS, MAX_PEOPLE, SWAP_COUNTS, type Kind, type Menu, type RoomActions, type RoomState, type Setup } from "@/lib/room/types";
 import { press, pressQuiet, sm } from "@/components/design/kit";
@@ -34,6 +35,7 @@ export function LobbySheet({ state, actions, setup, setSetup, mySubjects }: {
 
 function Invite({ code, people }: { code: string; people: number }) {
   const [copied, setCopied] = useState(false);
+  const [board, setBoard] = useState<string | null>(null);
   async function share() {
     const url = `${window.location.origin}/room/${code}`;
     try {
@@ -52,12 +54,42 @@ function Invite({ code, people }: { code: string; people: number }) {
         <p className="font-mono text-[2.5rem] font-black leading-none tracking-[0.18em] text-on-surface select-all">{code}</p>
       </div>
       <div className="flex flex-col items-end gap-xs">
-        <button type="button" onClick={share} className={`${pressQuiet} ${sm} cursor-pointer`}>
-          {copied ? <Check size={14} aria-hidden="true" /> : <Copy size={14} aria-hidden="true" />}{copied ? "Link copied" : "Invite people"}
-        </button>
+        <div className="flex flex-wrap justify-end gap-xs">
+          {/* For a class: the code big enough to read from the back of the room. Not on phones. */}
+          <button type="button" onClick={() => setBoard(window.location.host.replace(/^www\./, ""))} className={`${pressQuiet} ${sm} cursor-pointer max-md:hidden`}>
+            <MonitorUp size={14} aria-hidden="true" />Show on the board
+          </button>
+          <button type="button" onClick={share} className={`${pressQuiet} ${sm} cursor-pointer`}>
+            {copied ? <Check size={14} aria-hidden="true" /> : <Copy size={14} aria-hidden="true" />}{copied ? "Link copied" : "Invite people"}
+          </button>
+        </div>
         <p className="text-label-md tabular-nums text-on-surface-variant">{people} of {MAX_PEOPLE} here</p>
       </div>
+      {board && <BoardCode code={code} host={board} people={people} onClose={() => setBoard(null)} />}
     </div>
+  );
+}
+
+/** The room code full screen, for a projector: where to go, the code, who's in. Escape or a click closes it. */
+function BoardCode({ code, host, people, onClose }: { code: string; host: string; people: number; onClose: () => void }) {
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [onClose]);
+  return createPortal(
+    <div role="dialog" aria-modal="true" aria-label={`Room code ${code}`} onClick={onClose}
+      className="fixed inset-0 z-[200] flex cursor-pointer flex-col items-center justify-center gap-[4vh] bg-surface-container-lowest px-lg text-center">
+      <button type="button" autoFocus onClick={onClose} aria-label="Close" className="absolute right-lg top-lg rounded-full p-sm text-on-surface-variant hover:bg-surface-container cursor-pointer"><X size={28} /></button>
+      <p className="text-[clamp(1.5rem,3.2vw,3rem)] font-semibold text-on-surface-variant">
+        Go to <span className="text-on-surface">{host}/room</span> and type
+      </p>
+      <p className="font-mono text-[clamp(6rem,22vw,20rem)] font-black leading-none tracking-[0.12em] text-on-surface">{code}</p>
+      <p className="text-[clamp(1.25rem,2.4vw,2.25rem)] tabular-nums text-on-surface-variant">
+        {people} of {MAX_PEOPLE} here · no account needed
+      </p>
+    </div>,
+    document.body,
   );
 }
 
@@ -95,7 +127,7 @@ function HostSetup({ actions, setup, setSetup, people, mySubjects }: { actions: 
   const now = KINDS.find((k) => k.kind === (questions ? "practice" : kind))!;
   const swap = kind === "swap";
   const level = setup.level ?? "SL";
-  const count = setup.count ?? 10, swapCount = setup.swapCount ?? 2;
+  const count = setup.count ?? 10, swapCount = setup.swapCount ?? 3;
   const canHard = !!subject?.topics.some((t) => t.hl_hard !== undefined);
   const hard = canHard && !!setup.hard;
   const rows = subject ? topicRows(subject, level, hard) : [];

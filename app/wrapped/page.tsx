@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
-import { redirect } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { getCurrentUserId } from "@/app/lib/get-current-user";
-import { wrappedYear } from "@/lib/wrapped";
+import { WRAPPED_ON, wrappedYear } from "@/lib/wrapped";
 import { WrappedView } from "@/components/wrapped/WrappedView";
 
 export const metadata: Metadata = { title: "DiplomaHub Wrapped", robots: { index: false } };
@@ -10,6 +10,7 @@ export const metadata: Metadata = { title: "DiplomaHub Wrapped", robots: { index
 // Other years open with ?year=2026. The year is loaded in the browser, which
 // knows the student's time zone.
 export default async function WrappedPage({ searchParams }: { searchParams: Promise<{ year?: string }> }) {
+  if (!WRAPPED_ON) notFound();
   const { year } = await searchParams;
   const y = year && /^\d{4}$/.test(year) ? Number(year) : wrappedYear();
   if (!(await getCurrentUserId())) redirect(`/login?next=${encodeURIComponent(`/wrapped?year=${y}`)}`);

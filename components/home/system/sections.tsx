@@ -1,7 +1,7 @@
 import { type ReactNode } from "react";
 import { card, eyebrow, h2, press } from "@/components/design/kit";
 import Link from "next/link";
-import { CalendarDays, Crosshair, FileText, Flag, Library, Lightbulb, ListChecks, Sparkles, TrendingUp } from "lucide-react";
+import { CalendarDays, Crosshair, FileText, Flag, Library, Lightbulb, ListChecks, Sparkles, TrendingUp, Users } from "lucide-react";
 import { WaitlistForm } from "@/components/pro/WaitlistForm";
 import { PRO_COMING_SOON } from "@/lib/plans";
 import { LIST_PRICE, TIERS, campaignEndLabel, campaignOpen, currentTier, euros, nextTier, payOnceTotal, showJoined } from "@/lib/campaign";
@@ -94,6 +94,9 @@ export async function Hero({ freeReview = false }: { freeReview?: boolean }) {
             <Link href="/flags" prefetch={false} className={chip}>
               <Flag size={14} aria-hidden="true" /> Flags sprint
             </Link>
+            <a href="#home-rooms" className={`${chip} !text-primary`}>
+              <Users size={14} aria-hidden="true" /> Rooms, for your whole class
+            </a>
             {freeReview ? (
               <Link href="/review" className={`${chip} !text-primary`}>
                 <Sparkles size={14} aria-hidden="true" /> First IA review free
