@@ -2,7 +2,7 @@ import "server-only";
 
 import type Stripe from "stripe";
 import { createAdminClient } from "@/app/lib/supabase/admin";
-import { CAMPAIGN_ENDS_AT, campaignOpen, currentTier, monthsUntilExams, payOnceTotal, trialEndsAt, untilExamsEndsAt, type SignupPlan } from "@/lib/campaign";
+import { CAMPAIGN_ENDS_AT, addMonthsUtc as addMonths, campaignOpen, currentTier, monthsUntilExams, payOnceTotal, trialEndsAt, untilExamsEndsAt, type SignupPlan } from "@/lib/campaign";
 import { countActiveJoins } from "@/lib/data/supabase/campaign";
 import { stripe } from "./server";
 
@@ -21,14 +21,8 @@ import { stripe } from "./server";
 // month of Pro (renewFromInvoice).
 
 /** Pro runs a few days past each paid period, so a late renewal retry doesn't cut anyone off. */
-const GRACE_DAYS = 3;
+export const GRACE_DAYS = 3;
 const DAY = 86_400_000;
-
-function addMonths(iso: string, n: number): Date {
-  const d = new Date(iso);
-  d.setUTCMonth(d.getUTCMonth() + n);
-  return d;
-}
 
 /**
  * The campaign's final monthly price in cents. The first real run (after the
@@ -66,7 +60,7 @@ type SignupRow = {
 async function monthsFor(examSessionId: string | null): Promise<number | null> {
   if (!examSessionId) return null;
   const { data } = await createAdminClient().from("exam_sessions").select("first_exam_date").eq("id", examSessionId).maybeSingle();
-  return data ? monthsUntilExams(data.first_exam_date as string) : null;
+  return data ? monthsUntilExams(data.first_exam_date as string, CAMPAIGN_ENDS_AT) : null;
 }
 
 export type ChargeOutcome = "paid" | "action_needed" | "processing" | "skipped" | "error";
@@ -124,7 +118,7 @@ export async function chargeSignup(row: SignupRow, priceCents: number): Promise<
 }
 
 /** The monthly price at `cents`, made once (lookup key) and reused. */
-async function monthlyPrice(cents: number): Promise<string> {
+export async function monthlyPrice(cents: number): Promise<string> {
   const lookup = `diplomapro_monthly_${cents}`;
   const found = await stripe().prices.list({ lookup_keys: [lookup], limit: 1 });
   if (found.data[0]) return found.data[0].id;
@@ -171,7 +165,7 @@ export async function fulfilPayment(intentOrId: string | Stripe.PaymentIntent): 
   }
 
   const expires =
-    plan === "until_exams" ? untilExamsEndsAt(months) : new Date(addMonths(CAMPAIGN_ENDS_AT, 1).getTime() + GRACE_DAYS * DAY).toISOString();
+    plan === "until_exams" ? untilExamsEndsAt(months, CAMPAIGN_ENDS_AT) : new Date(addMonths(CAMPAIGN_ENDS_AT, 1).getTime() + GRACE_DAYS * DAY).toISOString();
   // stripe_ref is unique: a second run inserts nothing.
   const { error } = await admin
     .from("entitlements")

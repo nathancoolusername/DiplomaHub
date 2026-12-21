@@ -14,7 +14,7 @@ import { MypInterestCard } from "@/components/hub/MypInterestCard";
 import { PpDeadlineCard } from "./PpDeadlineCard";
 import { AskParentButton } from "@/components/pro/AskParentButton";
 import { PRO_COMING_SOON } from "@/lib/plans";
-import { campaignEndLabel, campaignOpen, currentTier, euros } from "@/lib/campaign";
+import { euros, freeUntilLabel, joinPrice } from "@/lib/campaign";
 import { getCampaignJoined } from "@/lib/data/supabase/campaign";
 import { parentPayUrl } from "@/lib/stripe/parent-link";
 
@@ -45,9 +45,9 @@ export async function MypHome() {
   ]);
   // While sign-up is open: the student's "pay for me" link for a parent (lib/stripe/parent-link.ts).
   let parent: MypHomeData["parent"] = null;
-  if (!viewer.isPro && !PRO_COMING_SOON && campaignOpen()) {
+  if (!viewer.isPro && !PRO_COMING_SOON) {
     const [payUrl, joined] = await Promise.all([parentPayUrl(viewer.id).catch(() => null), getCampaignJoined().catch(() => 0)]);
-    if (payUrl) parent = { payUrl, price: euros(currentTier(joined).price), endDate: campaignEndLabel };
+    if (payUrl) parent = { payUrl, price: euros(joinPrice(joined)), endDate: freeUntilLabel() };
   }
   return (
     <MypHomeView
@@ -70,7 +70,7 @@ export type MypHomeData = {
   resources: Resource[];
   perSubject: Record<string, number>;
   /** Not Pro, sign-up open: the link a parent pays through. */
-  parent?: { payUrl: string; price: string; endDate: string } | null;
+  parent?: { payUrl: string; price: string; endDate: string | null } | null;
 };
 
 /** The page itself, from its data (/dev/myp feeds it samples). */
@@ -153,7 +153,7 @@ export function MypHomeView({ firstName, isPro, deadline, interest, resources, p
             <h3 className={h3}>DiplomaPro, with a parent</h3>
             <p className="text-body-md text-on-surface-variant">
               The whole package now (Bro on every page, your weeks planned, coursework feedback), and these reviews the day they open. For MYP students a parent
-              pays: send them your link{parent ? `. Free until ${parent.endDate}` : ""}.
+              pays: send them your link{parent ? (parent.endDate ? `. Free until ${parent.endDate}` : `. ${parent.price} a month, cancel any time`) : ""}.
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-md shrink-0">

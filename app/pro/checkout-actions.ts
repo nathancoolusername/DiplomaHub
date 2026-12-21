@@ -6,18 +6,22 @@ import { REF_COOKIE, cleanRef } from "@/lib/ref";
 import { INVITE_COOKIE } from "@/lib/review/free";
 import { ambassadorForCode, parseAmbassadorCode } from "@/lib/ambassadors";
 import { checkRateLimit } from "@/app/lib/ratelimit";
-import { campaignOpen, monthsUntilExams, type SignupPlan } from "@/lib/campaign";
+import { CAMPAIGN_ENDS_AT, campaignOpen, monthsUntilExams, type SignupPlan } from "@/lib/campaign";
 import { PRO_COMING_SOON } from "@/lib/plans";
 import { getProStatus } from "@/lib/data";
 import { getExamSessions } from "@/lib/data/supabase/viewer";
 import { stripe, stripeConfigured } from "@/lib/stripe/server";
 import { fulfilSetup, hasSignedUp, stripeCustomerFor } from "@/lib/stripe/signup";
+import { finishJoin, startJoinPayment } from "@/lib/stripe/join";
 
 // /pro/join (components/pro/JoinCheckout.tsx). The form collects the card or
 // wallet first; on "Start free" the page calls startSetupAction for a
 // SetupIntent, confirms it with Stripe, then finishSetupAction records it.
 // The consent text on the page is the student's agreement to the automatic
 // charge when the campaign ends (decided 2026-11-29), so keep them in step.
+//
+// After the campaign the same form pays today instead: startPaymentAction for
+// a PaymentIntent, then finishPaymentAction (lib/stripe/join.ts).
 
 export type StartSetupResult = { ok: true; clientSecret: string } | { ok: false; error: string };
 
@@ -25,7 +29,8 @@ export async function startSetupAction(input: { plan: SignupPlan; examSessionId:
   const user = await getCurrentUser();
   if (!user || user.is_anonymous) return { ok: false, error: "Sign in to join DiplomaPro." };
   if (PRO_COMING_SOON) return { ok: false, error: "DiplomaPro isn't open yet." };
-  if (!campaignOpen()) return { ok: false, error: "The launch campaign has ended." };
+  // The page was left open past the campaign's end: what it promises (free until…) no longer holds.
+  if (!campaignOpen()) return { ok: false, error: "The launch offer has just ended. Reload the page to see today's price." };
   if (!stripeConfigured()) return { ok: false, error: "Payments aren't set up yet." };
   if (input.plan !== "monthly" && input.plan !== "until_exams") return { ok: false, error: "Pick a plan." };
 
@@ -36,7 +41,7 @@ export async function startSetupAction(input: { plan: SignupPlan; examSessionId:
     let examSessionId: string | null = null;
     if (input.plan === "until_exams") {
       const session = (await getExamSessions()).find((s) => s.id === input.examSessionId);
-      if (!session || monthsUntilExams(session.firstExamDate) === null) return { ok: false, error: "Pick an exam session that's still ahead." };
+      if (!session || monthsUntilExams(session.firstExamDate, CAMPAIGN_ENDS_AT) === null) return { ok: false, error: "Pick an exam session that's still ahead." };
       examSessionId = session.id;
     }
     if (await hasSignedUp(user.id)) return { ok: false, error: "You've already joined. Reload the page to see your plan." };
@@ -70,6 +75,62 @@ export async function startSetupAction(input: { plan: SignupPlan; examSessionId:
   } catch (e) {
     console.error("startSetupAction", e);
     return { ok: false, error: "Couldn't start just now. Try again in a moment." };
+  }
+}
+
+/** Joining after the campaign: the payment for the form to confirm. `amountCents` is the price the page showed; any other is refused. */
+export async function startPaymentAction(input: { plan: SignupPlan; examSessionId: string | null; amountCents: number }): Promise<StartSetupResult> {
+  const user = await getCurrentUser();
+  if (!user || user.is_anonymous) return { ok: false, error: "Sign in to join DiplomaPro." };
+  if (PRO_COMING_SOON) return { ok: false, error: "DiplomaPro isn't open yet." };
+  if (campaignOpen()) return { ok: false, error: "Joining is still free right now. Reload the page." };
+  if (!stripeConfigured()) return { ok: false, error: "Payments aren't set up yet." };
+  if (input.plan !== "monthly" && input.plan !== "until_exams") return { ok: false, error: "Pick a plan." };
+
+  const limited = await checkRateLimit("write", `pro-signup:${user.id}`);
+  if (!limited.allowed) return { ok: false, error: limited.error };
+
+  try {
+    const session = input.plan === "until_exams" ? ((await getExamSessions()).find((s) => s.id === input.examSessionId) ?? null) : null;
+    if (input.plan === "until_exams" && !session) return { ok: false, error: "Pick an exam session that's still ahead." };
+    if (await hasSignedUp(user.id)) return { ok: false, error: "You've already joined. Reload the page to see your plan." };
+    const pro = await getProStatus();
+    if (pro.isPro && pro.plan !== "trial") return { ok: false, error: "You already have DiplomaPro." };
+
+    const jar = await cookies();
+    const ambCode = parseAmbassadorCode(jar.get(INVITE_COOKIE)?.value);
+    const ambassador = ambCode ? await ambassadorForCode(ambCode) : null;
+    const r = await startJoinPayment({
+      userId: user.id,
+      customer: await stripeCustomerFor(user.id, user.email ?? null),
+      email: user.email ?? null,
+      plan: input.plan,
+      session,
+      expectedCents: input.amountCents,
+      meta: { ref: cleanRef(jar.get(REF_COOKIE)?.value), amb: ambassador && ambassador.userId !== user.id ? ambCode : null },
+    });
+    return r.ok ? r : { ok: false, error: JOIN_ERRORS[r.reason] };
+  } catch (e) {
+    console.error("startPaymentAction", e);
+    return { ok: false, error: "Couldn't start just now, and nothing was charged. Try again in a moment." };
+  }
+}
+
+const JOIN_ERRORS = {
+  already_paid: "You've already paid, and DiplomaPro is on. Reload the page.",
+  processing: "Your last payment is still going through. DiplomaPro switches on as soon as it arrives.",
+  changed: "The price on this page is out of date. Reload it to see today's.",
+} as const;
+
+/** After confirmPayment in the page. The webhook does the same, so a failure here still ends well. */
+export async function finishPaymentAction(paymentIntentId: string): Promise<{ ok: boolean }> {
+  const user = await getCurrentUser();
+  if (!user) return { ok: false };
+  try {
+    return { ok: (await finishJoin(paymentIntentId, user.id)) === "joined" };
+  } catch (e) {
+    console.error("finishPaymentAction", e);
+    return { ok: false };
   }
 }
 

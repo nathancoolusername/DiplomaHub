@@ -10,7 +10,7 @@ import { card, kicker, md, press, pressQuiet } from "@/components/design/kit";
  * okay with it?) with sending them the link as the main button; the card form
  * only opens once they say a parent is there with their card.
  */
-export function MypParentGate({ payUrl, endDate, price, children }: { payUrl: string; endDate: string; price: string; children: ReactNode }) {
+export function MypParentGate({ payUrl, endDate, price, children }: { payUrl: string; endDate: string | null; price: string; children: ReactNode }) {
   const [withParent, setWithParent] = useState(false);
 
   if (withParent) {
@@ -43,7 +43,8 @@ export function MypParentGate({ payUrl, endDate, price, children }: { payUrl: st
         </button>
       </div>
       <p className="text-label-md text-on-surface-variant">
-        Not sure yet? Ask them first. It&apos;s free until {endDate}, and nothing is charged if it&apos;s cancelled before then.
+        Not sure yet? Ask them first.{" "}
+        {endDate ? `It's free until ${endDate}, and nothing is charged if it's cancelled before then.` : `It's ${price} a month, and it can be cancelled any time.`}
       </p>
     </section>
   );

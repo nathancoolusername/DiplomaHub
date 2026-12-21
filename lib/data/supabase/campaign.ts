@@ -2,7 +2,7 @@ import "server-only";
 
 import { createAdminClient } from "@/app/lib/supabase/admin";
 import { PRO_COMING_SOON } from "@/lib/plans";
-import { monthsUntilExams } from "@/lib/campaign";
+import { billingStart, monthsUntilExams } from "@/lib/campaign";
 
 /**
  * How many students have joined the launch campaign.
@@ -49,7 +49,7 @@ export async function getNextPayOnceSession(): Promise<{ label: string; months: 
   const { data, error } = await createAdminClient().from("exam_sessions").select("label, first_exam_date").order("first_exam_date");
   if (error) throw new Error(error.message);
   for (const s of data ?? []) {
-    const months = monthsUntilExams(s.first_exam_date);
+    const months = monthsUntilExams(s.first_exam_date, billingStart());
     if (months !== null) return { label: s.label, months };
   }
   return null;

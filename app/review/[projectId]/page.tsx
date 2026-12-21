@@ -6,7 +6,7 @@ import { getDraftFileUrl, getReviewAllowance, getReviewProject, getReviewProject
 import { getUserSubjects } from "@/lib/data";
 import { canUseFree, getInviteUrl } from "@/lib/review/free";
 import { FreeReviewNext, type ProOffer } from "@/components/review/FreeReviewNext";
-import { campaignEndLabel, campaignOpen, currentTier, euros } from "@/lib/campaign";
+import { euros, freeUntilLabel, joinPrice } from "@/lib/campaign";
 import { PRO_COMING_SOON, REVIEW_CAPS } from "@/lib/plans";
 import { getCampaignJoined } from "@/lib/data/supabase/campaign";
 import { parentPayUrl } from "@/lib/stripe/parent-link";
@@ -48,7 +48,7 @@ export default async function ReviewProjectPage({ params, searchParams }: { para
   const ctx = await reviewContext(uid, project.subjectId, project.level);
   const view = criteriaView(project.kind, project.subjectId, ctx);
   if (!view) notFound();
-  const offer = showNext && !PRO_COMING_SOON && campaignOpen() ? await proOffer(uid, project.drafts, view.criteria).catch(() => null) : null;
+  const offer = showNext && !PRO_COMING_SOON ? await proOffer(uid, project.drafts, view.criteria).catch(() => null) : null;
   const subjectName = project.subjectId ? (subjectById(project.subjectId as Parameters<typeof subjectById>[0])?.name ?? null) : null;
 
   return (
@@ -60,7 +60,7 @@ export default async function ReviewProjectPage({ params, searchParams }: { para
           href="#pro-offer"
           className="mb-md rounded-lg bg-primary-fixed text-on-primary-fixed px-lg py-sm flex flex-wrap items-center justify-between gap-sm hover:opacity-95 print:hidden"
         >
-          <span className="font-semibold">Fix it, upload the redraft, see your marks move: DiplomaPro is free until {offer.endDate}</span>
+          <span className="font-semibold">Fix it, upload the redraft, see your marks move{offer.endDate ? `: DiplomaPro is free until ${offer.endDate}` : " with DiplomaPro"}</span>
           <span className="text-label-md font-bold">See how ↓</span>
         </a>
       )}
@@ -98,8 +98,8 @@ async function proOffer(
   const high = marked.reduce((n, c) => n + c.mark_high, 0);
   const max = marked.reduce((n, c) => n + maxOf.get(c.id)!, 0);
   return {
-    endDate: campaignEndLabel,
-    price: euros(currentTier(joined).price),
+    endDate: freeUntilLabel(),
+    price: euros(joinPrice(joined)),
     reviewsPerMonth: REVIEW_CAPS.pro,
     mark: marked.length ? (low === high ? `${high}` : `${low}–${high}`) : null,
     max,

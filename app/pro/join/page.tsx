@@ -6,9 +6,10 @@ import { getCurrentUserId } from "@/app/lib/get-current-user";
 import { getProStatus } from "@/lib/data";
 import { getCampaignJoined } from "@/lib/data/supabase/campaign";
 import { hasSignedUp } from "@/lib/stripe/signup";
-import { type SignupPlan, TIERS, campaignEndLabel, campaignOpen, currentTier, euros, monthsUntilExams, nextTier, showJoined, untilExamsEndsAt } from "@/lib/campaign";
+import { type SignupPlan, LIST_PRICE, TIERS, campaignEndLabel, currentTier, euros, examOptions, freeUntilLabel, joinPrice, nextTier, showJoined } from "@/lib/campaign";
 import { DAILY_CAPS, PRO_COMING_SOON, REVIEW_CAPS } from "@/lib/plans";
-import { JoinCheckout, type ExamOption } from "@/components/pro/JoinCheckout";
+import { JoinCheckout } from "@/components/pro/JoinCheckout";
+import { joinHref } from "@/components/pro/landing/ProCta";
 import { ParentPitch } from "@/components/pro/ParentPitch";
 import { parentPayUrl } from "@/lib/stripe/parent-link";
 import { getExamSessions, getViewer } from "@/lib/data/supabase/viewer";
@@ -25,7 +26,7 @@ export const metadata: Metadata = {
 };
 
 // The checkout: what they get and when they pay on the left, Stripe's card
-// form on the right. Signed-out visitors log in first and come back here.
+// form on the right. Signed-out visitors sign up (or log in) first and come back here.
 
 const INCLUDED = [
   "DiplomaBro on every page: hints on the question in front of you, sets built for you, your weeks planned",
@@ -34,13 +35,13 @@ const INCLUDED = [
   "The Midnight theme and backgrounds",
 ];
 
-export default async function JoinProPage({ searchParams }: { searchParams: Promise<{ plan?: string }> }) {
-  const { plan: planParam } = await searchParams;
+export default async function JoinProPage({ searchParams }: { searchParams: Promise<{ plan?: string; session?: string; payment?: string }> }) {
+  const { plan: planParam, session: sessionParam, payment } = await searchParams;
   // From a plan card on /pro: open with that plan picked.
   const initialPlan: SignupPlan | undefined = planParam === "until_exams" || planParam === "monthly" ? planParam : undefined;
   const uid = await getCurrentUserId();
-  if (!uid) redirect(`/login?next=${encodeURIComponent(initialPlan ? `/pro/join?plan=${initialPlan}` : "/pro/join")}`);
-  if (PRO_COMING_SOON || !campaignOpen()) redirect("/pro");
+  if (!uid) redirect(joinHref(false, initialPlan, sessionParam));
+  if (PRO_COMING_SOON) redirect("/pro");
   const [status, signedUp, joined, allSessions, viewer, user, payUrl, profile] = await Promise.all([
     getProStatus().catch(() => null),
     hasSignedUp(uid).catch(() => false),
@@ -56,17 +57,16 @@ export default async function JoinProPage({ searchParams }: { searchParams: Prom
   // A referral or code trial can still join; paid (or unlimited) Pro can't.
   if ((status?.isPro && status.plan !== "trial") || signedUp) redirect("/pro");
 
+  // Null after the launch campaign: they pay the normal price, today.
+  const endDate = freeUntilLabel();
+  const price = joinPrice(joined);
   const tier = currentTier(joined);
   const next = nextTier(joined);
   const sorted = [...TIERS].sort((a, b) => a.at - b.at);
   // Sessions an until-your-exams payment can cover (exams after the first payment).
-  const sessions: ExamOption[] = allSessions.flatMap((x) => {
-    const months = monthsUntilExams(x.firstExamDate);
-    if (months === null) return [];
-    const endsLabel = new Date(untilExamsEndsAt(months)).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "Europe/Dublin" });
-    return [{ id: x.id, label: x.label, months, endsLabel }];
-  });
-  const mySessionId = sessions.some((x) => x.id === viewer?.examSessionId) ? viewer!.examSessionId : null;
+  const sessions = examOptions(allSessions);
+  // The one picked on /pro, else their own.
+  const mySessionId = sessions.find((x) => x.id === sessionParam)?.id ?? sessions.find((x) => x.id === viewer?.examSessionId)?.id ?? null;
 
   // Ambassador code: hidden once an ambassador already brought this student in.
   const thanked = await hasAmbassador(uid).catch(() => true);
@@ -82,12 +82,18 @@ export default async function JoinProPage({ searchParams }: { searchParams: Prom
         <h1 className="sr-only">Join DiplomaPro</h1>
       </div>
 
+      {payment === "failed" && (
+        <p role="alert" className="rounded-lg bg-error-container text-on-error-container px-lg py-md text-body-md">
+          That payment didn&apos;t go through, and nothing was charged. Try again, or pick another way to pay.
+        </p>
+      )}
+
       {isMyp && payUrl ? (
-        <MypParentGate payUrl={payUrl} endDate={campaignEndLabel} price={euros(tier.price)}>
-          <JoinCheckout price={tier.price} endDate={campaignEndLabel} sessions={sessions} mySessionId={mySessionId} email={user?.email ?? null} initialPlan={initialPlan} />
+        <MypParentGate payUrl={payUrl} endDate={endDate} price={euros(price)}>
+          <JoinCheckout price={price} endDate={endDate} sessions={sessions} mySessionId={mySessionId} email={user?.email ?? null} initialPlan={initialPlan} />
         </MypParentGate>
       ) : (
-        <JoinCheckout price={tier.price} endDate={campaignEndLabel} sessions={sessions} mySessionId={mySessionId} email={user?.email ?? null} initialPlan={initialPlan} />
+        <JoinCheckout price={price} endDate={endDate} sessions={sessions} mySessionId={mySessionId} email={user?.email ?? null} initialPlan={initialPlan} />
       )}
       {!thanked && <AmbassadorCodeBox applied={ambassador && ambassador.userId !== uid ? ambassador.displayName : null} />}
       {payUrl && !isMyp && (
@@ -96,7 +102,8 @@ export default async function JoinProPage({ searchParams }: { searchParams: Prom
         </a>
       )}
 
-      <div className="grid gap-md md:grid-cols-3">
+      <div className={`grid gap-md ${endDate ? "md:grid-cols-3" : "md:grid-cols-2"}`}>
+        {endDate && (
         <section className="rounded-3xl bg-surface-container-lowest border border-outline-variant p-lg flex flex-col gap-md" aria-labelledby="tiers-heading">
           <h2 id="tiers-heading" className="font-semibold text-on-surface">The launch price</h2>
           <ol className="grid grid-cols-2 gap-xs">
@@ -125,14 +132,23 @@ export default async function JoinProPage({ searchParams }: { searchParams: Prom
             </span>
           </p>
         </section>
+        )}
 
         <section className="rounded-3xl bg-surface-container-lowest border border-outline-variant p-lg flex flex-col gap-md" aria-labelledby="when-heading">
           <h2 id="when-heading" className="font-semibold text-on-surface">What happens when</h2>
+          {endDate ? (
           <ol className="flex flex-col gap-md">
             <Step when="Today" text="DiplomaPro switches on. Nothing is charged." />
             <Step when={campaignEndLabel} text="You're charged the final launch price. If your bank asks you to approve it, you have 3 days." />
             <Step when="After that" text="Monthly: the same price each month, cancel any time. Pay once: nothing more until your exams." />
           </ol>
+          ) : (
+          <ol className="flex flex-col gap-md">
+            <Step when="Today" text="You pay, and DiplomaPro switches on with full limits." />
+            <Step when="Each month" text={`Monthly: ${euros(LIST_PRICE)} on the same day. Pay once: nothing more, and it ends after your exams.`} />
+            <Step when="Whenever you like" text="Cancel from your plan page in two clicks. You keep Pro to the end of the month you've paid for." />
+          </ol>
+          )}
         </section>
 
         <section className="rounded-3xl bg-surface-container-lowest border border-outline-variant p-lg flex flex-col gap-md" aria-labelledby="included-heading">
@@ -146,16 +162,17 @@ export default async function JoinProPage({ searchParams }: { searchParams: Prom
             ))}
           </ul>
           <p className="text-label-md text-on-surface-variant">
-            Until {campaignEndLabel}, limits are lower: {DAILY_CAPS.bro_message.trial} Bro messages a day and {REVIEW_CAPS.trial} coursework review. Full limits
-            start with your first payment.
+            {endDate
+              ? `Until ${endDate}, limits are lower: ${DAILY_CAPS.bro_message.trial} Bro messages a day and ${REVIEW_CAPS.trial} coursework review. Full limits start with your first payment.`
+              : `${DAILY_CAPS.bro_message.pro} Bro messages a day and ${REVIEW_CAPS.pro} coursework reviews a month, from today.`}
           </p>
         </section>
       </div>
 
       <ParentPitch
-        price={euros(tier.price)}
+        price={euros(price)}
         lowestPrice={euros(Math.min(...TIERS.map((t) => t.price)))}
-        endDate={campaignEndLabel}
+        endDate={endDate}
         reviewsPerMonth={REVIEW_CAPS.pro}
         checkoutOpen
         payUrl={payUrl}

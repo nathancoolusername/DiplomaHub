@@ -1,16 +1,17 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { BookOpenCheck, Brain, CalendarCheck, CalendarClock, Camera, Check, FileText, Lightbulb, ListChecks, Mic, Minus, MoonStar, Play, Repeat, ScrollText, Target, TrendingUp } from "lucide-react";
+import { BookOpenCheck, Brain, CalendarClock, Check, FileText, ListChecks, Minus, MoonStar, ScrollText, TrendingUp } from "lucide-react";
 import { DiplomaBroMark } from "@/components/shared/bro/DiplomaBroIcon";
-import { BroAvatar } from "@/components/shared/BroAvatar";
 import { WaitlistForm } from "@/components/pro/WaitlistForm";
 import { ParentPitch } from "@/components/pro/ParentPitch";
 import { parentPayUrl } from "@/lib/stripe/parent-link";
-import { TIERS, campaignEndLabel, campaignOpen, currentTier, euros, monthsUntilExams, payOnceTotal, trialEndsAt, untilExamsEndsAt } from "@/lib/campaign";
+import { CAMPAIGN_ENDS_AT, TIERS, campaignEndLabel, campaignOpen, currentTier, euros, examOptions, freeUntilLabel, joinPrice, monthsUntilExams, payOnceTotal, trialEndsAt } from "@/lib/campaign";
 import { describePaymentMethod, fulfilSetup, getSignup, hasSignedUp } from "@/lib/stripe/signup";
 import { fulfilPayment } from "@/lib/stripe/charge";
+import { finishJoin, paidUntil } from "@/lib/stripe/join";
 import { stripe } from "@/lib/stripe/server";
+import { PaymentOnItsWay } from "@/components/pro/JoinCheckout";
 import { PlanSummary } from "@/components/pro/PlanSummary";
 import { ApprovePayment } from "@/components/pro/ApprovePayment";
 import { ManagePlan } from "@/components/pro/ManagePlan";
@@ -19,7 +20,7 @@ import type { PlanSummaryProps } from "@/components/pro/PlanSummary";
 import { getUpcomingPro, type UpcomingPro } from "@/lib/data/supabase/pro";
 import { DAILY_CAPS, PRO_COMING_SOON, REVIEW_CAPS } from "@/lib/plans";
 import { REVIEWS_PER_MONTH } from "@/lib/review/labels";
-import { getCurrentUserId } from "@/app/lib/get-current-user";
+import { getCurrentUserId, getCurrentUserProfile } from "@/app/lib/get-current-user";
 import { getBroConversations, getProStatus, onProWaitlist } from "@/lib/data";
 import { getTodayUsage } from "@/lib/data/supabase/usage";
 import { getReviewAllowance, getReviewProjects } from "@/lib/data/supabase/reviews";
@@ -30,7 +31,7 @@ import { MyReviewsCard } from "@/components/review/MyReviewsCard";
 import { LaunchCounter } from "@/components/pro/LaunchCounter";
 import { getCampaignJoined } from "@/lib/data/supabase/campaign";
 import { ProCta, joinHref } from "@/components/pro/landing/ProCta";
-import { PlanCards, type PlanSession } from "@/components/pro/landing/PlanCards";
+import { PlanCards } from "@/components/pro/landing/PlanCards";
 import { Testimonials } from "@/components/pro/landing/Testimonials";
 import { ProFaq } from "@/components/pro/landing/ProFaq";
 import { StickyCta } from "@/components/pro/landing/StickyCta";
@@ -38,7 +39,7 @@ import { MidnightShowcase } from "@/components/pro/landing/MidnightShowcase";
 import { AccuracyProof } from "@/components/pro/landing/AccuracyProof";
 import { eyebrow as eyebrowCls, h1, h2, lede, press, wrap } from "@/components/design/kit";
 import { PenCircle } from "@/components/home/marked/PenCircle";
-import { hand } from "@/components/home/marked/pen";
+import { PlanDemo, QuestionDemo } from "@/components/pro/landing/BroDemos";
 import { ReviewExcerpt } from "@/components/design/ReviewExcerpt";
 
 export const metadata: Metadata = {
@@ -51,140 +52,29 @@ export const metadata: Metadata = {
 // Students with DiplomaPro get the Pro hub (Bro, reviews, limits, plan; the
 // menu's "Pro" item). Everyone else gets this page: the form works out the
 // sign-in on the client. Everything under "Everything in Pro" is built;
-// "Coming next" is planned, not promised dates. Layout: outcome hero with one
-// button, outcomes, demos, testimonials, the two plans (each straight into
-// checkout), Free vs Pro, parents, FAQ, and the same button again at the end.
+// "Coming next" is planned, not promised dates. Layout (2026-12-21: show, don't
+// tell, and prices early): hero with one button, a real review to tap, quotes
+// drifting past, its accuracy, the plans, two Bro demos that loop, Midnight, everything in
+// Pro in one line each, Free vs Pro, parents, FAQ, and the button again.
 
 const READY = [
-  {
-    Icon: FileText,
-    title: "IA, EE and TOK reviews",
-    text: "Upload a draft and Bro marks it against the official IB criteria like a moderator would, with comments pinned to your pages and your marks tracked from draft to draft. 6 reviews a month.",
-  },
-  {
-    Icon: BookOpenCheck,
-    title: "Help on the question in front of you",
-    text: "Stuck mid-set? Bro sees the question, your working and its markscheme. Hints first, the full answer only when you ask, and a second, stronger model checks when it isn't sure.",
-  },
-  {
-    Icon: ListChecks,
-    title: "Practice built for you",
-    text: "“10 integration questions, exam level.” Bro builds a real set from the topics you name, or your weakest ones, ready to start, print as a PDF or share with a friend.",
-  },
-  {
-    Icon: CalendarClock,
-    title: "Your weeks, planned",
-    text: "Tell Bro your test dates and it puts study sessions on your Hub calendar, each one opening the right set. Whole mock timetables in one go.",
-  },
-  {
-    Icon: Brain,
-    title: "Remembers you",
-    text: "What you find hard, how you like to study, what's coming up. You can see, edit or delete everything Bro remembers.",
-  },
-  {
-    Icon: ScrollText,
-    title: "A brief that knows your week",
-    text: "Home and the Hub open with what to do first, written by Bro from your calendar, practice and results.",
-  },
-  {
-    Icon: TrendingUp,
-    title: "After every set",
-    text: "Talk your results through with Bro, schedule a redo of the questions you missed, and tell it your test grades to track them on Progress.",
-  },
+  { Icon: FileText, title: "6 coursework reviews a month", text: "Any mix of IA, EE and TOK drafts." },
+  { Icon: BookOpenCheck, title: "Help on any question", text: "Hints first, answers only if you ask." },
+  { Icon: ListChecks, title: "Practice built for you", text: "Name a topic, or let Bro pick your weakest." },
+  { Icon: CalendarClock, title: "Your weeks, planned", text: "Test dates become sessions on your Hub." },
+  { Icon: Brain, title: "Remembers you", text: "And you can edit or delete all of it." },
+  { Icon: ScrollText, title: "A daily brief", text: "What to do first, every time you open Home." },
+  { Icon: TrendingUp, title: "After every set", text: "Go over your mistakes and schedule a redo." },
+  { Icon: MoonStar, title: "Midnight and backgrounds", text: "The deep-navy theme, only in Pro." },
 ];
 
-const LATER = [
-  { Icon: Camera, title: "Grade work from a photo", text: "Photograph a paper and confirm the marks Bro proposes." },
-  { Icon: Mic, title: "Talk to Bro and practise orals", text: "Speak your questions, and run a practice oral with written feedback after." },
-];
-
-const MIDNIGHT = {
-  Icon: MoonStar,
-  title: "Midnight and backgrounds",
-  text: "The deep-navy Midnight theme, and the Dawn, Aurora and Dusk backgrounds, from the palette in the menu bar.",
-};
-
-/** The top of the page: what changes for the student, not what the features are. Facts only, no promised grades. */
-const OUTCOMES = [
-  { Icon: Target, title: "Know your IA mark before you hand it in", text: "A mark and the reasons for every criterion, plus the three changes worth the most marks." },
-  { Icon: Repeat, title: "Feedback on every draft, not just one", text: "Your teacher can comment once. Bro marks each redraft and tracks your marks as they climb." },
-  { Icon: Lightbulb, title: "Never stuck alone on a question", text: "Hints on the exact question you're on, straight from its markscheme, whenever you study." },
-  { Icon: CalendarCheck, title: "A test date becomes a plan", text: "One message and the sessions are on your calendar, each opening the right practice." },
-];
-
-const bubble = "rounded-lg px-md py-sm text-body-md max-w-[85%]";
-
-/** Bro on a practice question: the question is attached, hints first, then it checks the student's own working. */
-function SampleQuestionChat() {
+/** What's in Pro at a glance: one line each. */
+function FeatureList({ items }: { items: { Icon: typeof Brain; title: string; text: string }[] }) {
   return (
-    <div className="rounded-xl bg-surface-container-lowest border border-outline-variant p-md md:p-lg flex flex-col gap-sm" aria-label="Example: DiplomaBro helping with a practice question">
-      <div className="self-end max-w-[85%] rounded-xl border border-outline-variant bg-surface-container-low p-sm flex flex-col gap-0.5">
-        <p className="text-label-sm font-semibold text-on-surface-variant">Maths AA · Question 4 · 6 marks</p>
-        <p className="text-body-md text-on-surface">Find the coordinates of the stationary point of y = x·e⁻ˣ and show that it is a maximum.</p>
-      </div>
-      <p className={`${bubble} self-end bg-primary text-on-primary`}>I don&apos;t get how to start this one</p>
-      <div className="flex items-start gap-sm">
-        <BroAvatar size={28} className="shrink-0 mt-0.5" />
-        <div className="flex flex-col gap-sm min-w-0 flex-1">
-          <p className={`${bubble} bg-surface-container text-on-surface`}>
-            Stationary point means dy/dx = 0. y is a product, x times e⁻ˣ, so which rule do you need first? Try differentiating and send me what you get.
-          </p>
-        </div>
-      </div>
-      <p className={`${bubble} self-end bg-primary text-on-primary`}>product rule? dy/dx = e⁻ˣ − x·e⁻ˣ so x = 1</p>
-      <div className="flex items-start gap-sm">
-        <BroAvatar size={28} className="shrink-0 mt-0.5" />
-        <p className={`${bubble} bg-surface-container text-on-surface`}>
-          Exactly, that&apos;s your first two marks. Now the y-coordinate, and for &ldquo;show it&apos;s a maximum&rdquo; the markscheme wants the second derivative (or a sign
-          change) with a clear conclusion. What&apos;s d²y/dx² at x = 1?
-        </p>
-      </div>
-    </div>
-  );
-}
-
-/** A short, made-up exchange in the real chat style: what Bro does in one message. */
-function SampleChat() {
-  return (
-    <div className="rounded-xl bg-surface-container-lowest border border-outline-variant p-md md:p-lg flex flex-col gap-sm" aria-label="Example conversation with DiplomaBro">
-      <p className={`${bubble} self-end bg-primary text-on-primary`}>Chem test Thursday and I keep losing marks on rates 😬</p>
-      <div className="flex items-start gap-sm">
-        <BroAvatar size={28} className="shrink-0 mt-0.5" />
-        <div className="flex flex-col gap-sm min-w-0 flex-1">
-          <p className={`${bubble} bg-surface-container text-on-surface`}>
-            Doable. Your last two sets lost most marks on rate expressions, not the graphs, so we start there. Here&apos;s 8 questions on exactly that:
-          </p>
-          <div className="rounded-xl border border-outline-variant bg-surface-container-low p-sm flex items-center gap-sm max-w-[85%]">
-            <div className="flex-1 min-w-0">
-              <p className="text-label-md font-semibold text-on-surface truncate">Chemistry · Rate expressions</p>
-              <p className="text-label-sm text-on-surface-variant">8 questions · exam level · about 25 min</p>
-            </div>
-            <span className="inline-flex items-center gap-xs rounded-lg bg-primary text-on-primary px-sm py-xs text-label-sm font-semibold">
-              <Play size={12} aria-hidden="true" /> Start
-            </span>
-          </div>
-          <p className={`${bubble} bg-surface-container text-on-surface`}>Want a 40-minute session on Tuesday and Wednesday evening before it?</p>
-        </div>
-      </div>
-      <p className={`${bubble} self-end bg-primary text-on-primary`}>yes pls</p>
-      <div className="flex items-start gap-sm">
-        <BroAvatar size={28} className="shrink-0 mt-0.5" />
-        <div className="rounded-xl border border-outline-variant bg-surface-container-low p-sm flex flex-col gap-xs max-w-[85%]">
-          <p className="text-label-md font-semibold text-on-surface">Added to your Hub</p>
-          <p className="text-label-sm text-on-surface-variant">Tue 18:00 · Rates practice (40 min)</p>
-          <p className="text-label-sm text-on-surface-variant">Wed 18:00 · Rates practice, round 2 (40 min)</p>
-        </div>
-      </div>
-    </div>
-  );
-}
-
-function FeatureList({ items, muted = false }: { items: { Icon: typeof Brain; title: string; text: string }[]; muted?: boolean }) {
-  return (
-    <ul className="grid sm:grid-cols-2 gap-x-xl border-t border-outline-variant">
+    <ul className="grid sm:grid-cols-2 lg:grid-cols-4 gap-x-lg gap-y-lg">
       {items.map(({ Icon, title, text }) => (
-        <li key={title} className="py-md border-b border-outline-variant flex gap-md">
-          <Icon size={20} className={`shrink-0 mt-0.5 ${muted ? "text-on-surface-variant" : "text-primary"}`} aria-hidden="true" />
+        <li key={title} className="flex sm:flex-col gap-md sm:gap-sm">
+          <Icon size={22} className="shrink-0 mt-0.5 text-primary" aria-hidden="true" />
           <div className="flex flex-col gap-0.5">
             <h3 className="font-semibold text-on-surface">{title}</h3>
             <p className="text-body-md text-on-surface-variant">{text}</p>
@@ -195,16 +85,25 @@ function FeatureList({ items, muted = false }: { items: { Icon: typeof Brain; ti
   );
 }
 
-export default async function ProPage({ searchParams }: { searchParams: Promise<{ setup_intent?: string; payment_intent?: string }> }) {
+export default async function ProPage({ searchParams }: { searchParams: Promise<{ setup_intent?: string; payment_intent?: string; payment?: string; ask?: string; session?: string }> }) {
   const uid = await getCurrentUserId();
   const joinedReady = getCampaignJoined().catch(() => 0);
   // Back from a payment method that left the page (PayPal, a bank check):
   // Stripe adds ?setup_intent=…. Record the sign-up now (the webhook does it
   // too; whichever is second does nothing).
-  const { setup_intent: setupIntent } = await searchParams;
+  const { setup_intent: setupIntent, payment, ask: askParam, session: sessionParam } = await searchParams;
   // Back from approving a held payment with the bank or another method: ?payment_intent=….
   const { payment_intent: paymentIntent } = await searchParams;
   if (uid && paymentIntent && /^pi_[A-Za-z0-9]+$/.test(paymentIntent)) {
+    // Or from paying to join (after the campaign): Pro on, or say what happened to the payment.
+    const joinedNow = await finishJoin(paymentIntent, uid).catch((e) => {
+      console.error("pro join return", e);
+      return "processing" as const; // paid or not, the webhook settles it
+    });
+    if (joinedNow === "joined") redirect(`/pro/welcome?paid=${paymentIntent}`);
+    if (joinedNow === "processing") redirect("/pro?payment=processing");
+    if (joinedNow === "not_paid") redirect("/pro/join?payment=failed");
+    if (joinedNow) redirect("/pro");
     const pi = await stripe().paymentIntents.retrieve(paymentIntent).catch(() => null);
     if (pi?.metadata?.user_id === uid) await fulfilPayment(pi).catch((e) => console.error("pro approval return", e));
     redirect("/pro");
@@ -232,7 +131,7 @@ export default async function ProPage({ searchParams }: { searchParams: Promise<
           ? null
           : signedUp
             ? ({ kind: "card", firstPayment: campaignEndLabel } as const)
-            : ({ kind: "other", canJoin: !PRO_COMING_SOON && campaignOpen() } as const);
+            : ({ kind: "other", canJoin: !PRO_COMING_SOON } as const);
       const joined = await joinedReady;
       const planCard = await planCardFor(uid, joined).catch((e) => {
         console.error("pro plan card", e);
@@ -246,32 +145,39 @@ export default async function ProPage({ searchParams }: { searchParams: Promise<
   const joined = await joinedReady;
   const upcoming = uid ? await getUpcomingPro().catch(() => null) : null;
   // Once sign-up opens, students from the waitlist get a "you're first in" banner until they join.
-  const fromWaitlist = uid && !PRO_COMING_SOON && campaignOpen() ? await onProWaitlist().catch(() => false) : false;
-  const checkoutOpen = !PRO_COMING_SOON && campaignOpen();
-  const endDate = campaignEndLabel;
+  const fromWaitlist = uid && !PRO_COMING_SOON ? await onProWaitlist().catch(() => false) : false;
+  // Sign-up stays open after the campaign: endDate is then null, and joining means paying today.
+  const checkoutOpen = !PRO_COMING_SOON;
+  const endDate = freeUntilLabel();
   // "Try a review first": signed out while free reviews last, or signed in with one left.
   // Students without Pro keep their reviews (the free one, or from a trial): link back to them.
-  const [freeReview, myProjects, payUrl, sessions, viewer] = await Promise.all([
+  const [freeReview, myProjects, payUrl, allSessions, viewer, profile] = await Promise.all([
     (uid ? getFreeReviews(uid).then(canUseFree) : freeReviewsOpen()).catch(() => false),
     uid ? getReviewProjects().catch(() => []) : Promise.resolve([]),
     // A parent can pay through the student's link while sign-up is open.
     uid && checkoutOpen ? parentPayUrl(uid).catch(() => null) : Promise.resolve(null),
     getExamSessions().catch(() => []),
     uid ? getViewer().catch(() => null) : Promise.resolve(null),
+    uid ? getCurrentUserProfile().catch(() => null) : Promise.resolve(null),
   ]);
-  const price = currentTier(joined).price;
+  const price = joinPrice(joined);
   const lowestPrice = Math.min(...TIERS.map((t) => t.price));
-  const planSession = pickPlanSession(sessions, viewer?.examSessionId ?? null);
+  // The until-your-exams price is worked out for one session: the one they'd picked before signing up, their own, or the next.
+  const sessions = examOptions(allSessions);
+  const planSession = sessions.find((x) => x.id === sessionParam) ?? sessions.find((x) => x.id === viewer?.examSessionId) ?? sessions[0] ?? null;
+  const ask = askParam === "until_exams" || askParam === "monthly" ? askParam : null;
+  const isMyp = profile?.ib_year === "MYP";
   const signedIn = !!uid;
   const ctaHref = checkoutOpen ? joinHref(signedIn) : "#join";
-  const ctaLabel = checkoutOpen ? `Start free until ${endDate}` : "Join the list";
-  const ctaNote = checkoutOpen ? `Nothing to pay today · from ${euros(price)} a month after` : "Be first in on launch day";
+  const ctaLabel = !checkoutOpen ? "Join the list" : endDate ? `Start free until ${endDate}` : "Get DiplomaPro";
+  const ctaNote = !checkoutOpen ? "Be first in on launch day" : endDate ? `Nothing to pay today · from ${euros(price)} a month after` : `${euros(price)} a month, or less paid once until your exams`;
 
   return (
     <div className={`w-full ${wrap} px-md md:px-lg py-xl pb-[7rem] md:pb-xl flex flex-col gap-[5.5rem] [&_p:not([class*=max-w])]:max-w-[75ch]`}>
-      {(fromWaitlist || upcoming || myProjects.length > 0) && (
+      {(payment === "processing" || fromWaitlist || upcoming || myProjects.length > 0) && (
         <div className="flex flex-col gap-md">
-          {fromWaitlist && <WaitlistBanner endDate={campaignEndLabel} />}
+          {payment === "processing" && <PaymentOnItsWay />}
+          {fromWaitlist && <WaitlistBanner endDate={endDate} />}
           {upcoming && <UpcomingProBanner upcoming={upcoming} />}
           {myProjects.length > 0 && <MyReviewsCard projects={myProjects} />}
         </div>
@@ -282,7 +188,7 @@ export default async function ProPage({ searchParams }: { searchParams: Promise<
         <div className="relative flex flex-col gap-lg">
           <p className={`${eyebrowCls} inline-flex items-center gap-xs`}>
             <span className="w-1.5 h-1.5 rounded-[50%] bg-pen" aria-hidden="true" />
-            {checkoutOpen ? `DiplomaPro · launch price until ${endDate}` : "DiplomaPro · launching soon"}
+            {!checkoutOpen ? "DiplomaPro · launching soon" : endDate ? `DiplomaPro · launch price until ${endDate}` : "DiplomaPro"}
           </p>
           <h1 className={`${h1} text-balance`}>
             Find the marks you&apos;re <PenCircle>losing</PenCircle>, <span className="text-on-surface-variant">before the examiner does.</span>
@@ -299,7 +205,7 @@ export default async function ProPage({ searchParams }: { searchParams: Promise<
               </div>
               {/* The price up front, from the live counter, so nobody has to hunt for it. */}
               <p className="text-body-md text-on-surface-variant">
-                <strong className="text-on-surface">From {euros(price)} a month</strong>
+                <strong className="text-on-surface">{endDate ? "From " : ""}{euros(price)} a month</strong>
                 {planSession && (
                   <>
                     , or <strong className="text-on-surface">{euros(payOnceTotal(planSession.months, price))} once</strong> until your {planSession.label} exams
@@ -308,7 +214,7 @@ export default async function ProPage({ searchParams }: { searchParams: Promise<
                 .
               </p>
               <ul className="flex flex-wrap gap-x-lg gap-y-xs text-label-md text-on-surface-variant">
-                {["Nothing to pay today", "Cancel any time", "Practice stays free"].map((t) => (
+                {[endDate ? "Nothing to pay today" : "Starts right away", "Cancel any time", "Practice stays free"].map((t) => (
                   <li key={t} className="inline-flex items-center gap-xs">
                     <Check size={14} strokeWidth={3} className="text-primary" aria-hidden="true" /> {t}
                   </li>
@@ -327,85 +233,71 @@ export default async function ProPage({ searchParams }: { searchParams: Promise<
         <ReviewExcerpt />
       </header>
 
-      {/* Outcomes: what changes, not what it is. */}
-      <section className="flex flex-col gap-lg" aria-labelledby="outcomes-heading">
-        <h2 id="outcomes-heading" className="sr-only">
-          What changes with DiplomaPro
-        </h2>
-        <ol className="grid gap-x-xl gap-y-lg sm:grid-cols-2 lg:grid-cols-4 border-t border-outline-variant pt-lg">
-          {OUTCOMES.map(({ title, text }, n) => (
-            <li key={title} className="flex flex-col gap-xs">
-              <span className={`${hand} text-pen text-[1.75rem] leading-none`} aria-hidden="true">
-                {n + 1}
-              </span>
-              <h3 className="font-semibold text-body-lg text-on-surface leading-snug">{title}</h3>
-              <p className="text-body-md text-on-surface-variant">{text}</p>
-            </li>
-          ))}
-        </ol>
-      </section>
-
       <section className="flex flex-col gap-lg" aria-labelledby="review-heading">
-        <SectionHead eyebrow="Coursework reviews" id="review-heading" title="Your IA, marked like a moderator would">
-          A mark for every criterion with the reasons, comments pinned to the exact lines, and the three changes most likely to gain marks. Your teacher can comment on one
-          draft; Bro marks every one. Your drafts stay private: never published, never sent to plagiarism checkers like Turnitin. This is a real review of a Maths IA. Tap
-          a criterion.
+        <SectionHead eyebrow="Coursework reviews" id="review-heading" title="Feedback on the exact lines that cost you marks">
+          This is what one 17-page IA got back. Tap a criterion, then a highlighted line.
         </SectionHead>
         <SampleReview />
       </section>
 
-      <AccuracyProof />
-
-      <section className="grid md:grid-cols-[1fr_1.1fr] gap-xl items-center" aria-labelledby="sample-heading">
-        <SectionHead eyebrow="Planning" id="sample-heading" title="“Test on Thursday” becomes a plan">
-          Bro already knows your subjects, your calendar and how your practice went. One message turns into the right questions and the time to do them, not a lecture.
-        </SectionHead>
-        <SampleChat />
-      </section>
-
-      <section className="grid md:grid-cols-[1.1fr_1fr] gap-xl items-center" aria-labelledby="question-heading">
-        <SampleQuestionChat />
-        <div className="order-first md:order-last">
-          <SectionHead eyebrow="Help on any question" id="question-heading" title="Stuck at 11pm? Hints, not answers">
-            Tap Ask Bro mid-set and it sees the question, your working and the markscheme. It nudges you to the next step and tells you which marks you&apos;ve already
-            earned, so the thinking stays yours.
-          </SectionHead>
-        </div>
-      </section>
-
-      <MidnightShowcase ctaHref={ctaHref} ctaLabel={ctaLabel} />
-
       <Testimonials />
+
+      <AccuracyProof />
 
       {/* Plans: the two ways to pay, each straight into checkout. */}
       <section id="plans" className="scroll-mt-24 flex flex-col gap-lg" aria-labelledby="plans-heading">
         <div className="flex flex-col gap-xs items-center text-center">
           <p className={eyebrowCls}>Pricing</p>
           <h2 id="plans-heading" className={h2}>
-            Less than one hour of tutoring
+            A month costs less than an hour of tutoring
           </h2>
           <p className={lede}>
-            {checkoutOpen
+            {checkoutOpen && !endDate
+              ? "Everything in Pro, two ways to pay."
+              : checkoutOpen
               ? `Start free today and pay nothing until ${endDate}. Every student who joins brings the price down for everyone, you included.`
               : "Join the list to be first in, and help bring the launch price down."}
           </p>
         </div>
-        <LaunchCounter initial={joined} />
-        <PlanCards price={price} session={planSession} endDate={endDate} checkoutOpen={checkoutOpen} signedIn={signedIn} />
-        <p className="text-center text-label-md text-on-surface-variant">
-          Prices in euro. You&apos;re charged the price the counter reaches on {endDate}, never more than shown here.
+        {campaignOpen() && <LaunchCounter initial={joined} />}
+        <PlanCards
+          price={price}
+          sessions={sessions}
+          mySessionId={planSession?.id ?? null}
+          endDate={endDate}
+          checkoutOpen={checkoutOpen}
+          signedIn={signedIn}
+          payUrl={payUrl}
+          myp={isMyp}
+          ask={ask}
+        />
+        <p className="mx-auto text-center text-label-md text-on-surface-variant">
+          Prices in euro. {endDate ? `You're charged the price the counter reaches on ${endDate}, never more than shown here.` : "What you see is what you pay. Practice stays free either way."}
         </p>
       </section>
 
-      <section className="flex flex-col gap-lg" aria-labelledby="ready-heading">
-        <SectionHead eyebrow="Everything in Pro" id="ready-heading" title="One subscription, all of it">
-          Bro works from the markscheme and the official criteria, gives hints before answers, and never writes your work for you.
+      <section className="grid md:grid-cols-[1fr_1.1fr] gap-xl items-center" aria-labelledby="sample-heading">
+        <SectionHead eyebrow="Planning" id="sample-heading" title="A test date becomes a plan">
+          One message, and the right practice is on your calendar.
         </SectionHead>
-        <FeatureList items={[...READY, MIDNIGHT]} />
-        <div className="flex flex-col gap-sm">
-          <p className={eyebrowCls}>Coming next, included when ready</p>
-          <FeatureList items={LATER} muted />
+        <PlanDemo />
+      </section>
+
+      <section className="grid md:grid-cols-[1.1fr_1fr] gap-xl items-center" aria-labelledby="question-heading">
+        <QuestionDemo />
+        <div className="order-first md:order-last">
+          <SectionHead eyebrow="Help on any question" id="question-heading" title="Never stuck alone on a question">
+            Bro sees the question, your working and the markscheme. You get hints, not answers.
+          </SectionHead>
         </div>
+      </section>
+
+      <MidnightShowcase ctaHref={ctaHref} ctaLabel={ctaLabel} />
+
+      <section className="flex flex-col gap-lg" aria-labelledby="ready-heading">
+        <SectionHead eyebrow="Everything in Pro" id="ready-heading" title="One subscription, all of it" />
+        <FeatureList items={READY} />
+        <p className="text-body-md text-on-surface-variant">Coming next, included: grading work from a photo, and practice orals with Bro.</p>
       </section>
 
       <FreeVsPro broPerDay={DAILY_CAPS.bro_message.pro ?? 0} reviews={REVIEWS_PER_MONTH} />
@@ -444,26 +336,14 @@ export default async function ProPage({ searchParams }: { searchParams: Promise<
   );
 }
 
-/** The session the until-exams price is shown for: the student's own, else the next one still ahead. */
-function pickPlanSession(sessions: { id: string; label: string; firstExamDate: string }[], mine: string | null): PlanSession | null {
-  const options = sessions.flatMap((x) => {
-    const months = monthsUntilExams(x.firstExamDate);
-    if (months === null) return [];
-    const endsLabel = new Date(untilExamsEndsAt(months)).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "Europe/Dublin" });
-    return [{ id: x.id, label: x.label, months, endsLabel }];
-  });
-  const s = options.find((x) => x.id === mine) ?? options[0];
-  return s ? { label: s.label, months: s.months, endsLabel: s.endsLabel } : null;
-}
-
-function SectionHead({ eyebrow, id, title, children }: { eyebrow: string; id: string; title: string; children: React.ReactNode }) {
+function SectionHead({ eyebrow, id, title, children }: { eyebrow: string; id: string; title: string; children?: React.ReactNode }) {
   return (
     <div className="flex flex-col gap-sm max-w-160">
       <p className={eyebrowCls}>{eyebrow}</p>
       <h2 id={id} className={h2}>
         {title}
       </h2>
-      <p className={lede}>{children}</p>
+      {children && <p className={lede}>{children}</p>}
     </div>
   );
 }
@@ -553,7 +433,8 @@ async function planCardFor(uid: string, joined: number): Promise<React.ReactNode
   const method = await describePaymentMethod(signup.paymentMethodId);
   const price = currentTier(joined).price;
   const session = signup.examSessionId ? (await getExamSessions().catch(() => [])).find((x) => x.id === signup.examSessionId) : undefined;
-  const months = session ? monthsUntilExams(session.firstExamDate) : null;
+  // Counted from the campaign's end: only used for a saved card, which pays then.
+  const months = session ? monthsUntilExams(session.firstExamDate, CAMPAIGN_ENDS_AT) : null;
 
   if (signup.status === "card_saved") {
     const props: PlanSummaryProps =
@@ -572,12 +453,13 @@ async function planCardFor(uid: string, joined: number): Promise<React.ReactNode
   }
 
   // Charged.
-  if (signup.plan === "until_exams" && session && months) {
+  if (signup.plan === "until_exams" && session) {
+    const until = signup.paymentIntentId ? await paidUntil(signup.paymentIntentId) : null;
     return (
       <ManagePlan
         kind="once"
         paid={euros((signup.amountCents ?? 0) / 100)}
-        until={longDate(untilExamsEndsAt(months))}
+        until={until ? longDate(until) : "your exams are over"}
         session={session.label}
         method={method}
       />
@@ -591,7 +473,7 @@ async function planCardFor(uid: string, joined: number): Promise<React.ReactNode
 }
 
 /** For students who joined the waitlist, once sign-up is open: thanks, and straight to checkout. */
-function WaitlistBanner({ endDate }: { endDate: string }) {
+function WaitlistBanner({ endDate }: { endDate: string | null }) {
   return (
     <section
       className="relative overflow-hidden rounded-xl border border-primary bg-primary/10 p-lg md:p-xl flex flex-col sm:flex-row sm:items-center gap-lg"
@@ -605,10 +487,13 @@ function WaitlistBanner({ endDate }: { endDate: string }) {
           You were on the list
         </span>
         <h2 id="waitlist-heading" className="font-semibold tracking-[-0.02em] text-headline-md md:text-headline-lg text-on-surface">
-          DiplomaPro is open, and you&apos;re first in
+          DiplomaPro is open{endDate ? ", and you're first in" : ""}
         </h2>
         <p className="text-body-md text-on-surface-variant">
-          Thanks for waiting. Start free until {endDate}: every student who joins brings the price down for everyone.
+          Thanks for waiting.{" "}
+          {endDate
+            ? `Start free until ${endDate}: every student who joins brings the price down for everyone.`
+            : "Your IA, EE and TOK drafts marked against the official criteria, and help on any question you're stuck on."}
         </p>
       </div>
       <Link

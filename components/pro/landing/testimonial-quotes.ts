@@ -1,6 +1,7 @@
-// What students say about DiplomaPro, shown on /pro. Real quotes only, from
-// real students who are OK with them being used. `featured` makes one the big
-// card. Keep each one in the student's own words (slang and all): two below
+// What students say about DiplomaHub and DiplomaPro, shown in this order as one
+// moving line (QuoteLine.tsx) on the homepage, /pro and /review, and one at a
+// time beside log in and sign up (QuoteSlider.tsx). Real quotes only, from real students who are OK with them being
+// used. Keep each one in the student's own words (slang and all): two below
 // were said in passing and only turned into the first person.
 
 export type Testimonial = {
@@ -11,17 +12,17 @@ export type Testimonial = {
   userId?: string;
   /** e.g. "DP2 · Maths AA HL": their year and the subject they're strongest in. Optional. */
   detail?: string;
-  /** The one-line outcome pulled out above the quote, e.g. "Criterion C went from 2 to 4". */
-  highlight?: string;
-  featured?: boolean;
   /** Layout filler: shown in development only, never in production. */
   placeholder?: boolean;
 };
 
 export const TESTIMONIALS: Testimonial[] = [
   {
-    featured: true,
-    highlight: "“Best investment fr.”",
+    quote: "The feedback is so solid and accurate. Genuinely the best I've seen anywhere.",
+    name: "Akain",
+    detail: "DP1 · Biology HL",
+  },
+  {
     quote: "DiplomaHub has highkey been carrying my IB bro. I love DiplomaPro, best investment fr.",
     name: "Thibs",
     userId: "1d908659-583b-48d8-80c5-9b2f559628b5",
@@ -38,5 +39,10 @@ export const TESTIMONIALS: Testimonial[] = [
     name: "Zain Khan",
     userId: "1f93ae67-7877-4d41-9f1d-5df2149d4ad2",
     detail: "DP2 · Economics HL",
+  },
+  {
+    quote: "DiplomaBro might as well just replace my teacher. It's the best.",
+    name: "Christ",
+    detail: "DP2 · Chemistry HL",
   },
 ];

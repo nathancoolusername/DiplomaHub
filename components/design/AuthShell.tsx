@@ -2,13 +2,12 @@ import type { ReactNode } from "react";
 import Link from "next/link";
 import { Paper } from "./Paper";
 import { h2 } from "./kit";
-import { hand } from "@/components/home/marked/pen";
-import { TESTIMONIALS } from "@/components/pro/landing/testimonial-quotes";
+import { QuoteSlider } from "@/components/pro/landing/QuoteSlider";
 
 /**
  * Log in, sign up and the password pages: the form on a sheet of exam paper
  * on the right, and on its left (wide screens only; phones start with the
- * form) a real student's words. Works in client
+ * form) what real students say. Works in client
  * components: no data fetching here.
  */
 export function AuthShell({
@@ -20,7 +19,6 @@ export function AuthShell({
   sub?: ReactNode;
   children: ReactNode;
 }) {
-  const quote = TESTIMONIALS.find((t) => !t.placeholder && t.featured) ?? TESTIMONIALS.find((t) => !t.placeholder);
   return (
     <div className="w-full px-md py-14 md:py-20">
       <div
@@ -34,21 +32,13 @@ export function AuthShell({
           {children}
         </Paper>
 
-        <aside className="hidden lg:flex flex-col gap-lg">
+        <aside className="hidden lg:flex flex-col gap-lg min-w-0">
           <p className="text-[2.4rem] leading-[1.1] font-semibold tracking-[-0.03em] text-on-surface text-balance">
             Made by IB students.
             <br />
             <span className="text-on-surface-variant">For IB students.</span>
           </p>
-          {quote && (
-            <figure className="flex flex-col gap-sm border-l-2 border-margin pl-md">
-              <blockquote className="text-body-lg text-on-surface">&ldquo;{quote.quote}&rdquo;</blockquote>
-              <figcaption className="flex items-baseline gap-sm">
-                <span className={`${hand} text-pen text-[1.6rem] leading-none`}>{quote.name}</span>
-                <span className="text-label-md text-on-surface-variant">{quote.detail}</span>
-              </figcaption>
-            </figure>
-          )}
+          <QuoteSlider />
           <p className="text-label-md text-on-surface-variant">
             Free practice, a Hub for every subject, and the library.{" "}
             <Link href="/about" className="font-semibold text-on-surface hover:text-primary">

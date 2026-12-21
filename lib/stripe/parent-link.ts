@@ -4,15 +4,18 @@ import { createHash, createHmac, timingSafeEqual } from "node:crypto";
 import { headers } from "next/headers";
 import { resolveOrigin } from "@/app/lib/resolveOrigin";
 import { createAdminClient } from "@/app/lib/supabase/admin";
-import { CAMPAIGN_ENDS_AT } from "@/lib/campaign";
 
 // "Ask a parent to pay" (decided 2026-12-06): a student copies a link, a
 // parent opens it without an account and saves their card for the student's
 // DiplomaPro. The link is signed, so it can't be made for someone else, and
-// works until the campaign ends. No table: the token carries the student id.
+// works for LINK_DAYS. The page shows the price of the day it's opened. No
+// table: the token carries the student id.
 //
 // Secret: PARENT_LINK_SECRET if set, otherwise derived from the service-role
 // key (server-only either way). Changing it breaks links already sent.
+
+/** How long a link works. Long enough that one sent over the winter break still opens in January. */
+export const LINK_DAYS = 30;
 
 function secret(): Buffer {
   const own = process.env.PARENT_LINK_SECRET;
@@ -26,7 +29,8 @@ const b64 = (b: Buffer | string) => Buffer.from(b).toString("base64url");
 const sign = (body: string) => createHmac("sha256", secret()).update(body).digest().subarray(0, 18);
 
 export function makeParentToken(userId: string): string {
-  const exp = Math.floor(Date.parse(CAMPAIGN_ENDS_AT) / 1000);
+  // To the end of the day, so the link stays the same when a page re-renders.
+  const exp = (Math.floor(Date.now() / 86_400_000) + LINK_DAYS + 1) * 86_400;
   const body = b64(`${userId}.${exp}`);
   return `${body}.${b64(sign(body))}`;
 }

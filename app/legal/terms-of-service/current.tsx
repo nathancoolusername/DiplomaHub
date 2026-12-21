@@ -16,7 +16,7 @@ const discount = `${Math.round(PAY_ONCE_DISCOUNT * 100)}%`;
 
 export function TermsDecember2026() {
   return (
-    <LegalPage title="DiplomaHub Terms of Service" updated="Last updated: 09/12/2026">
+    <LegalPage title="DiplomaHub Terms of Service" updated="Last updated: 17/12/2026">
       <P>
         Welcome to DiplomaHub, a platform for IB Diploma Programme students, alumni and contributors. It offers study resources and articles, a personal planner
         (the Hub), practice questions with marking, progress tracking, games, and DiplomaPro, a paid subscription with DiplomaBro and coursework reviews
@@ -186,11 +186,12 @@ export function TermsDecember2026() {
         <Sub>8.2 Plans and prices</Sub>
         <UL>
           <li>
-            <B>Monthly:</B> a payment each month until you cancel. After the launch campaign the price is {euros(LIST_PRICE)} a month.
+            <B>Monthly:</B> a payment each month until you cancel. After the launch campaign the price is {euros(LIST_PRICE)} a month for new
+            sign-ups: the first payment is taken when you sign up, and the next ones on the same day of each month.
           </li>
           <li>
             <B>Until your exams:</B> one payment for every month from the first payment until shortly after your exam session, at {discount} off the monthly
-            price. The months covered and the end date are shown before you sign up.
+            price. After the launch campaign it is taken when you sign up. The months covered and the end date are shown before you sign up.
           </li>
           <li>Prices are in euros and are the final prices you pay. The price and what it covers are shown before you confirm.</li>
         </UL>
@@ -267,7 +268,7 @@ export function TermsDecember2026() {
             If you withdraw, we will refund all payments we have received from you without undue delay and at the latest within 14 days of the day we receive
             your notice, using the same payment method you used, unless agreed otherwise. You will not be charged any fees for the refund. If you asked us to
             start providing DiplomaPro during the withdrawal period, you pay an amount proportionate to what was provided until you told us you were
-            withdrawing. As the launch trial is free, this is usually nothing.
+            withdrawing. During the launch trial, which is free, this is usually nothing.
           </P>
           <P bold>Model withdrawal form</P>
           <P>

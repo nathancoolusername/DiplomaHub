@@ -16,9 +16,7 @@ import { PaperFan, type FanPaper } from "@/components/home/marked/PaperFan";
 import { hand, vars } from "@/components/home/marked/pen";
 import { PenCircle } from "@/components/home/marked/PenCircle";
 import { FortyFiveMark } from "@/components/forty-five/FortyFiveMark";
-import { Avatar } from "@/components/avatar";
-import { TESTIMONIALS } from "@/components/pro/landing/testimonial-quotes";
-import { getTestimonialAvatars } from "@/lib/data/supabase/testimonials";
+import { Testimonials } from "@/components/pro/landing/Testimonials";
 import { getPublicAmbassadors } from "@/lib/ambassadors";
 import { Face } from "./AmbassadorsSection";
 
@@ -270,7 +268,7 @@ export async function ProSection({ freeReview = false }: { freeReview?: boolean 
   const checkoutOpen = !PRO_COMING_SOON && campaignOpen();
   const [joined, payOnce] = await Promise.all([
     campaignOpen() ? getCampaignJoined().catch(() => null) : Promise.resolve(null),
-    checkoutOpen ? getNextPayOnceSession().catch(() => null) : Promise.resolve(null),
+    !PRO_COMING_SOON ? getNextPayOnceSession().catch(() => null) : Promise.resolve(null),
   ]);
   const tier = joined === null ? null : currentTier(joined);
   const next = joined === null ? null : nextTier(joined);
@@ -364,7 +362,7 @@ export async function ProSection({ freeReview = false }: { freeReview?: boolean 
           </div>
         </div>
 
-        <StudentQuotes />
+        <Testimonials />
 
         <ul className="grid grid-cols-1 md:grid-cols-3 gap-x-lg gap-y-lg">
           {perks.map(({ icon: Icon, title, body }) => (
@@ -398,8 +396,13 @@ export async function ProSection({ freeReview = false }: { freeReview?: boolean 
           ) : (
             <div className="flex flex-col gap-xs">
               <p className="font-semibold tracking-[-0.01em] text-headline-md">{PRO_COMING_SOON ? "Be first in on launch day" : `${euros(LIST_PRICE)} a month`}</p>
+              {payOnce && (
+                <p className="text-body-md font-semibold">
+                  Or {euros(payOnceTotal(payOnce.months, LIST_PRICE))} once, all the way to your {payOnce.label} exams (20% off).
+                </p>
+              )}
               <p className="text-body-md opacity-90">
-                {PRO_COMING_SOON ? "Join the list and help bring the launch price down for everyone." : "Practice, the Hub and the games stay free."}
+                {PRO_COMING_SOON ? "Join the list and help bring the launch price down for everyone." : "Cancel any time. Practice, the Hub and the games stay free."}
               </p>
             </div>
           )}
@@ -420,39 +423,6 @@ export async function ProSection({ freeReview = false }: { freeReview?: boolean 
         </div>
       </div>
     </section>
-  );
-}
-
-/**
- * The real student quotes from /pro (components/pro/landing/testimonial-quotes.ts),
- * in their own words, with their current profile pictures. Placeholders never
- * show here, even in development, so this only ever shows real people.
- */
-async function StudentQuotes() {
-  const list = TESTIMONIALS.filter((t) => !t.placeholder).slice(0, 3);
-  if (list.length === 0) return null;
-  const avatars = await getTestimonialAvatars(list.flatMap((t) => (t.userId ? [t.userId] : []))).catch(() => new Map<string, string>());
-  return (
-    <ul className="grid grid-cols-1 md:grid-cols-3 gap-md" aria-label="What students say">
-      {list.map((t) => (
-        <li key={t.name}>
-          <figure className={`${card} relative h-full p-lg pl-12 flex flex-col gap-md justify-between`}>
-            <span className="absolute top-0 bottom-0 left-8 w-px bg-margin" aria-hidden="true" />
-            <span className={`absolute left-2.5 top-md ${hand} text-[2.25rem] leading-none text-pen`} aria-hidden="true">
-              &ldquo;
-            </span>
-            <blockquote className="text-body-lg text-on-surface leading-snug">{t.quote}</blockquote>
-            <figcaption className="flex items-center gap-sm">
-              <Avatar src={t.userId ? (avatars.get(t.userId) ?? null) : null} name={t.name} size={36} className="!rounded-[50%]" />
-              <span className="flex flex-col min-w-0">
-                <span className="text-body-md font-semibold text-on-surface truncate">{t.name}</span>
-                {t.detail && <span className="text-label-sm text-on-surface-variant truncate">{t.detail}</span>}
-              </span>
-            </figcaption>
-          </figure>
-        </li>
-      ))}
-    </ul>
   );
 }
 

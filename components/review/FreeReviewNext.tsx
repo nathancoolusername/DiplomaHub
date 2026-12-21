@@ -17,7 +17,8 @@ import { AskParentButton } from "@/components/pro/AskParentButton";
  */
 
 export type ProOffer = {
-  endDate: string;
+  /** Free until then; null after the launch campaign, when joining means paying today. */
+  endDate: string | null;
   price: string;
   reviewsPerMonth: number;
   /** Their latest review: "14–15" of `max`, and the marks above the top of that range. */
@@ -97,7 +98,7 @@ function ProCard({ offer }: { offer: ProOffer }) {
   ];
   return (
     <div id="pro-offer" className="scroll-mt-24 rounded-xl bg-primary text-on-primary p-lg md:p-xl flex flex-col gap-md">
-      <p className="text-label-md font-bold opacity-90">DiplomaPro · free until {offer.endDate}</p>
+      <p className="text-label-md font-bold opacity-90">DiplomaPro · {offer.endDate ? `free until ${offer.endDate}` : `${offer.price} a month`}</p>
       <h2 className="font-semibold tracking-[-0.02em] text-headline-md md:text-headline-lg">
         {offer.mark !== null && offer.toWin > 0
           ? `${offer.mark} / ${offer.max} now. Up to ${offer.toWin} more mark${offer.toWin === 1 ? "" : "s"} are still there to win.`
@@ -113,7 +114,7 @@ function ProCard({ offer }: { offer: ProOffer }) {
       </ul>
       <div className="flex flex-wrap items-center gap-sm pt-xs">
         <Link href="/pro/join?ref=review" className="inline-flex items-center gap-xs rounded-lg bg-on-primary text-primary px-lg py-sm font-bold hover:opacity-90">
-          Start Pro free <ArrowRight size={16} aria-hidden="true" />
+          {offer.endDate ? "Start Pro free" : "Get DiplomaPro"} <ArrowRight size={16} aria-hidden="true" />
         </Link>
         {offer.payUrl && (
           <AskParentButton
@@ -125,7 +126,9 @@ function ProCard({ offer }: { offer: ProOffer }) {
         )}
       </div>
       <p className="text-label-md opacity-90">
-        Nothing is charged until {offer.endDate}, then {offer.price} a month or less as more students join. Cancel before then and you pay nothing.
+        {offer.endDate
+          ? `Nothing is charged until ${offer.endDate}, then ${offer.price} a month or less as more students join. Cancel before then and you pay nothing.`
+          : "Cancel any time, or pay once until your exams and save 20%."}
       </p>
     </div>
   );

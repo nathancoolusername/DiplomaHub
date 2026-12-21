@@ -1,0 +1,17 @@
+/* The line of student quotes (QuoteLine.tsx), drifting right to left. Each copy
+   carries its own end gap, so half the track is exactly one round. */
+.quotes {
+  min-width: 0;
+  overflow: hidden;
+  -webkit-mask-image: linear-gradient(to right, transparent, #000 5%, #000 95%, transparent);
+  mask-image: linear-gradient(to right, transparent, #000 5%, #000 95%, transparent);
+}
+.quotes-track { display: flex; width: max-content; animation: quotes-drift 45s linear infinite; }
+.quotes-copy { display: flex; gap: 1rem; padding-right: 1rem; }
+.quotes:is(:hover, :active) .quotes-track { animation-play-state: paused; }
+@keyframes quotes-drift { to { transform: translateX(-50%); } }
+@media (prefers-reduced-motion: reduce) {
+  .quotes { overflow-x: auto; -webkit-mask-image: none; mask-image: none; }
+  .quotes-track { animation: none; }
+  .quotes-copy[aria-hidden] { display: none; }
+}

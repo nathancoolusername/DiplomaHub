@@ -4,7 +4,7 @@ import { BroAvatar } from "@/components/shared/BroAvatar";
 import type { BroConversation, ProStatus } from "@/lib/data";
 import type { ReviewAllowance, ReviewProject } from "@/lib/data/supabase/reviews";
 import { DAILY_CAPS, REVIEW_CAPS, dailyCap, limitTier, reviewCap, type UsageMetric } from "@/lib/plans";
-import { campaignEndLabel } from "@/lib/campaign";
+import { LIST_PRICE, campaignEndLabel, campaignOpen, euros } from "@/lib/campaign";
 import { KIND_LABELS } from "@/lib/review/labels";
 import { kicker, pageTitle } from "@/components/design/kit";
 
@@ -69,8 +69,8 @@ export function ProHub({
           className="rounded-xl border border-primary bg-primary/5 p-lg flex flex-col sm:flex-row sm:items-center gap-md hover:bg-primary/10 transition-colors"
         >
           <span className="flex-1 flex flex-col gap-xs">
-            <span className="font-semibold text-on-surface">Keep Pro after your trial, with full limits</span>
-            <span className="text-body-md text-on-surface-variant">Join in the launch campaign: free until {campaignEndLabel}, then the launch price.</span>
+            <span className="font-semibold text-on-surface">{campaignOpen() ? "Keep Pro after your trial, with full limits" : "Keep Pro, with full limits from today"}</span>
+            <span className="text-body-md text-on-surface-variant">{campaignOpen() ? `Join in the launch campaign: free until ${campaignEndLabel}, then the launch price.` : `From ${euros(LIST_PRICE)} a month, or once until your exams. Cancel any time.`}</span>
           </span>
           <span className="self-start sm:self-center inline-flex items-center gap-xs rounded-full bg-primary text-on-primary px-lg py-xs font-bold">
             Join Pro <ChevronRight size={16} aria-hidden="true" />

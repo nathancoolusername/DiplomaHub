@@ -1,6 +1,6 @@
 import { Paper } from "./Paper";
 import { hand } from "@/components/home/marked/pen";
-import { CRITERIA, MAX, TOTAL } from "@/components/pro/sample-review-data";
+import { COMMENT_COUNT, CRITERIA, MAX, TOTAL } from "@/components/pro/sample-review-data";
 
 /** The real Maths IA review's marks, written on the page in red pen (the /pro and /review heroes). */
 export function ReviewExcerpt() {
@@ -26,7 +26,7 @@ export function ReviewExcerpt() {
           ))}
         </ul>
         <p className="text-label-md text-on-surface-variant">
-          Every mark comes with the reasons, comments pinned to the lines, and the three changes worth the most.
+          Plus {COMMENT_COUNT} comments on the exact lines, a reason for every mark, and the three changes worth the most.
         </p>
       </Paper>
     </div>
