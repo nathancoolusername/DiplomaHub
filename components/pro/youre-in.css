@@ -1,0 +1,12 @@
+/* The page after joining Pro (components/pro/YoureIn.tsx), on top of welcome.css. */
+
+/* The site's page behind doesn't scroll. */
+body:has(.youre-in) { overflow: hidden; }
+
+/* The marked page lies on the card: a shade lighter than it in the dark themes. */
+.youre-in-page {
+  background: var(--color-surface-container-lowest);
+  transform: rotate(-3deg);
+  box-shadow: 0 14px 24px -16px rgb(12 18 34 / 0.45);
+}
+[data-theme="dark"] .youre-in-page, [data-theme="midnight"] .youre-in-page { background: #273350; }
