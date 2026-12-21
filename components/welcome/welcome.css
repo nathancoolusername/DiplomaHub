@@ -13,6 +13,12 @@
 /* On a dark desk a sheet has to be lighter than the desk, not darker. */
 [data-theme="dark"] .wf, [data-theme="midnight"] .wf { --wf-sheet: #273350; }
 
+/* Midnight and the Pro backgrounds make the desk see-through, and the menu and
+   footer behind showed among the text: hide the page, keep its backdrop. */
+:is([data-theme="midnight"], [data-bg]) body:has(.wf) { visibility: hidden; }
+:is([data-theme="midnight"], [data-bg]) body:has(.wf)::before,
+:is([data-theme="midnight"], [data-bg]) .wf { visibility: visible; }
+
 /* Each screen's parts rise one after the other (--i is their order). */
 .wf-in > * { animation: wf-in 720ms var(--wf-ease) backwards; animation-delay: calc(var(--i, 0) * 85ms + 60ms); }
 @keyframes wf-in { from { opacity: 0; transform: translateY(18px); } to { opacity: 1; transform: none; } }
