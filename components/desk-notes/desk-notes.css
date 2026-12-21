@@ -65,6 +65,12 @@
 .desk-note[data-editing] { cursor: text; }
 /* Left in the box while its copy is dragged (see DeskNotes): there, but not seen. */
 .desk-note[data-ghost] { opacity: 0; transition: none; }
+/* Dropped in the box: settles from where it was let go. No left/top glide here,
+   or it would slide over from the place it was picked up. */
+@keyframes desk-note-land {
+  from { transform: translate(var(--dx), var(--dy)) rotate(calc(var(--tilt) * 0.3)) scale(1.06); }
+}
+.desk-note[data-landing] { transition: none; animation: desk-note-land 0.22s cubic-bezier(0.2, 0.8, 0.2, 1); }
 
 /* Small screens: a row you scroll sideways; notes keep their tilt but don't move. */
 .desk-row { --nw: 10rem; --nh: 9.75rem; display: flex; gap: 1rem; overflow-x: auto; scroll-snap-type: x mandatory; padding: 0.75rem 0.25rem 1.25rem; }
@@ -117,7 +123,7 @@ textarea.desk-note-text::placeholder { color: rgb(38 35 46 / 0.4); }
 
 @media (prefers-reduced-motion: reduce) {
   .desk-note, .desk-note[data-dragging], .desk-pad span { transition: none; }
-  .desk-note[data-new], .desk-note[data-leaving] { animation: none; }
+  .desk-note[data-new], .desk-note[data-leaving], .desk-note[data-landing] { animation: none; }
 }
 
 /* The page layer: notes pinned on the page. Above the page's content (the Hub
