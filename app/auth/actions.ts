@@ -7,7 +7,7 @@ import { redirect } from "next/navigation";
 import { cookies, headers } from "next/headers";
 import { resolveOrigin } from "../lib/resolveOrigin";
 import { checkRateLimit, getClientIp } from "../lib/ratelimit";
-import { isSafeNext } from "../lib/isSafeNext";
+import { NEXT_COOKIE, NEXT_COOKIE_MAX_AGE, isSafeNext } from "../lib/isSafeNext";
 import { parseSource } from "@/lib/signup-source";
 import { recordSignupSource } from "@/lib/signup-source-record";
 import { IB_YEARS, NAME_PLACEHOLDER, welcomeUrl } from "@/lib/welcome";
@@ -115,8 +115,11 @@ export async function signInWithGoogle(formData: FormData) {
   const supabase = await createClient();
   const origin = resolveOrigin(await headers());
   const safeNext = isSafeNext(formData.get("next") as string | null);
+  // Only `src` goes in the address (it's never put in a cookie, see the privacy
+  // policy). If Supabase doesn't accept the address with it, it sends people to
+  // `/?code=…` instead, and next.config.ts passes them on to the callback: they
+  // still arrive signed in and in the right place, only the source is lost.
   const params = new URLSearchParams();
-  if (safeNext) params.set("next", safeNext);
   // How the visit started, saved by the callback if Google makes a new account.
   const src = formData.get("src");
   if (parseSource(src)) params.set("src", String(src));
@@ -133,8 +136,14 @@ export async function signInWithGoogle(formData: FormData) {
     if (safeNext) back.set("next", safeNext);
     redirect(`/signup?${back}`);
   }
+  const jar = await cookies();
+  if (safeNext) {
+    jar.set(NEXT_COOKIE, safeNext, { httpOnly: true, sameSite: "lax", secure: origin.startsWith("https://"), maxAge: NEXT_COOKIE_MAX_AGE, path: "/" });
+  } else {
+    jar.delete(NEXT_COOKIE); // one left from a sign-in they gave up on
+  }
   if (inviteCode) {
-    (await cookies()).set(INVITE_COOKIE, inviteCode, {
+    jar.set(INVITE_COOKIE, inviteCode, {
       httpOnly: true,
       sameSite: "lax",
       secure: origin.startsWith("https://"),

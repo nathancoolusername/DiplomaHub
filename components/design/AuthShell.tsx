@@ -6,9 +6,8 @@ import { QuoteSlider } from "@/components/pro/landing/QuoteSlider";
 
 /**
  * Log in, sign up and the password pages: the form on a sheet of exam paper
- * on the right, and on its left (wide screens only; phones start with the
- * form) what real students say. Works in client
- * components: no data fetching here.
+ * on the right, and on its left what real students say (on phones, under the
+ * form). Works in client components: no data fetching here.
  */
 export function AuthShell({
   title,
@@ -32,14 +31,14 @@ export function AuthShell({
           {children}
         </Paper>
 
-        <aside className="hidden lg:flex flex-col gap-lg min-w-0">
-          <p className="text-[2.4rem] leading-[1.1] font-semibold tracking-[-0.03em] text-on-surface text-balance">
+        <aside className="flex flex-col gap-lg min-w-0 w-full max-w-[30rem] mx-auto lg:max-w-none">
+          <p className="hidden lg:block text-[2.4rem] leading-[1.1] font-semibold tracking-[-0.03em] text-on-surface text-balance">
             Made by IB students.
             <br />
             <span className="text-on-surface-variant">For IB students.</span>
           </p>
           <QuoteSlider />
-          <p className="text-label-md text-on-surface-variant">
+          <p className="hidden lg:block text-label-md text-on-surface-variant">
             Free practice, a Hub for every subject, and the library.{" "}
             <Link href="/about" className="font-semibold text-on-surface hover:text-primary">
               Our story →

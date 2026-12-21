@@ -8,7 +8,7 @@ import { SourceField } from "./SourceField";
 
 // "Continue with Google", first on every log-in and sign-up page. One button
 // for both: Google signs in an existing account or creates a new one, and
-// `next` survives the round trip (auth/callback).
+// `next` survives the round trip in a cookie (auth/actions, auth/callback).
 
 function Submit() {
   const { pending } = useFormStatus();
