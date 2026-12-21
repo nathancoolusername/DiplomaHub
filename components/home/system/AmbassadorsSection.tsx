@@ -35,7 +35,7 @@ export async function AmbassadorsSection() {
   ].filter((c): c is { n: string; what: string } => !!c);
 
   return (
-    <section className="px-md py-24" aria-labelledby="home-students">
+    <section className="px-md py-24 bg-surface-container-low" aria-labelledby="home-students">
       <div className={`${wrap} flex flex-col gap-[3.5rem]`}>
         <h2 id="home-students" className={`${h2} text-[clamp(2.25rem,5vw,4rem)] leading-[1.05] tracking-[-0.035em] text-center text-balance`}>
           Made by IB students.

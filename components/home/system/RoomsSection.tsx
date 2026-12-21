@@ -2,7 +2,7 @@ import Link from "next/link";
 import { Flag, LayoutGrid, ListChecks, PenLine, Timer, Users, type LucideIcon } from "lucide-react";
 import { MiniTable } from "@/components/room/RoomsPromo";
 import { Paper } from "@/components/design/Paper";
-import { kicker, lede, md, press, pressQuiet, tint, wrap } from "@/components/design/kit";
+import { kicker, lede, md, press, pressQuiet, wrap } from "@/components/design/kit";
 
 // Signed-out homepage: live rooms, pitched at a class (20 fits one), with the
 // games as much as practice, then Squads for keeping the group. Same for every
@@ -19,7 +19,7 @@ const WAYS: { icon: LucideIcon; name: string; body: string }[] = [
 
 export function RoomsSection() {
   return (
-    <section className={`${tint} px-md py-24`} aria-labelledby="home-rooms">
+    <section className="px-md py-24" aria-labelledby="home-rooms">
       <div className={`${wrap} flex flex-col gap-[3.5rem]`}>
         <div className="grid items-center gap-xl lg:grid-cols-[1.1fr_1fr] lg:gap-[4rem]">
           <div className="flex flex-col gap-lg">

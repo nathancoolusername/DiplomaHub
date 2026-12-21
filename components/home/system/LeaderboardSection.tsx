@@ -22,7 +22,7 @@ export async function LeaderboardSection() {
   const boards = await getHomeLeaderboards();
   const longest = Math.max(0, ...boards.flatMap((b) => b.rows.map((r) => r.streak ?? 0)));
   return (
-    <section className="px-md py-20" aria-labelledby="home-leaderboard">
+    <section className="px-md py-20 bg-surface-container-low" aria-labelledby="home-leaderboard">
       <div className={`max-w-[1120px] mx-auto grid grid-cols-1 gap-x-16 gap-y-xl items-start ${boards.length ? "lg:grid-cols-2" : ""}`}>
         <div className="flex flex-col gap-md">
           <h2 id="home-leaderboard" className={h2}>
