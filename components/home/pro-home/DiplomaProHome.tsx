@@ -15,7 +15,6 @@ import { StrengthCarousel } from "@/components/shared/strength/StrengthCarousel"
 import { BroButton } from "@/components/shared/bro/BroButton";
 import { ReviewCard } from "./ReviewCard";
 import DashboardNextDays from "@/components/home/dashboard-next-days";
-import DashboardResources from "@/components/home/dashboard-resources";
 import { GettingStartedCard } from "./GettingStartedCard";
 import { SetupCard } from "./SetupCard";
 import { ResetBanner } from "@/components/reset/ResetBanner";
@@ -40,8 +39,8 @@ import { kicker, press, pressQuiet, sm } from "@/components/design/kit";
 
 /**
  * The DiplomaPro Home: what's coming and what to do about it, top to bottom.
- * "Next 3 days" and "Resources" are the existing dashboard sections, fed
- * the same data as before; everything else reads from lib/data.
+ * "Next 3 days" is the existing dashboard section, fed the same data as
+ * before; everything else reads from lib/data.
  */
 /**
  * Home's own data. SignedInHome starts this together with its own queries
@@ -74,12 +73,13 @@ export function loadDiplomaProHome() {
     getStrengthMaps(),
     getMyStanding("week").catch(() => null), // null until the leaderboard migration runs
     getMySquads(), // [] before migration 52
-    getSharingStats(), // null until migration 33 runs
   ]);
+  // The codes card, further up than the rest of `lower`: its own small read, streamed on its own.
+  const sharing = getSharingStats().catch(() => null); // null until migration 33 runs
   // Marked handled now; each is still awaited (and throws) where it's used.
   top.catch(() => {});
   lower.catch(() => {});
-  return { top, lower };
+  return { top, lower, sharing };
 }
 
 /** The session on the set-up card: theirs if they've said, otherwise the next one. */
@@ -89,9 +89,14 @@ async function nextExams(own: ExamSession | null): Promise<{ label: string; days
   return s && daysTo(s) > 0 ? { label: s.label, days: daysTo(s) } : null;
 }
 
-/** Strength maps, With friends and codes: below the fold, streamed in. */
+/** Codes, streamed in on its own so it never holds up the first screen. */
+async function HomeCodes({ sharing }: { sharing: ReturnType<typeof loadDiplomaProHome>["sharing"] }) {
+  return <CodesCard stats={await sharing} />;
+}
+
+/** Strength maps and With friends: below the fold, streamed in. */
 async function HomeLower({ lower, hintPending }: { lower: ReturnType<typeof loadDiplomaProHome>["lower"]; hintPending: boolean }) {
-  const [maps, standing, squads, sharing] = await lower;
+  const [maps, standing, squads] = await lower;
   return (
     <>
       <StrengthCarousel maps={maps} hintPending={hintPending} />
@@ -106,14 +111,12 @@ async function HomeLower({ lower, hintPending }: { lower: ReturnType<typeof load
           <SquadsCard squads={squads} />
         </div>
       </section>
-
-      <CodesCard stats={sharing} />
     </>
   );
 }
 
 /**
- * Shaped like HomeLower (carousel, With friends, codes), so the page keeps
+ * Shaped like HomeLower (carousel, With friends), so the page keeps
  * its height while it loads and nothing below jumps when it lands.
  */
 function HomeLowerSkeleton() {
@@ -130,19 +133,16 @@ function HomeLowerSkeleton() {
           <Bone sheet className="h-40" />
         </div>
       </div>
-      <Bone sheet className="h-24" />
     </div>
   );
 }
 
 export async function DiplomaProHome({
   nextDaysItems,
-  hubSubjects,
   data,
   isMyp = false,
 }: {
   nextDaysItems: HubItem[];
-  hubSubjects: string[] | null;
   data: ReturnType<typeof loadDiplomaProHome>;
   /** MYP students: their MYP page comes first. */
   isMyp?: boolean;
@@ -220,6 +220,13 @@ export async function DiplomaProHome({
         <ReviewCard isPro={viewer.isPro} freeLeft={freeReviews?.open ? freeReviews.left : 0} hasProjects={reviewProjects > 0} />
         <GamesCard />
 
+        {/* Codes: got one from a friend, or share your own. */}
+        <Suspense fallback={<Bone sheet className="h-24" />}>
+          <div className="rise">
+            <HomeCodes sharing={data.sharing} />
+          </div>
+        </Suspense>
+
         {/* Live rooms, with any your squads have open. */}
         <RoomsHero rooms={openRooms} canOpen />
 
@@ -230,8 +237,9 @@ export async function DiplomaProHome({
           </div>
         </Suspense>
 
-        {/* Everything else, quieter: Pro, seasonal cards, ambassadors. */}
-        <section className="flex flex-col gap-md" aria-labelledby="home-more">
+        {/* Everything else, quieter: Pro, seasonal cards, ambassadors. Hidden when none of them
+            shows (Pro, Midnight dismissed), so the page never ends on a bare heading. */}
+        <section className="flex flex-col gap-md [&:not(:has(h2~:not(:empty)))]:hidden" aria-labelledby="home-more">
           <h2 id="home-more" className={kicker}>
             Also on DiplomaHub
           </h2>
@@ -245,18 +253,6 @@ export async function DiplomaProHome({
           </Suspense>
           <MidnightPromo isPro={viewer.isPro} />
         </section>
-      </div>
-
-      {/* 5. Resources (existing) */}
-      <div className="bg-surface-container-lowest px-md py-xl">
-        <div className="max-w-[1200px] mx-auto w-full">
-          {/* Its own query: streamed, so it doesn't wait for (or hold up) the rest. */}
-          <Suspense fallback={<div aria-hidden="true" className="h-72" />}>
-            <div className="rise">
-              <DashboardResources hubSubjects={hubSubjects} />
-            </div>
-          </Suspense>
-        </div>
       </div>
 
       <BroButton isPro={viewer.isPro} hintPending={hints.includes("bro-button")} />
