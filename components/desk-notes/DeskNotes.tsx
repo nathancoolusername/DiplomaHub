@@ -73,6 +73,8 @@ export function DeskNotes({
   const [selected, setSelected] = useState<string | null>(null);
   const [pressing, setPressing] = useState<string | null>(null);
   const [dragPos, setDragPos] = useState<{ id: string; left: number; top: number } | null>(null);
+  // Just dropped in the box: how far from its new place it was let go, so it settles from there.
+  const [landing, setLanding] = useState<{ id: string; dx: number; dy: number } | null>(null);
   const [fresh, setFresh] = useState<string[]>([]);
   const [leaving, setLeaving] = useState<string[]>([]);
   const [undo, setUndo] = useState<DeskNote | null>(null);
@@ -336,6 +338,7 @@ export function DeskNotes({
         document.body.style.userSelect = "none";
         setSelected(d.id);
         setEditing(null);
+        setLanding(null);
         live.current.patch(d.id, { z: live.current.topZ() });
         place();
         raf = requestAnimationFrame(tick);
@@ -368,11 +371,18 @@ export function DeskNotes({
       }
       const left = d.cx - d.gx; // viewport
       const top = d.cy - d.gy;
-      const box = boardRef.current?.getBoundingClientRect();
+      const board = boardRef.current;
+      const box = board?.getBoundingClientRect();
       const overBox = box && e.clientX >= box.left && e.clientX <= box.right && e.clientY >= box.top && e.clientY <= box.bottom;
-      if (overBox && box) {
-        const x = clamp01((left - box.left) / Math.max(1, box.width - d.w));
-        const y = clamp01((top - box.top) / Math.max(1, box.height - d.h));
+      if (overBox && board) {
+        // Inside the box's border, which is what the note's place is measured from (desk-notes.css).
+        const inLeft = left - box.left - board.clientLeft;
+        const inTop = top - box.top - board.clientTop;
+        const freeW = board.clientWidth - d.w;
+        const freeH = board.clientHeight - d.h;
+        const x = clamp01(inLeft / Math.max(1, freeW));
+        const y = clamp01(inTop / Math.max(1, freeH));
+        setLanding({ id: d.id, dx: inLeft - x * freeW, dy: inTop - y * freeH });
         patchNote(d.id, { x, y, pin: null });
         saveNote(d.id, { x, y, z: note.z, pin: null });
       } else {
@@ -452,6 +462,7 @@ export function DeskNotes({
     editing: editing === note.id,
     selected: selected === note.id,
     dragging: dragId === note.id,
+    landing: landing?.id === note.id ? landing : null,
     isNew: fresh.includes(note.id),
     isLeaving: leaving.includes(note.id),
     onPointerDown: (e: PointerEvent<HTMLDivElement>) => onPointerDown(e, note),
@@ -468,6 +479,8 @@ export function DeskNotes({
     },
     onColour: (c: NoteColour) => recolour(note, c),
     onPeel: () => peel(note),
+    // Settled in the box: arrow keys glide the note again.
+    onLanded: () => setLanding(null),
   });
 
   return (
@@ -604,6 +617,7 @@ function Note({
   editing,
   selected,
   dragging,
+  landing,
   isNew,
   isLeaving,
   onPointerDown,
@@ -613,6 +627,7 @@ function Note({
   onCancel,
   onColour,
   onPeel,
+  onLanded,
   pos,
   ghost = false,
 }: {
@@ -621,6 +636,8 @@ function Note({
   editing: boolean;
   selected: boolean;
   dragging: boolean;
+  /** Just dropped in the box: where it was let go, in pixels from its new place. */
+  landing: { dx: number; dy: number } | null;
   isNew: boolean;
   isLeaving: boolean;
   onPointerDown: (e: PointerEvent<HTMLDivElement>) => void;
@@ -630,6 +647,7 @@ function Note({
   onCancel: () => void;
   onColour: (c: NoteColour) => void;
   onPeel: () => void;
+  onLanded: () => void;
   /** On the page layer: where it sits on the page, in pixels. */
   pos?: { left: number; top: number };
   /** Left behind in the box while its copy is dragged: invisible, but still under the finger. */
@@ -646,6 +664,7 @@ function Note({
       data-editing={editing || undefined}
       data-selected={selected || undefined}
       data-dragging={dragging || undefined}
+      data-landing={landing ? "" : undefined}
       data-new={isNew || undefined}
       data-leaving={isLeaving || undefined}
       data-ghost={ghost || undefined}
@@ -658,6 +677,7 @@ function Note({
           "--paper": paper.paper,
           "--fold": paper.fold,
           zIndex: layer,
+          ...(landing ? { "--dx": `${landing.dx}px`, "--dy": `${landing.dy}px` } : null),
           ...(pos ? { left: pos.left, top: pos.top } : null),
         } as CSSProperties
       }
@@ -666,6 +686,9 @@ function Note({
         if (!(e.target as HTMLElement).closest("[data-no-drag]") && !editing) onTap();
       }}
       onKeyDown={onKeyDown}
+      onAnimationEnd={(e) => {
+        if (e.animationName === "desk-note-land") onLanded();
+      }}
     >
       {/* Tools: the six colours and peel off. */}
       <div className="desk-note-tools absolute -top-3 right-1.5 flex items-center gap-1 rounded-full bg-white/90 px-1.5 py-1 shadow-sm" data-no-drag>
