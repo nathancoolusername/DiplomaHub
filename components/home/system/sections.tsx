@@ -165,7 +165,7 @@ export function Loop() {
     },
   ];
   return (
-    <section className="px-md py-20 bg-surface-container-low">
+    <section className="px-md py-20">
       <div className="max-w-[1120px] mx-auto flex flex-col gap-xl">
         <div className="text-center flex flex-col gap-sm">
           <p className={eyebrow}>How it works</p>
@@ -203,7 +203,7 @@ export async function LibrarySection() {
   const stats = statsResult.success ? statsResult.data : null;
   const featured = featuredResult.success ? featuredResult.data : [];
   return (
-    <section className="px-md py-20 bg-surface-container-low">
+    <section className="px-md py-20">
       <div className="max-w-[1120px] mx-auto grid grid-cols-1 lg:grid-cols-2 gap-x-16 gap-y-xl items-center">
         <div className="flex flex-col gap-md">
           <p className={eyebrow}>The library</p>
