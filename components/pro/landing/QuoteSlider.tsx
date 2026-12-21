@@ -8,11 +8,11 @@ const QUOTES = TESTIMONIALS.filter((t) => !t.placeholder);
 const HOLD_MS = 3500;
 
 /**
- * The student quotes one whole card at a time, for narrow spots (beside log in
- * and sign up): each holds still, then slides left to the next, round and
+ * The student quotes one whole card at a time, for narrow spots (phones, and
+ * beside log in and sign up): each holds still, then slides left to the next, round and
  * round. It stops under the pointer; with reduced motion it scrolls by hand.
  */
-export function QuoteSlider() {
+export function QuoteSlider({ avatars }: { avatars?: Map<string, string> }) {
   // `at` runs one past the end, onto a copy of the first card; then it jumps back to the real one unseen.
   const [{ at, slide }, setPos] = useState({ at: 0, slide: true });
   const [paused, setPaused] = useState(false);
@@ -42,7 +42,7 @@ export function QuoteSlider() {
       >
         {[...QUOTES, QUOTES[0]].map((t, i) => (
           <li key={i} className="w-full shrink-0" aria-hidden={i === QUOTES.length || undefined}>
-            <QuoteCard t={t} />
+            <QuoteCard t={t} src={t.userId ? avatars?.get(t.userId) : undefined} />
           </li>
         ))}
       </ul>

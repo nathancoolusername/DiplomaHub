@@ -19,7 +19,7 @@ export function QuoteLine({ avatars }: { avatars?: Map<string, string> }) {
           <ul key={copy} className="quotes-copy" aria-hidden={copy === 1 || undefined}>
             {list.map((t) => (
               <li key={t.name}>
-                <QuoteCard t={t} src={t.userId ? avatars?.get(t.userId) : undefined} className="w-[17.5rem] md:w-[20rem]" />
+                <QuoteCard t={t} src={t.userId ? avatars?.get(t.userId) : undefined} className="w-[20rem]" />
               </li>
             ))}
           </ul>

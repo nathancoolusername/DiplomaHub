@@ -82,6 +82,11 @@ const nextConfig = {
   // four separate ones.
   async redirects() {
     return [
+      // A sign-in that landed on the homepage: Supabase falls back to the site's
+      // own address when it doesn't accept the return address it was given. Left
+      // there, the browser signed them in quietly under a page that still looked
+      // signed out until a refresh. The callback finishes it properly.
+      { source: "/", has: [{ type: "query", key: "code" }], destination: "/auth/callback", permanent: false },
       { source: "/community", destination: "/hub", permanent: true },
       { source: "/community/:path*", destination: "/hub", permanent: true },
     ];
