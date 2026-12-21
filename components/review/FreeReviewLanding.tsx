@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
+import { Testimonials } from "@/components/pro/landing/Testimonials";
 import { SampleReview } from "@/components/pro/SampleReview";
 import { ReviewExcerpt } from "@/components/design/ReviewExcerpt";
 import { h1, h2, kicker, lede, md, press, tint, wrap } from "@/components/design/kit";
@@ -80,9 +81,10 @@ export function FreeReviewLanding({ open }: { open: boolean }) {
             <h2 id="review-sample" className={h2}>
               What you get back
             </h2>
-            <p className={lede}>A Maths AA HL IA, shared by its author. Tap a criterion to see why it got its mark.</p>
+            <p className={lede}>A Maths AA HL IA, shared by its author. Tap a criterion, then a highlighted line.</p>
           </div>
           <SampleReview />
+          <Testimonials />
         </div>
       </section>
 

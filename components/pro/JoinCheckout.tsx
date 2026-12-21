@@ -6,9 +6,9 @@ import { type StripeElementsOptionsMode, type StripeExpressCheckoutElementConfir
 import { STRIPE_FONTS, stripePromise, useThemeAppearance } from "@/components/pro/stripe-theme";
 import { Elements, ExpressCheckoutElement, PaymentElement, useElements, useStripe } from "@stripe/react-stripe-js";
 import { Lock } from "lucide-react";
-import { finishSetupAction, startSetupAction } from "@/app/pro/checkout-actions";
-import { finishParentSetupAction, startParentSetupAction } from "@/app/pro/pay/actions";
-import { PAY_ONCE_DISCOUNT, euros, payOnceTotal, type SignupPlan } from "@/lib/campaign";
+import { finishPaymentAction, finishSetupAction, startPaymentAction, startSetupAction } from "@/app/pro/checkout-actions";
+import { finishParentPaymentAction, finishParentSetupAction, startParentPaymentAction, startParentSetupAction } from "@/app/pro/pay/actions";
+import { PAY_ONCE_DISCOUNT, euros, payOnceTotal, type ExamOption, type SignupPlan } from "@/lib/campaign";
 import { Spinner } from "@/components/spinner";
 
 // /pro/join: pick a plan, add a card or wallet, start free. Stripe's Payment
@@ -17,17 +17,18 @@ import { Spinner } from "@/components/spinner";
 // follow the theme when it changes. Nothing is charged here: the SetupIntent
 // saves the method for the automatic charge when the campaign ends.
 //
+// After the campaign (`endDate` null) the same form takes the payment today
+// (a PaymentIntent, lib/stripe/join.ts) and Pro starts with full limits.
+//
 // With `parent`, the same form is on /pro/pay/[token]: a parent pays for the
 // student named in the signed link, without an account of their own.
 
-
-export type ExamOption = { id: string; label: string; months: number; endsLabel: string };
-
 type Props = {
-  /** The monthly launch price the counter is at now (it can only go down). */
+  /** The monthly price: the launch price the counter is at now (it can only go down), or the normal one. */
   price: number;
-  endDate: string;
-  /** Sessions still ahead at the campaign's end, soonest first. */
+  /** "4 January": free until then. Null after the campaign: they pay today. */
+  endDate: string | null;
+  /** Sessions still ahead when they start paying, soonest first. */
   sessions: ExamOption[];
   /** The student's own session, when it's one of `sessions`. */
   mySessionId: string | null;
@@ -54,17 +55,18 @@ export function JoinCheckout({ price, endDate, sessions, mySessionId, email, par
   const appearance = useThemeAppearance(payBox);
   const session = sessions.find((s) => s.id === sessionId) ?? null;
   const once = plan === "until_exams" && session ? payOnceTotal(session.months, price) : null;
+  const payNow = endDate === null;
+  const amountCents = Math.round((once ?? price) * 100);
 
-  const options = useMemo<StripeElementsOptionsMode | null>(
-    () =>
-      appearance && {
-        mode: "setup",
-        currency: "eur",
-        appearance,
-        fonts: STRIPE_FONTS,
-      },
-    [appearance],
-  );
+  const options = useMemo<StripeElementsOptionsMode | null>(() => {
+    if (!appearance) return null;
+    // Our own loading message stays up until the form is ready (PayForm), so Stripe's placeholder is off.
+    const look = { currency: "eur", appearance, fonts: STRIPE_FONTS, loader: "never" as const };
+    // Paying today: the amount, and whether the card is kept for the next months, must match the server's payment.
+    return payNow
+      ? { ...look, mode: "payment", amount: amountCents, setupFutureUsage: plan === "monthly" ? "off_session" : null }
+      : { ...look, mode: "setup" };
+  }, [appearance, payNow, amountCents, plan]);
 
   return (
     <div className="grid grid-cols-1 lg:grid-cols-2 rounded-xl border border-outline-variant overflow-hidden">
@@ -100,7 +102,8 @@ export function JoinCheckout({ price, endDate, sessions, mySessionId, email, par
               <span className="font-semibold text-on-surface">DiplomaPro</span>
               <span className="text-label-md text-on-surface-variant">Bro on every page, IA, EE and TOK reviews</span>
               <span className="text-label-md text-on-surface-variant">
-                {once !== null && session ? `One payment for ${session.months} months` : "Billed monthly"} from {endDate}
+                {once !== null && session ? `One payment for ${session.months} month${session.months === 1 ? "" : "s"}` : "Billed monthly"}
+                {payNow ? ", starting today" : ` from ${endDate}`}
               </span>
             </div>
             <span className="font-semibold text-on-surface tabular-nums whitespace-nowrap">{euros(once ?? price)}</span>
@@ -109,13 +112,16 @@ export function JoinCheckout({ price, endDate, sessions, mySessionId, email, par
             <div className="border-t border-outline-variant bg-surface-container-low px-md py-sm flex flex-col gap-xs">
               <label className="flex items-center gap-sm cursor-pointer">
                 <Toggle on={plan === "until_exams"} label={`Pay once until ${whose} exams`} onChange={(on) => setPlan(on && session ? "until_exams" : "monthly")} />
-                <span className="rounded-md bg-tertiary-container text-on-tertiary-container px-xs text-label-md font-bold tabular-nums">Save {Math.round(PAY_ONCE_DISCOUNT * 100)}%</span>
-                <span className="flex-1 text-label-md text-on-surface">paying once until {whose} exams</span>
-                {session && <span className="text-label-md text-on-surface-variant tabular-nums whitespace-nowrap">{euros(payOnceTotal(session.months, price) / session.months)}/month</span>}
+                {/* On a phone: the saving and the price on one line, what it is underneath. */}
+                <span className="flex-1 min-w-0 flex flex-wrap items-center gap-x-sm gap-y-xs">
+                  <span className="rounded-md bg-tertiary-container text-on-tertiary-container px-xs text-label-md font-bold tabular-nums whitespace-nowrap">Save {Math.round(PAY_ONCE_DISCOUNT * 100)}%</span>
+                  <span className="order-last sm:order-none basis-full sm:basis-auto text-label-md text-on-surface">paying once until {whose} exams</span>
+                  {session && <span className="ml-auto text-label-md text-on-surface-variant tabular-nums whitespace-nowrap">{euros(payOnceTotal(session.months, price) / session.months)}/month</span>}
+                </span>
               </label>
               {sessions.length > 1 && (
                 <label className="flex items-center gap-sm text-label-md text-on-surface-variant pl-[52px]">
-                  Exams in
+                  <span className="whitespace-nowrap">Exams in</span>
                   <select
                     value={sessionId ?? ""}
                     onChange={(e) => setSessionId(e.target.value)}
@@ -133,6 +139,22 @@ export function JoinCheckout({ price, endDate, sessions, mySessionId, email, par
           )}
         </div>
 
+        {payNow ? (
+          <>
+            <dl className="flex flex-col gap-sm border-t border-outline-variant pt-md">
+              <div className="flex justify-between gap-md">
+                <dt className="font-semibold text-on-surface">Total due today</dt>
+                <dd className="font-bold text-headline-md text-on-surface tabular-nums">{euros(once ?? price)}</dd>
+              </div>
+            </dl>
+            <p className="text-label-sm text-on-surface-variant">
+              {once !== null && session
+                ? `${parent ? `${parent.name} has` : "You have"} DiplomaPro until ${session.endsLabel}. It doesn't renew, so there's nothing to cancel.`
+                : `Then ${euros(price)} on the same day each month. Cancel any time, and ${parent ? `${parent.name} keeps` : "you keep"} Pro to the end of the month that's paid.`}
+            </p>
+          </>
+        ) : (
+          <>
         <dl className="flex flex-col gap-sm border-t border-outline-variant pt-md">
           <div className="flex justify-between gap-md text-body-md">
             <dt className="text-on-surface">Free until {endDate}</dt>
@@ -151,6 +173,8 @@ export function JoinCheckout({ price, endDate, sessions, mySessionId, email, par
           &ldquo;Or less&rdquo;: the price drops for everyone as more students join, and you pay what the counter reaches by {endDate}
           {once !== null ? `, with ${Math.round(PAY_ONCE_DISCOUNT * 100)}% off` : ""}.
         </p>
+          </>
+        )}
       </section>
 
       {/* Payment */}
@@ -163,7 +187,7 @@ export function JoinCheckout({ price, endDate, sessions, mySessionId, email, par
           </div>
         ) : (
           <Elements stripe={stripePromise} options={options}>
-            <PayForm plan={plan} examSessionId={plan === "until_exams" ? sessionId : null} endDate={endDate} session={plan === "until_exams" ? session : null} email={email} parent={parent} />
+            <PayForm plan={plan} examSessionId={plan === "until_exams" ? sessionId : null} endDate={endDate} amountCents={amountCents} session={plan === "until_exams" ? session : null} email={email} parent={parent} />
           </Elements>
         )}
       </section>
@@ -190,13 +214,16 @@ function PayForm({
   plan,
   examSessionId,
   endDate,
+  amountCents,
   session,
   email,
   parent,
 }: {
   plan: SignupPlan;
   examSessionId: string | null;
-  endDate: string;
+  endDate: string | null;
+  /** What's due today when `endDate` is null; the server refuses any other amount. */
+  amountCents: number;
   session: ExamOption | null;
   email: string | null;
   parent?: ParentPayer;
@@ -207,14 +234,19 @@ function PayForm({
   const [done, setDone] = useState(false);
   /** A parent's card is saved: they stay on this page and see that it worked. */
   const [parentDone, setParentDone] = useState(false);
+  /** Paid with something that takes days to arrive (a bank debit): Pro switches on when it does. */
+  const [processing, setProcessing] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [wallets, setWallets] = useState(false);
+  /** Stripe's card form takes a few seconds on a slow connection: say so until it's there, or say it failed. */
+  const [form, setForm] = useState<"loading" | "ready" | "failed">("loading");
   /** The method picked in the list (card, paypal, klarna, …), for the button label. */
   const [method, setMethod] = useState("card");
 
   /** Server SetupIntent → confirm with Stripe → record. Shared by the button and the wallets. */
   async function confirm(): Promise<string | null> {
     if (!stripe || !elements) return "Still loading. Try again in a second.";
+    if (endDate === null) return pay();
     const res = parent ? await startParentSetupAction({ token: parent.token, plan, examSessionId }) : await startSetupAction({ plan, examSessionId });
     if (!res.ok) return res.error;
     const { error: err, setupIntent } = await stripe.confirmSetup({
@@ -241,6 +273,33 @@ function PayForm({
     return null;
   }
 
+  /** Paying today: server PaymentIntent → confirm with Stripe → switch Pro on. */
+  async function pay(): Promise<string | null> {
+    if (!stripe || !elements) return "Still loading. Try again in a second.";
+    const res = parent ? await startParentPaymentAction({ token: parent.token, plan, examSessionId, amountCents }) : await startPaymentAction({ plan, examSessionId, amountCents });
+    if (!res.ok) return res.error;
+    const { error: err, paymentIntent } = await stripe.confirmPayment({
+      elements,
+      clientSecret: res.clientSecret,
+      confirmParams: { return_url: parent ? `${window.location.origin}/pro/pay/${parent.token}` : `${window.location.origin}/pro` },
+      redirect: "if_required",
+    });
+    if (err) return `${err.message ?? "That didn't work."} Nothing was charged.`;
+    if (paymentIntent?.status === "processing") {
+      setProcessing(true);
+      return null;
+    }
+    if (paymentIntent?.status !== "succeeded") return "Your bank didn't confirm it, and nothing was charged. Try again or use another card.";
+    if (!parent) setDone(true);
+    // The webhook does this too, so a failed call here still ends well.
+    const r = await (parent ? finishParentPaymentAction(parent.token, paymentIntent.id) : finishPaymentAction(paymentIntent.id)).catch(() => ({ ok: false }));
+    if (!r.ok) console.warn("payment not recorded yet; the webhook will");
+    if (parent) setParentDone(true);
+    // Full load: the menu, Bro and the welcome step all need the new Pro status.
+    else window.location.assign(`/pro/welcome?paid=${paymentIntent.id}`);
+    return null;
+  }
+
   async function onSubmit(e: FormEvent) {
     e.preventDefault();
     if (!elements || busy) return;
@@ -263,10 +322,12 @@ function PayForm({
 
   if (parentDone && parent) return <ParentDone name={parent.name} endDate={endDate} />;
 
+  if (processing) return <PaymentOnItsWay name={parent?.name} />;
+
   if (done) {
     return (
       <p role="status" className="inline-flex items-center gap-sm rounded-xl bg-secondary-container text-on-secondary-container px-lg py-md font-semibold">
-        <Spinner size={16} /> Saved. Switching on DiplomaPro…
+        <Spinner size={16} /> {endDate === null ? "Paid, thank you." : "Saved."} Switching on DiplomaPro…
       </p>
     );
   }
@@ -304,7 +365,19 @@ function PayForm({
         </div>
       )}
       <h3 className="font-semibold text-on-surface">Payment method</h3>
+      {form === "loading" && (
+        <p role="status" className="rounded-[10px] border border-outline-variant bg-surface-container-low min-h-[180px] flex items-center justify-center gap-sm text-body-md text-on-surface-variant">
+          <Spinner size={18} /> Loading the secure payment form…
+        </p>
+      )}
+      {form === "failed" && (
+        <p role="alert" className="rounded-[10px] border border-outline-variant bg-surface-container-low p-md text-body-md text-on-surface">
+          The payment form didn&apos;t load. Reload the page, and if it still doesn&apos;t, an ad blocker or the school&apos;s network may be blocking Stripe.
+        </p>
+      )}
       <PaymentElement
+        onReady={() => setForm("ready")}
+        onLoadError={() => setForm("failed")}
         onChange={(e) => setMethod(e.value.type)}
         options={{
           layout: { type: "accordion", defaultCollapsed: false, radios: "always", spacedAccordionItems: true },
@@ -314,12 +387,25 @@ function PayForm({
         }}
       />
 
+      {endDate === null ? (
+        <p className="text-label-md text-on-surface-variant text-center">
+          {plan === "until_exams" && session
+            ? `You pay ${euros(amountCents / 100)} once, today, for ${parent ? `${parent.name}'s ` : ""}DiplomaPro until ${session.endsLabel}.`
+            : `You pay ${euros(amountCents / 100)} today, then the same each month until ${parent ? "it's cancelled" : "you cancel"}.`}{" "}
+          DiplomaPro starts right away, at your request. You can change your mind within 14 days (
+          <a href="/legal/terms-of-service#diplomapro" target="_blank" rel="noopener" className="text-primary hover:underline">
+            terms, section 8.6
+          </a>
+          ).
+        </p>
+      ) : (
       <p className="text-label-md text-on-surface-variant text-center">
         {plan === "until_exams" && session
           ? `Nothing is charged today. On ${endDate} you're charged once for ${session.months} months of ${parent ? `${parent.name}'s ` : ""}Pro (until ${session.endsLabel}), 20% off the final launch price.`
           : `Nothing is charged today. On ${endDate} you're charged the final launch price${parent ? ` for ${parent.name}'s Pro` : ""}, then the same each month until ${parent ? "it's cancelled" : "you cancel"}.`}{" "}
         Cancel before {endDate} and you pay nothing.
       </p>
+      )}
 
       {error && (
         <p role="alert" className="text-label-md text-error">
@@ -329,11 +415,11 @@ function PayForm({
 
       <button
         type="submit"
-        disabled={!stripe || busy}
+        disabled={!stripe || busy || form !== "ready"}
         className="inline-flex items-center justify-center gap-sm rounded-full bg-primary text-on-primary py-md text-body-lg font-bold hover:opacity-90 disabled:opacity-60 cursor-pointer"
       >
         {busy && <Spinner size={16} />}
-        {busy ? "Saving…" : buttonLabel(method, endDate)}
+        {busy ? (endDate === null ? "Paying…" : "Saving…") : buttonLabel(method, endDate, amountCents)}
       </button>
       <p className="text-label-sm text-on-surface-variant inline-flex items-center justify-center gap-xs">
         <Lock size={12} aria-hidden="true" /> Secured by Stripe. Payment details never touch DiplomaHub.
@@ -342,12 +428,27 @@ function PayForm({
   );
 }
 
-export function ParentDone({ name, endDate }: { name: string; endDate: string }) {
+/** A payment that takes a few days to arrive. */
+export function PaymentOnItsWay({ name }: { name?: string }) {
+  return (
+    <div role="status" className="rounded-lg bg-secondary-container text-on-secondary-container p-lg flex flex-col gap-sm">
+      <p className="font-semibold tracking-[-0.02em] text-headline-md">Your payment is on its way</p>
+      <p className="text-body-md">
+        This way of paying can take a few days. {name ? `${name}'s DiplomaPro` : "DiplomaPro"}{" "}
+        switches on by itself the moment it arrives. Please don&apos;t pay again.
+      </p>
+    </div>
+  );
+}
+
+/** `endDate` null: they paid today rather than saving a card. */
+export function ParentDone({ name, endDate }: { name: string; endDate: string | null }) {
   return (
     <div role="status" className="rounded-lg bg-secondary-container text-on-secondary-container p-lg flex flex-col gap-sm">
       <p className="font-semibold tracking-[-0.02em] text-headline-md">Thank you. {name} has DiplomaPro now.</p>
       <p className="text-body-md">
-        Nothing is charged until {endDate}, and nothing at all if it&apos;s cancelled before then. {name} can cancel any time from their account (DiplomaPro → Your plan).
+        {endDate === null ? "The payment went through. " : `Nothing is charged until ${endDate}, and nothing at all if it's cancelled before then. `}
+        {name} can cancel any time from their account (DiplomaPro → Your plan).
       </p>
     </div>
   );
@@ -356,8 +457,9 @@ export function ParentDone({ name, endDate }: { name: string; endDate: string })
 /** Methods that leave the page say where they go next; cards and Link start the trial right here. */
 const LEAVES_PAGE: Record<string, string> = { paypal: "PayPal", klarna: "Klarna", bancontact: "Bancontact", satispay: "Satispay", ideal: "iDEAL", eps: "EPS", revolut_pay: "Revolut Pay", amazon_pay: "Amazon Pay" };
 
-function buttonLabel(method: string, endDate: string): string {
-  if (method === "card" || method === "link") return `Start free until ${endDate}`;
+function buttonLabel(method: string, endDate: string | null, amountCents: number): string {
+  // After the campaign the button itself says it costs money, and how much (§ 312j BGB).
+  if (method === "card" || method === "link") return endDate === null ? `Pay ${euros(amountCents / 100)} now` : `Start free until ${endDate}`;
   const name = LEAVES_PAGE[method] ?? method.replace(/_/g, " ").replace(/\b\w/g, (c) => c.toUpperCase());
-  return `Continue with ${name}`;
+  return endDate === null ? `Pay ${euros(amountCents / 100)} with ${name}` : `Continue with ${name}`;
 }

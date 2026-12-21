@@ -97,15 +97,34 @@ export async function fulfilSetup(intentOrId: string | Stripe.SetupIntent, expec
   return { ok: true, created };
 }
 
-/** Whether this student has an active campaign sign-up (a cancelled one can join again). */
-export async function hasSignedUp(userId: string): Promise<boolean> {
-  const { count, error } = await createAdminClient()
-    .from("pro_signups")
-    .select("id", { count: "exact", head: true })
+/** Every paid period is at least 28 days, so a payment this recent always still counts. */
+const RECENT_PAYMENT_MS = 27 * 86_400_000;
+
+/**
+ * Whether a paid sign-up still gives Pro: paid in the last weeks, or Pro from
+ * Stripe still running. Once neither holds (a monthly plan that ended, exams
+ * over) the student can join again.
+ */
+export async function paidPlanRunning(userId: string, chargedAt: string | null): Promise<boolean> {
+  if (chargedAt && Date.parse(chargedAt) > Date.now() - RECENT_PAYMENT_MS) return true;
+  const { data, error } = await createAdminClient()
+    .from("entitlements")
+    .select("id")
     .eq("user_id", userId)
-    .in("status", ["card_saved", "action_needed", "charged"]);
+    .eq("source", "stripe")
+    .gt("expires_at", new Date().toISOString())
+    .limit(1);
   if (error) throw new Error(error.message);
-  return (count ?? 0) > 0;
+  return (data ?? []).length > 0;
+}
+
+/** Whether this student has an active sign-up (a cancelled one, or a paid one that has run out, can join again). */
+export async function hasSignedUp(userId: string): Promise<boolean> {
+  const { data, error } = await createAdminClient().from("pro_signups").select("status, charged_at").eq("user_id", userId).maybeSingle();
+  if (error) throw new Error(error.message);
+  if (!data) return false;
+  if (data.status === "card_saved" || data.status === "action_needed") return true;
+  return data.status === "charged" && (await paidPlanRunning(userId, (data.charged_at as string | null) ?? null));
 }
 
 export type MySignup = { plan: SignupPlan; examSessionId: string | null; paymentMethodId: string };

@@ -6,7 +6,8 @@ import { links } from "@/lib/practice/links";
 // Facts only: nothing here should promise grades.
 
 type Props = {
-  endDate: string;
+  /** Free until then; null after the launch campaign, when joining means paying today. */
+  endDate: string | null;
   price: string;
   lowestPrice: string;
   reviewsPerMonth: number;
@@ -20,7 +21,16 @@ export function ProFaq(p: Props) {
   const items: { q: string; a: React.ReactNode }[] = [
     {
       q: "When do I pay?",
-      a: p.checkoutOpen ? (
+      a: p.checkoutOpen && !p.endDate ? (
+        <>
+          Today, when you join, and DiplomaPro starts right away. Monthly is {p.price}, then the same on that day each month until you cancel. Until your exams is one
+          payment and never renews. If you change your mind in the first 14 days, write to us (see section 8.6 of our{" "}
+          <Link href="/legal/terms-of-service#diplomapro" className="font-semibold text-primary hover:underline">
+            terms
+          </Link>
+          ).
+        </>
+      ) : p.checkoutOpen ? (
         <>
           Nothing today. On {p.endDate} you&apos;re charged the final launch price, which is never more than {p.price} a month and drops to as low as {p.lowestPrice} as
           more students join. Cancel before {p.endDate} and you pay nothing at all.
@@ -59,7 +69,7 @@ export function ProFaq(p: Props) {
       q: "How good are the coursework reviews?",
       a: (
         <>
-          Each draft is marked against the official IB criteria for your subject, with a mark and reasons for every criterion, comments pinned to the exact lines, and
+          Each draft is marked against the official IB criteria for your subject, with a mark and reasons for every criterion, usually 15 to 24 comments pinned to the exact lines, and
           the changes most likely to gain marks. On 14 samples the IB published with their examiners&apos; marks, Bro was within 1 mark on 12. It&apos;s still an estimate to help you redraft: your teacher and IB moderation decide the real mark. You get{" "}
           {p.reviewsPerMonth} reviews a month, in any mix of IA, EE and TOK.
         </>
@@ -87,7 +97,8 @@ export function ProFaq(p: Props) {
         </>
       ),
     },
-    {
+    // After the campaign there's no free trial to explain.
+    ...(p.endDate ? [{
       q: "Is anything limited during the free trial?",
       a: (
         <>
@@ -95,13 +106,12 @@ export function ProFaq(p: Props) {
           {p.reviewsPerMonth} reviews a month) start with your first payment.
         </>
       ),
-    },
+    }] : []),
     {
       q: "Can my parents pay?",
       a: (
         <>
-          Yes. Signed in, use &ldquo;Ask a parent to pay&rdquo; in the section above: it sends them your own link, where they add their card for your Pro without
-          making an account.
+          Yes. Tap &ldquo;Ask a parent to pay&rdquo; under either plan: it sends them your own link, where they pay for your Pro without making an account.
         </>
       ),
     },

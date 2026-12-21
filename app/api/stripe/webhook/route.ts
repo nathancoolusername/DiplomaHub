@@ -1,15 +1,18 @@
 import type Stripe from "stripe";
 import { stripe } from "@/lib/stripe/server";
 import { fulfilSetup } from "@/lib/stripe/signup";
-import { fulfilPayment, markActionNeeded, renewFromInvoice } from "@/lib/stripe/charge";
+import { markActionNeeded, renewFromInvoice } from "@/lib/stripe/charge";
+import { fulfilAnyPayment } from "@/lib/stripe/join";
 
 // Stripe → DiplomaHub. Locally: `stripe listen --events setup_intent.succeeded,payment_intent.succeeded,payment_intent.payment_failed,invoice.paid --forward-to localhost:3000/api/stripe/webhook`
 // and put the whsec_… it prints in STRIPE_WEBHOOK_SECRET. In production, add
 // this URL as a webhook endpoint in the Stripe dashboard with the events below.
 //
 // Events: setup_intent.succeeded (a card or wallet saved on /pro/join),
-// payment_intent.succeeded / payment_intent.payment_failed (the campaign
-// charge, lib/stripe/charge.ts), invoice.paid (monthly renewals).
+// payment_intent.succeeded (the campaign charge, lib/stripe/charge.ts, or
+// someone joining and paying today, lib/stripe/join.ts),
+// payment_intent.payment_failed (the campaign charge), invoice.paid (monthly
+// renewals).
 
 export async function POST(request: Request) {
   const secret = process.env.STRIPE_WEBHOOK_SECRET;
@@ -31,14 +34,14 @@ export async function POST(request: Request) {
         if (!r.ok) console.warn("stripe webhook: sign-up not fulfilled", intent.id, r.reason);
       }
     } else if (event.type === "payment_intent.succeeded") {
-      await fulfilPayment(event.data.object as Stripe.PaymentIntent);
+      await fulfilAnyPayment(event.data.object as Stripe.PaymentIntent);
     } else if (event.type === "payment_intent.payment_failed") {
       await markActionNeeded(event.data.object as Stripe.PaymentIntent);
     } else if (event.type === "invoice.paid") {
       await renewFromInvoice(event.data.object as Stripe.Invoice);
     }
   } catch (e) {
-    // 500 makes Stripe retry later (fulfilSetup is safe to run twice).
+    // 500 makes Stripe retry later (everything here is safe to run twice).
     console.error("stripe webhook", event.type, e);
     return new Response("error", { status: 500 });
   }

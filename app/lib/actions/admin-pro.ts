@@ -7,7 +7,7 @@ import { createClient } from "../supabase/server";
 import { createAdminClient } from "../supabase/admin";
 import { cancelSignup } from "@/lib/stripe/signup";
 import { runCampaignCharges, type ChargeRun } from "@/lib/stripe/charge";
-import { campaignEndLabel, campaignOpen } from "@/lib/campaign";
+import { LIST_PRICE, campaignEndLabel, campaignOpen, euros } from "@/lib/campaign";
 import { PRO_COMING_SOON } from "@/lib/plans";
 import { isAdmin } from "../admin";
 import { createNotification } from "./notifications";
@@ -377,6 +377,8 @@ export async function runCampaignChargesNow(): Promise<ActionResult<ChargeRun>> 
 
 /** The launch message for everyone on the waitlist (also how a second click recognises who already has it). */
 const WAITLIST_LAUNCH_MESSAGE = `DiplomaPro is live, and you're first in: start free until ${campaignEndLabel}. Every student who joins brings the price down for everyone.`;
+/** The same after the launch campaign. Skips anyone who got the launch message above; the 49 told on 30 November ("until 14 December") do get this one. */
+const WAITLIST_OPEN_MESSAGE = `DiplomaPro is open: your IA, EE and TOK drafts marked against the IB criteria, and Bro on every page. ${euros(LIST_PRICE)} a month, cancel any time.`;
 
 /**
  * Admin → Waitlist, "Notify the waitlist": an in-app notification for every
@@ -396,20 +398,21 @@ export async function notifyWaitlistLaunch(): Promise<ActionResult<{ sent: numbe
 
   const [{ data: joined, error: e1 }, { data: notified, error: e2 }] = await Promise.all([
     ctx.admin.from("pro_signups").select("user_id").in("user_id", ids).in("status", ["card_saved", "action_needed", "charged"]),
-    ctx.admin.from("notifications").select("user_id").in("user_id", ids).eq("message", WAITLIST_LAUNCH_MESSAGE),
+    ctx.admin.from("notifications").select("user_id").in("user_id", ids).in("message", [WAITLIST_LAUNCH_MESSAGE, WAITLIST_OPEN_MESSAGE]),
   ]);
   if (e1 || e2) return { success: false, error: (e1 ?? e2)!.message };
   const skipJoined = new Set((joined ?? []).map((r) => r.user_id as string));
   const skipNotified = new Set((notified ?? []).map((r) => r.user_id as string));
   const to = ids.filter((id) => !skipJoined.has(id) && !skipNotified.has(id));
 
+  const message = campaignOpen() ? WAITLIST_LAUNCH_MESSAGE : WAITLIST_OPEN_MESSAGE;
   if (to.length) {
     const { error: e3 } = await ctx.admin
       .from("notifications")
-      .insert(to.map((user_id) => ({ user_id, actor_id: null, type: "admin_pro_upgrade", message: WAITLIST_LAUNCH_MESSAGE, link: "/pro/join" })));
+      .insert(to.map((user_id) => ({ user_id, actor_id: null, type: "admin_pro_upgrade", message, link: "/pro/join" })));
     if (e3) return { success: false, error: e3.message };
     // Like everything in the bell, also as a notification.
-    after(() => pushToUsers(to, "messages", { title: "DiplomaHub", body: WAITLIST_LAUNCH_MESSAGE, url: "/pro/join", tag: "waitlist-launch" }));
+    after(() => pushToUsers(to, "messages", { title: "DiplomaHub", body: message, url: "/pro/join", tag: "waitlist-launch" }));
   }
   revalidatePath("/admin/waitlist");
   return { success: true, data: { sent: to.length, alreadyJoined: skipJoined.size, alreadyNotified: [...skipNotified].filter((id) => !skipJoined.has(id)).length } };

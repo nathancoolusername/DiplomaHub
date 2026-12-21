@@ -101,3 +101,16 @@ export const PRIORITIES = [
 
 export const TOTAL = CRITERIA.reduce((s, c) => s + c.mark, 0);
 export const MAX = CRITERIA.reduce((s, c) => s + c.max, 0);
+
+// The whole review, counted from the real report. CRITERIA above quotes 15 of
+// its comments; the rest are only counted here, as the page each one is on.
+export const PAGES = 17;
+export const WORDS = "~1,900";
+export const COMMENT_PAGES: Record<string, number[]> = {
+  A: [2, 3],
+  B: [5, 6, 16],
+  C: [3, 6, 12, 16],
+  D: [4, 14, 16, 17],
+  E: [6, 7, 8, 10, 11, 12, 14],
+};
+export const COMMENT_COUNT = Object.values(COMMENT_PAGES).reduce((n, p) => n + p.length, 0);

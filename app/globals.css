@@ -1057,8 +1057,14 @@ main > :is(.h-full, .min-h-full) {
 .dm-sheet-in { animation: dm-sheet-in 700ms cubic-bezier(0.2, 0.8, 0.2, 1) both; }
 .dm-sheet-out { animation: dm-sheet-out 700ms cubic-bezier(0.45, 0, 0.25, 1) both; }
 .dm-pop { animation: dm-pop 420ms cubic-bezier(0.2, 0.8, 0.2, 1) both; animation-delay: var(--d, 0ms); }
+/* The Bro demos on /pro (BroDemos.tsx): steps appear in turn, held until the demo is in view. */
+.demo-step { animation: demo-step 420ms cubic-bezier(0.2, 0.8, 0.2, 1) both; animation-delay: var(--d, 0s); }
+.demo-dots { opacity: 0; animation: demo-dots 1s linear both; animation-delay: var(--d, 0s); }
+@keyframes demo-step { from { opacity: 0; transform: translateY(8px) scale(0.97); } to { opacity: 1; transform: none; } }
+@keyframes demo-dots { 0%, 100% { opacity: 0; } 15%, 40%, 85% { opacity: 1; } 60% { opacity: 0.35; } }
+.demo[data-wait] * { animation-play-state: paused !important; }
 @media (prefers-reduced-motion: reduce) {
-  .dm-rise, .dm-pop, .dm-float, .dm-sheet-in, .rise { animation: none; }
+  .dm-rise, .dm-pop, .dm-float, .dm-sheet-in, .rise, .demo-step, .demo-dots { animation: none; }
   .dm-sheet-out { display: none; }
   .dm-draw { animation: none; stroke-dashoffset: 0; }
   .dm-motion, .dm-motion * { transition: none !important; }

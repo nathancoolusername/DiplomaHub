@@ -2,6 +2,20 @@
 
 import { useState } from "react";
 import { Check, Send } from "lucide-react";
+import { trackPro } from "@/lib/pro-events";
+
+/** The plan the student picked, so the message names one price and the page opens on it. */
+export type ParentChoice = { plan: "monthly" } | { plan: "until_exams"; sessionId: string; sessionLabel: string; total: string };
+
+/** "It's €39.96 once, until my May 2027 exams, and it never renews." */
+function costLine(choice: ParentChoice | undefined, price: string, endDate: string | null): string {
+  if (choice?.plan === "until_exams") {
+    const once = `${choice.total} once${endDate ? " or less" : ""}, for Pro until my ${choice.sessionLabel} exams`;
+    return `${endDate ? `It's free until ${endDate}, then ${once}` : `It's ${once}`}. It never renews.`;
+  }
+  const monthly = endDate ? `It's free until ${endDate}, then ${price} a month or less` : `It's ${price} a month`;
+  return `${monthly}${choice || endDate ? "" : ", or less if you pay once until my exams"}, and it can be cancelled any time.`;
+}
 
 /**
  * Sends a parent the student's "pay for me" link (lib/stripe/parent-link.ts):
@@ -15,22 +29,29 @@ export function AskParentButton({
   className,
   myp = false,
   label = "Ask a parent to pay",
+  choice,
 }: {
   payUrl: string;
-  endDate: string;
+  /** Free until then; null when joining means paying today. */
+  endDate: string | null;
   price: string;
   className?: string;
   /** MYP students: the message talks about the MYP, not the IA, EE and TOK. */
   myp?: boolean;
   label?: string;
+  /** On the plan cards: the plan and exam session it sits under. */
+  choice?: ParentChoice;
 }) {
   const [copied, setCopied] = useState(false);
 
   const send = async () => {
+    trackPro("parent_click", choice?.plan === "until_exams" ? `until_exams ${choice.sessionLabel}` : (choice?.plan ?? null));
+    // Only which plan opens first: the parent's page works out the price itself.
+    const url = !choice ? payUrl : `${payUrl}?${new URLSearchParams({ plan: choice.plan, ...(choice.plan === "until_exams" ? { session: choice.sessionId } : {}) })}`;
     const what = myp
       ? "It's a study site for IB students: hints when I'm stuck (never answers), my weeks planned, and coursework feedback, with a Personal Project review coming."
       : "It reviews my IA, EE and TOK drafts against the IB criteria.";
-    const text = `Hi! Could you pay for DiplomaPro for me? ${what} It's free until ${endDate}, then ${price} a month or less, and it can be cancelled any time. You can add a card here, no account needed: ${payUrl}`;
+    const text = `Hi! Could you pay for DiplomaPro for me? ${what} ${costLine(choice, price, endDate)} You can ${endDate ? "add a card" : "pay"} here, no account needed: ${url}`;
     if (typeof navigator.share === "function" && window.matchMedia("(pointer: coarse)").matches) {
       try {
         await navigator.share({ text });

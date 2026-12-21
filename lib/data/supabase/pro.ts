@@ -11,7 +11,7 @@ export type ProPlan = "beta" | "trial" | "monthly" | "until_exams" | "one_year" 
 
 export type ProStatus = {
   isPro: boolean;
-  /** The plan behind today's access (the one running longest), null when Free. */
+  /** The plan behind today's access: a paid one before a trial, then the one running longest. Null when Free. */
   plan: ProPlan | null;
   /** When Pro ends (ISO), null when Free or never (unlimited). */
   expiresAt: string | null;
@@ -49,13 +49,14 @@ export const getProStatus = cache(async (): Promise<ProStatus> => {
     .eq("user_id", uid)
     .lte("starts_at", nowIso)
     .gt("expires_at", nowIso)
-    .order("expires_at", { ascending: false })
-    .limit(1);
+    .order("expires_at", { ascending: false });
   check(e2);
+  // Someone who pays during a longer trial gets the full limits they paid for, not the trial's.
+  const best = rows?.find((r) => r.plan !== "trial") ?? rows?.[0];
   const expires = u!.pro_expires_at as string;
   return {
     isPro: true,
-    plan: (rows?.[0]?.plan as ProPlan | undefined) ?? null,
+    plan: (best?.plan as ProPlan | undefined) ?? null,
     expiresAt: expires === "infinity" ? null : expires,
     badgeHidden,
   };

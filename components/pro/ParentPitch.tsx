@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Check, Copy } from "lucide-react";
+import { Check, ChevronDown, Copy } from "lucide-react";
 import { AskParentButton } from "./AskParentButton";
 
 /**
@@ -15,14 +15,14 @@ import { AskParentButton } from "./AskParentButton";
  */
 
 export type ParentPitchProps = {
-  /** Current launch price a month, e.g. "€8.99". */
+  /** Price a month, e.g. "€8.99": the launch price, or the normal one after the campaign. */
   price: string;
   /** Price everyone pays once the lowest tier is reached, e.g. "€6.99". */
   lowestPrice: string;
-  /** "14 December": the free trial ends and the first payment is taken. */
-  endDate: string;
+  /** "4 January": the free trial ends and the first payment is taken. Null after the campaign: they pay on joining. */
+  endDate: string | null;
   reviewsPerMonth: number;
-  /** Checkout is open (free until endDate); otherwise it's the waitlist. */
+  /** Checkout is open; otherwise it's the waitlist. */
   checkoutOpen: boolean;
   /** The student's "pay for me" link, for a parent to open without an account. */
   payUrl?: string | null;
@@ -61,7 +61,7 @@ function dpReasons(p: ParentPitchProps): { title: string; text: string }[] {
     },
     {
       title: "Cheaper than one hour of tutoring",
-      text: `${p.price} a month at the launch price, dropping to as low as ${p.lowestPrice} as more students join. Paying once until the exams is 20% cheaper again. A private IB tutor usually costs more than that for a single hour.`,
+      text: `${p.price} a month${p.endDate ? ` at the launch price, dropping to as low as ${p.lowestPrice} as more students join` : ""}. Paying once until the exams is 20% cheaper${p.endDate ? " again" : ""}. A private IB tutor usually costs more than that for a single hour.`,
     },
     {
       title: "Help at 11pm, not just in class",
@@ -76,8 +76,10 @@ function dpReasons(p: ParentPitchProps): { title: string; text: string }[] {
       text: "Give it the test dates and it plans study sessions on the calendar in the weeks before, each one opening the right practice set.",
     },
     {
-      title: "No risk to try",
-      text: p.checkoutOpen
+      title: p.checkoutOpen && !p.endDate ? "No long commitment" : "No risk to try",
+      text: p.checkoutOpen && !p.endDate
+        ? "Monthly can be cancelled any time, in two clicks. Paying once until the exams never renews. And there are 14 days to change your mind after joining."
+        : p.checkoutOpen
         ? `It's free until ${p.endDate}. Cancel before then and nothing is paid, and it can be cancelled any time after.`
         : "Joining the list costs nothing, and once it opens there's a free trial before any payment. It can be cancelled any time.",
     },
@@ -148,18 +150,36 @@ export function ParentPitch(props: ParentPitchProps) {
           </div>
         )}
       </div>
-      <ol className="grid sm:grid-cols-2 lg:grid-cols-3 gap-md">
-        {list.map((r, i) => (
-          <li key={r.title} className="rounded-lg bg-surface-container-lowest border border-outline-variant p-lg flex flex-col gap-xs">
-            <span className="font-semibold tracking-[-0.02em] text-headline-sm text-primary tabular-nums leading-none">{i + 1}</span>
-            <h3 className="font-semibold text-on-surface">{r.title}</h3>
-            <p className="text-body-md text-on-surface-variant">{r.text}</p>
-          </li>
-        ))}
-      </ol>
+      <ReasonList list={forParent ? list : list.slice(0, 3)} from={1} />
+      {/* On the student's pages: three reasons, the rest a tap away. The parent's own page shows them all. */}
+      {!forParent && (
+        <details className="group">
+          <summary className="inline-flex items-center gap-xs min-h-11 cursor-pointer list-none text-body-md font-semibold text-primary [&::-webkit-details-marker]:hidden">
+            {list.length - 3} more reasons
+            <ChevronDown size={16} className="transition-transform group-open:rotate-180" aria-hidden="true" />
+          </summary>
+          <div className="pt-sm">
+            <ReasonList list={list.slice(3)} from={4} />
+          </div>
+        </details>
+      )}
       <span className="sr-only" aria-live="polite">
         {copied ? "Copied" : ""}
       </span>
     </section>
+  );
+}
+
+function ReasonList({ list, from }: { list: { title: string; text: string }[]; from: number }) {
+  return (
+    <ol start={from} className="grid sm:grid-cols-2 lg:grid-cols-3 gap-md">
+      {list.map((r, i) => (
+        <li key={r.title} className="rounded-lg bg-surface-container-lowest border border-outline-variant p-lg flex flex-col gap-xs">
+          <span className="font-semibold tracking-[-0.02em] text-headline-sm text-primary tabular-nums leading-none">{from + i}</span>
+          <h3 className="font-semibold text-on-surface">{r.title}</h3>
+          <p className="text-body-md text-on-surface-variant">{r.text}</p>
+        </li>
+      ))}
+    </ol>
   );
 }
