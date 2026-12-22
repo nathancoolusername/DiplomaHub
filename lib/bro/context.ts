@@ -290,7 +290,7 @@ export async function buildBroContext(timeZone = "UTC"): Promise<string> {
   if (routine) lines.push(`Study routine (from their practice): ${routine}`);
 
   if (deskNotes.length) {
-    lines.push(`Sticky notes on their desk (${deskNotes.length} of 12; leave_note adds one):`);
+    lines.push(`Sticky notes on their desk (newest first${deskNotes.length === 20 ? ", there may be more" : ""}; leave_note adds one):`);
     for (const n of deskNotes) lines.push(`- ${n.body.replace(/\s+/g, " ")}${n.author === "bro" ? " (from you)" : ""}`);
   }
 

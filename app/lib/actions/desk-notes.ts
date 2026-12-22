@@ -4,14 +4,14 @@ import { createClient } from "../supabase/server";
 import { getCurrentUserId } from "../get-current-user";
 import { checkRateLimit } from "../ratelimit";
 import type { ActionResult } from "../types";
-import { DESK_FULL_MESSAGE, clamp01, cleanNoteBody, cleanNoteLink, cleanPin, freeSpot, isNoteColour, type DeskNote, type DeskPin, type NoteColour } from "@/lib/desk-notes";
+import { NOTE_MAX_COUNT, clamp01, cleanNoteBody, cleanNoteLink, cleanPin, freeSpot, isNoteColour, type DeskNote, type DeskPin, type NoteColour } from "@/lib/desk-notes";
 import { NOTE_COLUMNS, toNote, type NoteRow } from "@/lib/data/supabase/desk-notes";
 
 // Desk notes: the student's own sticky notes (owner-only through RLS; the
-// database caps it at 12). Notes are private, so the word filter isn't run on
+// database only stops runaway numbers). Notes are private, so the word filter isn't run on
 // them; Bro's notes are filtered in lib/data/supabase/desk-notes.ts.
 
-const friendly = (message: string) => (/12 notes/.test(message) ? DESK_FULL_MESSAGE : "Couldn't save that. Try again?");
+const friendly = (message: string) => (/desk is full/.test(message) ? message : "Couldn't save that. Try again?");
 
 /**
  * Sticks a new note on the desk (from the pad, or from a practice question with
@@ -93,6 +93,26 @@ export async function updateDeskNote(
   const supabase = await createClient();
   const { error } = await supabase.from("desk_notes").update(row).eq("id", id).eq("user_id", userId);
   if (error) return { success: false, error: friendly(error.message) };
+  return { success: true, data: null };
+}
+
+/** Tidy up: new places in the box for several notes at once (taken off the page if they were pinned). */
+export async function placeDeskNotes(places: { id: string; x: number; y: number; z: number }[]): Promise<ActionResult<null>> {
+  const userId = await getCurrentUserId();
+  if (!userId) return { success: false, error: "Log in first" };
+  if (!Array.isArray(places)) return { success: false, error: "Couldn't save that. Try again?" };
+  const supabase = await createClient();
+  const results = await Promise.all(
+    places.slice(0, NOTE_MAX_COUNT).map((p) =>
+      supabase
+        .from("desk_notes")
+        .update({ x: clamp01(p.x), y: clamp01(p.y), z: Math.max(0, Math.min(1_000_000, Math.round(Number(p.z) || 0))), ...pinColumns(null) })
+        .eq("id", p.id)
+        .eq("user_id", userId),
+    ),
+  );
+  const failed = results.find((r) => r.error);
+  if (failed?.error) return { success: false, error: friendly(failed.error.message) };
   return { success: true, data: null };
 }
 

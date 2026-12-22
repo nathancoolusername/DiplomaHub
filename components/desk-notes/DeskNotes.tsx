@@ -4,7 +4,7 @@ import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, typ
 import { createPortal } from "react-dom";
 import Link from "next/link";
 import { ArrowUpRight, Eye, EyeOff, LayoutGrid, Plus, X } from "lucide-react";
-import { addDeskNote, deleteDeskNote, updateDeskNote } from "@/app/lib/actions/desk-notes";
+import { addDeskNote, deleteDeskNote, placeDeskNotes, updateDeskNote } from "@/app/lib/actions/desk-notes";
 import {
   NOTE_COLOURS,
   NOTE_MAX_CHARS,
@@ -15,7 +15,9 @@ import {
   DESK_NOTE_REMOVED,
   clamp01,
   cleanPin,
+  deskRows,
   freeSpot,
+  lineUp,
   noteTilt,
   type DeskNote,
   type DeskPage,
@@ -45,10 +47,13 @@ type Drag = {
  * and Practice. Drag a note out of the box to pin it anywhere on this page
  * (it then shows only here); drag it back in to take it everywhere again.
  * Tap to write, pick a colour, peel one off (with Undo). New notes come off
- * the pad. "Tidy up" puts this page's pinned notes back in the box, "Hide
+ * the pad. "Tidy up" puts this page's pinned notes back in the box (and lines
+ * them all up when none are out or there's more than one row), "Hide
  * notes" clears them off the page for a while (this browser). Bro sticks
- * his notes in the box (leave_note), signed "Bro". On phones every note of
- * this page sits in a row you scroll sideways.
+ * his notes in the box (leave_note), signed "Bro". The box is one row high and
+ * grows another whenever the notes no longer fit side by side. On
+ * phones every note of this page sits in a row you scroll sideways, two rows
+ * once there are more than four.
  *
  * `persist={false}` (the /dev preview) keeps everything in the page.
  */
@@ -181,10 +186,13 @@ export function DeskNotes({
   const noteW = pageWidth < 768 ? 160 : 184;
   const pinLeft = (pin: DeskPin) => Math.min(Math.max(4, pageWidth / 2 + pin.x), Math.max(4, pageWidth - noteW - 4));
 
+  /** How many notes fit side by side in the box right now (set by its width, in desk-notes.css). */
+  const perRow = () => Number(boardRef.current && getComputedStyle(boardRef.current).getPropertyValue("--per")) || 6;
+
   // ── New note: off the pad, into a free spot in the box, straight into writing ──
   const newNote = () => {
     if (notes.length >= NOTE_MAX_COUNT) return fail(DESK_FULL_MESSAGE);
-    const spot = freeSpot(inBox);
+    const spot = freeSpot(inBox, perRow());
     const id = `tmp-${++tmp.current}`;
     const note: DeskNote = { id, body: "", colour: "yellow", x: spot.x, y: spot.y, z: topZ(), author: "me", link: null, pin: null, createdAt: new Date().toISOString() };
     setNotes((all) => [...all, note]);
@@ -263,21 +271,31 @@ export function DeskNotes({
     markFresh(r.data.id);
   };
 
-  // ── Tidy up: this page's pinned notes back into the box ──
+  // ── Tidy up: this page's pinned notes back into the box. With none out, or more than one row, every note is lined up ──
   const tidy = () => {
-    let box = inBox;
+    const per = perRow();
+    const all = [...inBox, ...pinnedHere];
     let z = topZ();
-    const moves = pinnedHere.map((n) => {
-      const spot = freeSpot(box);
-      box = [...box, { ...n, ...spot }];
-      return { id: n.id, x: spot.x, y: spot.y, z: z++ };
-    });
-    setNotes((all) => all.map((n) => {
+    let moves: { id: string; x: number; y: number; z: number }[];
+    if (pinnedHere.length === 0 || deskRows(all.length, per) > 1) {
+      // The pinned ones go last, after the notes already in the box.
+      moves = lineUp([...inBox, ...pinnedHere.map((n) => ({ ...n, x: 1, y: 1 }))], per).map(({ note, x, y }) => ({ id: note.id, x, y, z: z++ }));
+    } else {
+      let box = inBox;
+      moves = pinnedHere.map((n) => {
+        const spot = freeSpot(box, per, all.length);
+        box = [...box, { ...n, ...spot }];
+        return { id: n.id, x: spot.x, y: spot.y, z: z++ };
+      });
+    }
+    setLanding(null);
+    setNotes((list) => list.map((n) => {
       const m = moves.find((x) => x.id === n.id);
       return m ? { ...n, x: m.x, y: m.y, z: m.z, pin: null } : n;
     }));
-    for (const m of moves) save(m.id, { x: m.x, y: m.y, z: m.z, pin: null });
-    boardRef.current?.scrollIntoView({ behavior: "smooth", block: "center" });
+    const saved = moves.filter((m) => !m.id.startsWith("tmp-"));
+    if (!offline && saved.length > 0) void placeDeskNotes(saved).then((r) => !r.success && fail(r.error));
+    if (pinnedHere.length > 0) boardRef.current?.scrollIntoView({ behavior: "smooth", block: "center" });
   };
 
   // ── Dragging ─────────────────────────────────────────────────────────
@@ -509,23 +527,28 @@ export function DeskNotes({
           </p>
         </div>
         <div className="flex items-center gap-sm">
+          {!narrow && (pinnedHere.length > 0 || inBox.length > 3) && (
+            <button
+              type="button"
+              onClick={tidy}
+              className={`${pressQuiet} ${sm} cursor-pointer`}
+              title={pinnedHere.length > 0 ? "Put this page's notes back in the box" : "Line the notes up in rows"}
+            >
+              <LayoutGrid size={15} aria-hidden="true" />
+              Tidy up
+            </button>
+          )}
           {!narrow && pinnedHere.length > 0 && (
-            <>
-              <button type="button" onClick={tidy} className={`${pressQuiet} ${sm} cursor-pointer`} title="Put this page's notes back in the box">
-                <LayoutGrid size={15} aria-hidden="true" />
-                Tidy up
-              </button>
-              <button
-                type="button"
-                onClick={() => setHiddenStored(!hidden)}
-                aria-pressed={hidden}
-                className={`${pressQuiet} ${sm} cursor-pointer`}
-                title={hidden ? "Show the notes pinned on the page" : "Hide the notes pinned on the page (on every page, until you show them)"}
-              >
-                {hidden ? <Eye size={15} aria-hidden="true" /> : <EyeOff size={15} aria-hidden="true" />}
-                {hidden ? `Show notes (${pinnedHere.length})` : "Hide notes"}
-              </button>
-            </>
+            <button
+              type="button"
+              onClick={() => setHiddenStored(!hidden)}
+              aria-pressed={hidden}
+              className={`${pressQuiet} ${sm} cursor-pointer`}
+              title={hidden ? "Show the notes pinned on the page" : "Hide the notes pinned on the page (on every page, until you show them)"}
+            >
+              {hidden ? <Eye size={15} aria-hidden="true" /> : <EyeOff size={15} aria-hidden="true" />}
+              {hidden ? `Show notes (${pinnedHere.length})` : "Hide notes"}
+            </button>
           )}
           <button
             type="button"
@@ -546,37 +569,41 @@ export function DeskNotes({
         </div>
       </div>
 
-      <div
-        ref={boardRef}
-        // One row of notes high; a slim strip while the box is empty (an unused box takes almost no room).
-        className={narrow ? "desk-row" : `desk-board${inBox.length === 0 ? " desk-board-empty" : ""}`}
-        data-drop={dragId && !narrow ? "" : undefined}
-        onPointerDown={(e) => {
-          // A tap on the empty box puts the tools away.
-          if (e.target === e.currentTarget) setSelected(null);
-        }}
-      >
-        {!narrow && boxNotes.length === 0 && (
-          <button
-            type="button"
-            onClick={newNote}
-            className="absolute inset-0 m-auto h-fit w-fit max-w-[90%] truncate text-center font-[family-name:var(--font-hand)] text-[1.35rem] leading-tight text-on-surface-variant/70 hover:text-primary cursor-pointer"
-          >
-            {pinnedHere.length > 0 ? "Your notes are out on the page. Tap for a new one." : "Nothing stuck here yet. Tap for your first note."}
-          </button>
-        )}
-        {narrow && rowNotes.length === 0 && (
-          <button type="button" onClick={newNote} className="font-[family-name:var(--font-hand)] text-[1.4rem] text-on-surface-variant/70 px-sm py-lg cursor-pointer">
-            Nothing stuck here yet. Tap for your first note.
-          </button>
-        )}
-        {(narrow ? rowNotes : boxNotes).map((note, i) =>
-          !narrow && note.id === dragId ? (
-            <Note key={note.id} {...noteProps(note, i + 1)} dragging={false} ghost />
-          ) : (
-            <Note key={note.id} {...noteProps(note, i + 1)} />
-          ),
-        )}
+      <div className="desk-fit">
+        <div
+          ref={boardRef}
+          // As many rows high as the notes need at this width (the CSS picks one of these); a slim strip while the box is empty (an unused box takes almost no room).
+          className={narrow ? "desk-row" : `desk-board${inBox.length === 0 ? " desk-board-empty" : ""}`}
+          style={narrow ? undefined : (Object.fromEntries([2, 3, 4, 5, 6].map((per) => [`--rows-${per}`, deskRows(inBox.length, per)])) as CSSProperties)}
+          data-two-rows={narrow && rowNotes.length > 4 ? "" : undefined}
+          data-drop={dragId && !narrow ? "" : undefined}
+          onPointerDown={(e) => {
+            // A tap on the empty box puts the tools away.
+            if (e.target === e.currentTarget) setSelected(null);
+          }}
+        >
+          {!narrow && boxNotes.length === 0 && (
+            <button
+              type="button"
+              onClick={newNote}
+              className="absolute inset-0 m-auto h-fit w-fit max-w-[90%] truncate text-center font-[family-name:var(--font-hand)] text-[1.35rem] leading-tight text-on-surface-variant/70 hover:text-primary cursor-pointer"
+            >
+              {pinnedHere.length > 0 ? "Your notes are out on the page. Tap for a new one." : "Nothing stuck here yet. Tap for your first note."}
+            </button>
+          )}
+          {narrow && rowNotes.length === 0 && (
+            <button type="button" onClick={newNote} className="font-[family-name:var(--font-hand)] text-[1.4rem] text-on-surface-variant/70 px-sm py-lg cursor-pointer">
+              Nothing stuck here yet. Tap for your first note.
+            </button>
+          )}
+          {(narrow ? rowNotes : boxNotes).map((note, i) =>
+            !narrow && note.id === dragId ? (
+              <Note key={note.id} {...noteProps(note, i + 1)} dragging={false} ghost />
+            ) : (
+              <Note key={note.id} {...noteProps(note, i + 1)} />
+            ),
+          )}
+        </div>
       </div>
 
       <div className="min-h-5 text-label-md" aria-live="polite">
