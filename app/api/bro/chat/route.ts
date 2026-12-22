@@ -8,7 +8,7 @@ import { saveBroExchange } from "@/lib/data/supabase/bro";
 import { addBroMemory, forgetBroMemory } from "@/lib/data/supabase/bro-memory";
 import { addBroNote } from "@/lib/data/supabase/desk-notes";
 import { NOTE_COLOURS, NOTE_MAX_CHARS } from "@/lib/desk-notes";
-import { BRO_MAX_MESSAGE, isBroMessageTooLong } from "@/lib/bro/limits";
+import { BRO_MAX_MESSAGE, broHistoryStart, isBroMessageTooLong } from "@/lib/bro/limits";
 import { MEMORY_KINDS } from "@/lib/bro/memory-rules";
 import { addResult } from "@/lib/data/supabase/results";
 import { describeResult, RESULT_KINDS } from "@/lib/results";
@@ -52,6 +52,8 @@ import { DAILY_CAPS } from "@/lib/plans";
 export const maxDuration = 60;
 
 const HISTORY_TURNS = 20;
+/** Messages the history start moves by at a time (see broHistoryStart). */
+const HISTORY_STEP = 20;
 /** Model calls per message: enough for a remember or two and the answer. */
 const MAX_ROUNDS = 4;
 
@@ -552,12 +554,13 @@ export async function POST(req: Request) {
   // With a set open, the end of the chat they were in before it (see recentBlock below), read alongside.
   const [context, chat, recent] = await Promise.all([
     contextReady,
-    asked ? getBroHistory(asked, HISTORY_TURNS * 2) : Promise.resolve({ conversationId: null, messages: [] }),
+    asked ? getBroHistory(asked, HISTORY_TURNS * 2 + HISTORY_STEP) : Promise.resolve({ conversationId: null, messages: [], total: 0 }),
     loaded && qref ? getRecentBroTurns(asked).catch(() => null) : Promise.resolve(null),
   ]);
   const tContext = Date.now();
   const conversationId = chat.conversationId;
-  const history = chat.messages;
+  // Cut at a start that stays put between messages, so the cached conversation keeps matching.
+  const history = chat.messages.slice(Math.max(0, broHistoryStart(chat.total, HISTORY_TURNS * 2, HISTORY_STEP) - (chat.total - chat.messages.length)));
   // A chat about a practice set: bring along the end of the chat they were in before it (often the
   // one where Bro built this set), so Bro remembers what it explained a few minutes ago. Only the
   // student's own words are saved, so this goes with every message in the set's chat.
@@ -570,7 +573,13 @@ export async function POST(req: Request) {
   // The API wants a user turn first; an older half-exchange at the cut is dropped.
   const firstUser = history.findIndex((m) => m.role === "user");
   const messages: Anthropic.Beta.BetaMessageParam[] = [
-    ...(firstUser === -1 ? [] : history.slice(firstUser)).map((m) => ({ role: m.role, content: m.content })),
+    // A cache point on the last saved message. The new message below is sent with its time (and
+    // any question), which aren't saved with it, so a point there never matches the next request:
+    // this one does, and only the newest exchange is written each time.
+    ...(firstUser === -1 ? [] : history.slice(firstUser)).map((m, i, all) => ({
+      role: m.role,
+      content: i === all.length - 1 ? [{ type: "text" as const, text: m.content, cache_control: { type: "ephemeral" as const } }] : m.content,
+    })),
     {
       role: "user",
       content: [
@@ -603,7 +612,8 @@ export async function POST(req: Request) {
             {
               ...broBase(context, Boolean(questionBlock) && !tasting),
               max_tokens: 8000,
-              // The conversation itself: a 5-minute point at the end (after the hour-long ones above).
+              // A 5-minute point at the end, for the next round when Bro uses a tool (the saved
+              // conversation has its own point, in messages).
               cache_control: { type: "ephemeral" },
               messages,
             },

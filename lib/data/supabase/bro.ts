@@ -40,9 +40,9 @@ export async function getBroConversations(limit = 30): Promise<BroConversation[]
 /**
  * One chat's most recent messages, oldest first: the given chat, or the
  * latest one when none is given. conversationId is null when there's none
- * (or it isn't theirs: RLS only shows their own).
+ * (or it isn't theirs: RLS only shows their own). total: how many messages the chat has in all.
  */
-export async function getBroHistory(conversationId: string | null, limit = 40): Promise<{ conversationId: string | null; messages: BroMessage[] }> {
+export async function getBroHistory(conversationId: string | null, limit = 40): Promise<{ conversationId: string | null; messages: BroMessage[]; total: number }> {
   const uid = await requireUserId();
   const sb = await db();
   let id = conversationId;
@@ -51,10 +51,10 @@ export async function getBroHistory(conversationId: string | null, limit = 40): 
     check(error);
     id = (data?.[0]?.id as string | undefined) ?? null;
   }
-  if (!id) return { conversationId: null, messages: [] };
-  const { data, error } = await sb
+  if (!id) return { conversationId: null, messages: [], total: 0 };
+  const { data, error, count } = await sb
     .from("bro_messages")
-    .select("id, role, content, attachments")
+    .select("id, role, content, attachments", { count: "exact" })
     .eq("user_id", uid)
     .eq("conversation_id", id)
     .order("id", { ascending: false })
@@ -64,7 +64,7 @@ export async function getBroHistory(conversationId: string | null, limit = 40): 
   if (!rows.length && conversationId) {
     // Not theirs, or deleted.
     const { data: own } = await sb.from("bro_conversations").select("id").eq("id", id).eq("user_id", uid).maybeSingle();
-    if (!own) return { conversationId: null, messages: [] };
+    if (!own) return { conversationId: null, messages: [], total: 0 };
   }
   const replyIds = rows.filter((m) => m.role === "assistant").map((m) => m.id);
   if (replyIds.length) {
@@ -73,7 +73,7 @@ export async function getBroHistory(conversationId: string | null, limit = 40): 
     const flagged = new Set((flags ?? []).map((f) => f.message_id as number));
     for (const m of rows) if (flagged.has(m.id)) m.flagged = true;
   }
-  return { conversationId: id, messages: rows };
+  return { conversationId: id, messages: rows, total: count ?? rows.length };
 }
 
 /**
