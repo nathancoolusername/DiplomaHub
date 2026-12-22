@@ -2,17 +2,33 @@
    so the shared dev server picks it up. Paper colours come from the note
    (--paper, --fold), fixed in every theme: real sticky notes don't go dark. */
 
+/* The box is one row of notes high. When they no longer fit side by side it
+   grows a row: its width sets how many fit (--per, also read by DeskNotes to
+   place new notes), and --rows-N from DeskNotes is the rows needed at N a row. */
+.desk-fit { container-type: inline-size; }
+
 .desk-board {
   --nw: 11.5rem;
   --nh: 11rem;
+  --per: 2;
+  --rows: var(--rows-2, 1);
   position: relative;
-  height: 14rem;
+  height: calc(14rem + 12rem * (var(--rows) - 1));
   border-radius: 0.75rem;
   border: 1.5px dashed color-mix(in srgb, var(--color-outline-variant) 80%, transparent);
   touch-action: pan-y;
 }
 @media (max-width: 767px) {
-  .desk-board { --nw: 10rem; --nh: 9.75rem; height: 13rem; }
+  .desk-board { --nw: 10rem; --nh: 9.75rem; height: calc(13rem + 10.75rem * (var(--rows) - 1)); }
+}
+@container (min-width: 34.75rem) { .desk-board { --per: 3; --rows: var(--rows-3, 1); } }
+@container (min-width: 46.25rem) { .desk-board { --per: 4; --rows: var(--rows-4, 1); } }
+@container (min-width: 57.75rem) { .desk-board { --per: 5; --rows: var(--rows-5, 1); } }
+@container (min-width: 69.25rem) { .desk-board { --per: 6; --rows: var(--rows-6, 1); } }
+/* The smaller notes on small screens fit more to a row. */
+@media (max-width: 767px) {
+  @container (min-width: 30.25rem) { .desk-board { --per: 3; --rows: var(--rows-3, 1); } }
+  @container (min-width: 40.25rem) { .desk-board { --per: 4; --rows: var(--rows-4, 1); } }
 }
 
 .desk-note {
@@ -75,6 +91,8 @@
 /* Small screens: a row you scroll sideways; notes keep their tilt but don't move. */
 .desk-row { --nw: 10rem; --nh: 9.75rem; display: flex; gap: 1rem; overflow-x: auto; scroll-snap-type: x mandatory; padding: 0.75rem 0.25rem 1.25rem; }
 .desk-row .desk-note { position: relative; left: auto; top: auto; flex: 0 0 auto; scroll-snap-align: start; cursor: default; }
+/* More than four: two rows, so there's half as far to scroll. Newest first, down then across. */
+.desk-row[data-two-rows] { display: grid; grid-auto-flow: column; grid-template-rows: repeat(2, auto); justify-content: start; }
 
 .desk-note-text {
   flex: 1;

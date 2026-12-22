@@ -1,7 +1,7 @@
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import { DeskNotes } from "@/components/desk-notes/DeskNotes";
-import type { DeskNote } from "@/lib/desk-notes";
+import { NOTE_COLOURS, freeSpot, type DeskNote } from "@/lib/desk-notes";
 import "@/components/design/desk.css";
 
 export const metadata: Metadata = { title: "Desk notes (demo)", robots: { index: false } };
@@ -20,12 +20,17 @@ export default function DeskNotesDemoPage() {
     // Pinned on the page, outside the box, near the top.
     { id: "e5", body: "mock week starts 11 Jan", colour: "orange", x: 0, y: 0, z: 5, author: "me", link: null, pin: { page: "home", x: 260, y: 96 }, createdAt: at },
   ];
+  // More than fit side by side: the box grows more rows.
+  const many: DeskNote[] = [];
+  for (let i = 0; i < 20; i++)
+    many.push({ id: `many-${i}`, body: `Note number ${i + 1}, stuck on in order`, colour: NOTE_COLOURS[i % 6], ...freeSpot(many), z: i + 1, author: "me", link: null, pin: null, createdAt: `2026-12-13T10:${10 + i}:00Z` });
   return (
     <div className="paper-desk min-h-[calc(100vh-4rem)]">
       <div className="max-w-[1200px] mx-auto px-md md:px-xl py-12 flex flex-col gap-xl">
         <DeskNotes initial={notes} page="home" persist={false} />
         {/* An empty box: the slim strip, until the first note. */}
         <DeskNotes initial={[]} page="practice" persist={false} title="Desk notes (empty)" />
+        <DeskNotes initial={many} page="hub" persist={false} title="Desk notes (many)" />
         <div className="h-[40rem] rounded-xl border border-outline-variant bg-surface-container-lowest p-lg text-on-surface-variant">
           A tall stand-in for the rest of the page: drag notes down here (the page scrolls near the bottom edge).
         </div>

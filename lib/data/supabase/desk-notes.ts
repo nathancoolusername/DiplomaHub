@@ -2,7 +2,7 @@ import "server-only";
 
 import { createAdminClient } from "@/app/lib/supabase/admin";
 import { isBlockedText } from "@/lib/moderation";
-import { DESK_FULL_MESSAGE, cleanNoteBody, freeSpot, isNoteColour, type DeskNote, type DeskPage, type NoteColour } from "@/lib/desk-notes";
+import { cleanNoteBody, freeSpot, isNoteColour, type DeskNote, type DeskPage, type NoteColour } from "@/lib/desk-notes";
 import { db, requireUserId } from "./client";
 
 // Desk notes ─ desk_notes (migration 20270118120000). Students read and write
@@ -53,9 +53,9 @@ export async function getDeskNotes(): Promise<DeskNote[] | null> {
   return ((data ?? []) as NoteRow[]).map(toNote);
 }
 
-/** Their notes as text, for Bro's context (newest first). Empty before the migration. */
+/** Their notes as text, for Bro's context (the newest 20, so a full desk doesn't crowd out the rest). Empty before the migration. */
 export async function getDeskNoteLines(userId: string): Promise<{ body: string; author: "me" | "bro" }[]> {
-  const { data, error } = await (await db()).from("desk_notes").select("body, author").eq("user_id", userId).order("created_at", { ascending: false }).limit(12);
+  const { data, error } = await (await db()).from("desk_notes").select("body, author").eq("user_id", userId).order("created_at", { ascending: false }).limit(20);
   if (error) return [];
   return (data ?? []) as { body: string; author: "me" | "bro" }[];
 }
@@ -84,6 +84,6 @@ export async function addBroNote(userId: string, body: unknown, colour: unknown)
     })
     .select(NOTE_COLUMNS)
     .single();
-  if (error) return { ok: false, reason: /12 notes/.test(error.message) ? `${DESK_FULL_MESSAGE} Tell the student.` : "Couldn't stick the note." };
+  if (error) return { ok: false, reason: /desk is full/.test(error.message) ? `${error.message} Tell the student.` : "Couldn't stick the note." };
   return { ok: true, note: toNote(data as NoteRow) };
 }
