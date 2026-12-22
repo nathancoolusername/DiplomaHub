@@ -9,7 +9,9 @@ import type { DiplomaBroState } from "./DiplomaBroIcon";
 import { BroChatList } from "./BroChatsMenu";
 import { FREE_BRO_TASTE } from "@/lib/plans";
 import { BroMessageList, BroStarters, QUESTION_STARTERS } from "./BroMessages";
+import { BroLengthWarning } from "./BroLengthWarning";
 import { isNewChatShortcut, useBroChat } from "./useBroChat";
+import { isBroMessageTooLong } from "@/lib/bro/limits";
 
 const FLY_MS = 420;
 
@@ -142,7 +144,7 @@ export function BroBar({ onClose, request = null, taste = false }: { onClose: ()
   }, [busy]);
 
   const send = (text: string) => {
-    if (!text.trim() || busy) return;
+    if (!text.trim() || busy || isBroMessageTooLong(text)) return;
     expand();
     setView("chat");
     setInput("");
@@ -193,7 +195,6 @@ export function BroBar({ onClose, request = null, taste = false }: { onClose: ()
             send(input);
           }
         }}
-        maxLength={2000}
         placeholder={busy ? "Bro is answering…" : hasSent ? "Reply to Bro…" : taste ? "Ask Bro about this question…" : "Ask Bro anything about your studies…"}
         aria-label="Message Bro"
         className="flex-1 resize-none bg-transparent outline-none text-body-md leading-6 text-on-surface placeholder:text-on-surface-variant py-sm"
@@ -211,13 +212,14 @@ export function BroBar({ onClose, request = null, taste = false }: { onClose: ()
       ) : (
         <button
           type="submit"
-          disabled={!input.trim()}
+          disabled={!input.trim() || isBroMessageTooLong(input)}
           aria-label="Send"
           className="rounded-[50%] bg-primary text-on-primary p-sm disabled:opacity-40 cursor-pointer disabled:cursor-default"
         >
           <ArrowUp size={16} />
         </button>
       )}
+      <BroLengthWarning text={input} className="basis-full" />
     </form>
   );
 
