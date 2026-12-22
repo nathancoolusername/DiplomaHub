@@ -8,6 +8,7 @@ import { saveBroExchange } from "@/lib/data/supabase/bro";
 import { addBroMemory, forgetBroMemory } from "@/lib/data/supabase/bro-memory";
 import { addBroNote } from "@/lib/data/supabase/desk-notes";
 import { NOTE_COLOURS, NOTE_MAX_CHARS } from "@/lib/desk-notes";
+import { BRO_MAX_MESSAGE, isBroMessageTooLong } from "@/lib/bro/limits";
 import { MEMORY_KINDS } from "@/lib/bro/memory-rules";
 import { addResult } from "@/lib/data/supabase/results";
 import { describeResult, RESULT_KINDS } from "@/lib/results";
@@ -50,7 +51,6 @@ import { DAILY_CAPS } from "@/lib/plans";
 
 export const maxDuration = 60;
 
-const MAX_MESSAGE = 2000;
 const HISTORY_TURNS = 20;
 /** Model calls per message: enough for a remember or two and the answer. */
 const MAX_ROUNDS = 4;
@@ -504,7 +504,7 @@ export async function POST(req: Request) {
   if (body.warm === true) return warm(body.timeZone);
   const message = typeof body.message === "string" ? body.message.trim() : "";
   if (!message) return fail("invalid", "Type a message first.", 400);
-  if (message.length > MAX_MESSAGE) return fail("invalid", `Keep it under ${MAX_MESSAGE} characters.`, 400);
+  if (isBroMessageTooLong(message)) return fail("invalid", `Keep it under ${BRO_MAX_MESSAGE} characters.`, 400);
 
   // "Talk to Bro" from the brief: the note Bro is following up. Sent to the model only, not saved.
   const opener = typeof body.opener === "string" && body.opener.length <= 1500 ? body.opener.trim() : "";

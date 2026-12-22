@@ -6,7 +6,9 @@ import { BroAvatar } from "@/components/shared/BroAvatar";
 import { BroMessageList, BroStarters } from "@/components/shared/bro/BroMessages";
 import { useBroOverride } from "@/components/shared/bro/bro-visibility";
 import { BroChatSidebar, BroChatsMenu } from "@/components/shared/bro/BroChatsMenu";
+import { BroLengthWarning } from "@/components/shared/bro/BroLengthWarning";
 import { isNewChatShortcut, useBroChat } from "@/components/shared/bro/useBroChat";
+import { isBroMessageTooLong } from "@/lib/bro/limits";
 import type { BroMemoryItem } from "@/lib/data/supabase/bro-memory";
 import { MemoryManager } from "./MemoryManager";
 
@@ -64,7 +66,7 @@ export function BroChatPage({ memory }: { memory: BroMemoryItem[] }) {
   };
 
   const send = (text: string) => {
-    if (!text.trim() || busy) return;
+    if (!text.trim() || busy || isBroMessageTooLong(text)) return;
     setInput("");
     submit(text);
   };
@@ -141,7 +143,6 @@ export function BroChatPage({ memory }: { memory: BroMemoryItem[] }) {
                 send(input);
               }
             }}
-            maxLength={2000}
             placeholder={busy ? "Bro is answering…" : hasSent ? "Reply to Bro…" : "Ask Bro anything about your studies…"}
             aria-label="Message Bro"
             className="flex-1 resize-none bg-transparent outline-none text-body-lg text-on-surface placeholder:text-on-surface-variant py-xs"
@@ -159,7 +160,7 @@ export function BroChatPage({ memory }: { memory: BroMemoryItem[] }) {
           ) : (
             <button
               type="submit"
-              disabled={!input.trim()}
+              disabled={!input.trim() || isBroMessageTooLong(input)}
               aria-label="Send"
               className="rounded-[50%] bg-primary text-on-primary p-sm disabled:opacity-40 cursor-pointer disabled:cursor-default"
             >
@@ -167,6 +168,7 @@ export function BroChatPage({ memory }: { memory: BroMemoryItem[] }) {
             </button>
           )}
         </form>
+        <BroLengthWarning text={input} className="mt-xs px-xs" />
         <p className="text-label-sm text-on-surface-variant mt-xs px-xs">
           Enter to send, Shift+Enter for a new line. Bro can be wrong: tap &ldquo;This is wrong&rdquo; under a reply to tell us.
           {remaining !== null && remaining <= 10 ? ` ${remaining} message${remaining === 1 ? "" : "s"} left today.` : ""}
