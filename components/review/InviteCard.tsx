@@ -41,7 +41,7 @@ export function InviteCard({ url, friends, max }: { url: string; friends: number
   }
 
   return (
-    <section className="rounded-lg bg-surface-container-lowest border border-outline-variant p-lg flex flex-col gap-sm">
+    <section className="rounded-xl bg-surface-container-lowest border border-outline-variant p-lg flex flex-col gap-sm">
       <div className="flex items-start gap-md">
         <span className="w-10 h-10 shrink-0 rounded-xl bg-primary-fixed text-on-primary-fixed flex items-center justify-center" aria-hidden="true">
           <Gift size={18} />

@@ -10,8 +10,9 @@ export const metadata: Metadata = { title: "DiplomaBro", robots: { index: false 
 // /bro: DiplomaPro's home for Bro. The full-page chat with "What Bro
 // remembers" beside it. Pro only: everyone else goes to the DiplomaPro page,
 // which explains Bro (memory can still be deleted at /bro/memory).
-export default async function BroPage() {
+export default async function BroPage({ searchParams }: { searchParams: Promise<{ c?: string }> }) {
   if (!(await getCurrentUserId())) redirect("/login?next=/bro");
   if (!(await getViewer()).isPro) redirect(links.plans());
-  return <BroChatPage memory={await getBroMemory()} />;
+  const [{ c }, memory] = await Promise.all([searchParams, getBroMemory()]);
+  return <BroChatPage memory={memory} open={typeof c === "string" ? c : null} />;
 }

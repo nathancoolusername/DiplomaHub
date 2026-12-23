@@ -12,14 +12,18 @@ import { useNavFreeReviews } from "./nav-free-reviews";
 
 // IA, EE and TOK reviews. Its own link since 2026-12-15: inside Pro, students didn't find their free ones.
 const COURSEWORK_LINK = { label: "Coursework", href: "/review" };
+const ORALS_LINK = { label: "Orals", href: "/oral" };
+// Off the bar on the narrowest computers, where a long name and "2 free" need the space (it's in the profile menu and footer too).
+const ROOMS_LINK = { label: "Rooms", href: "/room" };
 
 // `also`: other routes that light up this item (Pro covers Bro; Games covers every game).
 const NAV_LINKS: { label: string; href: string; also?: string[] }[] = [
   { label: "Hub", href: "/hub" },
   { label: "Practice", href: "/practice", also: ["/progress"] },
   COURSEWORK_LINK,
+  ORALS_LINK,
+  ROOMS_LINK,
   { label: "Pro", href: "/pro", also: ["/bro"] },
-  { label: "Rooms", href: "/room" },
   { label: "Games", href: "/games", also: ["/forty-five", "/play", "/flags"] },
   { label: "Resources", href: "/resources", also: ["/articles"] },
   // The logo is the way home. Roadmap and About live in the footer. Progress is
@@ -32,14 +36,14 @@ function isActiveLink(link: (typeof NAV_LINKS)[number], pathname: string): boole
   return [link.href, ...(link.also ?? [])].some((h) => pathname === h || pathname.startsWith(`${h}/`));
 }
 
-// MYP students: their MYP page comes first, and no Coursework (it only marks DP work).
+// MYP students: their MYP page comes first, and no Coursework or Orals (DP only).
 const MYP_LINK = { label: "MYP", href: "/myp" };
 
 export default function Navbar({ authSlot }: { authSlot: React.ReactNode }) {
   const pathname = usePathname();
   const isMyp = useNavMyp();
   const freeReviews = useNavFreeReviews();
-  const navLinks = isMyp ? [MYP_LINK, ...NAV_LINKS.filter((l) => l !== COURSEWORK_LINK)] : NAV_LINKS;
+  const navLinks = isMyp ? [MYP_LINK, ...NAV_LINKS.filter((l) => l !== COURSEWORK_LINK && l !== ORALS_LINK)] : NAV_LINKS;
 
   return (
     <>
@@ -58,7 +62,7 @@ export default function Navbar({ authSlot }: { authSlot: React.ReactNode }) {
                     key={link.href}
                     href={link.href}
                     aria-current={isActive ? "page" : undefined}
-                    className={`text-body-md whitespace-nowrap transition-colors ${
+                    className={`text-body-md whitespace-nowrap transition-colors ${link === ROOMS_LINK && !isMyp ? "max-[70rem]:hidden" : ""} ${
                       isActive ? "text-on-surface font-semibold" : "text-on-surface-variant hover:text-on-surface"
                     }`}
                   >

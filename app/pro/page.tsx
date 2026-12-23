@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { BookOpenCheck, Brain, CalendarClock, Check, FileText, ListChecks, Minus, MoonStar, ScrollText, TrendingUp } from "lucide-react";
+import { AudioLines, BookOpenCheck, Brain, CalendarClock, Camera, ChartNoAxesColumn, Check, FileText, ListChecks, Mic, Minus, MoonStar, ScrollText, WandSparkles } from "lucide-react";
 import { DiplomaBroMark } from "@/components/shared/bro/DiplomaBroIcon";
 import { WaitlistForm } from "@/components/pro/WaitlistForm";
 import { ParentPitch } from "@/components/pro/ParentPitch";
@@ -18,11 +18,12 @@ import { ManagePlan } from "@/components/pro/ManagePlan";
 import { getExamSessions, getViewer } from "@/lib/data/supabase/viewer";
 import type { PlanSummaryProps } from "@/components/pro/PlanSummary";
 import { getUpcomingPro, type UpcomingPro } from "@/lib/data/supabase/pro";
-import { DAILY_CAPS, PRO_COMING_SOON, REVIEW_CAPS } from "@/lib/plans";
+import { BRO_PER_MONTH, DAILY_CAPS, PRO_COMING_SOON, PRO_ORALS_PER_MONTH, PRO_PHOTO_MARKS_PER_MONTH, BRO_VOICE_MINUTES, REVIEW_CAPS } from "@/lib/plans";
 import { REVIEWS_PER_MONTH } from "@/lib/review/labels";
 import { getCurrentUserId, getCurrentUserProfile } from "@/app/lib/get-current-user";
 import { getBroConversations, getProStatus, onProWaitlist } from "@/lib/data";
-import { getTodayUsage } from "@/lib/data/supabase/usage";
+import { getBroThisMonth, getTodayUsage } from "@/lib/data/supabase/usage";
+import { getOralAllowance, getOrals } from "@/lib/data/supabase/orals";
 import { getReviewAllowance, getReviewProjects } from "@/lib/data/supabase/reviews";
 import { ProHub } from "@/components/pro/ProHub";
 import { SampleReview } from "@/components/pro/SampleReview";
@@ -39,13 +40,16 @@ import { MidnightShowcase } from "@/components/pro/landing/MidnightShowcase";
 import { AccuracyProof } from "@/components/pro/landing/AccuracyProof";
 import { eyebrow as eyebrowCls, h1, h2, lede, press, wrap } from "@/components/design/kit";
 import { PenCircle } from "@/components/home/marked/PenCircle";
-import { PlanDemo, QuestionDemo } from "@/components/pro/landing/BroDemos";
+import { PhotoDemo, PlanDemo, QuestionDemo, VoiceDemo } from "@/components/pro/landing/BroDemos";
+import { HeroPapers } from "@/components/pro/landing/HeroPapers";
+import { OralExcerpt } from "@/components/oral/OralExcerpt";
+import { OralShowcase } from "@/components/oral/OralShowcase";
 import { ReviewExcerpt } from "@/components/design/ReviewExcerpt";
 
 export const metadata: Metadata = {
   title: "DiplomaPro",
   description:
-    "Find the marks you're losing before the examiner does: IA, EE and TOK drafts marked against the official IB criteria, help on any practice question, and your test dates turned into a plan. Start free.",
+    "Find the marks you're losing before the examiner does: IA, EE and TOK drafts marked against the official IB criteria, mock orals out loud in English, French, Spanish and German, handwritten answers marked from a photo, and Bro to talk to on every page. Start free.",
   alternates: { canonical: "/pro" },
 };
 
@@ -53,18 +57,22 @@ export const metadata: Metadata = {
 // menu's "Pro" item). Everyone else gets this page: the form works out the
 // sign-in on the client. Everything under "Everything in Pro" is built;
 // "Coming next" is planned, not promised dates. Layout (2026-12-21: show, don't
-// tell, and prices early): hero with one button, a real review to tap, quotes
+// tell, and prices early): hero with one button and two marked papers (an IA, an oral), mock orals (with an exchange to hear), a real review to tap, photo marking and talking to Bro, quotes
 // drifting past, its accuracy, the plans, two Bro demos that loop, Midnight, everything in
 // Pro in one line each, Free vs Pro, parents, FAQ, and the button again.
 
 const READY = [
+  { Icon: Mic, title: `${PRO_ORALS_PER_MONTH} mock orals a month`, text: "Your Language A or B oral out loud, with questions and marks by criterion." },
   { Icon: FileText, title: "6 coursework reviews a month", text: "Any mix of IA, EE and TOK drafts." },
-  { Icon: BookOpenCheck, title: "Help on any question", text: "Hints first, answers only if you ask." },
+  { Icon: Camera, title: "Handwritten work, marked", text: `Photograph a practice set you did on paper. ${PRO_PHOTO_MARKS_PER_MONTH} a month.` },
+  { Icon: AudioLines, title: "Talk to Bro out loud", text: `On any page, hands free. ${BRO_VOICE_MINUTES} minutes a month.` },
+  { Icon: BookOpenCheck, title: "Help on any question", text: "Type it, or send a photo or a PDF. Hints first, answers only if you ask." },
+  { Icon: WandSparkles, title: "Bro does it for you", text: "Move a test, change a setting, share a set: ask, and it's done. Undo if you change your mind." },
+  { Icon: ChartNoAxesColumn, title: "Your results, talked through", text: "Ask about any review, oral or practice set, and what to fix first." },
   { Icon: ListChecks, title: "Practice built for you", text: "Name a topic, or let Bro pick your weakest." },
   { Icon: CalendarClock, title: "Your weeks, planned", text: "Test dates become sessions on your Hub." },
-  { Icon: Brain, title: "Remembers you", text: "And you can edit or delete all of it." },
+  { Icon: Brain, title: "Remembers you", text: "Even what you said in an old chat. You can edit or delete its notes." },
   { Icon: ScrollText, title: "A daily brief", text: "What to do first, every time you open Home." },
-  { Icon: TrendingUp, title: "After every set", text: "Go over your mistakes and schedule a redo." },
   { Icon: MoonStar, title: "Midnight and backgrounds", text: "The deep-navy theme, only in Pro." },
 ];
 
@@ -118,12 +126,16 @@ export default async function ProPage({ searchParams }: { searchParams: Promise<
   if (uid) {
     const status = await getProStatus().catch(() => null);
     if (status?.isPro) {
-      const [usage, allowance, projects, chats, signedUp] = await Promise.all([
+      const [usage, broMonth, allowance, projects, chats, signedUp, orals, oralsLeft, me] = await Promise.all([
         getTodayUsage(),
+        getBroThisMonth(),
         getReviewAllowance().catch(() => null), // null until the reviews migration has run
         getReviewProjects().catch(() => null),
         getBroConversations(3).catch(() => []),
         status.plan === "trial" ? hasSignedUp(uid).catch(() => false) : Promise.resolve(false),
+        getOrals().catch(() => null), // null until the orals migration has run
+        getOralAllowance().catch(() => null),
+        getViewer().catch(() => null),
       ]);
       // Card saved → the trial runs until the first payment; a code or referral trial can still join.
       const trial =
@@ -133,13 +145,13 @@ export default async function ProPage({ searchParams }: { searchParams: Promise<
             ? ({ kind: "card", firstPayment: campaignEndLabel } as const)
             : ({ kind: "other", canJoin: !PRO_COMING_SOON } as const);
       const joined = await joinedReady;
-      const planCard = await planCardFor(uid, joined).catch((e) => {
+      const plan = await planCardFor(uid, joined).catch((e) => {
         console.error("pro plan card", e);
         return null;
       });
       // Pro students see the counter too while the campaign runs: the price they'll pay depends on it.
       const campaign = campaignOpen() ? <LaunchCounter initial={joined} /> : null;
-      return <ProHub status={status} usage={usage} allowance={allowance} projects={projects} chats={chats} trial={trial} planCard={planCard} campaign={campaign} />;
+      return <ProHub status={status} usage={usage} broMonth={broMonth} allowance={allowance} projects={projects} chats={chats} orals={orals} oralsLeft={oralsLeft} firstName={me?.firstName ?? ""} trial={trial} planCard={plan?.card} planUrgent={plan?.urgent} campaign={campaign} />;
     }
   }
   const joined = await joinedReady;
@@ -191,10 +203,10 @@ export default async function ProPage({ searchParams }: { searchParams: Promise<
             {!checkoutOpen ? "DiplomaPro · launching soon" : endDate ? `DiplomaPro · launch price until ${endDate}` : "DiplomaPro"}
           </p>
           <h1 className={`${h1} text-balance`}>
-            Find the marks you&apos;re <PenCircle>losing</PenCircle>, <span className="text-on-surface-variant">before the examiner does.</span>
+            Find the marks you&apos;re <span className="whitespace-nowrap"><PenCircle>losing</PenCircle>,</span> <span className="text-on-surface-variant">before the examiner does.</span>
           </h1>
           <p className={`${lede} max-w-140`}>
-            Your IA, EE and TOK marked against the official criteria on every draft. Help on the exact question you&apos;re stuck on. Your test dates turned into a plan.
+            Your IA, EE and TOK marked on every draft. {isMyp ? "" : "Your language oral, sat out loud with an examiner who asks back. "}Your handwritten answers marked from a photo. And Bro to talk to when you&apos;re stuck.
             Practice stays free; Pro is the coach on top.
           </p>
           {checkoutOpen ? (
@@ -230,14 +242,40 @@ export default async function ProPage({ searchParams }: { searchParams: Promise<
             </Link>
           )}
         </div>
-        <ReviewExcerpt />
+        {isMyp ? (
+          <ReviewExcerpt />
+        ) : (
+          <HeroPapers
+            papers={[
+              { id: "ia", label: "Your IA, marked", paper: <ReviewExcerpt /> },
+              { id: "oral", label: "Your oral, examined", paper: <OralExcerpt /> },
+            ]}
+          />
+        )}
       </header>
+
+      {!isMyp && <OralShowcase perMonth={PRO_ORALS_PER_MONTH} />}
 
       <section className="flex flex-col gap-lg" aria-labelledby="review-heading">
         <SectionHead eyebrow="Coursework reviews" id="review-heading" title="Feedback on the exact lines that cost you marks">
           This is what one 17-page IA got back. Tap a criterion, then a highlighted line.
         </SectionHead>
         <SampleReview />
+      </section>
+
+      <section className="grid lg:grid-cols-2 gap-x-xl gap-y-[4rem] items-start" aria-label="New in Pro">
+        <div className="flex flex-col gap-lg">
+          <SectionHead eyebrow="New · Photo marking" id="photo-heading" title="Do it on paper. Get it marked anyway.">
+            Photograph your pages. Bro reads your handwriting, gives the marks, and shows where the others went.
+          </SectionHead>
+          <PhotoDemo />
+        </div>
+        <div className="flex flex-col gap-lg">
+          <SectionHead eyebrow="New · Talk to Bro" id="voice-heading" title="Say it, and it's done">
+            Ask about a question, get quizzed, or have Bro sort out your week, out loud, while your page stays in view.
+          </SectionHead>
+          <VoiceDemo />
+        </div>
       </section>
 
       <Testimonials />
@@ -297,10 +335,9 @@ export default async function ProPage({ searchParams }: { searchParams: Promise<
       <section className="flex flex-col gap-lg" aria-labelledby="ready-heading">
         <SectionHead eyebrow="Everything in Pro" id="ready-heading" title="One subscription, all of it" />
         <FeatureList items={READY} />
-        <p className="text-body-md text-on-surface-variant">Coming next, included: grading work from a photo, and practice orals with Bro.</p>
       </section>
 
-      <FreeVsPro broPerDay={DAILY_CAPS.bro_message.pro ?? 0} reviews={REVIEWS_PER_MONTH} />
+      <FreeVsPro broPerMonth={BRO_PER_MONTH} reviews={REVIEWS_PER_MONTH} />
 
       <ParentPitch
         price={euros(price)}
@@ -316,6 +353,7 @@ export default async function ProPage({ searchParams }: { searchParams: Promise<
         price={euros(price)}
         lowestPrice={euros(lowestPrice)}
         reviewsPerMonth={REVIEWS_PER_MONTH}
+        broPerMonth={BRO_PER_MONTH}
         broPerDay={DAILY_CAPS.bro_message.pro ?? 0}
         trialBroPerDay={DAILY_CAPS.bro_message.trial ?? 0}
         trialReviews={REVIEW_CAPS.trial}
@@ -349,13 +387,17 @@ function SectionHead({ eyebrow, id, title, children }: { eyebrow: string; id: st
 }
 
 /** What's free and what Pro adds, in one table. */
-function FreeVsPro({ broPerDay, reviews }: { broPerDay: number; reviews: number }) {
+function FreeVsPro({ broPerMonth, reviews }: { broPerMonth: number; reviews: number }) {
   const rows: [string, boolean | string, boolean | string][] = [
     ["Unlimited IB-style practice, marked against the markscheme", true, true],
     ["PDFs, Progress, strength maps and grade boundaries", true, true],
     ["Hub calendar, resource library, games and leaderboard", true, true],
     ["IA, EE and TOK reviews against the official criteria", false, `${reviews} a month`],
-    ["DiplomaBro on every page: hints, sets built for you", false, `${broPerDay} messages a day`],
+    ["Mock orals for Language A and B, with marks by criterion", "1 warm-up", `${PRO_ORALS_PER_MONTH} a month`],
+    ["Practice done on paper, marked from a photo", false, `${PRO_PHOTO_MARKS_PER_MONTH} a month`],
+    ["Talk to Bro out loud, on any page", false, `${BRO_VOICE_MINUTES} minutes a month`],
+    ["DiplomaBro on every page: hints, photos of your work, sets built for you", false, `${broPerMonth} messages a month`],
+    ["Bro does things for you: moves tests, changes settings, talks through your results", false, true],
     ["Study sessions planned around your tests", false, true],
     ["A daily brief, and Bro remembers how you study", false, true],
     ["Midnight theme and backgrounds", false, true],
@@ -427,7 +469,8 @@ function UpcomingProBanner({ upcoming }: { upcoming: UpcomingPro }) {
 }
 
 /** The plan card on /pro for the student's campaign sign-up, by its state. */
-async function planCardFor(uid: string, joined: number): Promise<React.ReactNode> {
+/** The plan card, and whether it asks them for something now. */
+async function planCardFor(uid: string, joined: number): Promise<{ card: React.ReactNode; urgent: boolean } | null> {
   const signup = await getSignup(uid);
   if (!signup || signup.status === "cancelled" || signup.status === "declined") return null;
   const method = await describePaymentMethod(signup.paymentMethodId);
@@ -441,35 +484,39 @@ async function planCardFor(uid: string, joined: number): Promise<React.ReactNode
       signup.plan === "until_exams" && session && months
         ? { planLabel: `Until your exams (${session.label})`, amount: `${euros(payOnceTotal(months, price))} once, or less`, firstPayment: campaignEndLabel, method }
         : { planLabel: "Monthly", amount: `${euros(price)} a month, or less`, firstPayment: campaignEndLabel, method };
-    return <PlanSummary {...props} />;
+    return { card: <PlanSummary {...props} />, urgent: false };
   }
 
   if (signup.status === "action_needed") {
     const pi = signup.paymentIntentId ? await stripe().paymentIntents.retrieve(signup.paymentIntentId).catch(() => null) : null;
     const declined = !!pi?.last_payment_error && pi.last_payment_error.code !== "authentication_required";
-    return (
-      <ApprovePayment amount={euros((signup.amountCents ?? 0) / 100)} deadline={longDate(trialEndsAt())} method={method} declined={declined} />
-    );
+    return {
+      card: <ApprovePayment amount={euros((signup.amountCents ?? 0) / 100)} deadline={longDate(trialEndsAt())} method={method} declined={declined} />,
+      urgent: true,
+    };
   }
 
   // Charged.
   if (signup.plan === "until_exams" && session) {
     const until = signup.paymentIntentId ? await paidUntil(signup.paymentIntentId) : null;
-    return (
-      <ManagePlan
-        kind="once"
-        paid={euros((signup.amountCents ?? 0) / 100)}
-        until={until ? longDate(until) : "your exams are over"}
-        session={session.label}
-        method={method}
-      />
-    );
+    return {
+      card: (
+        <ManagePlan
+          kind="once"
+          paid={euros((signup.amountCents ?? 0) / 100)}
+          until={until ? longDate(until) : "your exams are over"}
+          session={session.label}
+          method={method}
+        />
+      ),
+      urgent: false,
+    };
   }
   const sub = signup.subscriptionId ? await stripe().subscriptions.retrieve(signup.subscriptionId).catch(() => null) : null;
   const periodEnd = sub?.items.data[0]?.current_period_end ?? (sub?.trial_end ?? null);
   const next = periodEnd ? longDate(new Date(periodEnd * 1000).toISOString()) : "—";
   const unit = sub?.items.data[0]?.price.unit_amount ?? signup.amountCents ?? 0;
-  return <ManagePlan kind="monthly" price={euros(unit / 100)} nextPayment={next} method={method} cancelsOn={sub?.cancel_at_period_end ? next : null} />;
+  return { card: <ManagePlan kind="monthly" price={euros(unit / 100)} nextPayment={next} method={method} cancelsOn={sub?.cancel_at_period_end ? next : null} />, urgent: false };
 }
 
 /** For students who joined the waitlist, once sign-up is open: thanks, and straight to checkout. */

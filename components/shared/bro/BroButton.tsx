@@ -15,7 +15,7 @@ import { BRO_BUTTON_ICON_ID, closeBro, openBro, toggleBro, useBroMounted, useBro
  */
 export function BroButton({ isPro, hintPending = false, global = false }: { isPro: boolean; hintPending?: boolean; global?: boolean }) {
   // Open/closed lives in the shared store so "Talk to Bro" elsewhere can open it.
-  const { hidden, bottomOffset, open, request, question } = useBroPlacement();
+  const { hidden, bottomOffset, open, request, question, voice } = useBroPlacement();
   useBroMounted(global);
   // Without Pro, Bro still opens on a practice question (the free taste, a few messages a day).
   const tasting = !isPro && !!(request?.question ?? question);
@@ -47,7 +47,7 @@ export function BroButton({ isPro, hintPending = false, global = false }: { isPr
           pending={hintPending}
           text={
             isPro
-              ? "This is DiplomaBro. Ask it to plan your week, explain a question or build a set. Shortcut: Ctrl/⌘ K."
+              ? "This is DiplomaBro. Ask it to plan your week, explain a question or build a set. Ctrl/⌘ K opens it, and Space starts talking out loud."
               : "DiplomaBro is your study partner, coming with DiplomaPro: explanations, answer checks and study plans around your tests."
           }
         >
@@ -60,9 +60,10 @@ export function BroButton({ isPro, hintPending = false, global = false }: { isPr
             onPointerEnter={isPro ? prefetchBroChat : undefined}
             onFocus={isPro ? prefetchBroChat : undefined}
             aria-label={isPro ? "Ask Bro (Ctrl+K)" : "DiplomaBro (coming soon)"}
+            title={isPro ? "Ask Bro (Ctrl/⌘ K), then Space to talk" : undefined}
             aria-expanded={open}
             className={`relative w-14 h-14 rounded-[50%] shadow-lg cursor-pointer transition-[transform,opacity] duration-200 ease-out hover:scale-105 motion-reduce:transition-none ${
-              open && (isPro || tasting) ? "opacity-0 scale-50 pointer-events-none" : "opacity-100 scale-100"
+              voice || (open && (isPro || tasting)) ? "opacity-0 scale-50 pointer-events-none" : "opacity-100 scale-100"
             }`}
           >
             <DiplomaBroMark size={56} state={!isPro ? "locked" : hintPending ? "notification" : "idle"} />
@@ -71,7 +72,7 @@ export function BroButton({ isPro, hintPending = false, global = false }: { isPr
         </FirstTimeHint>
       </div>
       {/* Keyed by request so each "Talk to Bro" starts a fresh conversation view. */}
-      {open && (isPro || tasting) && <BroBar key={JSON.stringify(request)} onClose={closeBro} request={request} taste={!isPro} />}
+      {open && (isPro || tasting) && <BroBar key={request?.resume ? `call-${request.resume.n}` : JSON.stringify(request)} onClose={closeBro} request={request} taste={!isPro} />}
     </>
   );
 }

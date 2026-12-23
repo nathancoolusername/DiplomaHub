@@ -1,8 +1,16 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import type { BroOpenRequest, BroQuestion, BroReviewRef } from "./bro-visibility";
+import { useRouter } from "next/navigation";
+import { closeBro, nextCall } from "./bro-visibility";
+import type { BroHandover, BroOpenRequest, BroQuestion, BroReviewRef } from "./bro-visibility";
+import { speakable } from "@/lib/bro/spoken";
+import { takeSentences } from "@/lib/oral/speech";
+import type { OralLang } from "@/lib/oral/types";
 import { readCards, type BroCard } from "@/lib/bro/cards";
+import { BRO_PICTURE_FOLLOWUPS, PICTURE_ONLY, savedPictures } from "@/lib/bro/pictures";
+import { useTheme } from "next-themes";
+import { showChange } from "./card-effects";
 import { announceHubItemsChanged } from "@/lib/hub-events";
 import { DESK_NOTE_ADDED, type DeskNote } from "@/lib/desk-notes";
 
@@ -17,6 +25,9 @@ export type BroChatMessage =
   | {
       role: "user" | "bro";
       text: string;
+      /** Pictures sent with it (base64 JPEGs), while this chat is open; `saved`: how many, for a chat opened again. */
+      pictures?: string[];
+      savedPictures?: number;
       error?: boolean;
       id?: number;
       flagged?: boolean;
@@ -41,7 +52,7 @@ type Saved = { id: number; role: "user" | "assistant"; content: string; flagged?
 
 function toMessages(saved: Saved[]): BroChatMessage[] {
   return saved.map((m) =>
-    m.role === "user" ? { role: "user", text: m.content } : { role: "bro", text: m.content, id: m.id, flagged: m.flagged, cards: readCards(m.attachments) },
+    m.role === "user" ? { role: "user", text: m.content, savedPictures: savedPictures(m.attachments) } : { role: "bro", text: m.content, id: m.id, flagged: m.flagged, cards: readCards(m.attachments) },
   );
 }
 
@@ -52,6 +63,9 @@ export function isNewChatShortcut(e: KeyboardEvent): boolean {
   return (k === "n" && !e.shiftKey) || (k === "o" && e.shiftKey);
 }
 
+/** A message said out loud on a voice call. */
+type Spoken = { call: string; lang: OralLang; onText: (piece: string) => void; onPause: () => void; onWork?: (doing: string) => void };
+
 type Line =
   | { t: "delta"; text: string }
   | { t: "done"; id: number; conversationId: string; remaining: number | null }
@@ -61,7 +75,9 @@ type Line =
   | { t: "note"; note: DeskNote }
   | { t: "card"; card: BroCard }
   | { t: "status"; text: string }
-  | { t: "error"; message: string };
+  | { t: "error"; message: string }
+  | { t: "open"; href: string }
+  | { t: "settled"; messageId: number; index: number; card: BroCard };
 
 async function readError(res: Response): Promise<string> {
   try {
@@ -141,21 +157,22 @@ export function prefetchBroChat() {
  * that set's own chat (or a new one), never the latest general chat.
  * `startFresh`: the Bro bar (Cmd/Ctrl+K, the Bro button) always starts a new
  * chat; past chats are a tap away in "Past chats" and on /bro, which opens
- * on the latest.
+ * on the latest. `chatId`: open this past chat instead (/bro?c=).
  */
-export function useBroChat(request: BroOpenRequest | null = null, attemptId: string | null = null, startFresh = false) {
+export function useBroChat(request: BroOpenRequest | null = null, attemptId: string | null = null, startFresh = false, chatId: string | null = null) {
   // What this opening shows, fixed at mount: that set's chat, a fresh chat (the bar, "Talk to Bro", chips), or the latest chat (/bro).
   const [mode] = useState<"attempt" | "fresh" | "latest">(() => (attemptId ? "attempt" : request || startFresh ? "fresh" : "latest"));
   const [forAttempt] = useState(attemptId);
   // Opened plainly with a chat already in hand: show it at once.
-  const [cached] = useState(() => (mode === "latest" ? snapshot : null));
+  const [cached] = useState(() => (mode === "latest" && (!chatId || snapshot?.conversationId === chatId) ? snapshot : null));
+  const [firstChat] = useState(chatId);
   const [messages, setMessages] = useState<BroChatMessage[]>(() =>
-    cached ? cached.messages : request?.context ? [{ role: "bro", text: request.context }] : [],
+    request?.resume ? request.resume.messages : cached ? cached.messages : request?.context ? [{ role: "bro", text: request.context }] : [],
   );
   const [loaded, setLoaded] = useState(!!cached);
   const [phase, setPhase] = useState<BroPhase>("idle");
   const [remaining, setRemaining] = useState<number | null>(null);
-  const [conversationId, setConversationId] = useState<string | null>(cached?.conversationId ?? null);
+  const [conversationId, setConversationId] = useState<string | null>(request?.resume?.conversationId ?? cached?.conversationId ?? null);
   const [chats, setChats] = useState<BroChatSummary[]>(cached?.chats ?? []);
 
   // Keep the snapshot current, so the next opening starts where this one left off.
@@ -164,11 +181,26 @@ export function useBroChat(request: BroOpenRequest | null = null, attemptId: str
     // Only the general chat is kept: a set's chat shouldn't greet the next plain opening.
     if (phase === "idle" && mode === "latest") snapshot = { conversationId, messages: messages.filter((m, i) => !isFailed(m) && !isFailed(messages[i + 1])), chats };
   }, [conversationId, messages, chats, phase, mode]);
+  const router = useRouter();
+  const { setTheme } = useTheme();
+  /** Bro changed something himself: show it, and re-read the page (the Hub re-reads its own items). */
+  const changed = useRef<(card: BroCard) => void>(() => {});
+  useEffect(() => {
+    changed.current = (card) => {
+      showChange(card, setTheme);
+      if (card.type === "settings" || !window.location.pathname.startsWith("/hub")) router.refresh();
+    };
+  }, [router, setTheme]);
   const abortRef = useRef<AbortController | null>(null);
   const stoppedRef = useRef(false);
+  // Voice: whether Bro has already done something (saved, built) for this message, and whether it was taken back.
+  const actedRef = useRef(false);
+  const takenBackRef = useRef(false);
   const lastQuestionRef = useRef<BroQuestion | null>(null);
   // A review comment Bro was opened on: sent with every message in that chat, so Bro keeps the pages.
-  const reviewRefRef = useRef<BroReviewRef | null>(null);
+  const reviewRefRef = useRef<BroReviewRef | null>(request?.resume?.review ?? null);
+  // The last pictures sent, and how many more messages they go along with (they aren't stored anywhere).
+  const picturesRef = useRef<{ list: string[]; left: number } | null>(null);
   // Read inside send without making it change on every chat switch.
   const chatRef = useRef<string | null>(null);
   chatRef.current = conversationId;
@@ -180,15 +212,19 @@ export function useBroChat(request: BroOpenRequest | null = null, attemptId: str
   useEffect(() => warmBro(), []);
 
   const send = useCallback(
-    async (text: string, opener?: string, question?: BroQuestion | null, review?: BroReviewRef | null) => {
-      const trimmed = text.trim();
-      if (!trimmed || abortRef.current) return;
+    async (text: string, opener?: string, question?: BroQuestion | null, review?: BroReviewRef | null, pictures: string[] = [], spoken?: Spoken): Promise<boolean> => {
+      const trimmed = text.trim() || (pictures.length ? PICTURE_ONLY : "");
+      if (!trimmed || abortRef.current) return false;
+      let ok = false;
+      let going: string | null = null;
+      actedRef.current = false;
+      takenBackRef.current = false;
       lastQuestionRef.current = question ?? null;
       if (review) reviewRefRef.current = review;
       const reviewNow = review ?? reviewRefRef.current;
       setPhase("thinking");
       // Never just dots: a status from the first moment, replaced as Bro moves along.
-      setMessages((m) => [...m, { role: "user", text: trimmed }, { role: "bro", text: "", status: question ? "Reading the question…" : "Reading your message…" }]);
+      setMessages((m) => [...m, { role: "user", text: trimmed, ...(pictures.length && { pictures }) }, { role: "bro", text: "", status: pictures.length ? "Looking at what you sent…" : question ? "Reading the question…" : "Reading your message…" }]);
       // Bro's reply is the last "bro" message; memory notes go just before it.
       const setReply = (update: (prev: BroChatMessage) => BroChatMessage) =>
         setMessages((m) => {
@@ -200,6 +236,9 @@ export function useBroChat(request: BroOpenRequest | null = null, attemptId: str
           const i = m.findLastIndex((x) => x.role === "bro");
           return i < 0 ? [...m, note] : [...m.slice(0, i), note, ...m.slice(i)];
         });
+
+      if (pictures.length) picturesRef.current = { list: pictures, left: BRO_PICTURE_FOLLOWUPS };
+      const earlier = !pictures.length && picturesRef.current && picturesRef.current.left-- > 0 ? picturesRef.current.list : undefined;
 
       const controller = new AbortController();
       abortRef.current = controller;
@@ -221,7 +260,11 @@ export function useBroChat(request: BroOpenRequest | null = null, attemptId: str
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
             message: trimmed,
+            voice: spoken?.call,
+            lang: spoken?.lang,
             opener,
+            pictures: pictures.length ? pictures : undefined,
+            earlierPictures: earlier,
             conversationId: chatRef.current,
             timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
             // The question on screen goes by reference; the server loads it from the student's own attempt.
@@ -236,7 +279,7 @@ export function useBroChat(request: BroOpenRequest | null = null, attemptId: str
         if (!res.ok || !res.body) {
           const message = await readError(res);
           setReply(() => ({ role: "bro", text: message, error: true }));
-          return;
+          return false;
         }
         const reader = res.body.getReader();
         const decoder = new TextDecoder();
@@ -254,12 +297,17 @@ export function useBroChat(request: BroOpenRequest | null = null, attemptId: str
             if (line.t === "delta") {
               setPhase("answering");
               pending += line.text;
+              spoken?.onText(line.text);
               frame ||= requestAnimationFrame(flush);
               continue;
             }
             flush();
+            // A tool is about to run: say what's been written so far instead of going quiet.
+            spoken?.onPause();
+            if (line.t !== "status" && line.t !== "done" && line.t !== "error") actedRef.current = true;
             if (line.t === "status") {
               setReply((r) => (r.role === "bro" ? { ...r, status: line.text } : r));
+              spoken?.onWork?.(line.text);
             } else if (line.t === "memory") {
               addNote({ role: "memory", text: line.content, memoryId: line.id });
             } else if (line.t === "forgot") {
@@ -268,13 +316,24 @@ export function useBroChat(request: BroOpenRequest | null = null, attemptId: str
               setReply((r) => (r.role === "bro" ? { ...r, cards: [...(r.cards ?? []), line.card], status: undefined } : r));
               // A code Bro redeemed straight away may have put a set in the Hub.
               if (line.card.type === "redeem" && line.card.status === "done") announceHubItemsChanged();
+              if ("auto" in line.card && line.card.auto) changed.current(line.card);
+            } else if (line.t === "settled") {
+              // They said yes (or "undo that") to a card from an earlier reply.
+              setMessages((all) => all.map((m) => (m.role === "bro" && m.id === line.messageId ? { ...m, cards: m.cards?.map((c, k) => (k === line.index ? line.card : c)) } : m)));
+              if (line.card.type === "redeem") announceHubItemsChanged();
+              else changed.current(line.card);
             } else if (line.t === "result") {
               addNote({ role: "result", text: line.text, resultId: line.id });
+            } else if (line.t === "open") {
+              // On a call the page changes while he talks.
+              if (spoken) router.push(line.href);
+              else going = line.href;
             } else if (line.t === "note") {
               addNote({ role: "desknote", text: line.note.body, noteId: line.note.id });
               // A desk on this page (Home, Hub, Practice) sticks it on straight away.
               window.dispatchEvent(new CustomEvent(DESK_NOTE_ADDED, { detail: line.note }));
             } else if (line.t === "done") {
+              ok = true;
               setRemaining(line.remaining);
               setReply((r) => ({ ...r, id: line.id, status: undefined }));
               // A new chat now exists (or an old one moved to the top of the list).
@@ -296,19 +355,27 @@ export function useBroChat(request: BroOpenRequest | null = null, attemptId: str
         if (!controller.signal.aborted) setReply(() => ({ role: "bro", text: "Couldn't reach Bro. Check your connection?", error: true }));
       } finally {
         flush();
-        if (stoppedRef.current) {
+        // Typed: a moment to read the line, then the page they asked for, with the bar out of the way.
+        if (going && !controller.signal.aborted) {
+          const href = going;
+          setTimeout(() => (closeBro(), router.push(href)), 700);
+        }
+        if (takenBackRef.current) {
+          setMessages((m) => m.slice(0, m.findLastIndex((x) => x.role === "user")));
+        } else if (stoppedRef.current) {
           // Stopped by the student: what came in stays on screen, but it wasn't saved.
           setReply((r) =>
             r.role === "bro" && (r.text.trim() || r.cards?.length)
-              ? { ...r, status: undefined, note: "Stopped. This reply wasn't saved." }
+              ? { ...r, status: undefined, note: r.cards?.some((c) => "auto" in c && c.auto) ? "Stopped, but that change was already made. Tell Bro to undo it if you didn't want it." : "Stopped. This reply wasn't saved." }
               : { role: "bro", text: "Stopped.", error: true },
           );
         }
         abortRef.current = null;
         setPhase("idle");
       }
+      return ok;
     },
-    [],
+    [router],
   );
 
   // Load the saved chat, then send a prompt chip's message if one opened Bro.
@@ -327,6 +394,14 @@ export function useBroChat(request: BroOpenRequest | null = null, attemptId: str
             setConversationId(body.conversationId);
             setMessages((m) => [...toMessages(body.messages), ...m]);
           }
+        } else if (firstChat && mode === "latest") {
+          const res = await fetch(`/api/bro/chat?c=${encodeURIComponent(firstChat)}`, { cache: "no-store" });
+          if (res.ok) {
+            const body = (await res.json()) as { conversationId: string | null; messages: Saved[]; conversations: BroChatSummary[] };
+            setChats(body.conversations);
+            setConversationId(body.conversationId);
+            setMessages(toMessages(body.messages));
+          }
         } else {
           const fresh = await loadLatest();
           if (fresh) {
@@ -344,11 +419,12 @@ export function useBroChat(request: BroOpenRequest | null = null, attemptId: str
       }
       if (request?.prompt) void send(request.prompt, request.context, request.question, request.review);
     })();
-  }, [request, send, cached, mode, forAttempt]);
+  }, [request, send, cached, mode, forAttempt, firstChat]);
 
   /** Clears the screen for a new chat; the old one stays in the list. */
   const newChat = useCallback(() => {
     reviewRefRef.current = null;
+    picturesRef.current = null;
     abortRef.current?.abort();
     setConversationId(null);
     setMessages([]);
@@ -357,6 +433,7 @@ export function useBroChat(request: BroOpenRequest | null = null, attemptId: str
   /** Opens one of the student's past chats. */
   const openChat = useCallback(async (id: string) => {
     reviewRefRef.current = null;
+    picturesRef.current = null;
     abortRef.current?.abort();
     setConversationId(id);
     setMessages([]);
@@ -387,7 +464,45 @@ export function useBroChat(request: BroOpenRequest | null = null, attemptId: str
 
   // The first message after "Talk to Bro" carries the brief, so Bro knows what it's following up.
   const hasSent = messages.some((m) => m.role === "user");
-  const submit = (text: string, question?: BroQuestion | null) => void send(text, !hasSent ? request?.context : undefined, question);
+  const context = request?.context ?? request?.resume?.context;
+  const submit = (text: string, question?: BroQuestion | null, pictures?: string[]) => void send(text, !hasSent ? context : undefined, question, undefined, pictures);
+
+  /** On a voice call: sends what they said and hands Bro's words back a sentence at a time. Throws when there's no reply. */
+  const say = async (text: string, onSentence: (s: string) => void, call: string, lang: OralLang, question?: BroQuestion | null, onWork?: (doing: string) => void) => {
+    let rest = "";
+    const out = (s: string) => {
+      const line = speakable(s);
+      if (/[\p{L}\p{N}]/u.test(line)) onSentence(line);
+    };
+    const onPause = () => {
+      out(rest);
+      rest = "";
+    };
+    const onText = (piece: string) => {
+      const next = takeSentences(rest + piece);
+      rest = next.rest;
+      next.ready.forEach(out);
+    };
+    const ok = await send(text, !hasSent ? context : undefined, question, undefined, [], { call, lang, onText, onPause, onWork });
+    onPause();
+    if (!ok) throw new Error("no reply");
+  };
+
+  /** This chat, to carry on somewhere else: a voice call, or back from one. */
+  const handOver = (notice?: string): BroHandover => ({ conversationId, messages, review: reviewRefRef.current, context, notice, n: nextCall() });
+  const adopt = useCallback((h: BroHandover) => {
+    reviewRefRef.current = h.review;
+    setConversationId(h.conversationId);
+    setMessages(h.messages);
+  }, []);
+
+  /** On a voice call: they weren't finished, so forget the message just sent. False once Bro has acted on it. */
+  const takeBack = useCallback(() => {
+    if (!abortRef.current || actedRef.current) return false;
+    takenBackRef.current = true;
+    abortRef.current.abort();
+    return true;
+  }, []);
 
   /** Stops the reply that's coming in. */
   const stop = useCallback(() => {
@@ -401,10 +516,11 @@ export function useBroChat(request: BroOpenRequest | null = null, attemptId: str
     if (abortRef.current) return;
     const last = messages.findLastIndex((m) => m.role === "user");
     if (last < 0) return;
-    const text = messages[last].text;
+    const { text } = messages[last];
+    const again = messages[last].role === "user" ? messages[last].pictures : undefined;
     setMessages((m) => m.slice(0, last));
-    void send(text, undefined, lastQuestionRef.current);
+    void send(text, undefined, lastQuestionRef.current, undefined, again);
   }, [messages, send]);
 
-  return { messages, setMessages, loaded, phase, busy, remaining, submit, newChat, hasSent, conversationId, chats, openChat, deleteChat, stop, retry };
+  return { messages, setMessages, loaded, phase, busy, remaining, submit, newChat, hasSent, conversationId, chats, openChat, deleteChat, stop, retry, say, takeBack, handOver, adopt };
 }

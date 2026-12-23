@@ -9,6 +9,13 @@ import { MEMORY_KIND_LABEL } from "./memory-rules";
 import { getDeskNoteLines } from "@/lib/data/supabase/desk-notes";
 import { getMyDailyStanding } from "@/lib/forty-five/server";
 import { gameDay } from "@/lib/forty-five/dates";
+import { limitTier } from "@/lib/plans";
+import { getReminderPrefs, type ReminderKind } from "@/app/lib/actions/push";
+import { getMyGameStreaks, getMyStreak } from "@/lib/data/supabase/streak";
+import { getOralAllowance, getOrals } from "@/lib/data/supabase/orals";
+import { getReviewAllowance, getReviewProjects } from "@/lib/data/supabase/reviews";
+import { getMySquads } from "@/lib/data/supabase/squads";
+import { REMINDER_LABEL } from "./cards";
 
 // The context builder (BUILD_SPEC "DiplomaBro backend"): one compact block
 // about the student, sent with every chat request. Keep it short: it's paid
@@ -146,9 +153,34 @@ async function fortyFive() {
   return getMyDailyStanding(uid, gameDay()).catch(() => null);
 }
 
+/** "3-day streak, best 9, done today": for the practice and game streaks. */
+const streakText = (s: { current: number; best: number; today: boolean }) =>
+  s.current ? `${s.current} day${s.current === 1 ? "" : "s"} (best ${s.best}), ${s.today ? "done today" : "not done yet today, so it ends tonight without it"}` : `none now${s.best ? ` (best ${s.best})` : ""}`;
+
+/**
+ * Their orals, coursework, squads and streaks, what's left this month, and what they've never
+ * tried. No counts that move with every message: this block is cached. Whatever fails is left out.
+ */
+async function aroundTheSite(): Promise<string[]> {
+  const no = () => null;
+  const [streak, games, orals, oralLeft, projects, reviews, squads, reminders] = await Promise.all([
+    getMyStreak().catch(no), getMyGameStreaks().catch(no), getOrals().catch(no), getOralAllowance().catch(no), getReviewProjects().catch(no), getReviewAllowance().catch(no), getMySquads().catch(no), getReminderPrefs().catch(no),
+  ]);
+  const lines: string[] = [];
+  const left = (n: number | null) => (n === null ? "no limit" : `${n}`);
+  if (streak) lines.push(`Practice streak: ${streakText(streak)}.${games ? ` Forty-Five streak: ${streakText(games.forty_five)}. Flags streak: ${streakText(games.flags)}.` : ""}`);
+  if (oralLeft) lines.push(`Mock orals left${oralLeft.isPro ? " this month" : ""}: ${left(oralLeft.full.left)} full, ${left(oralLeft.warmup.left)} warm-up.${orals?.length ? ` Their orals (open /oral/{id}): ${orals.slice(0, 5).map((o) => `"${(o.issue || o.extracts[0]?.title || "Untitled").slice(0, 60)}" (${o.lang}, sat ${o.sittings.length} time${o.sittings.length === 1 ? "" : "s"}) [${o.id}]`).join("; ")}` : ""}`);
+  if (reviews) lines.push(`Coursework reviews left: ${left(reviews.remaining)}.${projects?.length ? ` Their coursework (open /review/{id}): ${projects.slice(0, 6).map((p) => `"${p.title.slice(0, 60)}" [${p.id}]`).join("; ")}` : ""}`);
+  if (squads?.length) lines.push(`Their squads (open /squads/{id}): ${squads.map((s) => `"${s.name}" [${s.id}]`).join("; ")}`);
+  if (reminders?.success) lines.push(`Reminders switched off: ${Object.entries(REMINDER_LABEL).filter(([k]) => !reminders.data[k as ReminderKind]).map(([, l]) => l).join(", ") || "none"}.`);
+  const never = [orals && !orals.length && "mock orals", projects && !projects.length && "coursework reviews", squads && !squads.length && "squads"].filter(Boolean);
+  if (never.length) lines.push(`Never tried yet: ${never.join(", ")}.`);
+  return lines;
+}
+
 export async function buildBroContext(timeZone = "UTC"): Promise<string> {
   // Every query at once: each one is a round trip to the database in Ireland.
-  const [viewer, subjects, session, items, weakest, memory, routine, practice, results, overrides, sets, ff, pSets, theme, sessions, pro, deskNotes] = await Promise.all([
+  const [viewer, subjects, session, items, weakest, memory, routine, practice, results, overrides, sets, ff, pSets, theme, sessions, pro, deskNotes, extra] = await Promise.all([
     getViewer(),
     getUserSubjects(),
     getExamSession(),
@@ -166,6 +198,7 @@ export async function buildBroContext(timeZone = "UTC"): Promise<string> {
     getExamSessions().catch(() => []),
     getProStatus().catch(() => null),
     requireUserId().then(getDeskNoteLines).catch(() => []),
+    aroundTheSite(),
   ]);
 
   const lines: string[] = [];
@@ -222,7 +255,7 @@ export async function buildBroContext(timeZone = "UTC"): Promise<string> {
   // Their Hub sets (migration 46), for renaming or deleting with propose_hub_changes.
   // Settings Bro can change with propose_settings.
   lines.push(
-    `Settings: theme ${theme ?? "not set"}; Pro badge ${pro?.badgeHidden ? "hidden" : "shown"}; exam sessions to pick from: ${sessions.map((x) => x.label).join(", ")}.`,
+    `Settings: theme ${theme ?? "not set"}; plan: ${{ free: "free, no DiplomaPro", trial: "DiplomaPro trial (smaller limits)", pro: "DiplomaPro", unlimited: "DiplomaPro" }[limitTier(pro ?? { isPro: false })]}; Pro badge ${pro?.badgeHidden ? "hidden" : "shown"}; exam sessions to pick from: ${sessions.map((x) => x.label).join(", ")}.`,
   );
   lines.push(`All IB subjects (ids for add_classes / swap_core): ${allSubjects().map((x) => `${x.shortName} [${x.id}]`).join("; ")}`);
   if (sets.length) lines.push(`Their Hub sets: ${sets.map((st) => `"${st.name}" [${st.id}]`).join("; ")}`);
@@ -287,6 +320,7 @@ export async function buildBroContext(timeZone = "UTC"): Promise<string> {
     );
   }
 
+  lines.push(...extra);
   if (routine) lines.push(`Study routine (from their practice): ${routine}`);
 
   if (deskNotes.length) {

@@ -17,7 +17,7 @@ export default function ProNudgeDemoPage() {
       <ProNudge spot="fortyfive" title="Good brain warm-up. Now the marks that count." body="Pro adds Bro on every page and your IA, EE and TOK marked against the criteria." />
       <ProNudge spot="flags" title="Fast with flags. How fast are you with mark schemes?" body="Pro adds Bro on every page and your IA, EE and TOK marked against the criteria." />
       <ProNudge spot="deadline" title="Done racing deadlines? Get ahead of the real ones." body="Pro plans your study around your test dates and marks your IA against the criteria." />
-      <ProNudge spot="home" title="DiplomaPro: your IA marked like a moderator would" body="Plus Bro on every page for hints, practice built for you and your weeks planned." />
+      <ProNudge spot="home" title="Sit your English oral before it counts" body="DiplomaPro has mock orals, your IA marked like a moderator would, and Bro on every page." />
       <ProNudge spot="hub" title="Let Bro plan these weeks for you" body="Pro turns your test dates into study sessions on this calendar, each one opening the right practice." />
     </div>
   );

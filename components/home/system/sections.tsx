@@ -1,9 +1,9 @@
 import { type ReactNode } from "react";
 import { card, eyebrow, h2, press } from "@/components/design/kit";
 import Link from "next/link";
-import { CalendarDays, Crosshair, FileText, Flag, Library, Lightbulb, ListChecks, Sparkles, TrendingUp, Users } from "lucide-react";
+import { AudioLines, CalendarDays, Camera, Crosshair, FileText, Library, Lightbulb, ListChecks, Mic, Sparkles, TrendingUp, Users } from "lucide-react";
 import { WaitlistForm } from "@/components/pro/WaitlistForm";
-import { PRO_COMING_SOON } from "@/lib/plans";
+import { BRO_VOICE_MINUTES, PRO_COMING_SOON, PRO_ORALS_PER_MONTH, PRO_PHOTO_MARKS_PER_MONTH } from "@/lib/plans";
 import { LIST_PRICE, TIERS, campaignEndLabel, campaignOpen, currentTier, euros, nextTier, payOnceTotal, showJoined } from "@/lib/campaign";
 import { getCampaignJoined, getNextPayOnceSession } from "@/lib/data/supabase/campaign";
 import { CRITERIA, KIND, MAX, PRIORITIES, TOTAL } from "@/components/pro/sample-review-data";
@@ -89,8 +89,8 @@ export async function Hero({ freeReview = false }: { freeReview?: boolean }) {
             <Link href="/forty-five" prefetch={false} className={chip}>
               <FortyFiveMark /> Forty-Five, today&apos;s puzzle
             </Link>
-            <Link href="/flags" prefetch={false} className={chip}>
-              <Flag size={14} aria-hidden="true" /> Flags sprint
+            <Link href="/oral" prefetch={false} className={`${chip} !text-primary`}>
+              <Mic size={14} aria-hidden="true" /> Free mock oral warm-up
             </Link>
             <a href="#home-rooms" className={`${chip} !text-primary`}>
               <Users size={14} aria-hidden="true" /> Rooms, for your whole class
@@ -102,7 +102,7 @@ export async function Hero({ freeReview = false }: { freeReview?: boolean }) {
             ) : (
               <a href="#pro" className={chip}>
                 <Sparkles size={14} aria-hidden="true" /> DiplomaPro,{" "}
-                {PRO_COMING_SOON || !campaignOpen() ? "IA, EE and TOK reviews" : `free until ${campaignEndLabel}`}
+                {PRO_COMING_SOON || !campaignOpen() ? "IA, EE, TOK and oral marking" : `free until ${campaignEndLabel}`}
               </a>
             )}
           </div>
@@ -275,7 +275,10 @@ export async function ProSection({ freeReview = false }: { freeReview?: boolean 
   const lowest = Math.min(...TIERS.map((t) => t.price));
   const fix = CRITERIA.flatMap((c) => c.comments.map((m) => ({ ...m, criterion: c.id }))).find((m) => m.kind === "issue" && m.criterion === "E");
   const perks = [
+    { icon: Mic, title: `${PRO_ORALS_PER_MONTH} mock orals a month`, body: "Language A or B, in English, French, Spanish or German, with an examiner's questions and a mark for each criterion." },
     { icon: FileText, title: "6 coursework reviews a month", body: "IA, EE or TOK drafts marked against the official IB criteria, with comments pinned to your pages." },
+    { icon: Camera, title: "Handwriting, marked", body: `Do a practice set on paper, photograph it, and see where each mark went. ${PRO_PHOTO_MARKS_PER_MONTH} sets a month.` },
+    { icon: AudioLines, title: "Bro, out loud", body: `Talk to him on any page while your work stays in view. ${BRO_VOICE_MINUTES} minutes a month.` },
     { icon: Lightbulb, title: "Ask Bro mid-question", body: "Hints instead of answers, and which marks your working has already earned." },
     { icon: CalendarDays, title: "Your weeks, planned", body: "Tell Bro your test dates and it puts study sessions on your calendar, each one opening the right practice." },
   ];
@@ -288,10 +291,10 @@ export async function ProSection({ freeReview = false }: { freeReview?: boolean 
             <h2 className={h2}>
               Practice stays free.
               <br />
-              <span className="text-primary">Pro marks your IA like a moderator would.</span>
+              <span className="text-primary">Pro marks your IA, your oral and your handwriting.</span>
             </h2>
             <p className="text-body-lg text-on-surface-variant">
-              <span className="font-semibold text-on-surface">The most detailed coursework reviewer in the world.</span> Upload a draft of your IA, EE or TOK and get a mark for every criterion with the reasons, comments on the exact lines that cost you marks, and the three
+              Upload a draft of your IA, EE or TOK and get a mark for every criterion with the reasons, comments on the exact lines that cost you marks, and the three
               changes most likely to win them back. Feedback, never a rewrite: the work stays yours. Your drafts stay private too: never published, never sent to plagiarism
               checkers.
             </p>
@@ -364,7 +367,7 @@ export async function ProSection({ freeReview = false }: { freeReview?: boolean 
 
         <Testimonials />
 
-        <ul className="grid grid-cols-1 md:grid-cols-3 gap-x-lg gap-y-lg">
+        <ul className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-x-lg gap-y-lg">
           {perks.map(({ icon: Icon, title, body }) => (
             <li key={title} className="border-t border-outline-variant pt-md flex flex-col gap-xs">
               <Icon size={18} className="text-primary" aria-hidden="true" />

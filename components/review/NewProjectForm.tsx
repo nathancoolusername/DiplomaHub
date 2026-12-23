@@ -1,5 +1,6 @@
 "use client";
 
+import { md, press } from "@/components/design/kit";
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Check, ChevronDown } from "lucide-react";
@@ -100,7 +101,7 @@ export function NewProjectForm({
   }
 
   return (
-    <form onSubmit={submit} className="rounded-lg bg-surface-container-lowest border border-outline-variant p-lg flex flex-col gap-md">
+    <form onSubmit={submit} className="rounded-xl bg-surface-container-lowest border border-outline-variant p-lg md:p-xl flex flex-col gap-lg">
       <div className="flex flex-col gap-xs">
         <span className="text-label-md font-semibold text-on-surface">What is it?</span>
         <Segmented
@@ -252,7 +253,7 @@ export function NewProjectForm({
       <button
         type="submit"
         disabled={pending}
-        className="self-start inline-flex items-center gap-xs rounded-lg bg-primary text-on-primary px-md py-xs text-label-md font-semibold hover:opacity-90 disabled:opacity-60"
+        className={`self-start ${press} ${md}`}
       >
         {pending && <Spinner size={14} />} Create project
       </button>

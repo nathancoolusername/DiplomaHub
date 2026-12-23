@@ -3,12 +3,14 @@
 import { ProNudge } from "@/components/pro/ProNudge";
 import { MarksDebrief } from "./MarksDebrief";
 import { AskBroButton } from "@/components/shared/bro/AskBroButton";
+import { PhotoWork } from "./BroComment";
 import { McqReview } from "./McqReview";
 import Link from "next/link";
 import { useState, useTransition } from "react";
 import { ArrowDown, ArrowRight, ArrowUp, Bookmark, CalendarPlus, Check, FileDown, RotateCcw, Trophy, Users } from "lucide-react";
 import { Spinner } from "@/components/spinner";
 import type { AttemptResult, LeaderboardStanding, StrengthChange } from "@/lib/data/types";
+import type { PhotoMarks } from "@/lib/practice/photo-marks";
 import { links } from "@/lib/practice/links";
 import { formatMinutes } from "@/lib/practice/pace";
 import { STRENGTH_LABELS } from "@/lib/practice/strength";
@@ -48,6 +50,7 @@ export function ResultsView({
   points = null,
   standing = null,
   squad = null,
+  photos = null,
 }: {
   result: AttemptResult;
   isPro: boolean;
@@ -56,6 +59,8 @@ export function ResultsView({
   standing?: LeaderboardStanding | null;
   /** Their rank this week in their first squad with friends in it. */
   squad?: { id: string; name: string; rank: number; members: number } | null;
+  /** What Bro read and said, when it marked the set from photos. */
+  photos?: PhotoMarks | null;
 }) {
   const { marksEarned, marksPossible, items, set } = result;
   const pct = marksPossible ? Math.round((marksEarned / marksPossible) * 100) : 0;
@@ -160,6 +165,7 @@ export function ResultsView({
       {/* Questions */}
       <section className="rounded-xl bg-surface-container-lowest border border-outline-variant overflow-hidden">
         <h2 className="font-semibold tracking-[-0.02em] text-headline-md text-on-surface p-lg pb-sm">Questions</h2>
+        {photos && <p className="px-lg pb-sm text-body-md text-on-surface-variant">Marked by Bro from your photos. Open a question to see what it wrote.</p>}
         <ol>
           {items.map(({ question, subtopic, partSubtopics, answer, markscheme }, i) => {
             const topics = [...new Map([subtopic, ...Object.values(partSubtopics ?? {})].map((s) => [s.code, s])).values()];
@@ -199,6 +205,7 @@ export function ResultsView({
                     {question.type === "extended" ? (
                       <>
                         <MathMarkdown>{question.parts[0].textMd}</MathMarkdown>
+                        <PhotoWork part={photos?.parts[question.id]?.whole} />
                         {markscheme.criteria && (
                           <ul className="flex flex-col gap-xs">
                             {markscheme.criteria.map((c) => {
@@ -243,10 +250,13 @@ export function ResultsView({
                       </>
                     ) : (
                       markscheme.parts.map((p) => (
-                        <p key={p.label} className="text-label-md text-on-surface-variant">
-                          {p.label !== "whole" && <span className="font-semibold">({p.label}) </span>}
-                          Answer: <MathMarkdown inline className="text-on-surface">{p.answerMd}</MathMarkdown>
-                        </p>
+                        <div key={p.label} className="flex flex-col gap-xs">
+                          <PhotoWork part={photos?.parts[question.id]?.[p.label]} />
+                          <p className="text-label-md text-on-surface-variant">
+                            {p.label !== "whole" && <span className="font-semibold">({p.label}) </span>}
+                            Answer: <MathMarkdown inline className="text-on-surface">{p.answerMd}</MathMarkdown>
+                          </p>
+                        </div>
                       ))
                     )}
                     {markscheme.workedSolutionMd && (

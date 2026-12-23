@@ -1,13 +1,13 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useTheme } from "next-themes";
-import { switchTheme } from "../theme-transition";
+import { showChange } from "./card-effects";
 import Link from "next/link";
-import { ArrowRight, BookOpen, Settings2, CalendarCheck, CalendarClock, FolderPen, FolderPlus, Gift, X, CalendarDays, CalendarPlus, Check, Copy, FileDown, Link2, List, Pencil, Play, Share2, Timer, Trash2 } from "lucide-react";
-import { addBroHubCard, applyBroChangesCard, cancelBroChangesCard, editBroHubCard, redeemBroCodeCard, settleBroSettingsCard, shareBroHubCard } from "@/app/lib/actions/bro-cards";
+import { ArrowRight, BookOpen, Settings2, CalendarCheck, CalendarClock, FolderPen, FolderPlus, Gift, X, CalendarDays, CalendarPlus, Check, Copy, FileDown, Link2, List, Pencil, Play, Share2, Timer, Trash2, Undo2 } from "lucide-react";
+import { addBroHubCard, applyBroChangesCard, cancelBroChangesCard, editBroHubCard, redeemBroCodeCard, settleBroSettingsCard, shareBroHubCard, undoBroCard } from "@/app/lib/actions/bro-cards";
 import { codeLink, formatCode } from "@/lib/codes";
-import { HUB_KIND_LABEL, type BroCard, type HubCard, type HubCardItem, type HubChangesCard, type HubItemSnapshot, type CodeCard, type RedeemCard, type SettingsCard, type ResourcesCard, type SetCard } from "@/lib/bro/cards";
+import { canUndo, HUB_KIND_LABEL, type BroCard, type HubCard, type HubCardItem, type HubChangesCard, type HubItemSnapshot, type CodeCard, type RedeemCard, type SettingsCard, type ResourcesCard, type SetCard } from "@/lib/bro/cards";
 import { broLink } from "@/lib/bro/links";
 import { closeBro } from "./bro-visibility";
 import { announceHubItemsChanged } from "@/lib/hub-events";
@@ -18,14 +18,106 @@ import { announceHubItemsChanged } from "@/lib/hub-events";
 
 const card = "w-full min-w-[260px] sm:min-w-[340px] max-w-[460px] rounded-lg border border-outline-variant bg-surface-container-lowest overflow-hidden";
 
-export function BroCardView({ card: c, messageId, index, onChange }: { card: BroCard; messageId?: number; index: number; onChange: (c: BroCard) => void }) {
+type CardProps<C> = { card: C; messageId?: number; index: number; onChange: (c: BroCard) => void; undo?: React.ReactNode };
+
+/** `onGone`: on a call, where every card leaves once it's dealt with; elsewhere a plan stays in the chat. */
+export function BroCardView({ onGone, ...props }: CardProps<BroCard> & { onGone?: () => void }) {
+  if ("auto" in props.card && props.card.auto) return <DoneCard {...props} onGone={onGone} />;
+  return <PlainCard {...props} />;
+}
+
+function PlainCard({ card: c, ...rest }: CardProps<BroCard>) {
   if (c.type === "set") return <SetCardView card={c} />;
   if (c.type === "resources") return <ResourcesCardView card={c} />;
   if (c.type === "code") return <CodeCardView card={c} />;
-  if (c.type === "settings") return <SettingsCardView card={c} messageId={messageId} index={index} onChange={onChange} />;
-  if (c.type === "redeem") return <RedeemCardView card={c} messageId={messageId} index={index} onChange={onChange} />;
-  if (c.type === "hub_changes") return <HubChangesCardView card={c} messageId={messageId} index={index} onChange={onChange} />;
-  return <HubCardView card={c} messageId={messageId} index={index} onChange={onChange} />;
+  if (c.type === "settings") return <SettingsCardView card={c} {...rest} />;
+  if (c.type === "redeem") return <RedeemCardView card={c} {...rest} />;
+  if (c.type === "hub_changes") return <HubChangesCardView card={c} {...rest} />;
+  return <HubCardView card={c} {...rest} />;
+}
+
+/** How long Undo stays, and "Undone" after it's used. */
+const UNDO_MS = 8000;
+const UNDONE_MS = 2000;
+
+/**
+ * Something Bro did at once: the card with Undo, which goes by itself. It
+ * waits while they're on it. Opened again later, the chat's words are enough.
+ */
+function DoneCard({ card: c, messageId, index, onChange, onGone }: CardProps<BroCard> & { onGone?: () => void }) {
+  const [now, setNow] = useState<"here" | "leaving" | "gone">(messageId === undefined ? "here" : "gone");
+  const [held, setHeld] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const { setTheme } = useTheme();
+  const undone = "status" in c && c.status === "undone";
+  // A plan has its calendar and share code: off a call, only the Undo goes.
+  const stays = !onGone && !undone && c.type === "hub" && !!c.title && c.items.length > 1;
+  const saved = messageId !== undefined;
+
+  useEffect(() => {
+    if (now !== "here" || busy || (held && !undone)) return;
+    const t = setTimeout(() => setNow(stays ? "gone" : "leaving"), undone ? UNDONE_MS : saved ? UNDO_MS : 3 * UNDO_MS);
+    return () => clearTimeout(t);
+  }, [now, held, busy, stays, undone, saved]);
+  // The call re-renders many times a second: only the newest onGone, never a new timer.
+  const tell = useRef(onGone);
+  useEffect(() => {
+    tell.current = onGone;
+  });
+  useEffect(() => {
+    if (now !== "leaving") return;
+    const t = setTimeout(() => (setNow("gone"), tell.current?.()), 250);
+    return () => clearTimeout(t);
+  }, [now]);
+
+  async function undo() {
+    if (messageId === undefined || busy) return;
+    setBusy(true);
+    setError(null);
+    const res = await undoBroCard(messageId, index).catch(() => null);
+    setBusy(false);
+    if (!res?.success) return setError(res?.error ?? "Couldn't undo that. Try again?");
+    onChange(res.data);
+    showChange(res.data, setTheme);
+  }
+
+  if (now === "gone" && !stays) return null;
+  return (
+    <div
+      className={`w-full max-w-[460px] transition-opacity duration-200 ${now === "leaving" ? "opacity-0" : ""}`}
+      onPointerEnter={() => setHeld(true)}
+      onPointerLeave={() => setHeld(false)}
+      onFocus={() => setHeld(true)}
+      onBlur={() => setHeld(false)}
+    >
+      <PlainCard
+        card={c}
+        messageId={messageId}
+        index={index}
+        onChange={onChange}
+        undo={
+          now === "here" && canUndo(c) ? (
+            <>
+              <button
+                type="button"
+                onClick={() => void undo()}
+                disabled={busy || !saved}
+                className="ml-auto inline-flex items-center gap-xs rounded-full border border-outline-variant px-md py-xs text-label-md font-semibold text-on-surface hover:border-primary hover:text-primary disabled:opacity-50 cursor-pointer"
+              >
+                <Undo2 size={13} aria-hidden="true" /> {busy ? "Undoing…" : "Undo"}
+              </button>
+              {error && (
+                <span role="alert" className="basis-full text-label-sm text-error">
+                  {error}
+                </span>
+              )}
+            </>
+          ) : null
+        }
+      />
+    </div>
+  );
 }
 
 function SetCardView({ card: c }: { card: SetCard }) {
@@ -121,10 +213,11 @@ function dayParts(iso: string) {
 
 const KIND_DOT: Record<HubCardItem["kind"], string> = { test: "bg-tertiary", mock: "bg-tertiary", deadline: "bg-error", study: "bg-primary" };
 
-function HubCardView({ card: c, messageId, index, onChange }: { card: HubCard; messageId?: number; index: number; onChange: (c: BroCard) => void }) {
+function HubCardView({ card: c, messageId, index, onChange, undo }: CardProps<HubCard>) {
   const [busy, setBusy] = useState<"add" | "share" | null>(null);
   const [error, setError] = useState<string | null>(null);
   const added = c.status === "added";
+  const waiting = c.status === "proposed";
   const isPlan = !!c.title && c.items.length > 1;
   const [view, setView] = useState<"calendar" | "list">(isPlan && canCalendar(c.items) ? "calendar" : "list");
 
@@ -154,7 +247,7 @@ function HubCardView({ card: c, messageId, index, onChange }: { card: HubCard; m
     <div className={card}>
       <div className="px-md pt-sm flex items-start justify-between gap-sm">
         <div className="min-w-0">
-          <p className="text-label-sm font-semibold text-primary">{added ? "In your Hub" : isPlan ? "Plan for your Hub" : "For your Hub"}</p>
+          <p className="text-label-sm font-semibold text-primary">{added ? "In your Hub" : !waiting ? "Taken back out" : isPlan ? "Plan for your Hub" : "For your Hub"}</p>
           {isPlan && (
             <>
               <p className="font-semibold tracking-[-0.02em] text-body-lg text-on-surface leading-snug">{c.title}</p>
@@ -187,16 +280,18 @@ function HubCardView({ card: c, messageId, index, onChange }: { card: HubCard; m
       {view === "calendar" ? (
         <MiniCalendar items={c.items} />
       ) : (
-        <ItemList items={c.items} added={added} onSave={!added && messageId !== undefined ? saveItems : undefined} />
+        <ItemList items={c.items} added={added} onSave={waiting && messageId !== undefined ? saveItems : undefined} />
       )}
-      {!added && view === "calendar" && (
+      {waiting && view === "calendar" && (
         <button type="button" onClick={() => setView("list")} className="mx-md mb-xs inline-flex items-center gap-xs text-label-md font-semibold text-primary hover:underline cursor-pointer">
           <Pencil size={12} aria-hidden="true" /> Edit items
         </button>
       )}
 
-      <div className="flex flex-wrap items-center gap-sm px-md py-sm border-t border-outline-variant bg-surface-container-low">
-        {!added ? (
+      <div className="flex flex-wrap items-center gap-sm px-md py-sm border-t border-outline-variant bg-surface-container-low bro-card-foot">
+        {c.status === "undone" ? (
+          <span className="text-label-md text-on-surface-variant">Undone. It isn&apos;t in your Hub any more.</span>
+        ) : !added ? (
           <button
             type="button"
             onClick={() => void run("add")}
@@ -226,6 +321,7 @@ function HubCardView({ card: c, messageId, index, onChange }: { card: HubCard; m
             )}
           </>
         )}
+        {undo}
         {c.code && <ShareCode code={c.code} />}
         {error && (
           <span role="alert" className="basis-full text-label-sm text-error">
@@ -566,7 +662,7 @@ const listTitles = (t?: string[]) => (!t?.length ? "" : t.length <= 3 ? t.join("
 const CODE_LABEL: Record<CodeCard["codeType"], string> = { practice_set: "Practice set", hub_item: "Hub item", hub_set: "Hub set" };
 
 /** Settings Bro proposes: each one before → after, then Apply or Cancel. */
-function SettingsCardView({ card: c, messageId, index, onChange }: { card: SettingsCard; messageId?: number; index: number; onChange: (c: BroCard) => void }) {
+function SettingsCardView({ card: c, messageId, index, onChange, undo }: CardProps<SettingsCard>) {
   const [busy, setBusy] = useState<"apply" | "cancel" | null>(null);
   const [error, setError] = useState<string | null>(null);
   const { setTheme } = useTheme();
@@ -577,15 +673,13 @@ function SettingsCardView({ card: c, messageId, index, onChange }: { card: Setti
     const res = await settleBroSettingsCard(messageId, index, apply);
     setBusy(null);
     if (!res.success) return setError(res.error);
-    // A new theme shows straight away, with the same transition as the theme switcher.
-    const theme = apply ? c.ops.find((o) => o.op === "theme") : undefined;
-    if (theme && theme.op === "theme") void switchTheme(setTheme, theme.value);
+    showChange(res.data, setTheme);
     onChange(res.data);
   };
   return (
     <div className={card}>
       <p className="px-md pt-sm text-label-sm font-semibold text-primary">
-        {c.status === "applied" ? "Settings changed" : "Change your settings"}
+        {c.status === "applied" ? "Settings changed" : c.status === "undone" ? "Changed back" : "Change your settings"}
       </p>
       <ul className={`px-md py-xs flex flex-col ${c.status === "cancelled" ? "opacity-60" : ""}`}>
         {c.ops.map((o, i) => (
@@ -600,11 +694,13 @@ function SettingsCardView({ card: c, messageId, index, onChange }: { card: Setti
           </li>
         ))}
       </ul>
-      <div className="flex flex-wrap items-center gap-sm px-md py-sm border-t border-outline-variant bg-surface-container-low">
+      <div className="flex flex-wrap items-center gap-sm px-md py-sm border-t border-outline-variant bg-surface-container-low bro-card-foot">
         {c.status === "applied" ? (
           <span className="inline-flex items-center gap-xs text-label-md font-semibold text-primary">
             <Check size={14} aria-hidden="true" /> Done
           </span>
+        ) : c.status === "undone" ? (
+          <span className="text-label-md text-on-surface-variant">Undone. It&apos;s back how it was.</span>
         ) : c.status === "cancelled" ? (
           <span className="text-label-md text-on-surface-variant">Cancelled. Nothing changed.</span>
         ) : (
@@ -627,6 +723,7 @@ function SettingsCardView({ card: c, messageId, index, onChange }: { card: Setti
             </button>
           </>
         )}
+        {undo}
         {error && (
           <span role="alert" className="basis-full text-label-sm text-error">
             {error}
@@ -694,7 +791,7 @@ function RedeemCardView({ card: c, messageId, index, onChange }: { card: RedeemC
           )}
         </div>
       </div>
-      <div className="flex flex-wrap items-center gap-sm px-md py-sm border-t border-outline-variant bg-surface-container-low">
+      <div className="flex flex-wrap items-center gap-sm px-md py-sm border-t border-outline-variant bg-surface-container-low bro-card-foot">
         {c.status === "done" && c.result ? (
           <Link href={c.result.href} onClick={closeBro} className="inline-flex items-center gap-xs rounded-full bg-primary text-on-primary px-md py-xs text-label-md font-semibold hover:bg-primary/90">
             Open <ArrowRight size={13} aria-hidden="true" />
@@ -743,7 +840,7 @@ function RedeemCardView({ card: c, messageId, index, onChange }: { card: RedeemC
 }
 
 /** Changes Bro proposes to what's already in the Hub: before → after, then Apply or Cancel. */
-function HubChangesCardView({ card: c, messageId, index, onChange }: { card: HubChangesCard; messageId?: number; index: number; onChange: (c: BroCard) => void }) {
+function HubChangesCardView({ card: c, messageId, index, onChange, undo }: CardProps<HubChangesCard>) {
   const [busy, setBusy] = useState<"apply" | "cancel" | null>(null);
   const [error, setError] = useState<string | null>(null);
   const deletes = c.items.filter((i) => i.action === "delete").length + c.sets.filter((st) => st.action === "delete" && st.deleteItems).reduce((n, st) => n + st.itemCount, 0);
@@ -816,7 +913,7 @@ function HubChangesCardView({ card: c, messageId, index, onChange }: { card: Hub
           </li>
         ))}
       </ul>
-      <div className="flex flex-wrap items-center gap-sm px-md py-sm border-t border-outline-variant bg-surface-container-low">
+      <div className="flex flex-wrap items-center gap-sm px-md py-sm border-t border-outline-variant bg-surface-container-low bro-card-foot">
         {c.status === "applied" ? (
           <>
             <span className="inline-flex items-center gap-xs text-label-md font-semibold text-primary">
@@ -826,6 +923,8 @@ function HubChangesCardView({ card: c, messageId, index, onChange }: { card: Hub
               Open Hub <ArrowRight size={13} aria-hidden="true" />
             </Link>
           </>
+        ) : c.status === "undone" ? (
+          <span className="text-label-md text-on-surface-variant">Undone. It&apos;s back how it was.</span>
         ) : c.status === "cancelled" ? (
           <span className="text-label-md text-on-surface-variant">Cancelled. Nothing changed.</span>
         ) : (
@@ -848,6 +947,7 @@ function HubChangesCardView({ card: c, messageId, index, onChange }: { card: Hub
             </button>
           </>
         )}
+        {undo}
         {!done && messageId === undefined && <span className="text-label-sm text-on-surface-variant">Saving…</span>}
       </div>
       {error && <p className="px-md pb-sm text-label-sm text-error">{error}</p>}

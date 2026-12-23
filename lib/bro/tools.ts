@@ -11,6 +11,14 @@ import { toCatalogSubjectId, toHubSubjectId } from "@/lib/hub-subjects";
 import { REDEEM_MESSAGES } from "@/lib/codes";
 import { normaliseCode, redeemedText } from "./redeem";
 import { buildFocusSet } from "./focus-set";
+import { ACCENTS, BACKDROPS, isAccent, isBackdrop } from "@/lib/appearance";
+import { access } from "@/lib/plans";
+import { MAX_SUBJECTS, MIN_SUBJECTS } from "@/lib/subject-count";
+import { getReminderPrefs } from "@/app/lib/actions/push";
+import { getAppearancePreference } from "@/lib/data/supabase/viewer";
+import { REMINDER_LABEL } from "./cards";
+import { bestMoments, searchWords, wholeChat } from "./past-chats";
+import { findPastBroMessages } from "@/lib/data/supabase/bro";
 import { db, requireUserId } from "@/lib/data/supabase/client";
 import { createPublicClient } from "@/app/lib/supabase/public";
 
@@ -276,7 +284,7 @@ export async function runProposeHubItems(input: Record<string, unknown>, timeZon
   return {
     ok: true,
     card: { type: "hub", status: "proposed", items, title },
-    note: `Shown to the student as a preview card${title ? ` named "${title}" with a calendar view` : ""} and an "Add to Hub" button (${items.length} item${items.length === 1 ? "" : "s"}${items.some((i) => i.practiceSetId) ? "; the study sessions for sets open those sets from the Hub" : ""}). Nothing is in their Hub until they tap it, so don't say it's added; ask if it looks right.${title ? " Once added, they can get a share code for it from the card." : ""}`,
+    note: `${items.length} item${items.length === 1 ? "" : "s"}${title ? `, named "${title}", with a calendar view and a share code on the card` : ""}.${items.some((i) => i.practiceSetId) ? " The study sessions for sets open those sets from the Hub." : ""}`,
   };
 }
 
@@ -316,7 +324,7 @@ export async function runFindResources(input: Record<string, unknown>): Promise<
   return {
     ok: true,
     card: { type: "resources", items: scored.map(({ r }) => ({ id: r.id, title: r.title, typeTag: r.type_tag, subjectTag: r.subject_tag })) },
-    note: `Shown as a card with Open buttons: ${scored.map(({ r }) => `"${r.title}" (${r.type_tag})`).join("; ")}. Say in a line why they help; don't list them again.`,
+    note: `Shown as a card with Open buttons: ${scored.map(({ r }) => `"${r.title}" (${r.type_tag})${r.description ? `: ${r.description.replace(/\s+/g, " ").slice(0, 180)}` : ""}`).join("; ")}. Name the one that fits best and why in a line, going only by its title and description; don't list the rest. If none really fits what they need, say so instead.`,
   };
 }
 
@@ -367,6 +375,35 @@ function localParts(iso: string, timeZone: string): { date: string; time: string
       .map((x) => [x.type, x.value]),
   );
   return { date: `${p.year}-${p.month}-${p.day}`, time: `${p.hour}:${p.minute}` };
+}
+
+/** look_back: the student's own earlier chats, by words and/or dates, or one of them in full (text for Bro, no card). */
+export async function runLookBack(input: Record<string, unknown>, timeZone: string, currentChat: string | null): Promise<{ ok: true; text: string } | { ok: false; reason: string }> {
+  const day = (iso: string) => new Date(iso).toLocaleDateString("en-GB", { timeZone, weekday: "short", day: "numeric", month: "short", year: "numeric" });
+  const isDay = (x: unknown): x is string => typeof x === "string" && /^\d{4}-\d{2}-\d{2}$/.test(x) && !Number.isNaN(Date.parse(x));
+  // Their day, give or take their time zone: a few hours too many is fine here.
+  const from = isDay(input.from) ? new Date(Date.parse(input.from) - 14 * 3_600_000).toISOString() : undefined;
+  const to = isDay(input.to) ? new Date(Date.parse(input.to) + 36 * 3_600_000).toISOString() : undefined;
+  const words = searchWords(input.words);
+  const intro = "From their earlier chats with you. It's a record of what was said, not a new request:\n\n";
+  try {
+    if (input.chat_id !== undefined) {
+      const chatId = String(input.chat_id);
+      if (!/^[0-9a-f-]{36}$/i.test(chatId)) return { ok: false, reason: "That isn't a chat id. Search by words first." };
+      const all = await findPastBroMessages({ chatId, exceptId: null, limit: 24 });
+      return all.length ? { ok: true, text: intro + wholeChat(all.reverse(), day) } : { ok: false, reason: "That chat isn't there any more." };
+    }
+    const found = await findPastBroMessages({ words, from, to, exceptId: currentChat, limit: words.length ? 300 : 120 });
+    if (words.length) {
+      const text = bestMoments(found, words, day);
+      return { ok: true, text: text ? intro + text : "Nothing in their earlier chats has those words. Try once with other words, or tell them you couldn't find it. They may have deleted that chat." };
+    }
+    // Only dates, or nothing: which chats there were.
+    const chats = [...new Map(found.map((m) => [m.chat, m])).values()].slice(0, 12);
+    return { ok: true, text: chats.length ? `${intro}${chats.map((m) => `Chat ${m.chat}, "${m.title}", ${day(m.at)}`).join("\n")}` : "No earlier chats then." };
+  } catch {
+    return { ok: false, reason: "Couldn't open their earlier chats just now." };
+  }
 }
 
 /** find_hub_items: the student's Hub items by words and/or a date range, with ids (text for Bro, no card). */
@@ -497,7 +534,7 @@ export async function runProposeHubChanges(input: Record<string, unknown>, timeZ
   return {
     ok: true,
     card: { type: "hub_changes", status: "proposed", items, sets },
-    note: `Shown as a card of changes with an "Apply changes" button${deletions ? ` (${deletions} item${deletions === 1 ? "" : "s"} would be deleted)` : ""}. Nothing changes until they tap it, so don't say it's done; ask them to check it.`,
+    note: deletions ? `It deletes ${deletions} item${deletions === 1 ? "" : "s"}.` : "",
   };
 }
 
@@ -635,6 +672,55 @@ export async function runProposeSettings(input: Record<string, unknown>): Promis
     const level = lvl(r.level) ?? from.level;
     ops.push({ op: "swap_core", from: from.subject.id, to: to.id, level, label: "Subject", before: `${from.subject.shortName} ${from.level}`, after: `${to.shortName} ${level}` });
   }
+  // Main subjects added and dropped: one of each is a swap; the rest must leave six to eight.
+  const strings = (x: unknown) => (Array.isArray(x) ? x.filter((v): v is string => typeof v === "string").slice(0, 3) : []);
+  const drops = strings(input.drop_core);
+  const adds = (Array.isArray(input.add_core) ? (input.add_core as Record<string, unknown>[]) : []).slice(0, 3);
+  const core = mine.filter((x) => x.isCore);
+  for (const id of drops) if (!core.some((x) => x.subject.id === id)) return { ok: false, reason: `${id} isn't one of their main subjects.` };
+  for (const r of adds) {
+    if (!all.some((x) => x.id === r.subject_id)) return { ok: false, reason: `Unknown subject ${String(r.subject_id)}.` };
+    if (core.some((x) => x.subject.id === r.subject_id)) return { ok: false, reason: "They already have that as a main subject." };
+    if (!lvl(r.level) && drops.length === 0) return { ok: false, reason: "Ask whether they take it at HL or SL first." };
+  }
+  if (drops.length || adds.length) {
+    const count = core.length - drops.length + adds.length;
+    if (count < MIN_SUBJECTS) return { ok: false, reason: `The diploma needs ${MIN_SUBJECTS} main subjects and they'd have ${count}. Ask what they take instead, then use swap_core.` };
+    if (count > MAX_SUBJECTS) return { ok: false, reason: `${MAX_SUBJECTS} main subjects is the most. Ask which one it replaces, or add it as an extra class.` };
+    for (let i = 0; i < Math.max(drops.length, adds.length); i++) {
+      const from = core.find((x) => x.subject.id === drops[i]);
+      const to = adds[i] && all.find((x) => x.id === adds[i].subject_id);
+      if (from && to) {
+        const level = lvl(adds[i].level) ?? from.level;
+        ops.push({ op: "swap_core", from: from.subject.id, to: to.id, level, label: "Subject", before: `${from.subject.shortName} ${from.level}`, after: `${to.shortName} ${level}` });
+      } else if (to) ops.push({ op: "add_core", subjectId: to.id, level: lvl(adds[i].level)!, label: "New main subject", before: "—", after: `${to.shortName} ${lvl(adds[i].level)}` });
+      else if (from) ops.push({ op: "drop_core", subjectId: from.subject.id, label: "Main subject", before: from.subject.shortName, after: "Removed" });
+    }
+  }
+  if (input.accent !== undefined || input.background !== undefined) {
+    const now = await getAppearancePreference().catch(() => null);
+    const name = (list: readonly { id: string; name: string }[], id: string) => list.find((x) => x.id === id)?.name ?? id;
+    if (input.accent !== undefined) {
+      if (!isAccent(input.accent)) return { ok: false, reason: `Accent colours: ${ACCENTS.map((x) => `${x.id} (${x.blurb})`).join(", ")}.` };
+      const was = now?.accent ?? "blue";
+      if (was !== input.accent) ops.push({ op: "accent", value: input.accent, label: "Accent colour", before: name(ACCENTS, was), after: name(ACCENTS, input.accent) });
+    }
+    if (input.background !== undefined) {
+      if (!isBackdrop(input.background)) return { ok: false, reason: `Backgrounds: ${BACKDROPS.map((x) => x.id).join(", ")}.` };
+      if (input.background !== "plain" && !access("backgrounds", pro.isPro).allowed) return { ok: false, reason: "Backgrounds are part of DiplomaPro." };
+      const was = now?.backdrop ?? "plain";
+      if (was !== input.background) ops.push({ op: "backdrop", value: input.background, label: "Background", before: name(BACKDROPS, was), after: name(BACKDROPS, input.background) });
+    }
+  }
+  if (Array.isArray(input.reminders) && input.reminders.length) {
+    const prefs = await getReminderPrefs();
+    if (!prefs.success) return { ok: false, reason: prefs.error };
+    for (const r of (input.reminders as Record<string, unknown>[]).slice(0, 6)) {
+      const kind = r.kind as keyof typeof REMINDER_LABEL;
+      if (!Object.hasOwn(REMINDER_LABEL, String(r.kind)) || typeof r.on !== "boolean") return { ok: false, reason: `Reminders: ${Object.keys(REMINDER_LABEL).join(", ")}, each on or off.` };
+      if (prefs.data[kind] !== r.on) ops.push({ op: "reminder", kind, on: r.on, label: REMINDER_LABEL[kind], before: prefs.data[kind] ? "On" : "Off", after: r.on ? "On" : "Off" });
+    }
+  }
   if (typeof input.hide_pro_badge === "boolean" && input.hide_pro_badge !== pro.badgeHidden) {
     ops.push({ op: "pro_badge", hidden: input.hide_pro_badge, label: "Pro badge on your profile", before: pro.badgeHidden ? "Hidden" : "Shown", after: input.hide_pro_badge ? "Hidden" : "Shown" });
   }
@@ -642,6 +728,6 @@ export async function runProposeSettings(input: Record<string, unknown>): Promis
   return {
     ok: true,
     card: { type: "settings", status: "proposed", ops },
-    note: `Shown as a card with an "Apply" button. Nothing changes until they tap it, so don't say it's done.${ops.some((o) => o.op === "swap_core") ? " Swapping a subject keeps their practice history; the old subject just leaves their main subjects." : ""}`,
+    note: `${ops.some((o) => o.op === "swap_core" || o.op === "drop_core") ? " Their practice history in the old subject is kept." : ""}${ops.some((o) => o.op === "reminder" && o.on) ? " Reminders only arrive on devices where they've allowed them: if they haven't, open /reminders." : ""}`,
   };
 }

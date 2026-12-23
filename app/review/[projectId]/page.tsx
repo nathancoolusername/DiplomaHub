@@ -1,3 +1,4 @@
+import "@/components/design/desk.css";
 import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
 import { getCurrentUserId } from "@/app/lib/get-current-user";
@@ -52,7 +53,7 @@ export default async function ReviewProjectPage({ params, searchParams }: { para
   const subjectName = project.subjectId ? (subjectById(project.subjectId as Parameters<typeof subjectById>[0])?.name ?? null) : null;
 
   return (
-    <div className="dh-page-bg bg-surface-container-low min-h-[calc(100vh-4rem)]">
+    <div className="paper-desk min-h-[calc(100vh-4rem)]">
       {allowance.free && <SyncNavFreeReviews uid={uid} left={canUseFree(allowance.free) ? allowance.free.left : 0} />}
     <div className="max-w-[1320px] mx-auto px-md md:px-xl py-12 md:py-14">
       {offer && (

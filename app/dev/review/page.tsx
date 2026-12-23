@@ -3,12 +3,15 @@ import type { Metadata } from "next";
 import type { ReviewDraft, ReviewProject } from "@/lib/data/supabase/reviews";
 import { widenToLevels, type Report } from "@/lib/review/report";
 import { criteriaView } from "@/lib/review/view";
+import "@/components/design/desk.css";
+import { OralCard } from "@/components/oral/OralCard";
+import { CourseworkDesk } from "@/components/review/CourseworkDesk";
 import { ProjectView } from "@/components/review/ProjectView";
 
 export const metadata: Metadata = { title: "Coursework review (demo)", robots: { index: false } };
 
 // Dev-only: the /review project page with sample data (no sign-in, migration
-// 65 or API calls needed). ?s=done|checked|marking|failed, ?k=tok for a TOK essay
+// 65 or API calls needed). ?view=desk for the list (&new=1: nothing yet). ?s=done|checked|marking|failed, ?k=tok for a TOK essay
 // (shown as a two-level range). Not served in production.
 const TOK_REPORT: Report = widenToLevels({
   summary: "A focused essay on interpretation in history and the arts, with specific examples and counterclaims in both areas.",
@@ -45,9 +48,9 @@ const REPORT: Report = {
   notes: ["About 14 pages, within the 12–20 page range."],
 };
 
-export default async function ReviewDemoPage({ searchParams }: { searchParams: Promise<{ s?: string; k?: string; free?: string }> }) {
+export default async function ReviewDemoPage({ searchParams }: { searchParams: Promise<{ s?: string; k?: string; free?: string; view?: string; new?: string }> }) {
   if (process.env.NODE_ENV === "production") notFound();
-  const { s = "done", k } = await searchParams;
+  const { s = "done", k, view: page, new: empty } = await searchParams;
   const tok = k === "tok";
   const status = (["done", "checked", "marking", "failed"].includes(s) ? s : "done") as ReviewDraft["status"];
   const iso = new Date().toISOString();
@@ -76,9 +79,25 @@ export default async function ReviewDemoPage({ searchParams }: { searchParams: P
     drafts: tok ? [draft] : [draft, { ...draft, id: "demo-1", version: 1, fileName: "maths-ia-draft-1.pdf", status: "done", report: { ...REPORT, criteria: REPORT.criteria.map((c) => ({ ...c, mark_low: Math.max(0, c.mark_low - 1), mark_high: Math.max(0, c.mark_low - 1) })) } }],
   };
   const view = tok ? criteriaView("tok_essay", null, { level: null, examYear: 2027 })! : criteriaView("ia", "math_aa", { level: "HL", examYear: 2027 })!;
+  const allowance = { used: 2, cap: 6, remaining: 4, resetsAt: new Date(Date.UTC(2027, 0, 1)).toISOString(), free: null };
+  if (page === "desk") {
+    const tokView = criteriaView("tok_essay", null, { level: null, examYear: 2027 });
+    const items = [
+      { project, view, subject: "Maths AA" },
+      { project: { ...project, id: "demo-tok", kind: "tok_essay" as const, subjectId: null, title: "TOK essay: is interpretation reliable?", question: "", drafts: [{ ...draft, id: "t1", version: 1, status: "done" as const, report: TOK_REPORT }] }, view: tokView, subject: null },
+      { project: { ...project, id: "demo-ee", kind: "ee" as const, title: "EE: rumour models in small networks", drafts: [{ ...draft, id: "e1", version: 1, status: "marking" as const, report: null }] }, view: criteriaView("ee", "math_aa", { level: null, examYear: 2027 }), subject: "Maths AA" },
+    ];
+    return (
+      <CourseworkDesk items={empty ? [] : items} allowance={allowance} canStart emptyTitle="Put your first draft on the desk" emptyText="Start a project for each piece: your Maths IA, your EE, your TOK essay. Every draft stays with it, so you can watch the marks move.">
+        <OralCard isPro />
+      </CourseworkDesk>
+    );
+  }
   return (
+    <div className="paper-desk">
     <div className="max-w-[1320px] mx-auto px-md py-xl">
-      <ProjectView project={project} criteria={view} allowance={{ used: 2, cap: 6, remaining: 4, resetsAt: new Date(Date.UTC(2026, 11, 1)).toISOString(), free: null }} canStart isPro={!("free" in (await searchParams))} subjectName="Mathematics: analysis and approaches" selectedId="demo-2" fileUrl={status === "done" ? "/dev/review/sample.pdf" : null} level="HL" />
+      <ProjectView project={project} criteria={view} allowance={allowance} canStart isPro={!("free" in (await searchParams))} subjectName="Mathematics: analysis and approaches" selectedId="demo-2" fileUrl={status === "done" ? "/dev/review/sample.pdf" : null} level="HL" />
+    </div>
     </div>
   );
 }

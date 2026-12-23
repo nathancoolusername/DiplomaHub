@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { Check, ChevronDown, Copy } from "lucide-react";
+import { PRO_ORALS_PER_MONTH } from "@/lib/plans";
 import { AskParentButton } from "./AskParentButton";
 
 /**
@@ -45,8 +46,8 @@ const MYP_REASONS: { title: string; text: string }[] = [
 
 function reasons(p: ParentPitchProps): { title: string; text: string }[] {
   const all = dpReasons(p);
-  // MYP: swap the two coursework reasons for the MYP ones.
-  return p.myp ? [...MYP_REASONS, ...all.slice(2)] : all;
+  // MYP: swap the coursework and oral reasons for the MYP ones.
+  return p.myp ? [...MYP_REASONS, ...all.slice(3)] : all;
 }
 
 function dpReasons(p: ParentPitchProps): { title: string; text: string }[] {
@@ -60,12 +61,16 @@ function dpReasons(p: ParentPitchProps): { title: string; text: string }[] {
       text: `IB rules let a teacher comment on one draft of each piece. DiplomaPro marks every draft against the official IB criteria, a mark per criterion with the reasons and comments on the exact lines to fix, ${p.reviewsPerMonth} times a month.`,
     },
     {
+      title: "The language oral is one attempt",
+      text: `The individual oral counts for 20 to 30% of a language grade, and it happens once. DiplomaPro runs the real thing out loud, up to ${PRO_ORALS_PER_MONTH} times a month, in English, French, Spanish or German: the student presents, an examiner asks questions, and every criterion gets a mark.`,
+    },
+    {
       title: "Cheaper than one hour of tutoring",
       text: `${p.price} a month${p.endDate ? ` at the launch price, dropping to as low as ${p.lowestPrice} as more students join` : ""}. Paying once until the exams is 20% cheaper${p.endDate ? " again" : ""}. A private IB tutor usually costs more than that for a single hour.`,
     },
     {
       title: "Help at 11pm, not just in class",
-      text: "Stuck on a practice question at night? It sees the question, the working and the markscheme, and gives hints first so the thinking is still done by the student.",
+      text: "Stuck on a practice question at night? It sees the question, the working and the markscheme, and gives hints first so the thinking is still done by the student. Practice done on paper can be marked from a photo.",
     },
     {
       title: "It never writes the work",

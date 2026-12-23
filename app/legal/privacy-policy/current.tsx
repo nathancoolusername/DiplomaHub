@@ -4,13 +4,14 @@ import { B, LegalPage, Mail, P, Section, Sub, UL } from "../parts";
 // The Privacy Policy from DiplomaPro's launch (1 December 2026): adds
 // practice and progress data, DiplomaBro and coursework reviews (processed
 // by Anthropic), payments (Stripe), games, codes and Squads, and the
-// services behind them (rate limiting, error tracking, analytics).
+// services behind them (rate limiting, error tracking, analytics). Mock orals
+// (speech turned into text by Deepgram, with consent) were added on 23 December.
 
 const link = "text-primary hover:underline";
 
 export function PrivacyDecember2026() {
   return (
-    <LegalPage title="DiplomaHub Privacy Policy" updated="Last updated: 16/12/2026">
+    <LegalPage title="DiplomaHub Privacy Policy" updated="Last updated: 23/12/2026">
       <P>
         DiplomaHub (&quot;we&quot;, &quot;us&quot;, &quot;our&quot;) operates diplomahub.org (the &quot;Platform&quot;), a platform for IB Diploma Programme
         students, alumni and contributors with study resources, articles, a personal planner (the Hub), practice questions, progress tracking, games, and
@@ -73,11 +74,20 @@ export function PrivacyDecember2026() {
         <UL>
           <li>
             Your conversations with DiplomaBro, including anything attached to them (a practice question, your answer and its markscheme, a set or plan Bro
-            built, a coursework comment)
+            built, a coursework comment). Photos and PDF pages you send Bro are used to answer you and aren&apos;t stored: the chat only keeps a note that there
+            were some.
+          </li>
+          <li>
+            Photo marking: what Bro read from your pages, its marks and comments. The photos themselves are used to mark your work and aren&apos;t stored.
           </li>
           <li>What DiplomaBro remembers about you (Bro memory), which you can see, edit and delete</li>
           <li>Briefs Bro writes for your Home and Hub, and &quot;This is wrong&quot; reports you send</li>
           <li>Coursework you upload for review (PDF files and the text in them), the marks, comments and feedback, and your draft history</li>
+          <li>
+            Mock orals: the extracts or picture, global issue or theme, and outline or notes you enter, photos of the pages you add for them, the text of what you said in the oral and the questions, how long you spoke and paused,
+            your feedback and estimated marks, and when you gave or took back permission for the microphone. We don&apos;t keep a recording of your voice, and the
+            talk with Bro afterwards isn&apos;t saved.
+          </li>
           <li>Usage counts (for example Bro messages per day and reviews per month) used for limits, and technical logs of AI usage (such as message length and cost) used to run the service</li>
         </UL>
 
@@ -113,6 +123,7 @@ export function PrivacyDecember2026() {
         <UL>
           <li>To create and run your account and show your public profile and contributions</li>
           <li>To provide the Hub, practice and marking, Progress, games, codes and Squads</li>
+          <li>To provide mock orals: hearing you, asking questions about what you said, speaking them, and writing your feedback</li>
           <li>To provide DiplomaPro: DiplomaBro, coursework reviews, the brief, limits and the Pro badge</li>
           <li>To take payments, manage your plan, handle cancellations, withdrawals and refunds, and keep the records the law requires</li>
           <li>To send account emails (sign-up confirmation, password reset) and service messages about your account or plan</li>
@@ -135,13 +146,15 @@ export function PrivacyDecember2026() {
           processor. When you use these features, we send Anthropic what is needed to answer you:
         </P>
         <UL>
-          <li>Your message and the recent conversation</li>
+          <li>Your message, any photos or PDF pages you attach, and the recent conversation</li>
           <li>
             Context about you that makes the answer relevant: your subjects and levels, exam session, upcoming Hub items, recent practice and results, and Bro
             memory
           </li>
           <li>When you ask about a question: the question, your answer and the markscheme</li>
+          <li>For photo marking: the photos of your pages, the questions and their markscheme, and answers you typed</li>
           <li>For a coursework review: the uploaded document and its text, the subject and criteria</li>
+          <li>For a mock oral: your first name, extracts or picture, global issue or theme, and outline or notes (and the photos or PDF pages you add, to read them), and the text of what you said</li>
         </UL>
         <P>
           Under its commercial terms, Anthropic does not use this data to train its models. It may keep it for a limited period for safety and abuse
@@ -152,6 +165,25 @@ export function PrivacyDecember2026() {
           AI marks and feedback are suggestions to help you study. They are not automated decisions with legal or similarly significant effects on you, and they
           are not official marks.
         </P>
+      </Section>
+
+      <Section id="oral" title="5a. Mock Orals, Talking to Bro and Your Voice">
+        <P>
+          If you choose to speak in a mock oral or talk to Bro out loud, your browser sends the sound from your microphone to <B>Deepgram</B> (Deepgram, Inc., USA) on its servers in
+          the EU, which turns it into text while you speak and turns the examiner&apos;s or Bro&apos;s words into speech. The microphone is only on during the oral and the talk
+          with Bro afterwards, or while you are on a voice call with Bro. The text of a call is saved with your chats with Bro, where you can delete it; we also keep when
+          each call started and how long it lasted, to count your minutes.
+        </P>
+        <UL>
+          <li>We never store the sound of your voice, and we ask Deepgram on every request not to keep it or use it to improve its models.</li>
+          <li>We don&apos;t use your voice to identify you or to work out your mood, accent or anything else about you. Feedback is written from the text only.</li>
+          <li>
+            We ask for your consent before the microphone is used for the first time. You can take it back at any time on the mock orals page; you can then still
+            type instead. This doesn&apos;t affect what was done before.
+          </li>
+          <li>If you are under 16, a parent or guardian must agree as well.</li>
+          <li>Speak somewhere the microphone won&apos;t pick up other people, and don&apos;t say anything private about yourself or others.</li>
+        </UL>
       </Section>
 
       <Section title="6. The Hub and Calendar Features">
@@ -179,7 +211,7 @@ export function PrivacyDecember2026() {
           <li>In Deadline, players in your room see your name, answers, typing and chat</li>
           <li>How often your share codes were used can appear on your profile; people who open your codes see the sets and plans you shared</li>
         </UL>
-        <P>Your Hub, practice, results, chats with Bro, Bro memory, coursework and payment details are never visible to other users.</P>
+        <P>Your Hub, practice, results, chats with Bro, Bro memory, coursework, mock orals and payment details are never visible to other users.</P>
 
         <Sub>With service providers (processors)</Sub>
         <UL>
@@ -190,7 +222,10 @@ export function PrivacyDecember2026() {
             <B>Vercel</B>: hosting (our server functions run in Dublin, Ireland) and cookieless Web Analytics
           </li>
           <li>
-            <B>Anthropic</B>: AI models for DiplomaBro and coursework reviews (Section 5)
+            <B>Anthropic</B>: AI models for DiplomaBro, coursework reviews and mock orals (Section 5)
+          </li>
+          <li>
+            <B>Deepgram</B>: turning speech into text and text into speech in mock orals and voice calls with Bro, on servers in the EU (Section 5a)
           </li>
           <li>
             <B>Stripe</B>: payments (Section 8)
@@ -256,6 +291,11 @@ export function PrivacyDecember2026() {
           <li>Account, profile and content data: while your account exists.</li>
           <li>Hub items, practice, results, Squads and codes: until you delete them or your account.</li>
           <li>Bro chats, Bro memory and coursework: until you delete them (you can delete chats, memory entries and coursework projects yourself) or your account.</li>
+          <li>
+            Mock orals: the text, your page pictures and the feedback until you delete the sitting, the oral or your account. Pictures you never use in an oral are
+            removed when you next add some. The sound of your voice isn&apos;t kept. The record of your
+            microphone permission stays with your account.
+          </li>
           <li>Guest accounts in Deadline: deleted after 30 days without play. Deadline game logs: deleted after 180 days.</li>
           <li>
             Payment records: German tax and commercial law requires invoices and payment records to be kept for up to 10 years (§ 147 AO, § 257 HGB). Stripe
@@ -293,14 +333,14 @@ export function PrivacyDecember2026() {
             <B>Legal obligation</B> (Art. 6(1)(c)): to keep tax and accounting records and respond to lawful requests
           </li>
           <li>
-            <B>Consent</B> (Art. 6(1)(a)): for optional things such as joining the waitlist without an account, which you can withdraw at any time
+            <B>Consent</B> (Art. 6(1)(a)): for optional things such as using your microphone in mock orals and calls with Bro, or joining the waitlist without an account, which you can withdraw at any time
           </li>
         </UL>
       </Section>
 
       <Section title="13. International Data Transfers">
         <P>
-          Our database and server functions are in the EU. Some providers (for example Anthropic, Stripe, Vercel, Sentry, Resend, Upstash and Google) may
+          Our database and server functions are in the EU. Some providers (for example Anthropic, Deepgram, Stripe, Vercel, Sentry, Resend, Upstash and Google) may
           process data in the USA or other countries outside the EEA. Where they do, we rely on safeguards recognised under the GDPR: the EU-US Data Privacy
           Framework where the provider is certified, and otherwise the EU Standard Contractual Clauses.
         </P>
@@ -340,6 +380,7 @@ export function PrivacyDecember2026() {
           <li>Update your profile and settings in your account.</li>
           <li>Edit or delete Hub items, undo calendar imports, and make a new calendar link at any time.</li>
           <li>Delete Bro chats, see and delete what Bro remembers, and delete coursework projects and drafts.</li>
+          <li>Take back microphone permission (for mock orals and talking to Bro), and delete orals and their feedback, on the mock orals page.</li>
           <li>Hide yourself from leaderboards and hide your Pro badge.</li>
           <li>Change your payment method or cancel DiplomaPro on the DiplomaPro page.</li>
           <li>Ask us for a copy of your data, a correction, or account deletion, or delete your account yourself.</li>

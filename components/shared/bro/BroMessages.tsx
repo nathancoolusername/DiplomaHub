@@ -1,5 +1,6 @@
 "use client";
 
+import { SentPictures } from "./BroPictures";
 import { useEffect, useState } from "react";
 import { Brain, Flag, LineChart, RotateCcw, StickyNote } from "lucide-react";
 import { deleteDeskNote } from "@/app/lib/actions/desk-notes";
@@ -132,6 +133,7 @@ export function BroMessageList({
         if (m.role === "user") {
           return (
             <p key={i} className={`bro-in ${text} rounded-lg rounded-br-md px-md py-sm max-w-[85%] self-end bg-primary text-on-primary whitespace-pre-wrap break-words`}>
+              <SentPictures pictures={m.pictures} saved={m.savedPictures} />
               {m.text}
             </p>
           );

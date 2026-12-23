@@ -411,7 +411,7 @@ export function Game({ puzzle, signedIn, api = "/api/forty-five" }: { puzzle: To
 
       {play.finished && <EndScreen puzzle={puzzle} play={play} seconds={seconds} signedIn={signedIn} api={api} here={here} />}
       {play.finished && (
-        <ProNudge spot="fortyfive" title="Good brain warm-up. Now the marks that count." body="Pro adds Bro on every page and your IA, EE and TOK marked against the criteria." className="mt-lg" />
+        <ProNudge spot="fortyfive" title="Good brain warm-up. Now the marks that count." body="Pro adds mock orals, your IA, EE and TOK marked against the criteria, and Bro on every page." className="mt-lg" />
       )}
     </div>
   );

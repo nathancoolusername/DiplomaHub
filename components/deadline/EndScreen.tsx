@@ -159,7 +159,7 @@ export function EndScreen({ state, actions }: { state: RoomState; actions: Pick<
         )
       )}
 
-      <ProNudge spot="deadline" title="Done racing deadlines? Get ahead of the real ones." body="Pro plans your study around your test dates and marks your IA against the criteria." className="w-full text-left" />
+      <ProNudge spot="deadline" title="Done racing deadlines? Get ahead of the real ones." body="Pro plans your study around your test dates, marks your IA and sits you a mock oral." className="w-full text-left" />
 
       <button type="button" onClick={() => void actions.leave()} className="inline-flex items-center gap-xs text-label-md text-on-surface-variant hover:text-error cursor-pointer">
         <LogOut size={14} aria-hidden="true" />Leave room

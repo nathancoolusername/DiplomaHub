@@ -14,6 +14,7 @@ import { suggestionGridCols } from "@/components/shared/suggestion-grid";
 import { StrengthCarousel } from "@/components/shared/strength/StrengthCarousel";
 import { BroButton } from "@/components/shared/bro/BroButton";
 import { ReviewCard } from "./ReviewCard";
+import { OralCard } from "@/components/oral/OralCard";
 import DashboardNextDays from "@/components/home/dashboard-next-days";
 import { GettingStartedCard } from "./GettingStartedCard";
 import { SetupCard } from "./SetupCard";
@@ -216,8 +217,11 @@ export async function DiplomaProHome({
           </section>
         )}
 
-        {/* Coursework review and the games: up here, they're what students come back for. */}
-        <ReviewCard isPro={viewer.isPro} freeLeft={freeReviews?.open ? freeReviews.left : 0} hasProjects={reviewProjects > 0} />
+        {/* Coursework review, mock orals and the games: up here, they're what students come back for. */}
+        <div className={isMyp ? "" : "grid gap-md lg:grid-cols-2 items-stretch"}>
+          <ReviewCard isPro={viewer.isPro} freeLeft={freeReviews?.open ? freeReviews.left : 0} hasProjects={reviewProjects > 0} />
+          {!isMyp && <OralCard isPro={viewer.isPro} />}
+        </div>
         <GamesCard />
 
         {/* Codes: got one from a friend, or share your own. */}
@@ -243,7 +247,7 @@ export async function DiplomaProHome({
           <h2 id="home-more" className={kicker}>
             Also on DiplomaHub
           </h2>
-          <ProNudge spot="home" title="DiplomaPro: your IA marked like a moderator would" body="Plus Bro on every page for hints, practice built for you and your weeks planned." />
+          <ProNudge spot="home" title="Sit your language oral before it counts" body="DiplomaPro has mock orals in English, French, Spanish and German, your coursework marked, and Bro to talk to on every page." />
           <WrappedHomeCard />
           <Suspense fallback={null}>
             {/* empty:hidden: no gap left behind for everyone who isn't an ambassador. */}

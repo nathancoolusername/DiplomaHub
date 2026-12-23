@@ -1,3 +1,5 @@
+import { Shortcuts } from "@/components/shared/Shortcuts";
+import { VoiceHost } from "@/components/shared/bro/VoiceHost";
 import { Caveat, Figtree } from "next/font/google";
 import { startupImages } from "@/lib/startup-images";
 import { AppIntro } from "@/components/install/AppIntro";
@@ -126,6 +128,8 @@ export default function RootLayout({
             <RiseOnScroll />
             {/* Pro students: the Bro button on every page (pages with their own take over). */}
             <GlobalBro />
+            <VoiceHost />
+            <Shortcuts />
           </div>
         </ThemeProvider>
         <Analytics />

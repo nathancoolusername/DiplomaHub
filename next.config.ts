@@ -25,7 +25,7 @@ const cspHeader = `
   style-src 'self' 'unsafe-inline';
   img-src 'self' blob: data: https://gmfqdkbghbxdlxffwfca.supabase.co https://*.stripe.com;
   font-src 'self';
-  connect-src 'self' https://gmfqdkbghbxdlxffwfca.supabase.co wss://gmfqdkbghbxdlxffwfca.supabase.co https://*.ingest.de.sentry.io https://*.ingest.sentry.io https://*.sentry.io ${stripeConnect};
+  connect-src 'self' https://gmfqdkbghbxdlxffwfca.supabase.co wss://gmfqdkbghbxdlxffwfca.supabase.co https://*.ingest.de.sentry.io https://*.ingest.sentry.io https://*.sentry.io ${stripeConnect} wss://api.eu.deepgram.com${isDev ? " ws://127.0.0.1:3947" : ""};
   object-src 'none';
   base-uri 'self';
   form-action 'self';
@@ -42,7 +42,8 @@ const securityHeaders = [
   { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
   {
     key: "Permissions-Policy",
-    value: "camera=(), microphone=(), geolocation=()",
+    // The microphone is for mock orals (/oral) and talking to Bro.
+    value: "camera=(), microphone=(self), geolocation=()",
   },
 ];
 

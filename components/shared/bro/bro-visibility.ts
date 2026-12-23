@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useSyncExternalStore } from "react";
+import type { BroChatMessage } from "./useBroChat";
 
 // Shared Bro state, so pages can talk to the Bro button without knowing
 // about it:
@@ -18,7 +19,30 @@ export type BroQuestion = { attemptId: string; questionId: string; label: string
 /** A comment from a coursework review (owner-checked and loaded on the server). */
 export type BroReviewRef = { draftId: string; comment: number };
 
+/** A chat moving between the bar, /bro and a voice call, as it is on screen. */
+export type BroHandover = {
+  conversationId: string | null;
+  messages: BroChatMessage[];
+  review: BroReviewRef | null;
+  context?: string;
+  /** Something the student should know, e.g. why the call ended. */
+  notice?: string;
+  n: number;
+};
+
+/** A voice call with Bro. Lives above the pages (VoiceHost), so it goes on while they move around. */
+export type BroVoiceCall = {
+  n: number;
+  from: BroHandover;
+  /** The question it was opened on, for as long as they stay on that page. */
+  question: BroQuestion | null;
+  /** They took the question off, so Bro isn't sent the one on screen. */
+  detached: boolean;
+};
+
 export type BroOpenRequest = {
+  /** Carries on with this chat (after a voice call). */
+  resume?: BroHandover;
   /** "Ask Bro" on one question (results, marking). */
   question?: BroQuestion;
   /** "Ask Bro" on a coursework review comment. */
@@ -44,9 +68,14 @@ type State = {
   /** The bar is open; `request` is what opened it (null = opened by the button). */
   open: boolean;
   request: BroOpenRequest | null;
+  voice: BroVoiceCall | null;
+  /** Ctrl/⌘ K during a call: hang up and show the chat. */
+  voiceStop: boolean;
+  /** The call's chat so far, for /bro, which shows it behind the call. */
+  voiceMessages: BroChatMessage[] | null;
 };
 
-let state: State = { hidden: false, bottomOffset: 0, broMounted: false, pageButtons: 0, globalMounted: false, question: null, open: false, request: null };
+let state: State = { hidden: false, bottomOffset: 0, broMounted: false, pageButtons: 0, globalMounted: false, question: null, open: false, request: null, voice: null, voiceStop: false, voiceMessages: null };
 const listeners = new Set<() => void>();
 
 function set(next: Partial<State>) {
@@ -65,8 +94,23 @@ export function useBroPlacement(): State {
   );
 }
 
+let calls = 0;
+export const nextCall = () => ++calls;
+
+export function startVoice(from: BroHandover, question: BroQuestion | null, detached: boolean) {
+  set({ open: false, request: null, voiceStop: false, voiceMessages: null, voice: { n: nextCall(), from, question, detached } });
+}
+export function setVoiceMessages(voiceMessages: BroChatMessage[]) {
+  set({ voiceMessages });
+}
+export function endVoice() {
+  set({ voice: null, voiceStop: false, voiceMessages: null });
+}
+
 export function openBro(request: BroOpenRequest | null = null) {
-  set({ open: true, request });
+  // "Ask Bro" on a question during a call: he looks at that one, and the talk goes on.
+  if (state.voice && request?.question && !request.prompt) return set({ voice: { ...state.voice, question: request.question, detached: false } });
+  set({ open: true, request, voice: null, voiceStop: false, voiceMessages: null });
 }
 
 export function closeBro() {
@@ -74,6 +118,7 @@ export function closeBro() {
 }
 
 export function toggleBro() {
+  if (state.voice) return set({ voiceStop: true });
   set({ open: !state.open, request: null });
 }
 

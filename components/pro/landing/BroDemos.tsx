@@ -1,13 +1,15 @@
 "use client";
 
+import "@/components/oral/oral.css";
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
-import { Pause, Play } from "lucide-react";
+import { Pause, Play, Undo2 } from "lucide-react";
 import { BroAvatar } from "@/components/shared/BroAvatar";
-import { PenMark, PenScore } from "@/components/home/marked/pen";
+import { hand, PenMark, PenScore } from "@/components/home/marked/pen";
+import { VoiceOrb } from "@/components/shared/bro/VoiceOrb";
 
-// Two short, made-up exchanges with Bro on /pro that loop while they're in
-// view: a test date turning into a week, and a question being solved with
-// hints. Every step has its place from the start, so nothing on the page moves
+// Short, made-up moments with Bro on /pro that loop while they're in view: a
+// test date turning into a week, a question solved with hints, a handwritten
+// page being marked, and a call that moves a test. Every step has its place from the start, so nothing on the page moves
 // while they play. With reduced motion they're simply there (.demo in
 // globals.css).
 
@@ -177,6 +179,83 @@ export function QuestionDemo() {
           </span>
         </div>
       </Bro>
+    </Demo>
+  );
+}
+
+/** A page of handwriting, marked: what the photo marking gives back. */
+export function PhotoDemo() {
+  const ink = `${hand} text-[1.65rem] leading-tight text-[#27407c]`;
+  const pen = `${hand} text-[1.45rem] leading-none text-[#d93a2f]`;
+  return (
+    <Demo seconds={9} label="Example: Bro marks a handwritten answer from a photo">
+      <div className="oral-table p-md sm:p-lg flex justify-center">
+        <div className="oral-sheet w-full max-w-[24rem] rotate-[-1deg] p-md flex flex-col gap-sm" lang="en">
+          <p className="text-label-md text-[#596177]">
+            Question 2. Solve 2x² − 5x − 3 = 0. <span className="font-semibold">[3]</span>
+          </p>
+          <div className={`${ink} flex items-center justify-between gap-sm`}>
+            (2x + 1)(x − 3) = 0
+            <Step s={1.6} className={`${pen} flex items-center gap-xs`}>
+              <PenMark right size={24} /> 2
+            </Step>
+          </div>
+          <div className={`${ink} flex items-center justify-between gap-sm`}>
+            x = 3
+            <Step s={2.8} className={pen}>
+              0
+            </Step>
+          </div>
+          <Step s={3.8} className={`${pen} !leading-tight`}>
+            Your brackets give two answers. What makes 2x + 1 zero?
+          </Step>
+          <Step s={5} className={`${hand} self-end text-[2.4rem] leading-none text-[#d93a2f] rotate-[-4deg]`}>
+            2/3
+          </Step>
+        </div>
+      </div>
+    </Demo>
+  );
+}
+
+const gently = () => 0.28;
+
+/** Talking to Bro: a test moves on the Hub while they speak. */
+export function VoiceDemo() {
+  return (
+    <Demo seconds={10} label="Example: a student asks Bro out loud to move a test, and it moves">
+      <div className="rounded-lg border border-outline-variant p-sm">
+        <p className="text-label-md font-semibold text-on-surface-variant pb-xs">Your Hub this week</p>
+        <div className="grid grid-cols-3 gap-xs">
+          {["Wed", "Thu", "Fri"].map((d) => (
+            <div key={d} className="relative rounded-lg border border-outline-variant h-20 p-1 flex flex-col gap-1">
+              <span className="text-label-sm text-on-surface-variant text-center">{d}</span>
+              {d === "Thu" && <span className="demo-leave rounded-md flex-1 grid place-items-center bg-error-container text-on-error-container text-label-md font-semibold" style={at(4)}>Chem test</span>}
+              {d === "Fri" && (
+                <Step s={4.2} className="rounded-md flex-1 grid place-items-center bg-error-container text-on-error-container text-label-md font-semibold">
+                  Chem test
+                </Step>
+              )}
+            </div>
+          ))}
+        </div>
+      </div>
+      <div className="oral-table px-md py-sm flex items-center gap-md">
+        <span className="shrink-0" aria-hidden="true">
+          <VoiceOrb size={92} who="bro" his={gently} />
+        </span>
+        <div className="flex-1 min-w-0 flex flex-col gap-sm">
+          <Step s={0.8} className="text-body-md text-[#ffd9a0]">
+            My chem test got moved to Friday.
+          </Step>
+          <Step s={4.4} className="text-body-md font-medium">
+            Done, it&apos;s on Friday. That gives you one more evening. Want a set on rates for it?
+          </Step>
+        </div>
+      </div>
+      <Step s={5.2} className="self-end inline-flex items-center gap-xs rounded-lg border border-outline-variant px-sm py-xs text-label-md font-semibold text-on-surface">
+        <Undo2 size={14} aria-hidden="true" /> Undo
+      </Step>
     </Demo>
   );
 }

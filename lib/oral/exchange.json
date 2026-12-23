@@ -1,0 +1,32 @@
+[
+  {
+    "who": "student",
+    "text": "Owen starts with “bent double, like old beggars under sacks”, and I think that takes away any idea of glory.",
+    "from": 0.1,
+    "to": 5.94
+  },
+  {
+    "who": "examiner",
+    "text": "You said the opening takes away any idea of glory. Which word or image in those first lines does that most for you?",
+    "from": 6.64,
+    "to": 14.35
+  },
+  {
+    "who": "student",
+    "text": "Um, “beggars”, I think. Soldiers are meant to look strong, and he makes them old and poor, like nobody wants them.",
+    "from": 15.25,
+    "to": 25.33
+  },
+  {
+    "who": "examiner",
+    "text": "Stay with “nobody wants them”. Now look at the leaflet, where it says “And there are the others.” What do you think that line does to a man reading it?",
+    "from": 25.93,
+    "to": 35.77
+  },
+  {
+    "who": "student",
+    "text": "Oh. Um… it makes him feel left out? Like he's already one of the ones nobody wants.",
+    "from": 37.07,
+    "to": 44.43
+  }
+]

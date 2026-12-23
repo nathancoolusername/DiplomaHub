@@ -2,7 +2,7 @@ import "server-only";
 
 import type { UsageItem } from "@/lib/data/types";
 import { createAdminClient } from "@/app/lib/supabase/admin";
-import { BANNER_FEATURES, FEATURES, access, dailyCap, limitTier, type UsageMetric } from "@/lib/plans";
+import { BANNER_FEATURES, FEATURES, access, broMonthlyCap, dailyCap, limitTier, type UsageMetric } from "@/lib/plans";
 import { check, requireUserId } from "./client";
 import { getProStatus } from "./pro";
 import { getViewer } from "./viewer";
@@ -47,6 +47,8 @@ export type UsageResult = {
   cap: number | null;
   /** Uses left today; null = no cap. */
   remaining: number | null;
+  /** Which cap `used` and `cap` are about: the month's only when that's the one that said no. */
+  period: "day" | "month";
 };
 
 /**
@@ -58,7 +60,13 @@ export type UsageResult = {
  */
 export async function consumeUsage(metric: UsageMetric): Promise<UsageResult> {
   const [uid, pro] = await Promise.all([requireUserId(), getProStatus()]);
-  const cap = dailyCap(metric, limitTier(pro));
+  const tier = limitTier(pro);
+  const cap = dailyCap(metric, tier);
+  const monthly = metric === "bro_message" ? broMonthlyCap(tier) : null;
+  if (monthly !== null) {
+    const used = await broThisMonth(uid);
+    if (used >= monthly) return { allowed: false, used, cap: monthly, remaining: 0, period: "month" };
+  }
   const { data, error } = await createAdminClient().rpc("dp_consume_usage", {
     p_user_id: uid,
     p_metric: metric,
@@ -66,7 +74,19 @@ export async function consumeUsage(metric: UsageMetric): Promise<UsageResult> {
   });
   check(error);
   const r = data as { allowed: boolean; used: number; cap: number | null; remaining: number | null };
-  return { allowed: r.allowed, used: r.used, cap: r.cap, remaining: r.remaining };
+  return { allowed: r.allowed, used: r.used, cap: r.cap, remaining: r.remaining, period: "day" };
+}
+
+async function broThisMonth(uid: string): Promise<number> {
+  const first = `${new Date().toISOString().slice(0, 7)}-01`;
+  const { data, error } = await createAdminClient().from("usage_counters").select("count").eq("user_id", uid).eq("metric", "bro_message").gte("day", first);
+  check(error);
+  return (data ?? []).reduce((n, r) => n + (r.count as number), 0);
+}
+
+/** This month's Bro messages, for the Pro page. */
+export async function getBroThisMonth(): Promise<number> {
+  return broThisMonth(await requireUserId());
 }
 
 /** Today's counted uses per metric (UTC day), for the Pro page's limits. */

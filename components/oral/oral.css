@@ -1,0 +1,106 @@
+/* The oral room: one lamp, one table, two sheets of paper. The room is dark in
+   every theme; the table takes the colour the student chose for the site. */
+.oral,
+.oral-table {
+  --oral-near: color-mix(in oklab, var(--color-primary) 30%, #10131c);
+  --oral-far: color-mix(in oklab, var(--color-primary) 17%, #0c0e15);
+}
+/* The hue they chose at one depth, so it shows as much in Light as in Midnight. */
+@supports (color: oklch(from red l c h)) {
+  .oral,
+  .oral-table {
+    --oral-near: oklch(from var(--color-primary) 0.35 calc(c * 0.35 + 0.035) h);
+    --oral-far: oklch(from var(--color-primary) 0.22 calc(c * 0.2 + 0.025) h);
+  }
+}
+
+.oral {
+  --ink: #171d2c;
+  --soft: #596177;
+  --paper: #fdfcf8;
+  --rule: #dfdccf;
+  --room: #0d1320;
+  --light: #f3ead8;
+  --dim: #a7adbd;
+  color: var(--light);
+  background:
+    radial-gradient(ellipse 70% 58% at 50% 26%, rgb(255 205 130 / 0.17), transparent 70%),
+    radial-gradient(ellipse 90% 46% at 50% 100%, color-mix(in oklab, var(--oral-near) 70%, transparent), transparent 75%),
+    /* No table edge: the dark of the room turns into their colour. */
+    linear-gradient(in oklab, #111828 20%, var(--oral-near) 92%, var(--oral-far) 135%);
+  background-color: var(--room);
+}
+:is([data-theme="midnight"], [data-bg]) body:has(.oral) { visibility: hidden; }
+:is([data-theme="midnight"], [data-bg]) body:has(.oral)::before,
+:is([data-theme="midnight"], [data-bg]) .oral { visibility: visible; }
+
+.oral-sheet {
+  color: var(--ink);
+  background: var(--paper);
+  border-radius: 4px;
+  box-shadow: 0 1px 0 rgb(255 255 255 / 0.5) inset, 0 26px 44px -20px rgb(0 0 0 / 0.75);
+}
+.oral-lines { white-space: pre-line; font-family: Georgia, "Times New Roman", serif; line-height: 1.65; }
+
+html:has(.oral), body:has(.oral) { overflow: hidden; }
+
+/* The examiner: breathes while listening, moves with their voice, tilts to think. */
+.oral-face { transition: transform 700ms cubic-bezier(0.2, 0.8, 0.2, 1), filter 700ms; animation: oral-breathe 5.2s ease-in-out infinite; }
+.oral-face[data-who="student"] { transform: translateY(4px); }
+.oral-face[data-who="examiner"] { filter: brightness(1.12); }
+.oral-halo { position: absolute; inset: -26%; border-radius: 50%; background: radial-gradient(circle, rgb(62 224 255 / 0.26), transparent 66%); opacity: calc(0.25 + var(--voice, 0) * 0.75); scale: calc(0.96 + var(--voice, 0) * 0.2); }
+@keyframes oral-breathe { 50% { scale: 1.018; } }
+
+/* The student's own voice, as a thin line of light. */
+.oral-level { height: 2px; border-radius: 2px; background: var(--light); transform: scaleX(var(--level, 0.04)); transition: transform 90ms linear; opacity: 0.8; }
+
+.oral-in { animation: oral-in 900ms cubic-bezier(0.2, 0.8, 0.2, 1) backwards; }
+@keyframes oral-in { from { opacity: 0; transform: translateY(22px); } }
+.oral-rec { animation: oral-rec 2s ease-in-out infinite; }
+@keyframes oral-rec { 50% { opacity: 0.35; } }
+.oral :focus-visible { outline: 2px solid #3ee0ff; outline-offset: 3px; }
+
+@media (prefers-reduced-motion: reduce) {
+  .oral-face, .oral-halo, .oral-in, .oral-rec { animation: none !important; transition: none; }
+}
+
+/* The same table outside the room: a lamp-lit panel for setting up an oral,
+   the way in, and the previews on Home and Pro. */
+.oral-table {
+  --ink: #171d2c;
+  --soft: #596177;
+  --paper: #fdfcf8;
+  --rule: #dfdccf;
+  color: #f3ead8;
+  border-radius: 1rem;
+  background:
+    radial-gradient(ellipse 60% 75% at 50% 0%, rgb(255 205 130 / 0.2), transparent 72%),
+    linear-gradient(#131b2d, var(--oral-near));
+  box-shadow: 0 0 0 1px rgb(255 255 255 / 0.07) inset, 0 26px 50px -30px rgb(0 0 0 / 0.7);
+}
+.oral-table :focus-visible { outline: 2px solid #3ee0ff; outline-offset: 3px; }
+/* A place to put something on the table, in the table's own colour. Paper is for the room. */
+.oral-well {
+  --ink: #f3ead8;
+  --rule: rgb(255 255 255 / 0.2);
+  color: var(--ink);
+  background: rgb(255 255 255 / 0.05);
+  border: 1px solid rgb(255 255 255 / 0.12);
+  border-radius: 0.75rem;
+  transition: background 160ms, border-color 160ms;
+}
+.oral-well-empty { border: 1.5px dashed rgb(255 255 255 / 0.24); }
+.oral-well-over { background: rgb(255 255 255 / 0.11); border-color: var(--ink); }
+.oral-well .oral-line::placeholder, .oral-well .oral-area::placeholder { color: #a7adbd; }
+.oral-well .oral-line:focus-visible, .oral-well .oral-area:focus-visible { outline: none; border-color: var(--ink); }
+.oral-well .oral-area:focus-visible { box-shadow: -10px 0 0 -7.5px var(--ink); }
+.oral-line { width: 100%; background: transparent; border: 0; border-bottom: 1.5px solid var(--rule); padding: 0.35rem 0; outline: none; color: var(--ink); }
+.oral-line::placeholder, .oral-area::placeholder { color: #757c8f; }
+.oral-sheet .oral-line:focus-visible, .oral-sheet .oral-area:focus-visible { outline: none; border-color: #2f4fd0; }
+.oral-area { width: 100%; background: transparent; border: 0; outline: none; color: var(--ink); resize: vertical; }
+.oral-sheet .oral-area:focus-visible { box-shadow: -10px 0 0 -7.5px #2f4fd0; }
+/* Reading a page: a band of light goes down it. */
+.oral-scan { position: relative; overflow: hidden; }
+.oral-scan::after { content: ""; position: absolute; inset: 0; background: linear-gradient(transparent 0 30%, rgb(62 224 255 / 0.32) 49%, rgb(62 224 255 / 0.85) 50%, transparent 51%); background-size: 100% 200%; animation: oral-scan 1.9s ease-in-out infinite alternate; }
+@keyframes oral-scan { from { background-position: 0 100%; } to { background-position: 0 0; } }
+@media (prefers-reduced-motion: reduce) { .oral-scan::after { animation: none; background: rgb(62 224 255 / 0.18); } }

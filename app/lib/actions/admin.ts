@@ -1,5 +1,6 @@
 "use server";
 
+import { removeUserFiles } from "@/app/lib/user-files";
 import { createClient } from "../supabase/server";
 import { createAdminClient } from "../supabase/admin";
 import { revalidatePath, revalidateTag } from "next/cache";
@@ -422,6 +423,7 @@ export async function deleteUserAsAdmin(
   const { error } = await admin.auth.admin.deleteUser(targetUserId);
 
   if (error) return { success: false, error: error.message };
+  await removeUserFiles(targetUserId);
   revalidatePath("/admin/users");
   return { success: true, data: null };
 }
