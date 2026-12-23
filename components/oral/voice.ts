@@ -31,6 +31,9 @@ function loudness(ctx: AudioContext) {
   };
 }
 
+/** Call it in the tap itself. A little more headroom than the default, which crackles when a phone is busy. */
+export const openSound = () => new AudioContext({ latencyHint: 0.08 });
+
 /** One spoken line, filling up as it arrives. */
 type Line = { text: string; stop: AbortController; pieces: Uint8Array[]; over: boolean; wake: () => void };
 
@@ -66,6 +69,23 @@ export function naturalVoice(ctx: AudioContext, base: string, voice: () => AnyVo
   const waiting: Line[] = [];
   let busy = 0;
   let hushNow: (() => void) | null = null;
+  // Every line goes through one player (public/oral-voice.js). null: it couldn't load, so the captions carry the lines.
+  let lines = 0;
+  const heard = new Map<number, { begun: () => void; done: () => void }>();
+  const player: Promise<AudioWorkletNode | null> = (async () => {
+    try {
+      await ctx.audioWorklet.addModule("/oral-voice.js");
+      const node = new AudioWorkletNode(ctx, "oral-voice", { numberOfInputs: 0, outputChannelCount: [1] });
+      node.port.onmessage = ({ data: m }: MessageEvent<{ id: number; begun?: boolean; done?: boolean }>) => {
+        if (m.begun) heard.get(m.id)?.begun();
+        if (m.done) heard.get(m.id)?.done();
+      };
+      node.connect(out.node);
+      return node;
+    } catch {
+      return null;
+    }
+  })();
 
   // Two at a time: Deepgram allows only a handful of lines at once for the whole account.
   const next = () => {
@@ -96,22 +116,21 @@ export function naturalVoice(ctx: AudioContext, base: string, voice: () => AnyVo
       new Promise((resolve) => {
         const line = muted() ? null : (ready.get(text) ?? order(text, true));
         ready.delete(text);
-        const gain = ctx.createGain();
-        gain.connect(out.node);
+        const id = ++lines;
         let timer = 0;
         let over = false;
         const done = (pause: number) => {
           if (over) return;
           over = true;
           clearTimeout(timer);
+          heard.delete(id);
           if (hushNow === hush) hushNow = null;
           onSpeaking(false);
           setTimeout(resolve, pause);
         };
         // Cut off the way a person trails off: a quick fade, not a click.
         const hush = () => {
-          gain.gain.setTargetAtTime(0, ctx.currentTime, 0.04);
-          setTimeout(() => gain.disconnect(), 300);
+          void player.then((p) => p?.port.postMessage({ hush: true }));
           line?.stop.abort();
           done(0);
         };
@@ -125,10 +144,23 @@ export function naturalVoice(ctx: AudioContext, base: string, voice: () => AnyVo
         if (!line) return readInstead();
 
         void (async () => {
-          let at = 0;
+          const p = await player;
+          if (over) return;
+          if (!p) {
+            line.stop.abort();
+            return readInstead();
+          }
+          heard.set(id, {
+            begun: () => {
+              onSpeaking(true);
+              onSound?.();
+            },
+            done: () => done(140),
+          });
+          let some = false;
           const toSound = pcmStream(ctx.sampleRate);
           for (;;) {
-            if (over) break;
+            if (over) return;
             const value = line.pieces.shift();
             if (!value) {
               if (line.over) break;
@@ -137,24 +169,12 @@ export function naturalVoice(ctx: AudioContext, base: string, voice: () => AnyVo
             }
             const sound = toSound(value);
             if (!sound.length) continue;
-            const buffer = ctx.createBuffer(1, sound.length, ctx.sampleRate);
-            buffer.copyToChannel(sound, 0);
-            const src = ctx.createBufferSource();
-            src.buffer = buffer;
-            src.connect(gain);
-            if (!at) {
-              onSpeaking(true);
-              onSound?.();
-            }
-            // A small cushion, so a late piece doesn't leave a gap; after a gap, a cushion again.
-            if (at < ctx.currentTime + 0.01) at = Math.ceil((ctx.currentTime + 0.12) * ctx.sampleRate) / ctx.sampleRate;
-            src.start(at);
-            at += buffer.duration;
+            some = true;
+            p.port.postMessage({ id, sound }, [sound.buffer]);
           }
-          if (over) return;
           // Nothing came: the voice is down, so the caption carries it.
-          if (!at) return readInstead();
-          timer = window.setTimeout(() => done(140), Math.max(0, at - ctx.currentTime) * 1000);
+          if (!some) return readInstead();
+          p.port.postMessage({ id, over: true });
         })();
       }),
     hush: () => {

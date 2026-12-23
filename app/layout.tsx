@@ -12,6 +12,7 @@ import Navbar from "@/components/Navbar";
 import { NavigationProgress } from "@/components/NavigationProgress";
 import { AuthNav } from "@/components/NavAuth";
 import Footer from "@/components/Footer";
+import { OpenAtTop } from "@/components/OpenAtTop";
 import { TabBar } from "@/components/TabBar";
 import { ThemeColorMeta } from "@/components/ThemeColorMeta";
 import { DeskScrolling } from "@/components/design/DeskScrolling";
@@ -125,6 +126,7 @@ export default function RootLayout({
             <TabBar />
             <ThemeColorMeta />
             <DeskScrolling />
+            <OpenAtTop />
             <RiseOnScroll />
             {/* Pro students: the Bro button on every page (pages with their own take over). */}
             <GlobalBro />

@@ -47,6 +47,7 @@ export function BuildSetForm({
   savedSets,
   editing = null,
   defaultCount = 10,
+  paper = false,
 }: {
   /** One of your sets opened here to change it (?set=<id>). */
   editing?: { setId: string; title: string; locked: boolean; settings: BuildSettings } | null;
@@ -60,6 +61,8 @@ export function BuildSetForm({
   savedSets: PracticeSet[];
   /** Questions a new set starts on: 5 for a student's first sets, else 10. */
   defaultCount?: number;
+  /** Opens with "Answer on: Paper" chosen. */
+  paper?: boolean;
 }) {
   const level = map.level;
   const papers = subject.papers.filter((p) => p.duration[level] !== undefined);
@@ -78,7 +81,7 @@ export function BuildSetForm({
     includeHl: level === "HL",
     timer: isMock ? "exam_pace" : "off",
     mcqFeedback: "each",
-    answerOn: "screen",
+    answerOn: paper ? "paper" : "screen",
   }));
   // Editing: what's saved now, to tell whether there are changes.
   const [baseline, setBaseline] = useState(() => (editing ? { key: JSON.stringify(editing.settings), title: editing.title } : null));
@@ -483,7 +486,7 @@ export function BuildSetForm({
             </Field>
           )}
 
-          <Field label="Answer on" hint={s.answerOn === "paper" ? "The player starts in “answering on paper”. Printable PDFs come in phase 5." : undefined}>
+          <Field label="Answer on" hint={s.answerOn === "paper" ? `Write your answers by hand. At the end, mark them yourself${isPro ? " or take a photo and Bro marks them" : ", or have Bro do it from a photo with DiplomaPro"}.` : undefined}>
             <Segmented
               label="Answer on"
               value={s.answerOn}

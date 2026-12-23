@@ -5,7 +5,7 @@ import { useState } from "react";
 import { Camera, Clock, FileText, ListChecks, PenLine } from "lucide-react";
 import type { Level, PracticeType, Subject } from "@/lib/data/types";
 import { links } from "@/lib/practice/links";
-import { PRACTICE_TYPES, PRACTICE_TYPE_ORDER } from "@/lib/practice/practice-types";
+import { onPaper, PRACTICE_TYPES, PRACTICE_TYPE_ORDER } from "@/lib/practice/practice-types";
 import { RequestSubjectButton } from "@/components/practice/RequestSubjectButton";
 import { ProBadge, UpgradePopover } from "@/components/shared/ProUpsell";
 
@@ -79,12 +79,12 @@ export function PracticeBoxes({
                 {content}
               </button>
             ) : (
-              <Link href={links.build(subject.id, type)} className={box}>
+              <Link href={type === "grade_own" ? onPaper(subject) : links.build(subject.id, type)} className={box}>
                 {content}
               </Link>
             )}
             {upsell === type && (
-              <UpgradePopover feature={meta.title} onClose={() => setUpsell(null)} className="absolute left-md top-full mt-xs" />
+              <UpgradePopover feature={meta.title} description="Bro reads your handwriting from a photo, marks it against the markscheme and shows you where the marks went." onClose={() => setUpsell(null)} className="absolute left-md top-full mt-xs" />
             )}
           </li>
         );

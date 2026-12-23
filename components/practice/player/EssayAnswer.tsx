@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { ChevronDown, Lock } from "lucide-react";
 import type { AttemptAnswer, Question } from "@/lib/data/types";
+import { PaperNote } from "./PaperNote";
 import { PLAN_KEY } from "@/lib/practice/marking";
 import { MathMarkdown } from "@/components/shared/MathMarkdown";
 import { ProGate } from "@/components/shared/ProUpsell";
@@ -22,6 +23,8 @@ export function EssayAnswer({
   isPro,
   onChange,
   onAskBro,
+  hasPro,
+  onPhoto,
 }: {
   question: Question;
   answer: AttemptAnswer;
@@ -29,6 +32,9 @@ export function EssayAnswer({
   onChange: (patch: Partial<AttemptAnswer>) => void;
   /** Opens Bro on this essay with a request (saves it first). Absent in timed sets. */
   onAskBro?: (prompt: string) => void;
+  /** On paper: whether Bro will mark it from a photo, and how to ask about this one now. */
+  hasPro: boolean;
+  onPhoto?: () => void;
 }) {
   const part = question.parts[0];
   const text = answer.partAnswers[part.label] ?? "";
@@ -93,7 +99,7 @@ export function EssayAnswer({
         <span className="inline-flex items-center gap-xs text-label-md text-on-surface-variant">
           <Lock size={14} aria-hidden="true" /> Markbands appear when you finish
         </span>
-        {onAskBro && (
+        {onAskBro && !answer.onPaper && (
         <ProGate
           isPro={isPro}
           feature="Essay feedback"
@@ -110,6 +116,7 @@ export function EssayAnswer({
         </ProGate>
         )}
       </div>
+      {answer.onPaper && <PaperNote isPro={hasPro} onCheck={onPhoto} />}
     </div>
   );
 }

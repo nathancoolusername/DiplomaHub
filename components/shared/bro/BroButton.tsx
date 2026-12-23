@@ -48,7 +48,7 @@ export function BroButton({ isPro, hintPending = false, global = false }: { isPr
           text={
             isPro
               ? "This is DiplomaBro. Ask it to plan your week, explain a question or build a set. Ctrl/⌘ K opens it, and Space starts talking out loud."
-              : "DiplomaBro is your study partner, coming with DiplomaPro: explanations, answer checks and study plans around your tests."
+              : "DiplomaBro is your study partner, with DiplomaPro: explanations, answer checks and study plans around your tests."
           }
         >
           {/* While the bar is open the icon has "flown" into it (BroBar), so this one hides and pops back on close. */}
@@ -59,7 +59,7 @@ export function BroButton({ isPro, hintPending = false, global = false }: { isPr
             // Start loading the chat as the pointer arrives, so the bar opens with it already there.
             onPointerEnter={isPro ? prefetchBroChat : undefined}
             onFocus={isPro ? prefetchBroChat : undefined}
-            aria-label={isPro ? "Ask Bro (Ctrl+K)" : "DiplomaBro (coming soon)"}
+            aria-label={isPro ? "Ask Bro (Ctrl+K)" : "DiplomaBro (with DiplomaPro)"}
             title={isPro ? "Ask Bro (Ctrl/⌘ K), then Space to talk" : undefined}
             aria-expanded={open}
             className={`relative w-14 h-14 rounded-[50%] shadow-lg cursor-pointer transition-[transform,opacity] duration-200 ease-out hover:scale-105 motion-reduce:transition-none ${

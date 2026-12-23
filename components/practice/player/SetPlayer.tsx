@@ -31,9 +31,12 @@ const BOTTOM_BAR_PX = 72;
 // Whether the booklet was left open, so it stays open from set to set (this browser only).
 const BOOKLET_OPEN_KEY = "dp-booklet-open";
 const noSubscribe = () => () => {};
+const BIG_SCREEN = () => window.matchMedia("(min-width: 1024px)").matches;
+
 function readBookletOpen(): boolean {
   try {
-    return localStorage.getItem(BOOKLET_OPEN_KEY) === "1";
+    // Phones: it would cover half the question before it's been read.
+    return BIG_SCREEN() && localStorage.getItem(BOOKLET_OPEN_KEY) === "1";
   } catch {
     return false;
   }
@@ -115,7 +118,7 @@ export function SetPlayer({
       dismissBookletTip();
     }
     try {
-      localStorage.setItem(BOOKLET_OPEN_KEY, open ? "1" : "0");
+      if (BIG_SCREEN()) localStorage.setItem(BOOKLET_OPEN_KEY, open ? "1" : "0");
     } catch {
       // only remembered for this visit
     }
@@ -206,6 +209,14 @@ export function SetPlayer({
     },
     [saveNow, attempt.id],
   );
+
+  /** Answered on paper: Bro opens on this question, waiting for a photo of it. */
+  const photoToBro = (qid: string, label: string) =>
+    openBro({
+      question: { attemptId: attempt.id, questionId: qid, label },
+      draft: "Check my working in the photo against the markscheme. Tell me what's right, what's missing, and which marks I'd get.",
+      notice: "Add a photo of your working with the picture button, then send.",
+    });
 
   const flushAll = useCallback(async () => {
     const qids = new Set([...pending.current.keys(), questions[indexRef.current].id]);
@@ -360,7 +371,9 @@ export function SetPlayer({
   const markedCount = questions.filter((q) =>
     q.type === "mcq" ? answers[q.id]?.selectedOption != null : q.type === "short" && !timed && !!answers[q.id]?.revealed,
   ).length;
-  const toMark = timed ? [] : questions.flatMap((q, i) => (q.type === "short" && !answers[q.id]?.revealed ? [i] : []));
+  const toMark = timed ? [] : questions.flatMap((q, i) => (q.type === "short" && !answers[q.id]?.revealed && !(isPro && answers[q.id]?.onPaper) ? [i] : []));
+  // Done by hand and not marked yet: Bro marks them from photos after Finish.
+  const forPhotos = isPro && questions.some((q) => q.type !== "mcq" && answers[q.id]?.onPaper && !answers[q.id]?.revealed);
   const straightToResults = !timed && questions.every((q) => q.type === "mcq" || (q.type === "short" && !!answers[q.id]?.revealed));
   const hasShort = questions.some((q) => q.type === "short");
   const finishLabel = finishing ? "Finishing…" : straightToResults ? "See your results" : "Finish set";
@@ -384,7 +397,7 @@ export function SetPlayer({
 
   return (
     // On smaller screens the open booklet covers the lower part, so the question can scroll above it.
-    <div className={bookletOpen ? "pb-[calc(60vh+7rem)] lg:pb-28" : "pb-28"}>
+    <div className={bookletOpen ? "pb-[calc(45vh+7rem)] lg:pb-28" : "pb-28"}>
       {/* Top bar */}
       <div className="sticky top-16 z-30 bg-surface glass border-b border-outline-variant">
         <div className={`${rowWidth} mx-auto px-md h-14 flex items-center gap-md`}>
@@ -589,6 +602,8 @@ export function SetPlayer({
               isPro={canAskBro}
               onChange={(patch) => update(question.id, patch)}
               onAskBro={canAskBro ? (p) => void askBro(question.id, `Question ${index + 1}`, p) : undefined}
+              hasPro={isPro}
+              onPhoto={canAskBro && isPro ? () => photoToBro(question.id, `Question ${index + 1}`) : undefined}
             />
           ) : (
             <ShortAnswer
@@ -605,6 +620,8 @@ export function SetPlayer({
               }}
               onReveal={() => void reveal(question.id)}
               onAskBro={canAskBro ? (p) => void askBro(question.id, `Question ${index + 1}`, p) : undefined}
+              hasPro={isPro}
+              onPhoto={canAskBro && isPro ? () => photoToBro(question.id, `Question ${index + 1}`) : undefined}
               done={timed ? undefined : afterMarking}
             />
           )}
@@ -614,7 +631,7 @@ export function SetPlayer({
             <BroTasteCard
               key={`taste-${question.id}`}
               type={question.type === "mcq" ? "mcq" : question.type === "extended" ? "extended" : "short"}
-              answered={isAnswered(question, answer)}
+              answered={isAnswered(question, answer) && !(answer.onPaper && question.type !== "mcq")}
               onAsk={(p) => void askBro(question.id, `Question ${index + 1}`, p)}
             />
           )}
@@ -625,7 +642,9 @@ export function SetPlayer({
               <CheckCheck size={18} aria-hidden="true" className="shrink-0" />
               <p className="flex-1 min-w-48 text-body-md">
                 <span className="font-semibold">All {questions.length} answered.</span>{" "}
-                {timed
+                {forPhotos
+                  ? "Finish, then take a photo of your pages and Bro marks them."
+                  : timed
                   ? "Finish to see the markscheme and mark them."
                   : toMark.length > 0
                     ? `${toMark.length} still to mark: mark ${toMark.length === 1 ? "it" : "them"} here, or on the next page.`

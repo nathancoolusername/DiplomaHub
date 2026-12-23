@@ -371,6 +371,14 @@ body {
   }
 }
 
+/* The booklet over the question on phones and tablets: solid in every theme
+   (Midnight's own card colour is see-through). */
+@media (max-width: 1023.98px) {
+  .booklet-sheet {
+    background: linear-gradient(var(--color-surface-raised), var(--color-surface-raised)), var(--color-background);
+  }
+}
+
 /* The periodic table's panel: solid in Light and Dark (a page-colour layer
    under the raised surface, so nothing shows through); frosted glass on
    Midnight, with a lighter dim so the blurred page shows behind it. */

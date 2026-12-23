@@ -56,7 +56,7 @@ export const SITE: SitePage[] = [
 export const HIGHLIGHTS = [
   "Mock orals (new): the individual oral out loud with an examiner who listens, asks questions back and marks every criterion, on their own texts, in English, French, Spanish or German.",
   "Talking to you out loud (new), anywhere on the site, and you do things for them while they talk: build a set, move a test, change a setting, open a page.",
-  "Photo marking (new): they do questions on paper, photograph the pages, and you read the handwriting and mark it, with a note on every lost mark.",
+  "Photo marking (new): they do questions on paper, photograph the pages, and you read the handwriting and mark it, with a note on every lost mark. They build a set, choose Paper (or switch a question to paper), finish the set, and add the photos on the next page.",
   "Coursework reviews: an IA, EE or TOK draft marked against the IB criteria, with comments on the page.",
   "Practice: IB-style questions with full markschemes for their exact syllabus, free without limits, next to a planner that knows their tests.",
 ];

@@ -54,10 +54,10 @@ export async function getDeskNotes(): Promise<DeskNote[] | null> {
 }
 
 /** Their notes as text, for Bro's context (the newest 20, so a full desk doesn't crowd out the rest). Empty before the migration. */
-export async function getDeskNoteLines(userId: string): Promise<{ body: string; author: "me" | "bro" }[]> {
-  const { data, error } = await (await db()).from("desk_notes").select("body, author").eq("user_id", userId).order("created_at", { ascending: false }).limit(20);
+export async function getDeskNoteLines(userId: string): Promise<{ id: string; body: string; author: "me" | "bro" }[]> {
+  const { data, error } = await (await db()).from("desk_notes").select("id, body, author").eq("user_id", userId).order("created_at", { ascending: false }).limit(20);
   if (error) return [];
-  return (data ?? []) as { body: string; author: "me" | "bro" }[];
+  return (data ?? []) as { id: string; body: string; author: "me" | "bro" }[];
 }
 
 /** Bro's leave_note tool: sticks a note in this student's notes box (on every page), in a free spot, on top. */

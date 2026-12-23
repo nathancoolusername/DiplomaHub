@@ -8,6 +8,7 @@ import { MathMarkdown } from "@/components/shared/MathMarkdown";
 import { ProGate } from "@/components/shared/ProUpsell";
 import { Switch } from "@/components/shared/Switch";
 import { MarkPointList } from "../MarkPointList";
+import { PaperNote } from "./PaperNote";
 import { partHeading } from "./question-format";
 
 /**
@@ -27,6 +28,8 @@ export function ShortAnswer({
   onChange,
   onReveal,
   onAskBro,
+  hasPro,
+  onPhoto,
   done,
 }: {
   question: Question;
@@ -39,6 +42,9 @@ export function ShortAnswer({
   onReveal: () => void;
   /** Opens Bro on this question with a request (saves the answer first). Absent in timed sets. */
   onAskBro?: (prompt: string) => void;
+  /** On paper: whether Bro will mark it from a photo, and how to ask about this one now. */
+  hasPro: boolean;
+  onPhoto?: () => void;
   /** Shown under the ticks once the markscheme is open: carries on to the next question, or to results. */
   done?: { label: string; onClick: () => void; disabled?: boolean };
 }) {
@@ -88,7 +94,7 @@ export function ShortAnswer({
           </span>
         ) : (
           !markscheme &&
-          (hasWork ? (
+          (hasWork && !answer.onPaper ? (
             <button
               type="button"
               onClick={onReveal}
@@ -104,12 +110,12 @@ export function ShortAnswer({
               disabled={revealing}
               className="inline-flex items-center gap-xs rounded-lg border border-primary text-primary px-md py-xs text-label-md font-semibold hover:bg-primary-fixed cursor-pointer disabled:opacity-50"
             >
-              <Eye size={14} aria-hidden="true" /> {revealing ? "Loading…" : "Show markscheme"}
+              <Eye size={14} aria-hidden="true" /> {revealing ? "Loading…" : answer.onPaper ? "Mark it myself" : "Show markscheme"}
             </button>
           ))
         )}
 
-        {!timed && onAskBro && (
+        {!timed && !answer.onPaper && onAskBro && (
           <ProGate
             isPro={isPro}
             feature="Answer checking"
@@ -126,6 +132,7 @@ export function ShortAnswer({
           </ProGate>
         )}
       </div>
+      {answer.onPaper && !markscheme && <PaperNote isPro={hasPro} onCheck={onPhoto} />}
 
       {markscheme && (
         <section className="rounded-xl border border-outline-variant bg-surface-container-low p-md flex flex-col gap-md" aria-label="Markscheme">

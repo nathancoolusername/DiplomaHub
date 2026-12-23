@@ -137,14 +137,17 @@ export type SettingsOp = (
 /** Settings changes: at once with Undo, or, when a subject would go, once the student agrees. `undo`: the changes that take them back. */
 export type SettingsCard = { type: "settings"; status: "proposed" | "applied" | "cancelled" | "undone"; auto?: true; undo?: SettingsOp[]; ops: SettingsOp[] };
 
-export type BroCard = SetCard | HubCard | ResourcesCard | HubChangesCard | CodeCard | RedeemCard | SettingsCard;
+/** Sticky notes Bro would take off their desk: always asks first, since a note can't be brought back. */
+export type NotesCard = { type: "notes"; status: "proposed" | "applied" | "cancelled"; notes: { id: string; body: string }[] };
+
+export type BroCard = SetCard | HubCard | ResourcesCard | HubChangesCard | CodeCard | RedeemCard | SettingsCard | NotesCard;
 
 export const HUB_KIND_LABEL: Record<HubCardItem["kind"], string> = { test: "Test", mock: "Mock", deadline: "Deadline", study: "Study" };
 
 /** Cards read back from the database, dropping anything malformed. */
 export function readCards(v: unknown): BroCard[] {
   if (!Array.isArray(v)) return [];
-  return v.filter((c): c is BroCard => !!c && typeof c === "object" && (c.type === "set" || c.type === "hub" || c.type === "resources" || c.type === "hub_changes" || c.type === "code" || c.type === "redeem" || c.type === "settings"));
+  return v.filter((c): c is BroCard => !!c && typeof c === "object" && (c.type === "set" || c.type === "hub" || c.type === "resources" || c.type === "hub_changes" || c.type === "code" || c.type === "redeem" || c.type === "settings" || c.type === "notes"));
 }
 
 /** Bro does these at once. Anything that deletes, or drops a subject, waits for a yes. */
@@ -170,6 +173,7 @@ export function cardLine(c: BroCard): string {
   if (c.type === "hub") return `add to the Hub: ${c.title ? `"${c.title}": ` : ""}${some(c.items.map((i) => i.title))}`;
   if (c.type === "hub_changes") return some([...c.items.map((i) => `${i.action === "delete" ? "delete" : "change"} "${i.before.title}"`), ...c.sets.map((s) => `${s.action.replace("_", " ")} set "${s.name}"${s.deleteItems ? " and its items" : ""}`)]);
   if (c.type === "settings") return some(c.ops.map((o) => `${o.label}: ${o.before} → ${o.after}`));
+  if (c.type === "notes") return `delete ${c.notes.length === 1 ? "the sticky note" : "the sticky notes"} ${some(c.notes.map((n) => `"${n.body.replace(/\s+/g, " ").slice(0, 60)}"`))}`;
   if (c.type === "redeem") return `copy the Hub set "${c.preview?.name ?? c.code}": keep its dates, or start it on a day they pick`;
   return c.type;
 }

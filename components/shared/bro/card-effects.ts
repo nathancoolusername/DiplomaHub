@@ -1,5 +1,6 @@
 import { readStoredAppearance, storeAppearance } from "@/lib/appearance";
 import type { BroCard } from "@/lib/bro/cards";
+import { DESK_NOTE_REMOVED } from "@/lib/desk-notes";
 import { announceHubItemsChanged } from "@/lib/hub-events";
 import { switchTheme } from "../theme-transition";
 
@@ -7,6 +8,10 @@ import { switchTheme } from "../theme-transition";
 export function showChange(card: BroCard, setTheme: (theme: string) => void) {
   if (card.type === "hub" || card.type === "hub_changes") {
     if (card.status === "added" || card.status === "applied" || card.status === "undone") announceHubItemsChanged();
+    return;
+  }
+  if (card.type === "notes") {
+    if (card.status === "applied") for (const n of card.notes) window.dispatchEvent(new CustomEvent(DESK_NOTE_REMOVED, { detail: { id: n.id } }));
     return;
   }
   if (card.type !== "settings") return;

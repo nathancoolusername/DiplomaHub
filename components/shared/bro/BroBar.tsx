@@ -10,6 +10,7 @@ import { BroChatList } from "./BroChatsMenu";
 import { FREE_BRO_TASTE } from "@/lib/plans";
 import { BroMessageList, BroStarters, QUESTION_STARTERS } from "./BroMessages";
 import { BroLengthWarning } from "./BroLengthWarning";
+import { useSheet } from "./useSheet";
 import { BroPictureButton, BroPictureTray, useBroPictures } from "./BroPictures";
 import { isTalkKey, TalkButton, useHasKeyboard } from "./TalkButton";
 import { openShortcuts } from "../Shortcuts";
@@ -27,8 +28,9 @@ const FLY_MS = 420;
 // made the browser redo the layout (and the backdrop blur) every frame.
 
 /** taste: a student without Pro asking about a practice question (no chats list, no memory, the question stays attached). */
-export function BroBar({ onClose, request = null, taste = false }: { onClose: () => void; request?: BroOpenRequest | null; taste?: boolean }) {
-  const [input, setInput] = useState("");
+export function BroBar({ onClose: close, request = null, taste = false }: { onClose: () => void; request?: BroOpenRequest | null; taste?: boolean }) {
+  const { dismiss: onClose, drag } = useSheet(close);
+  const [input, setInput] = useState(request?.draft ?? "");
   const box = useBroPictures(!taste);
   // The question on screen ("Ask Bro" on one, or the player's current one), until the student removes it.
   const { question: pageQuestion } = useBroPlacement();
@@ -38,7 +40,7 @@ export function BroBar({ onClose, request = null, taste = false }: { onClose: ()
   const { messages, setMessages, loaded, phase, busy, remaining, submit, newChat, hasSent, conversationId, chats, openChat, deleteChat, stop, retry, handOver } =
     useBroChat(request, question?.attemptId || null, true);
   // Talking out loud (Pro) hands the chat to the voice call (VoiceHost), which hands it back here.
-  const [notice, setNotice] = useState(request?.resume?.notice ?? "");
+  const [notice, setNotice] = useState(request?.resume?.notice ?? request?.notice ?? "");
   const keyboard = useHasKeyboard();
   const talk = () => {
     if (!taste && !busy) startVoice(handOver(), question, detached);
@@ -264,8 +266,15 @@ export function BroBar({ onClose, request = null, taste = false }: { onClose: ()
           big ? "max-w-[860px]" : "max-w-160"
         }`}
       >
+        {/* Phones: something to swipe down, and a way out you can see. */}
+        <div {...drag} className="sm:hidden relative -my-1 h-11 shrink-0 flex items-center justify-center touch-none">
+          <span className="w-10 h-1.5 rounded-full bg-white/60" aria-hidden="true" />
+          <button type="button" onClick={onClose} aria-label="Close Bro" className="absolute right-0 w-10 h-10 rounded-[50%] bg-surface-raised border border-outline-variant text-on-surface flex items-center justify-center cursor-pointer">
+            <X size={20} />
+          </button>
+        </div>
         {/* The avatar sits outside the panel, over the input's left edge, so it can fly in while the panel fades up. */}
-        <span ref={avatarRef} className={`absolute left-md z-10 inline-flex ${big ? "bottom-3" : "top-3"}`}>
+        <span ref={avatarRef} className={`absolute left-md z-10 inline-flex ${big ? "bottom-3" : "top-[3.25rem] sm:top-3"}`}>
           <BroAvatar size={32} state={avatarState} />
         </span>
         <div ref={panelRef} className={`flex flex-col gap-sm ${big ? "flex-1 min-h-0" : ""}`}>
@@ -290,7 +299,7 @@ export function BroBar({ onClose, request = null, taste = false }: { onClose: ()
                   <p className="font-semibold tracking-[-0.02em] text-body-lg text-on-surface">DiplomaBro</p>
                 )}
                 {taste ? (
-                  <Link href="/pro" onClick={onClose} className="text-label-md font-semibold text-primary hover:underline">
+                  <Link href="/pro" onClick={close} className="text-label-md font-semibold text-primary hover:underline">
                     Get Bro on every page →
                   </Link>
                 ) : (
@@ -314,9 +323,12 @@ export function BroBar({ onClose, request = null, taste = false }: { onClose: ()
                       <RotateCcw size={14} /> New chat
                     </button>
                   )}
-                  <Link href="/bro" onClick={onClose} className="inline-flex items-center gap-xs text-label-md text-on-surface-variant hover:text-primary">
+                  <Link href="/bro" onClick={close} className="inline-flex items-center gap-xs text-label-md text-on-surface-variant hover:text-primary">
                     <Maximize2 size={14} /> Full page
                   </Link>
+                  <button type="button" onClick={onClose} aria-label="Close Bro" title="Close (Esc)" className="hidden sm:inline-flex text-on-surface-variant hover:text-primary cursor-pointer">
+                    <X size={18} />
+                  </button>
                 </div>
                 )}
               </div>
@@ -357,17 +369,17 @@ export function BroBar({ onClose, request = null, taste = false }: { onClose: ()
               <p className={`text-label-sm text-on-surface-variant px-md pb-sm ${big ? "pt-xs sm:px-lg" : ""}`}>
                 <span className="font-semibold text-primary">Free taste of DiplomaPro</span>
                 {remaining !== null ? ` · ${remaining} free message${remaining === 1 ? "" : "s"} left today` : ` · ${FREE_BRO_TASTE} free messages a day`} ·{" "}
-                <Link href="/pro" onClick={onClose} className="hover:text-primary underline-offset-2 hover:underline">
+                <Link href="/pro" onClick={close} className="hover:text-primary underline-offset-2 hover:underline">
                   See Pro
-                </Link>{" "}
-                · Esc to close
+                </Link>
+                {keyboard && " · Esc to close"}
               </p>
             ) : (
             <p className={`text-label-sm text-on-surface-variant px-md pb-sm ${big ? "pt-xs sm:px-lg" : ""}`}>
-              <Link href="/bro/memory" onClick={onClose} className="hover:text-primary underline-offset-2 hover:underline">
+              <Link href="/bro/memory" onClick={close} className="hover:text-primary underline-offset-2 hover:underline">
                 What Bro remembers
-              </Link>{" "}
-              · Esc to close
+              </Link>
+              {keyboard && " · Esc to close"}
               {keyboard && (
                 <>
                   {" "}

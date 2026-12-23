@@ -29,10 +29,10 @@ export function BroBriefCard({ brief, isPro }: { brief: BroBrief | null; isPro: 
             </div>
           </div>
           <p className="text-label-md text-on-surface-variant">
-            Bro reads your calendar and strength maps and tells you what to do first. Coming with DiplomaPro.
+            Bro reads your calendar and strength maps and tells you what to do first, with DiplomaPro.
           </p>
           <Link href={links.plans()} className="self-start text-label-md font-semibold text-primary hover:underline">
-            Join the waitlist
+            See DiplomaPro
           </Link>
         </>
       ) : brief ? (

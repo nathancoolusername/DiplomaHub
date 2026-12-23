@@ -141,7 +141,7 @@ function sampleResult(): AttemptResult {
   };
 }
 
-export default async function PracticePlayerDemo({ searchParams }: { searchParams: Promise<{ marks?: string; results?: string; home?: string; skeleton?: string; photo?: string }> }) {
+export default async function PracticePlayerDemo({ searchParams }: { searchParams: Promise<{ marks?: string; results?: string; home?: string; skeleton?: string; photo?: string; pro?: string }> }) {
   if (process.env.NODE_ENV === "production") notFound();
   const sp = await searchParams;
   if (sp.results) {
@@ -205,7 +205,7 @@ export default async function PracticePlayerDemo({ searchParams }: { searchParam
       initialSchemes={{}}
       mcqKeys={{ "demo-1": "B" }}
       examPaceS={0}
-      isPro={false}
+      isPro={!!sp.pro}
       level="SL"
     />
     </div>

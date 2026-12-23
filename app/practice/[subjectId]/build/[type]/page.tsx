@@ -1,18 +1,17 @@
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import type { Metadata } from "next";
-import { Camera, ChevronLeft } from "lucide-react";
+import { ChevronLeft } from "lucide-react";
 import type { BuildSettings, PracticeType } from "@/lib/data/types";
 import { getFinishedSetCount, getSavedSets, getSet, getSetQuestions, getStrengthMap, getSubjectsWithQuestions, getSuggestions, getUserSubject, getViewer, hasOpenAttempt } from "@/lib/data";
 import { links } from "@/lib/practice/links";
-import { PRACTICE_TYPES } from "@/lib/practice/practice-types";
+import { onPaper, PRACTICE_TYPES } from "@/lib/practice/practice-types";
 import { BuildSetForm } from "@/components/practice/build/BuildSetForm";
-import { ProBadge } from "@/components/shared/ProUpsell";
 import { pageTitle } from "@/components/design/kit";
 
 type Props = {
   params: Promise<{ subjectId: string; type: string }>;
-  searchParams: Promise<{ topics?: string; set?: string }>;
+  searchParams: Promise<{ topics?: string; set?: string; on?: string }>;
 };
 
 function isPracticeType(t: string): t is PracticeType {
@@ -27,7 +26,7 @@ export const metadata: Metadata = { title: "Build your set" };
 // One page per practice type: "Build your set", Bro's suggestion + Auto
 // (Pro), the form, then the set actions and Go.
 export default async function BuildPage({ params, searchParams }: Props) {
-  const [{ subjectId, type }, { topics, set: setId }] = await Promise.all([params, searchParams]);
+  const [{ subjectId, type }, { topics, set: setId, on }] = await Promise.all([params, searchParams]);
   if (!isPracticeType(type)) notFound();
 
   // All at once (they're all reads); the checks below still run in order.
@@ -44,6 +43,8 @@ export default async function BuildPage({ params, searchParams }: Props) {
   if (!us || !us.subject.supportedTypes.includes(type)) notFound();
   // No questions for this subject yet: the subject page explains it.
   if (practiceIds && !practiceIds.includes(subjectId)) redirect(links.subject(subjectId));
+  // A set done by hand is an ordinary set: marking from photos comes at the end of it.
+  if (type === "grade_own") redirect(onPaper(us.subject));
   if (!map) notFound();
   const suggestions = viewer.isPro ? allSuggestions : [];
 
@@ -101,35 +102,22 @@ export default async function BuildPage({ params, searchParams }: Props) {
         </p>
       </header>
 
-      {type === "grade_own" ? (
-        <div className="rounded-lg bg-surface-container-lowest border border-outline-variant p-xl flex flex-col items-start gap-md mb-xl">
-          <span className="w-12 h-12 rounded-xl bg-primary-fixed text-on-primary-fixed flex items-center justify-center" aria-hidden="true">
-            <Camera size={24} />
-          </span>
-          <p className="font-semibold tracking-[-0.02em] text-headline-md text-on-surface flex items-center gap-sm">
-            Grade your own work {!viewer.isPro && <ProBadge />}
-          </p>
-          <p className="text-body-md text-on-surface-variant max-w-160">
-            Upload a photo of a paper you did, or write your own questions, and Bro proposes marks for you to confirm. This is coming with DiplomaPro.
-          </p>
-        </div>
-      ) : (
-        <BuildSetForm
-          // A different set (or none) is a fresh form.
-          key={editing?.setId ?? "new"}
-          editing={editing}
-          subject={us.subject}
-          practiceType={type}
-          map={map}
-          initialTopics={initialTopics}
-          weakIds={weakIds}
-          isPro={viewer.isPro}
-          suggestion={suggestions[0] ?? null}
-          savedSets={savedSets}
-          // First sets are short: 5 questions finish far more often than 10.
-          defaultCount={finished < NEW_STUDENT_SETS ? 5 : 10}
-        />
-      )}
+      <BuildSetForm
+        // A different set (or none) is a fresh form.
+        key={editing?.setId ?? "new"}
+        editing={editing}
+        paper={on === "paper"}
+        subject={us.subject}
+        practiceType={type}
+        map={map}
+        initialTopics={initialTopics}
+        weakIds={weakIds}
+        isPro={viewer.isPro}
+        suggestion={suggestions[0] ?? null}
+        savedSets={savedSets}
+        // First sets are short: 5 questions finish far more often than 10.
+        defaultCount={finished < NEW_STUDENT_SETS ? 5 : 10}
+      />
     </div>
   );
 }

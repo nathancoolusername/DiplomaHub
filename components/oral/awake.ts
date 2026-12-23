@@ -14,6 +14,21 @@ export function soundFor(kind: "talking" | "typing" | "over") {
   }
 }
 
+/** How long a phone takes to move its sound over once the microphone opens. Anything said before that is lost. */
+const SETTLE_MS = 900;
+
+/** Waits until a line will really be heard: the sound is running and, on phones, has settled after the microphone opened at `micAt`. */
+export async function soundReady(ctx: AudioContext, micAt: number): Promise<void> {
+  const pause = (ms: number) => new Promise((r) => setTimeout(r, ms));
+  let from = micAt;
+  for (const until = performance.now() + 2500; ctx.state !== "running" && ctx.state !== "closed" && performance.now() < until; ) {
+    void ctx.resume().catch(() => {});
+    await pause(100);
+    from = performance.now();
+  }
+  if (window.matchMedia("(pointer: coarse)").matches) await pause(Math.max(0, from + SETTLE_MS - performance.now()));
+}
+
 /** Watches one oral until the returned function is called. `onCut(true)`: the sound is off and needs a tap to come back. */
 export function stayAwake(ctx: AudioContext, onCut: (cut: boolean) => void): () => void {
   let over = false;
@@ -45,7 +60,7 @@ export function stayAwake(ctx: AudioContext, onCut: (cut: boolean) => void): () 
     check();
   };
 
-  void hold();
+  back();
   document.addEventListener("visibilitychange", back);
   ctx.addEventListener("statechange", check);
   return () => {

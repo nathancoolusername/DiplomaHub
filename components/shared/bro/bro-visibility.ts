@@ -51,6 +51,9 @@ export type BroOpenRequest = {
   context?: string;
   /** Sent as the student's first message straight away, e.g. a prompt chip. */
   prompt?: string;
+  /** Already typed in the box, for them to send (with `notice` under it). */
+  draft?: string;
+  notice?: string;
   /** Opens on a new chat instead of the latest one (Ctrl/⌘ Shift O). */
   newChat?: boolean;
 };

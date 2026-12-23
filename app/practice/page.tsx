@@ -59,7 +59,7 @@ export default async function PracticePage({ searchParams }: { searchParams: Pro
 
       {/* Streak and rank side by side: a slim row, so the subjects come up sooner. */}
       {(streak || standing) && (
-        <div className="grid gap-md lg:grid-cols-2 items-stretch">
+        <div className={`grid gap-md items-center ${streak && standing ? "lg:grid-cols-[minmax(0,1fr)_minmax(0,25rem)]" : ""}`}>
           {streak && <StreakCard streak={streak} />}
           {standing && <RankCard standing={standing} />}
         </div>
