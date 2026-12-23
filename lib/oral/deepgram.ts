@@ -36,6 +36,8 @@ export function listenUrl(terms: string[], lang: OralLang, accents = false): str
   else {
     q.set("model", "flux-general-multi");
     q.set("language_hint", lang);
+    // A chat moves quicker than an exam: less waiting when it can't tell whether they're done.
+    if (accents) q.set("eot_timeout_ms", "3000");
   }
   terms.slice(0, 45).forEach((t) => q.append("keyterm", t));
   return `wss://${HOST}/v2/listen?${q}`;

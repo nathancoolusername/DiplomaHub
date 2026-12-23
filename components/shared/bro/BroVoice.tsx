@@ -176,6 +176,7 @@ export function BroVoice({ chat, question = null, onClose, open = openCall }: { 
             hushes++;
             voice.hush();
           },
+          lower: voice.lower,
           now: () => performance.now(),
           hearsEndings: true,
           ask: (text, onSentence, onWork) => now.current.chat.say(text, onSentence, got.session, inLang, now.current.question, onWork),

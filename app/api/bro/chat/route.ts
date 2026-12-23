@@ -732,6 +732,8 @@ export async function POST(req: Request) {
             controller.enqueue(line({ t: "delta", text }));
           });
           const final = await reply.finalMessage();
+          // His last sentence can be spoken now, not once everything is saved: it's often his only one.
+          if (call && answer) controller.enqueue(line({ t: "said" }));
           tokens.model = final.model;
           tokens.input += final.usage.input_tokens;
           tokens.output += final.usage.output_tokens;

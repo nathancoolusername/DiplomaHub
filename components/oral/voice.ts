@@ -11,6 +11,8 @@ export type Voice = {
   /** Fetch a line early, so it starts the moment it's needed. */
   prepare: (text: string) => void;
   hush: () => void;
+  /** Much quieter for a moment: someone may be starting to talk. */
+  lower: (on: boolean) => void;
   /** How loud the examiner is right now, 0 to 1. */
   level: () => number;
 };
@@ -65,6 +67,8 @@ async function fill(line: Line, voice: AnyVoice, base: string) {
 export function naturalVoice(ctx: AudioContext, base: string, voice: () => AnyVoice, onSpeaking: (on: boolean) => void, muted: () => boolean): Voice {
   const out = loudness(ctx);
   out.node.connect(ctx.destination);
+  const volume = ctx.createGain();
+  volume.connect(out.node);
   const ready = new Map<string, Line>();
   const waiting: Line[] = [];
   let busy = 0;
@@ -80,7 +84,7 @@ export function naturalVoice(ctx: AudioContext, base: string, voice: () => AnyVo
         if (m.begun) heard.get(m.id)?.begun();
         if (m.done) heard.get(m.id)?.done();
       };
-      node.connect(out.node);
+      node.connect(volume);
       return node;
     } catch {
       return null;
@@ -109,6 +113,8 @@ export function naturalVoice(ctx: AudioContext, base: string, voice: () => AnyVo
 
   return {
     level: out.read,
+    // Down at once, back up gently.
+    lower: (on) => void volume.gain.setTargetAtTime(on ? 0.18 : 1, ctx.currentTime, on ? 0.03 : 0.09),
     prepare: (text) => {
       if (!muted() && !ready.has(text)) ready.set(text, order(text, false));
     },

@@ -1,6 +1,6 @@
 import type { OralLang } from "@/lib/oral/types";
-import { isHanging, isStop, patience } from "@/lib/oral/speech";
-import { cutsIn, ownWords } from "./floor";
+import { isMidway, isStop, patience } from "@/lib/oral/speech";
+import { cutsIn, ownWords, stirs } from "./floor";
 import { isHolding, mendNames, waitLine } from "./spoken";
 
 // A spoken conversation with Bro. Knows nothing about React, microphones or
@@ -23,6 +23,8 @@ export type TalkDeps = {
   speak: (text: string, onSound: () => void) => Promise<void>;
   prepare?: (text: string) => void;
   hush: () => void;
+  /** Quieter while they may be cutting in, and back up if they weren't. */
+  lower?: (on: boolean) => void;
   /** Sends what they said; Bro's words come back a sentence at a time. */
   ask: (text: string, onSentence: (s: string) => void, /** He's doing something that takes a while (the status on screen). */ onWork: (doing: string) => void) => Promise<void>;
   /** They weren't finished: take back what was just sent. False when it's too late, and it stays. */
@@ -32,7 +34,8 @@ export type TalkDeps = {
   hearsEndings?: boolean;
 };
 
-export const TALK_TIMING = { unendedMs: 6_000, goneMs: 90_000, workMs: 2_400, slowMs: 5_000, restTurns: 3 };
+/** `unendedMs`: silence with no word from the ears that it's over. `midwayMs`: after a sentence that stopped halfway. `lowMs`: how long he stays quiet for a word that led nowhere. */
+export const TALK_TIMING = { unendedMs: 3_500, midwayMs: 2_200, lowMs: 1_000, goneMs: 90_000, workMs: 2_400, slowMs: 5_000, restTurns: 3 };
 
 /** Hanging up, said out loud. Only when it's all they say: "bye" inside a sentence isn't one. */
 const BYE =
@@ -67,6 +70,8 @@ export class BroTalk {
   /** The last request, which may still be coming in after Bro was cut off. */
   private busy: Promise<void> = Promise.resolve();
   private muted = false;
+  /** When he lowered his voice for them; null at full voice. */
+  private lowAt: number | null = null;
   /** Fills a long wait, once, until the answer starts. */
   private fill: (() => void) | null = null;
   /** What he's busy with (the status on screen); null when he's only thinking. */
@@ -128,6 +133,7 @@ export class BroTalk {
 
     if (this.s.who === "bro" && !this.filling) {
       if (!cutsIn(text, this.echoes(), this.lang, final)) {
+        if (stirs(text, this.echoes(), this.lang)) this.lower(true);
         // One word of his own, perhaps, or the start of theirs.
         if (final && !ownWords(text, this.echoes()) && !/^(?:[\s,.!]*(?:yeah|yes|yep|okay|ok|mm+|mhm|hmm+|right|sure|uh|um|oh|ah))+[\s,.!]*$/i.test(text)) this.early = { text, at: this.deps.now() };
         return;
@@ -153,18 +159,19 @@ export class BroTalk {
     const so = `${this.said} ${text}`.trim();
     if (final) this.said = so;
     this.set({ hearing: so });
-    if (final && this.deps.hearsEndings && !isHanging(so, this.lang)) this.send();
+    if (final && this.deps.hearsEndings && !isMidway(so, this.lang)) this.send();
   }
 
   tick() {
     if (this.s.over) return;
     if (this.s.who === "thinking" && this.deps.now() - this.askedAt >= (this.doing ? this.t.workMs : this.t.slowMs)) this.fill?.();
+    if (this.lowAt !== null && this.s.who === "bro" && this.deps.now() - this.lowAt >= this.t.lowMs) this.lower(false);
     if (this.s.who !== "you") return;
     const quiet = this.deps.now() - this.quietSince;
     const said = this.s.hearing;
     if (!said) {
       if (quiet >= this.t.goneMs) this.end("quiet");
-    } else if (quiet >= (this.deps.hearsEndings && this.live ? this.t.unendedMs : patience(said, this.lang))) this.send();
+    } else if (quiet >= (!this.deps.hearsEndings ? patience(said, this.lang) : this.live ? this.t.unendedMs : this.t.midwayMs)) this.send();
   }
 
   /** Bro stops mid-word and listens: they talked over him, or tapped. */
@@ -174,6 +181,11 @@ export class BroTalk {
     this.deps.hush();
   }
 
+  private lower(on: boolean) {
+    if (!on && this.lowAt === null) return;
+    this.lowAt = on ? this.deps.now() : null;
+    this.deps.lower?.(on);
+  }
   private echoes = () => this.recent.join(" ");
   private takeFrom(all: string[], skipped: number, final: boolean) {
     this.skip = skipped + ownWords(all.slice(skipped).join(" "), this.echoes());
@@ -203,6 +215,8 @@ export class BroTalk {
 
   private async say(text: string) {
     if (this.s.over) return;
+    // His next sentence starts just as quietly while they may still be talking.
+    if (this.lowAt !== null && this.deps.now() - this.lowAt >= this.t.lowMs) this.lower(false);
     this.recent = [...this.recent.slice(-1), text];
     const mine = this.floor;
     this.set({ who: "bro" });
