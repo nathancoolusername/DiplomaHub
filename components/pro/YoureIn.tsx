@@ -64,7 +64,11 @@ export function YoureIn({
               <Link href="/bro" className="font-semibold text-primary hover:underline">
                 Tell Bro your next test
               </Link>{" "}
-              and it plans your week.
+              and it plans your week, or{" "}
+              <Link href="/oral" className="font-semibold text-primary hover:underline">
+                sit a mock oral
+              </Link>
+              .
             </p>
           )}
 

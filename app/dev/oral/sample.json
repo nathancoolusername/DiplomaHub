@@ -1,0 +1,176 @@
+{
+ "report": {
+  "summary": "Maya, this is a sharp, well-connected comparative oral that reads the leaflet's persuasion and Owen's opening against each other almost line by line. Your real strength is the way you keep showing one text exposing the other's techniques, and your answers to the questions added real nuance. What holds it back most is that the talk stopped at 6:52 of 10:00. The wider works, especially the leaflet campaign, hardly appear, so a full-length talk that used that time well would very likely score higher.",
+  "criteria": [
+   {
+    "id": "A",
+    "why": "You show good knowledge of both extracts and sustain a clear interpretation that honour is a tool, with apt references throughout. It stays at 7 rather than higher because the wider work is a brief add-on for Owen (the title, the 'old lie', one line on Anthem for Doomed Youth) and absent for the leaflet campaign.",
+    "strengths": [
+     "A sustained reading of honour as language that hides physical reality, held from the opening to the conclusion",
+     "Well-chosen quotations from almost every line of both extracts",
+     "Your answer on duty surviving in Owen without the glory deepened the interpretation"
+    ],
+    "to_raise": [
+     "Bring in the wider leaflet and poster campaign, which the talk never mentions",
+     "Develop the Owen wider-work point beyond one example, and tie it to duty as well as honour",
+     "Use the missing three minutes to take the interpretation into the wider works"
+    ],
+    "mark_low": 7,
+    "mark_high": 7
+   },
+   {
+    "id": "B",
+    "why": "Your analysis is relevant and at times insightful, especially the uniform and rags swap and the reading of 'softly' as the leaflet's own trick. It is not higher because a few claims are identified rather than shown, such as the caesuras, and the wider works get almost no analysis of authorial choices.",
+    "strengths": [
+     "You explain effects, not just devices: the nameless 'others', the binary, the shift from abstract honour to a fitting",
+     "Strong cross-text analysis, such as 'all' set against the leaflet's 'some' and 'others'",
+     "Your answers added precise points on the imperative 'come in' and Owen's 'we'"
+    ],
+    "to_raise": [
+     "Locate sound and rhythm claims exactly, saying where a caesura falls and what it does there",
+     "Analyse at least one authorial choice from each wider work, not just name it",
+     "Push evaluation further: which text's methods are more effective, and why"
+    ],
+    "mark_low": 7,
+    "mark_high": 7
+   },
+   {
+    "id": "C",
+    "why": "Your focus on the global issue is clear and the ideas link cohesively, with constant comparison. It sits between 6 and 7 because the talk is short, the leaflet's wider work is missing, and the conclusion is a quick restatement rather than a developed close.",
+    "strengths": [
+     "A clear route: the leaflet sets up duty, then Owen answers it",
+     "Frequent linking moves that tie each Owen point back to the leaflet"
+    ],
+    "to_raise": [
+     "Plan for the full ten minutes so both wider works get proper time",
+     "Give the conclusion more than a summary line, pulling the comparison together"
+    ],
+    "mark_low": 6,
+    "mark_high": 7
+   },
+   {
+    "id": "D",
+    "why": "Your language is clear and accurate, with good terminology (binary, paradox, personifies, imperative, compound) and a suitable register. It stays at 7 because some phrasing stays loose and conversational in places, which works but does not yet add effect.",
+    "strengths": [
+     "Confident use of analytical terms, each tied to an effect",
+     "Some crisp, memorable formulations that sharpen your argument"
+    ],
+    "to_raise": [
+     "Tighten casual hedges like 'kind of' and 'or something' when making key claims",
+     "Vary how you introduce points beyond 'And then' and 'I think'"
+    ],
+    "mark_low": 7,
+    "mark_high": 7
+   }
+  ],
+  "moments": [
+   {
+    "quote": "I think that's a deliberate swap, the uniform is replaced by rags",
+    "kind": "strength",
+    "criterion_id": "B",
+    "comment": "An excellent cross-text insight that makes Owen read as a reply to the leaflet. This is the kind of comparison examiners reward."
+   },
+   {
+    "quote": "because the others are never described. They're just left there, nameless",
+    "kind": "strength",
+    "criterion_id": "B",
+    "comment": "You analyse an absence, which is subtle. You then link it clearly to shame without the word shame."
+   },
+   {
+    "quote": "The rhythm is dragging because of the caesuras and the long vowel sounds",
+    "kind": "develop",
+    "criterion_id": "B",
+    "comment": "Which line has the caesura, and where exactly does it fall? What happens to the reader at that pause that connects to duty?"
+   },
+   {
+    "quote": "So Owen is almost exposing the leaflet's technique.",
+    "kind": "strength",
+    "criterion_id": "C",
+    "comment": "A strong link that turns two separate readings into one argument. Could this idea organise your whole talk?"
+   },
+   {
+    "quote": "In other poems like Anthem for Doomed Youth, Owen uses church language",
+    "kind": "develop",
+    "criterion_id": "A",
+    "comment": "This is your only step into the wider poems. Can you analyse a choice there and show how it bears on duty, not just honour?"
+   },
+   {
+    "quote": "So to conclude, I think both texts show that honour is language, it's a tool.",
+    "kind": "develop",
+    "criterion_id": "C",
+    "comment": "A good thesis, but it arrives as a one-line ending. What does the comparison reveal that neither text shows alone?"
+   },
+   {
+    "quote": "It's a binary, you're either one of the men who went or one of the others.",
+    "kind": "strength",
+    "criterion_id": "A",
+    "comment": "Clear and precise, and it drives your point that a duty with no third option is not a choice."
+   }
+  ],
+  "questions": "You handled the questions very well. Each answer developed your ideas rather than repeating them, and you were honest that the leaflet is imagined. Your point that Owen keeps the obedience but drops the glory was more nuanced than anything in the talk, so it deserves a place in the talk itself.",
+  "priorities": [
+   {
+    "title": "Use the full ten minutes on the wider works",
+    "detail": "You had over three minutes spare, and the leaflet campaign never appeared. Plan a section where you discuss the wider campaign of posters and leaflets, and give Owen's other poems more than a sentence each, tied to the global issue.",
+    "practise": "Set a timer for two minutes and talk only about the wider leaflet campaign: one feature, one example, and its link to duty. Then do the same for one other Owen poem."
+   },
+   {
+    "title": "Make sound and form claims precise",
+    "detail": "Your points on rhythm and caesura are asserted rather than shown. Point to the exact place in the line and say what the reader experiences there.",
+    "practise": "Read the Owen extract aloud, mark every pause you hear, then explain one of them out loud in under a minute: where it falls and what it does."
+   },
+   {
+    "title": "Build the nuance from your answers into the talk",
+    "detail": "Your answers on duty without glory, the shop-like imperative and Owen's 'we' were some of your best thinking. Let ideas like these shape a fuller conclusion.",
+    "practise": "Without notes, give a ninety-second conclusion that answers this: what does reading these two texts together reveal that reading one alone would not?"
+   }
+  ]
+ },
+ "words": {
+  "talk": "So, um, my global issue is how the language of honour makes war look like a duty. And I'm looking at the opening of Dulce et Decorum Est by Wilfred Owen, and a recruitment leaflet that was written for this practice, in the style of a 1915 campaign. So, the poem is from 1917 to 1918, and the leaflet is imagined as 1915, so there's a gap where people had seen what the war was actually like.\n\nI'll start with the leaflet because it sets up the idea of duty. The headline is \"Your friends have answered. Will you?\" And that's a question, but it's not really a question, because \"answered\" makes it sound like a call, like a roll call or something, like it's a duty you're being asked to respond to. Um, and the \"friends\" is important, because it makes it personal. It's not the government asking, it's people you know. So the pressure is social, and honour gets built out of that. Then it says \"Some men in this town have gone. Some are getting ready. And there are the others.\" And the short sentence, \"And there are the others,\" is kind of threatening, because the others are never described. They're just left there, nameless, and the reader doesn't want to be them. So the leaflet makes not-going into a kind of shame without ever saying the word shame.\n\nThen \"Which are YOU?\" in capitals. The capitals are like a finger pointing, and the direct address, \"you\", is used all the way through. That makes the reader feel chosen, but also trapped, because there's only the two options. It's a binary, you're either one of the men who went or one of the others. And I think that's how honour turns into duty, because if there's no third choice, then it isn't a choice.\n\nThe next bit is \"In years to come a small voice will ask what you did.\" I like this because it uses the future. The \"small voice\" is probably a child, so it's innocent, and it makes you imagine the guilt of having to face them. Honour becomes about your reputation in the future, not about the war itself. And \"Have your answer ready\" sounds like an exam, or like a duty you prepare for. Then the last line, \"Honour does not wait,\" personifies honour, as if it's this living thing that's impatient, and then straight after it's very practical: \"Come in and be measured for your uniform today.\" That's the clever part, I think. It goes from this huge abstract word, honour, to something really small and ordinary, being measured for clothes. So it makes war feel like a normal errand. The uniform is never connected to dying. It's just a fitting.\n\nNow, Owen. In the opening of Dulce et Decorum Est, he does nearly the opposite, um, but with some of the same techniques. First of all, he refuses the idea of a glorious soldier right away. \"Bent double, like old beggars under sacks.\" The soldiers are compared to beggars, which are people with no status, and \"old\", so they've lost their youth. The leaflet wants men to be measured for a uniform, but Owen's men are carrying sacks. And I think that's a deliberate swap, the uniform is replaced by rags. Then \"knock-kneed, coughing like hags\", and hags are from fairy tales, they're witches, so it's almost like the soldiers have been transformed into something ugly and unnatural. That's the opposite of honourable heroes.\n\nWhat I found interesting is the verbs, \"cursed\", \"trudge\", \"limped\". Duty in the leaflet is quick, \"does not wait\", \"today\", but in Owen it's slow. The rhythm is dragging because of the caesuras and the long vowel sounds in \"sludge\" and \"trudge\". And \"Men marched asleep\", which is a bit of a paradox, because marching is meant to be disciplined and sharp, but here it's automatic. They're doing their duty without even being conscious. So I think Owen is showing that duty, when it's actually carried out, is something mechanical and dehumanising, not noble.\n\nThen there's \"blood-shod.\" That's a compound word he invented, and it means their boots are gone and their feet are bleeding, so blood has replaced the shoes. It's really physical. Compare this to the leaflet where nothing physical is ever mentioned except the uniform. And then the list, \"All went lame; all blind; Drunk with fatigue; deaf even to the hoots\", the repetition of \"all\" makes it collective, like the leaflet's \"some\" and \"others\" but now it's everybody who is damaged, so there's no divide between brave and not brave. And the last image, \"gas-shells dropping softly behind\", the word \"softly\" is, um, ironic, because it sounds gentle but is deadly. I think that's where Owen is quietly attacking the idea of honour, because it's the same trick the leaflet does, making something dangerous sound light and ordinary. So Owen is almost exposing the leaflet's technique.\n\nI also want to briefly bring in the title and the end of the poem, which I know is outside the extract. The Latin phrase \"Dulce et decorum est pro patria mori\" is the old lie, he calls it, and \"decorum\" means honourable. So the title is itself the language of honour, and the poem is written to destroy it. In other poems like Anthem for Doomed Youth, Owen uses church language, \"passing-bells\" and \"orisons\", to show that soldiers don't get proper honour, they only get the sounds of guns. So honour is a recurring target for him.\n\nSo to conclude, I think both texts show that honour is language, it's a tool. The leaflet uses it to make duty feel natural and urgent, and Owen uses the physical reality to show what that language hides.",
+  "turns": [
+   {
+    "who": "examiner",
+    "text": "You said the leaflet turns honour into something ordinary. Can you say more about how the final line does that?"
+   },
+   {
+    "who": "student",
+    "text": "Yes, so, um, the last line moves from \"Honour does not wait\" to \"be measured for your uniform today\". The first half is big and abstract, honour is almost like a person. The second half is an instruction about a practical thing, like going to a tailor. I think the effect is that joining up feels like a simple next step instead of a life-or-death decision. The imperative verb \"come in\" also sounds welcoming, like a shop. So the language makes duty sound easy and almost polite."
+   },
+   {
+    "who": "examiner",
+    "text": "Owen was writing in 1917 and your leaflet is from 1915. How does that difference affect how we read them?"
+   },
+   {
+    "who": "student",
+    "text": "Well, the leaflet's from earlier, so the writers could still use honour without people having seen the trenches in the same way. Owen is writing after the experience, so he's got the proof. That means his poem reads like a response, almost like he's correcting leaflets like this one. But I should say the leaflet is imagined, so I can't claim it's exactly what people read. It's more that I'm using it as a typical example of the persuasive language Owen was reacting to."
+   },
+   {
+    "who": "examiner",
+    "text": "Is there anything in your extract of Owen that uses the language of duty, or is it only anti-honour?"
+   },
+   {
+    "who": "student",
+    "text": "Um, that's a good question. In the extract, I think duty is there but hidden. The men keep marching, they \"trudge\" and \"limped on\", so they keep going even when they're blind and lame. That's a kind of duty, but Owen doesn't call it honourable, he shows it as endurance. So it's more that he takes the idea of duty and removes the nice words from it. The poem keeps the obedience but drops the glory."
+   },
+   {
+    "who": "examiner",
+    "text": "How does the audience for each text shape the language that is used?"
+   },
+   {
+    "who": "student",
+    "text": "The leaflet is aimed at young men in a town, so it uses \"you\" and local things like \"this town\" and \"your friends\". It wants a personal reaction. Owen's audience is more general, and I think especially people at home who believed the patriotic version. He says \"we\", so he's speaking from inside the group, which gives him authority. So the leaflet persuades from outside, with pressure, but Owen is persuading as a witness, with experience."
+   },
+   {
+    "who": "examiner",
+    "text": "Could the leaflet's approach be seen in modern contexts, and does that change your view of honour?"
+   },
+   {
+    "who": "student",
+    "text": "I think so, yeah. Adverts today still use direct address and guilt, like \"don't be the one who didn't\". Also words like hero or sacrifice get used in the news about war. It makes me think honour is still a powerful word because it's so vague, nobody can argue with it. So it doesn't change my view, but it makes me more aware that when a word like honour is used, you should ask who is benefiting from it."
+   }
+  ],
+  "talkMs": 411857.14285714284,
+  "longestPauseMs": 4000
+ }
+}

@@ -5,6 +5,7 @@ import { HoverLink } from "@/components/HoverLink";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import {
+  Mic,
   Bell,
   BarChart3,
   BookOpen,
@@ -123,6 +124,7 @@ export function TabBar() {
           icon: FileCheck2,
           badge: freeReviews > 0 ? `${freeReviews} free` : undefined,
         },
+    ...(isMyp ? [] : [{ label: "Mock oral", sub: "Language A or B, out loud", href: "/oral", icon: Mic }]),
     { label: "Rooms", sub: "Practise with friends, live", href: "/room", icon: Users },
     { label: "DiplomaPro", sub: "More reviews, DiplomaBro, Midnight", href: "/pro", icon: Sparkles, also: ["/bro"] },
   ];

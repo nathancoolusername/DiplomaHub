@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { getProSignupStats, parseRange } from "@/app/lib/admin-stats";
 import { getCampaignJoined } from "@/lib/data/supabase/campaign";
+import { getWarmupFunnel } from "@/lib/data/supabase/orals";
 import { getProFunnel, getRefStats, type ProFunnel } from "@/lib/data/supabase/ref-events";
 import { LIST_PRICE, campaignEndLabel, campaignOpen, currentTier, euros, nextTier } from "@/lib/campaign";
 import { LineChart } from "@/components/admin/charts/LineChart";
@@ -21,14 +22,22 @@ const FUNNEL: [keyof ProFunnel, string][] = [
   ["signups", "Joined"],
 ];
 
+const WARMUPS: ["started" | "finished" | "joined", string][] = [
+  ["started", "Oral warm-ups started"],
+  ["finished", "Oral warm-ups finished"],
+  ["joined", "Joined after a warm-up"],
+];
+
 export default async function AdminSignupsPage({ searchParams }: Props) {
   const range = parseRange((await searchParams).range);
-  const [result, joined, refs, week, month] = await Promise.all([
+  const [result, joined, refs, week, month, warmWeek, warmMonth] = await Promise.all([
     getProSignupStats(range),
     getCampaignJoined().catch(() => 0),
     getRefStats().catch(() => null),
     getProFunnel(7),
     getProFunnel(30),
+    getWarmupFunnel(7).catch(() => null),
+    getWarmupFunnel(30).catch(() => null),
   ]);
   const header = (
     <PageHeader
@@ -89,6 +98,14 @@ export default async function AdminSignupsPage({ searchParams }: Props) {
                     <td className="px-md py-sm text-right tabular-nums">{month[key]}</td>
                   </tr>
                 ))}
+                {warmWeek && warmMonth &&
+                  WARMUPS.map(([key, label]) => (
+                    <tr key={key} className="border-b border-outline-variant last:border-0">
+                      <td className="px-md py-sm text-body-md text-on-surface">{label}</td>
+                      <td className="px-md py-sm text-right tabular-nums">{warmWeek[key]}</td>
+                      <td className="px-md py-sm text-right tabular-nums">{warmMonth[key]}</td>
+                    </tr>
+                  ))}
               </tbody>
             </table>
           </div>

@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { ChevronDown } from "lucide-react";
+import { ORAL_CAPS, PRO_ORALS_PER_MONTH, PRO_PHOTO_MARKS_PER_MONTH, BRO_VOICE_MINUTES } from "@/lib/plans";
 import { links } from "@/lib/practice/links";
 
 // The questions students (and parents) ask before paying, answered on /pro.
@@ -12,6 +13,7 @@ type Props = {
   lowestPrice: string;
   reviewsPerMonth: number;
   broPerDay: number;
+  broPerMonth: number;
   trialBroPerDay: number;
   trialReviews: number;
   checkoutOpen: boolean;
@@ -66,6 +68,41 @@ export function ProFaq(p: Props) {
       ),
     },
     {
+      q: "Can Bro mark what I did on paper?",
+      a: (
+        <>
+          Yes. Print a practice set or do it by hand, photograph your pages, and Bro reads your handwriting and marks it against the markscheme, with a note on every
+          mark you lost. That&apos;s {PRO_PHOTO_MARKS_PER_MONTH} sets a month, up to 8 pages each. It works on DiplomaHub practice sets, not other papers. Your photos
+          aren&apos;t kept.
+        </>
+      ),
+    },
+    {
+      q: "Can I talk to Bro out loud?",
+      a: (
+        <>
+          Yes, on any page. Press Ctrl or ⌘ K and then Space, or tap the sound-wave button in Bro on a phone, and just talk: he answers out loud, you can interrupt him, and
+          the page you&apos;re working on stays in view. It&apos;s saved as a normal chat, without the sound. You get {BRO_VOICE_MINUTES} minutes a month, and he speaks English, French,
+          Spanish and German.
+        </>
+      ),
+    },
+    {
+      q: "How do the mock orals work?",
+      a: (
+        <>
+          They&apos;re for the individual oral in English, French, Spanish and German. In Language A you add your two texts (a photo or PDF is fine) and your global issue, and talk for ten minutes. In Language B you
+          present a picture at SL or an extract at HL, then have a conversation. An examiner&apos;s voice asks questions about what you said, and you get an estimated mark on every criterion, with notes on your own
+          sentences. It works from the text of what you said, so pronunciation isn&apos;t marked. You get {PRO_ORALS_PER_MONTH} full orals a
+          month, and a{" "}
+          <Link href="/oral" className="font-semibold text-primary hover:underline">
+            free warm-up
+          </Link>{" "}
+          without Pro. Check with your teacher what you may practise before the real one.
+        </>
+      ),
+    },
+    {
       q: "How good are the coursework reviews?",
       a: (
         <>
@@ -102,8 +139,8 @@ export function ProFaq(p: Props) {
       q: "Is anything limited during the free trial?",
       a: (
         <>
-          Until {p.endDate} you get {p.trialBroPerDay} Bro messages a day and {p.trialReviews} coursework review. Full limits ({p.broPerDay} messages a day,{" "}
-          {p.reviewsPerMonth} reviews a month) start with your first payment.
+          Until {p.endDate} you get {p.trialBroPerDay} Bro messages a day, {p.trialReviews} coursework review and {ORAL_CAPS.trial.full} full mock oral. Full limits (up to {p.broPerDay} messages a day and {p.broPerMonth} a month,{" "}
+          {p.reviewsPerMonth} reviews and {PRO_ORALS_PER_MONTH} mock orals a month) start with your first payment.
         </>
       ),
     }] : []),

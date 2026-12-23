@@ -41,7 +41,7 @@ export default function ProJoinDemoPage() {
         subjects={[]}
         offer={{ endDate, price: euros(price), reviewsPerMonth: 6, mark: "13–14", max: 20, toWin: 6, priorities: 3, payUrl }}
       />
-      <ProFaq endDate={endDate} price={euros(price)} lowestPrice="€6.99" reviewsPerMonth={6} broPerDay={150} trialBroPerDay={40} trialReviews={1} checkoutOpen />
+      <ProFaq endDate={endDate} price={euros(price)} lowestPrice="€6.99" reviewsPerMonth={6} broPerDay={150} broPerMonth={300} trialBroPerDay={40} trialReviews={1} checkoutOpen />
       <ParentDone name="Sam" endDate={endDate} />
       <PaymentOnItsWay name="Sam" />
     </div>

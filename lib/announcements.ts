@@ -15,6 +15,8 @@ export type Announcement = {
   until: string;
   /** Not for students already using the installed app (counts as seen there). */
   notInApp?: boolean;
+  /** Not for MYP students. */
+  notMyp?: boolean;
   /**
    * Also sent as a notification to students with notifications and News on
    * (the hourly job, lib/push/run.ts: 17:00–20:59 their time, one news a day,
@@ -24,6 +26,17 @@ export type Announcement = {
 };
 
 export const ANNOUNCEMENTS: Announcement[] = [
+  {
+    // Mock orals (migrations 20270210120000 to 20270214120000): goes out with the release that turns them on.
+    id: "news-orals",
+    title: "Your oral, before the real one",
+    body: "Put your texts or your picture on the table and talk. An examiner listens and asks about what you actually said. Language A and B, in English, French, Spanish and German. Your first 2-minute warm-up is free.",
+    href: "/oral",
+    cta: "Try a warm-up",
+    until: "2027-02-28",
+    notMyp: true,
+    push: true,
+  },
   {
     // The installable app and push reminders (2026-12-14, PRs #114–#117).
     id: "news-app",
@@ -88,8 +101,8 @@ export const ANNOUNCEMENTS: Announcement[] = [
 ];
 
 /** The newest announcement this student hasn't dismissed and that hasn't expired. */
-export function pendingAnnouncement(dismissed: readonly string[], today = new Date().toISOString().slice(0, 10)): Announcement | null {
-  return ANNOUNCEMENTS.find((a) => a.until >= today && !dismissed.includes(a.id)) ?? null;
+export function pendingAnnouncement(dismissed: readonly string[], myp = false, today = new Date().toISOString().slice(0, 10)): Announcement | null {
+  return ANNOUNCEMENTS.find((a) => a.until >= today && !(myp && a.notMyp) && !dismissed.includes(a.id)) ?? null;
 }
 
 /** The one-time profile tip's id (dismissed_hints accepts any "news-…" id). */

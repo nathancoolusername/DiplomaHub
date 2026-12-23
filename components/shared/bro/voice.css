@@ -1,0 +1,55 @@
+/* Talking to Bro (BroVoice): one slim dark bar at the bottom of the page, lit by Bro in the student's own colour. */
+.bro-voice { bottom: calc(var(--tabbar-h, 0px) + 1rem + env(safe-area-inset-bottom, 0px)); }
+.bro-voice-dock {
+  --near: oklch(from var(--color-primary) 0.33 calc(c * 0.5 + 0.03) h);
+  position: relative;
+  width: min(100%, 44rem);
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  grid-template-areas: "orb words keys" "orb meta keys";
+  column-gap: 14px;
+  align-items: center;
+  padding: 10px 18px 10px 10px;
+  border-radius: 32px;
+  color: #f3f4f8;
+  background: radial-gradient(circle at 62px 50%, var(--near, #1f2f63), transparent 210px), #10131c;
+  box-shadow: 0 18px 50px -16px rgb(0 0 0 / 0.55), inset 0 0 0 1px rgb(255 255 255 / 0.09);
+  animation: bro-voice-up 460ms cubic-bezier(0.2, 0.9, 0.2, 1) backwards;
+}
+.bro-voice-orb { grid-area: orb; border-radius: 50%; cursor: pointer; animation: bro-voice-lift 620ms cubic-bezier(0.3, 1.25, 0.5, 1) backwards; }
+.bro-voice-orb canvas { filter: drop-shadow(0 0 6px rgb(150 215 255 / 0.5)); }
+.bro-voice-dock :focus-visible { outline: 2px solid #3ee0ff; outline-offset: 2px; }
+/* Three lines, then it grows to six; past that it follows the newest words (BroVoice scrolls it). */
+.bro-voice-words { grid-area: words; align-self: end; min-height: 4.35em; max-height: 8.7em; display: flex; overflow-y: auto; font-size: 1.0625rem; line-height: 1.45; }
+.bro-voice-words p { margin: auto 0; font-weight: 500; overflow-wrap: anywhere; text-wrap: pretty; animation: bro-voice-in 220ms ease-out; }
+.bro-voice-words .is-you { color: #c3c8d6; font-weight: 400; }
+.bro-voice-meta { grid-area: meta; align-self: start; display: flex; gap: 0.9em; font-size: 0.8125rem; line-height: 1.6; color: #9aa1b4; font-variant-numeric: tabular-nums; }
+.bro-voice-keys { grid-area: keys; display: flex; gap: 8px; }
+.bro-voice-keys button { display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; border-radius: 50%; color: #f3f4f8; background: rgb(255 255 255 / 0.1); cursor: pointer; transition: background-color 150ms, transform 150ms; }
+.bro-voice-keys button:hover { background: rgb(255 255 255 / 0.2); }
+.bro-voice-keys button:active { transform: scale(0.94); }
+.bro-voice-keys button:disabled { opacity: 0.5; cursor: default; }
+.bro-voice-keys .is-on, .bro-voice-keys .is-on:hover { background: #f3f4f8; color: #10131c; }
+.bro-voice-keys .is-end { background: #e5484d; }
+.bro-voice-keys .is-end:hover { background: #f2555a; }
+.bro-voice-settings { position: absolute; right: 0; bottom: calc(100% + 8px); display: flex; gap: 18px; padding: 12px 18px; border-radius: 18px; background: #10131c; box-shadow: 0 14px 36px -14px rgb(0 0 0 / 0.55), inset 0 0 0 1px rgb(255 255 255 / 0.09); animation: bro-voice-in 180ms ease-out; }
+.bro-voice-settings label { display: flex; flex-direction: column; gap: 2px; font-size: 0.8125rem; color: #9aa1b4; }
+.bro-voice-settings select { background: transparent; color: #f3f4f8; font-size: 1rem; font-weight: 500; cursor: pointer; }
+.bro-voice-settings option { color: #111; }
+/* What Bro made: the list scrolls, its buttons stay in view. (clip, because hidden would stop them sticking.) */
+.bro-voice-cards { width: 100%; max-width: 28.75rem; max-height: 46dvh; overflow-y: auto; overscroll-behavior: contain; display: flex; flex-direction: column; gap: 8px; border-radius: 12px; box-shadow: 0 14px 36px -14px rgb(0 0 0 / 0.45); }
+.bro-voice-cards > * { flex-shrink: 0; }
+.bro-voice-cards > * > * { max-width: none; overflow: clip; }
+.bro-voice-cards .is-leaving { animation: bro-voice-out 250ms ease-in 1250ms forwards; }
+.bro-voice-cards .bro-card-foot { position: sticky; bottom: 0; z-index: 1; }
+.bro-voice-in { animation: bro-voice-in 320ms cubic-bezier(0.2, 0.9, 0.2, 1); }
+@media (max-width: 639px) {
+  .bro-voice-dock { grid-template-areas: "orb words words" "meta meta keys"; row-gap: 6px; padding: 10px 14px 12px 8px; border-radius: 28px; }
+  .bro-voice-words { align-self: center; min-height: 5.8em; font-size: 1rem; }
+  .bro-voice-meta { align-self: center; padding-left: 12px; }
+}
+@keyframes bro-voice-in { from { opacity: 0; transform: translateY(6px); } }
+@keyframes bro-voice-out { to { opacity: 0; transform: translateY(8px); } }
+@keyframes bro-voice-up { from { opacity: 0; transform: translateY(48px); } }
+@keyframes bro-voice-lift { from { opacity: 0; transform: scale(0.4) rotate(-120deg); } }
+@media (prefers-reduced-motion: reduce) { .bro-voice-dock, .bro-voice-orb, .bro-voice-in, .bro-voice-words p, .bro-voice-settings { animation: none; } }

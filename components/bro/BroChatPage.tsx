@@ -4,9 +4,12 @@ import { useEffect, useRef, useState } from "react";
 import { ArrowUp, Square, Brain, RotateCcw, X } from "lucide-react";
 import { BroAvatar } from "@/components/shared/BroAvatar";
 import { BroMessageList, BroStarters } from "@/components/shared/bro/BroMessages";
-import { useBroOverride } from "@/components/shared/bro/bro-visibility";
+import { closeBro, startVoice, useBroOverride, useBroPlacement } from "@/components/shared/bro/bro-visibility";
 import { BroChatSidebar, BroChatsMenu } from "@/components/shared/bro/BroChatsMenu";
 import { BroLengthWarning } from "@/components/shared/bro/BroLengthWarning";
+import { BroPictureButton, BroPictureTray, useBroPictures } from "@/components/shared/bro/BroPictures";
+import { isTalkKey, TalkButton, useHasKeyboard } from "@/components/shared/bro/TalkButton";
+import { openShortcuts } from "@/components/shared/Shortcuts";
 import { isNewChatShortcut, useBroChat } from "@/components/shared/bro/useBroChat";
 import { isBroMessageTooLong } from "@/lib/bro/limits";
 import type { BroMemoryItem } from "@/lib/data/supabase/bro-memory";
@@ -16,12 +19,29 @@ import { MemoryManager } from "./MemoryManager";
 // "Memory" opens What Bro remembers (a column beside the chat on wide
 // screens, a drawer on phones); it starts closed. Past chats are a sidebar on
 // the left on laptops and wider, and the "Chats" menu on smaller screens.
+// Space in the empty box (or the wave button) talks to Bro out loud.
 // Enter sends, Shift+Enter starts a new line, Ctrl/⌘ Shift O (or Ctrl/⌘ N
 // where the browser allows it) starts a new chat.
-export function BroChatPage({ memory }: { memory: BroMemoryItem[] }) {
-  const { messages, setMessages, loaded, phase, busy, remaining, submit, newChat, hasSent, conversationId, chats, openChat, deleteChat, stop, retry } =
-    useBroChat();
+export function BroChatPage({ memory, open = null }: { memory: BroMemoryItem[]; /** A chat to open instead of the latest (/bro?c=). */ open?: string | null }) {
+  const { messages, setMessages, loaded, phase, busy, remaining, submit, newChat, hasSent, conversationId, chats, openChat, deleteChat, stop, retry, handOver, adopt } =
+    useBroChat(null, null, false, open);
   const [input, setInput] = useState("");
+  const box = useBroPictures(true);
+  const [notice, setNotice] = useState("");
+  const keyboard = useHasKeyboard();
+  // A voice call runs above the pages (VoiceHost): its chat shows here while it goes, and comes back at the end.
+  const { voice, voiceMessages, request } = useBroPlacement();
+  const talk = () => {
+    if (!busy) startVoice(handOver(), null, true);
+  };
+  const back = request?.resume;
+  useEffect(() => {
+    if (!back) return;
+    adopt(back);
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- the call's last word, handed over once
+    setNotice(back.notice ?? "");
+    closeBro();
+  }, [back, adopt]);
   const [memoryOpen, setMemoryOpen] = useState(false);
   // Reload the memory panel when the chat saves, forgets or undoes something.
   const memoryKey = messages.reduce((n, m) => (m.role === "memory" ? n + 1 + (m.undone ? 1 : 0) : n), 0);
@@ -33,11 +53,11 @@ export function BroChatPage({ memory }: { memory: BroMemoryItem[] }) {
   useEffect(() => {
     const el = scrollRef.current;
     if (el) el.scrollTop = el.scrollHeight;
-  }, [messages]);
+  }, [messages, voiceMessages]);
 
   useEffect(() => {
-    if (!busy) inputRef.current?.focus();
-  }, [busy]);
+    if (!busy && !voice) inputRef.current?.focus();
+  }, [busy, voice]);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -66,9 +86,11 @@ export function BroChatPage({ memory }: { memory: BroMemoryItem[] }) {
   };
 
   const send = (text: string) => {
-    if (!text.trim() || busy || isBroMessageTooLong(text)) return;
+    if ((!text.trim() && !box.pictures.length) || box.busy || busy || isBroMessageTooLong(text)) return;
     setInput("");
-    submit(text);
+    setNotice("");
+    submit(text, null, box.pictures);
+    box.clear();
   };
 
   return (
@@ -110,7 +132,7 @@ export function BroChatPage({ memory }: { memory: BroMemoryItem[] }) {
       </header>
 
       <div ref={scrollRef} aria-live="polite" className="flex-1 min-h-0 overflow-y-auto py-lg px-xs flex flex-col gap-md">
-        {messages.length === 0 ? (
+        {(voiceMessages ?? messages).length === 0 ? (
           loaded && (
             <div className="m-auto flex flex-col items-center text-center gap-md max-w-120">
               <BroAvatar size={64} />
@@ -120,7 +142,7 @@ export function BroChatPage({ memory }: { memory: BroMemoryItem[] }) {
             </div>
           )
         ) : (
-          <BroMessageList messages={messages} phase={phase} setMessages={setMessages} size="lg" onRetry={retry} />
+          <BroMessageList messages={voiceMessages ?? messages} phase={phase} setMessages={setMessages} size="lg" onRetry={retry} />
         )}
       </div>
 
@@ -130,23 +152,32 @@ export function BroChatPage({ memory }: { memory: BroMemoryItem[] }) {
             e.preventDefault();
             send(input);
           }}
-          className="flex items-end gap-sm rounded-lg bg-surface-raised border border-outline-variant shadow-lg pl-md pr-sm py-sm focus-within:border-primary"
+          {...box.drop}
+          className="flex flex-wrap items-end gap-sm rounded-lg bg-surface-raised border border-outline-variant shadow-lg pl-md pr-sm py-sm focus-within:border-primary"
         >
+          <BroPictureTray box={box} />
           <textarea
             ref={inputRef}
             value={input}
             rows={1}
+            onPaste={box.onPaste}
             onChange={(e) => setInput(e.target.value)}
             onKeyDown={(e) => {
+              if (!busy && isTalkKey(e, !input && !box.pictures.length)) {
+                e.preventDefault();
+                return talk();
+              }
               if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
                 e.preventDefault();
                 send(input);
               }
             }}
-            placeholder={busy ? "Bro is answering…" : hasSent ? "Reply to Bro…" : "Ask Bro anything about your studies…"}
+            placeholder={busy ? "Bro is answering…" : hasSent ? "Reply to Bro…" : keyboard ? "Ask Bro, or press Space to talk" : "Ask Bro, or tap to talk"}
             aria-label="Message Bro"
-            className="flex-1 resize-none bg-transparent outline-none text-body-lg text-on-surface placeholder:text-on-surface-variant py-xs"
+            className="flex-1 min-w-0 resize-none bg-transparent outline-none text-body-lg text-on-surface placeholder:text-on-surface-variant py-xs"
           />
+          <BroPictureButton box={box} size={20} />
+          {!busy && !input.trim() && !box.pictures.length && <TalkButton onClick={talk} size={20} />}
           {busy ? (
             <button
               type="button"
@@ -160,7 +191,7 @@ export function BroChatPage({ memory }: { memory: BroMemoryItem[] }) {
           ) : (
             <button
               type="submit"
-              disabled={!input.trim() || isBroMessageTooLong(input)}
+              disabled={(!input.trim() && !box.pictures.length) || box.busy || isBroMessageTooLong(input)}
               aria-label="Send"
               className="rounded-[50%] bg-primary text-on-primary p-sm disabled:opacity-40 cursor-pointer disabled:cursor-default"
             >
@@ -169,8 +200,21 @@ export function BroChatPage({ memory }: { memory: BroMemoryItem[] }) {
           )}
         </form>
         <BroLengthWarning text={input} className="mt-xs px-xs" />
+        {notice && (
+          <p role="status" className="text-label-md text-on-surface mt-xs px-xs">
+            {notice}
+          </p>
+        )}
         <p className="text-label-sm text-on-surface-variant mt-xs px-xs">
-          Enter to send, Shift+Enter for a new line. Bro can be wrong: tap &ldquo;This is wrong&rdquo; under a reply to tell us.
+          {keyboard && (
+            <>
+              <button type="button" onClick={openShortcuts} className="hover:text-primary hover:underline underline-offset-2 cursor-pointer">
+                Press ? for shortcuts
+              </button>
+              .{" "}
+            </>
+          )}
+          Bro can be wrong: tap &ldquo;This is wrong&rdquo; under a reply to tell us.
           {remaining !== null && remaining <= 10 ? ` ${remaining} message${remaining === 1 ? "" : "s"} left today.` : ""}
         </p>
       </div>

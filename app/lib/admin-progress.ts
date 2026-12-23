@@ -64,7 +64,7 @@ export async function getProgressStats(range = 30): Promise<Result<{ sections: P
   }
 
   type Row = Record<string, string | null>;
-  const [users, days, attempts, reviews, bro, ff, ffGuests, dlGames, hub, pro, feedback, sets] = await Promise.all([
+  const [users, days, attempts, reviews, bro, ff, ffGuests, dlGames, hub, pro, feedback, sets, orals, photos, calls] = await Promise.all([
     rows<Row & { is_guest: boolean | null }>("users", "id, created_at, is_guest", "created_at"),
     rows<Row>("user_activity_days", "user_id, day", "day"),
     rows<Row>("attempts", "user_id, finished_at", "finished_at"),
@@ -77,6 +77,9 @@ export async function getProgressStats(range = 30): Promise<Result<{ sections: P
     rows<Row>("pro_signups", "user_id, created_at", "created_at"),
     rows<Row>("feedback", "user_id, created_at", "created_at"),
     rows<Row>("practice_sets", "owner_id, created_at", "created_at"),
+    rows<Row>("oral_sessions", "user_id, kind, started_at", "started_at"),
+    rows<Row>("photo_marks", "user_id, created_at", "created_at", (q) => q.eq("refunded", false)),
+    rows<Row>("bro_voice_calls", "user_id, started_at", "started_at"),
   ]);
 
   // Guests from before the window can still appear in activity; check them too.
@@ -152,6 +155,9 @@ export async function getProgressStats(range = 30): Promise<Result<{ sections: P
         m("sets", "Practice sets built", "sets", "/admin/practice", countBy(sets, "created_at", "owner_id"), ["practice_sets"]),
         m("finished", "Practice sets finished", "sets", "/admin/practice", countBy(attempts, "finished_at", "user_id"), ["attempts"]),
         m("reviews", "Coursework reviews", "reviews", "/admin/reviews", countBy(reviews, "finished_at", "user_id"), ["review_drafts"]),
+        m("orals", "Mock orals, warm-ups included", "orals", "/admin/orals", countBy(orals, "started_at", "user_id"), ["oral_sessions"]),
+        m("photos", "Sets marked from photos", "sets", "/admin/orals", countBy(photos, "created_at", "user_id"), ["photo_marks"]),
+        m("voice", "Students talking to Bro out loud", "students", "/admin/orals", sizes(peopleBy(calls, "started_at", "user_id")), ["bro_voice_calls"]),
         m("bro", "Students talking to Bro", "students", "/admin/bro", sizes(peopleBy(bro, "created_at", "user_id")), ["bro_messages"]),
         m("hub", "Students using the Hub", "students", "/admin/hub", sizes(peopleBy(hub, "created_at", "owner_id")), ["hub_items"]),
       ],
@@ -212,13 +218,14 @@ export async function getProgressStats(range = 30): Promise<Result<{ sections: P
     },
     {
       key: "practice",
-      title: "Practice and reviews",
-      description: "Practice sets built and finished, and coursework reviews done, each day.",
+      title: "Practice, reviews and orals",
+      description: "Practice sets built and finished, coursework reviews done and mock orals sat, each day.",
       href: "/admin/practice",
       series: [
         line("sets", "Sets built", perDay(sets, "created_at", "owner_id")),
         line("finished", "Sets finished", perDay(attempts, "finished_at", "user_id")),
         line("reviews", "Reviews", perDay(reviews, "finished_at", "user_id")),
+        line("orals", "Mock orals", perDay(orals, "started_at", "user_id")),
       ],
     },
     {

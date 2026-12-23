@@ -1,6 +1,7 @@
 // app/actions.ts
 "use server";
 
+import { removeUserFiles } from "@/app/lib/user-files";
 import { createClient } from "../lib/supabase/server";
 import { createAdminClient } from "../lib/supabase/admin";
 import { redirect } from "next/navigation";
@@ -250,6 +251,7 @@ export async function deleteAccount(): Promise<ActionResult<null> | void> {
   const admin = createAdminClient();
   const { error } = await admin.auth.admin.deleteUser(user.id);
   if (error) return { success: false, error: error.message };
+  await removeUserFiles(user.id);
 
   await supabase.auth.signOut();
   redirect("/");

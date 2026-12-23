@@ -5,6 +5,8 @@ import { getAllSubjects, getUserSubjects } from "@/lib/data";
 import { getReviewAccess } from "@/lib/data/supabase/reviews";
 import { allSubjects } from "@/lib/catalog";
 import { IA_SUBJECTS } from "@/lib/review/labels";
+import "@/components/design/desk.css";
+import { pageTitle } from "@/components/design/kit";
 import { NewProjectForm } from "@/components/review/NewProjectForm";
 import { ChangeSubjects } from "@/components/practice/overview/ChangeSubjects";
 
@@ -22,10 +24,10 @@ export default async function NewReviewProjectPage() {
     .sort((a, b) => Number(b.mine) - Number(a.mine) || a.name.localeCompare(b.name));
 
   return (
-    <div className="dh-page-bg bg-surface-container-low min-h-[calc(100vh-4rem)]">
+    <div className="paper-desk min-h-[calc(100vh-4rem)]">
     <div className="max-w-[720px] mx-auto px-md md:px-xl py-12 md:py-14 flex flex-col gap-lg">
       <header className="flex flex-col gap-sm">
-        <h1 className="font-semibold tracking-[-0.02em] text-headline-lg text-on-surface">New project</h1>
+        <h1 className={pageTitle}>New project</h1>
         <p className="text-body-md text-on-surface-variant">One project per piece of coursework. You&apos;ll upload drafts to it next.</p>
       </header>
       <NewProjectForm

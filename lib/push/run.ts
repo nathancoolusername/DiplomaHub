@@ -82,6 +82,10 @@ async function runNewsPushes(admin: ReturnType<typeof createAdminClient>, now: D
   for (const row of rows) {
     const a = live.find((x) => x.id === row.news_id);
     if (!a) continue;
+    if (a.notMyp) {
+      const { data: u } = await admin.from("users").select("ib_year").eq("id", row.user_id).maybeSingle();
+      if (u?.ib_year === "MYP") continue;
+    }
     const day = String(row.local_day).slice(0, 10);
     const { data: first } = await admin.from("push_news_sent").upsert({ user_id: row.user_id, news_id: a.id }, { onConflict: "user_id,news_id", ignoreDuplicates: true }).select("user_id");
     if (!first?.length) continue;

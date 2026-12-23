@@ -4,10 +4,12 @@ import type { Attempt, AttemptAnswer, AttemptResult, PracticeSet, Question } fro
 import { getSubject } from "@/lib/data";
 import { ResultsView } from "@/components/practice/results/ResultsView";
 import "@/components/design/desk.css";
+import { MarkingStep } from "@/components/practice/results/MarkingStep";
 import { SetPlayer } from "@/components/practice/player/SetPlayer";
 import { MarkPointList } from "@/components/practice/MarkPointList";
 import HomeLoading from "@/app/dashboard/loading";
 import HubLoading from "@/app/hub/loading";
+import { photoSample } from "./photo-sample";
 import Link from "next/link";
 import { CalendarDays, Dumbbell } from "lucide-react";
 import { SuggestionCard } from "@/components/shared/SuggestionCard";
@@ -139,13 +141,28 @@ function sampleResult(): AttemptResult {
   };
 }
 
-export default async function PracticePlayerDemo({ searchParams }: { searchParams: Promise<{ marks?: string; results?: string; home?: string; skeleton?: string }> }) {
+export default async function PracticePlayerDemo({ searchParams }: { searchParams: Promise<{ marks?: string; results?: string; home?: string; skeleton?: string; photo?: string }> }) {
   if (process.env.NODE_ENV === "production") notFound();
   const sp = await searchParams;
   if (sp.results) {
     return (
       <div className="dh-page-bg bg-surface-container-low">
         <ResultsView result={sampleResult()} isPro={false} points={42} />
+      </div>
+    );
+  }
+  if (sp.photo) {
+    // ?photo=1: marking from photos, with sample marks (?photo=part leaves two questions for the student, ?photo=free without Pro, ?photo=done the results).
+    const { result, marks } = photoSample();
+    if (sp.photo === "done")
+      return (
+        <div className="dh-page-bg bg-surface-container-low">
+          <ResultsView result={{ ...sampleResult(), items: result.items.map((it, i) => ({ ...it, answer: { ...it.answer, marksAwarded: [1, 5, 2][i], markedBy: "bro" } })), marksEarned: 8, marksPossible: 11 }} isPro points={42} photos={marks} />
+        </div>
+      );
+    return (
+      <div className="dh-page-bg bg-surface-container-low">
+        <MarkingStep result={result} isPro={sp.photo !== "free"} photos={{ allowance: { cap: 10, left: 9 }, marks: null }} photosUrl={`/api/dev/practice/photos?as=${sp.photo}`} />
       </div>
     );
   }

@@ -4,6 +4,8 @@ import { AskBroButton } from "@/components/shared/bro/AskBroButton";
 import { useEffect, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import type { AttemptAnswer, AttemptResult } from "@/lib/data/types";
+import type { PhotoAllowance } from "@/lib/data/supabase/photo-marks";
+import { withPhotoTicks, leftToCheck, type PhotoMarks } from "@/lib/practice/photo-marks";
 import { essayMarks, tickedMarks } from "@/lib/practice/marking";
 import { confirmMarksAction, saveAnswerAction } from "@/app/practice/actions";
 import { MathMarkdown } from "@/components/shared/MathMarkdown";
@@ -11,6 +13,8 @@ import { QuestionFigures } from "@/components/shared/QuestionFigures";
 import { MarkPointList } from "../MarkPointList";
 import { partHeading } from "../player/question-format";
 import { EssayMarking } from "./EssayMarking";
+import { BroComment } from "./BroComment";
+import { PhotoMarking } from "./PhotoMarking";
 import { McqReview } from "./McqReview";
 import { Spinner } from "@/components/spinner";
 import { pageTitle } from "@/components/design/kit";
@@ -19,7 +23,7 @@ import { pageTitle } from "@/components/design/kit";
  * After finishing: every written answer that wasn't marked during the set
  * (all of them in timed mode) gets marked here, against the markscheme.
  */
-export function MarkingStep({ result, isPro = false }: { result: AttemptResult; isPro?: boolean }) {
+export function MarkingStep({ result, isPro = false, photos = null, photosUrl }: { result: AttemptResult; isPro?: boolean; /** Marking from photos; null: not switched on. */ photos?: { allowance: PhotoAllowance; marks: PhotoMarks | null } | null; /** Dev pages only. */ photosUrl?: string }) {
   const router = useRouter();
   const toMark = result.items.filter((i) => i.answer.marksAwarded === null);
   const [ticks, setTicks] = useState<Record<string, AttemptAnswer["tickedPoints"]>>(() =>
@@ -28,6 +32,15 @@ export function MarkingStep({ result, isPro = false }: { result: AttemptResult; 
   const [essays, setEssays] = useState<Record<string, AttemptAnswer["criterionMarks"]>>(() =>
     Object.fromEntries(toMark.filter((i) => i.question.type === "extended").map((i) => [i.question.id, i.answer.criterionMarks])),
   );
+  const [read, setRead] = useState<PhotoMarks | null>(photos?.marks ?? null);
+  const putIn = (got: PhotoMarks) => {
+    setRead((r) => (r ? { parts: { ...r.parts, ...got.parts }, essays: { ...r.essays, ...got.essays } } : got));
+    setTicks((t) => withPhotoTicks(t, got));
+    setEssays((e) => ({ ...e, ...Object.fromEntries(Object.entries(got.essays).map(([q, m]) => [q, { ...e[q], ...m }])) }));
+  };
+  // After photos, only what Bro couldn't read or find is left for them.
+  const left = read && leftToCheck(result.items, read);
+  const theirs = left ? toMark.filter((i) => [...left.unsure, ...left.missing].some((q) => q.item === i)) : toMark;
   const [saving, start] = useTransition();
   // Ticks save as you go (save_answer keeps them while the set is in marking),
   // so leaving half-way loses nothing: the set waits in "Pick up where you left off".
@@ -84,13 +97,26 @@ export function MarkingStep({ result, isPro = false }: { result: AttemptResult; 
     <div className="max-w-[900px] mx-auto px-md md:px-xl py-12 md:py-14 flex flex-col gap-lg pb-32">
       <header className="flex flex-col gap-xs">
         <p className="text-label-md text-on-surface-variant">{result.set.title}</p>
-        <h1 className={pageTitle}>Mark your answers</h1>
-        <p className="text-body-md text-on-surface-variant">
+        <h1 className={pageTitle}>{read ? "Nearly done" : "Mark your answers"}</h1>
+        {!read && <p className="text-body-md text-on-surface-variant">
           Tick each mark your working earns, and for essays pick the band and mark that fit best, like an examiner would.
           {mcqCount > 0 && ` ${plural(mcqCount, "multiple-choice question was", "multiple-choice questions were")} marked automatically.`}
           {selfMarked > 0 && ` You already marked ${plural(selfMarked, "question", "questions")} during the set.`}
-        </p>
+        </p>}
       </header>
+
+      {photos && toMark.length > 0 && (
+        <PhotoMarking
+          url={photosUrl ?? `/api/practice/${result.attempt.id}/photos`}
+          isPro={isPro}
+          allowance={photos.allowance}
+          found={left && toMark.length - left.unsure.length - left.missing.length}
+          unsure={left?.unsure.map((q) => q.n) ?? []}
+          missing={left?.missing.map((q) => q.n) ?? []}
+          onDone={() => router.refresh()}
+          onMarks={putIn}
+        />
+      )}
 
       {mcqs.length > 0 && (
         <section aria-labelledby="mcq-marked" className="rounded-lg bg-surface-container-lowest border border-outline-variant">
@@ -150,7 +176,7 @@ export function MarkingStep({ result, isPro = false }: { result: AttemptResult; 
         </section>
       )}
 
-      {toMark.map((item) => {
+      {theirs.map((item) => {
         const { question, answer, markscheme } = item;
         const n = result.items.findIndex((i) => i.question.id === question.id) + 1;
         return (
@@ -177,7 +203,7 @@ export function MarkingStep({ result, isPro = false }: { result: AttemptResult; 
                 </div>
                 <EssayMarking
                   criteria={markscheme.criteria}
-                  answer={answer}
+                  answer={read?.parts[question.id]?.whole && !answer.partAnswers.whole?.trim() ? { ...answer, partAnswers: { ...answer.partAnswers, whole: read.parts[question.id].whole.work } } : answer}
                   chosen={essays[question.id] ?? {}}
                   feedbackPoints={markscheme.feedbackPoints}
                   planMd={markscheme.workedSolutionMd}
@@ -186,10 +212,14 @@ export function MarkingStep({ result, isPro = false }: { result: AttemptResult; 
                     setEssays((e) => ({ ...e, [question.id]: { ...e[question.id], [criterion]: mark } }));
                   }}
                 />
+                <BroComment part={read?.parts[question.id]?.whole} />
               </>
-            ) : question.parts.map((part) => {
+            ) : question.parts
+              // Bro marked this question except what it couldn't read: only that is left.
+              .filter((part) => !left?.unsure.some((q) => q.item === item) || read?.parts[question.id][part.label]?.check)
+              .map((part) => {
               const ms = markscheme.parts.find((p) => p.label === part.label);
-              const written = answer.partAnswers[part.label]?.trim();
+              const written = answer.partAnswers[part.label]?.trim() || read?.parts[question.id]?.[part.label]?.work;
               return (
                 <div key={part.label} className="flex flex-col gap-sm border-t border-outline-variant pt-md">
                   <div className="flex items-start gap-md text-body-md text-on-surface">
@@ -210,6 +240,7 @@ export function MarkingStep({ result, isPro = false }: { result: AttemptResult; 
                   {ms && (
                     <MarkPointList part={ms} ticked={ticks[question.id]?.[part.label] ?? []} onToggle={(i) => toggle(question.id, part.label, i)} />
                   )}
+                  <BroComment part={read?.parts[question.id]?.[part.label]} />
                 </div>
               );
             })}
@@ -221,7 +252,7 @@ export function MarkingStep({ result, isPro = false }: { result: AttemptResult; 
         <div className="max-w-[900px] mx-auto px-md h-18 flex items-center justify-between gap-md">
           <span className="flex flex-col">
             <span className="text-body-md text-on-surface tabular-nums">
-              To mark: <span className="font-semibold">{running} / {possible}</span>
+              {read ? "So far" : "To mark"}: <span className="font-semibold">{running} / {possible}</span>
             </span>
             <span className="text-label-sm text-on-surface-variant" aria-live="polite">
               {autosave === "saving" ? "Saving…" : autosave === "saved" ? "Ticks saved. You can finish later from Practice." : "Ticks save as you go."}
@@ -239,7 +270,7 @@ export function MarkingStep({ result, isPro = false }: { result: AttemptResult; 
             className="inline-flex items-center justify-center gap-xs rounded-lg bg-primary text-on-primary px-lg py-sm text-label-md font-semibold hover:bg-primary/90 disabled:opacity-60 cursor-pointer"
           >
             {saving && <Spinner size={14} />}
-                {saving ? "Saving…" : "Confirm marks"}
+                {saving ? "Saving…" : read ? "See my results" : "Confirm marks"}
           </button>
         </div>
       </div>

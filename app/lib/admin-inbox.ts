@@ -67,7 +67,7 @@ export const getAdminInbox = cache(async function getAdminInbox(): Promise<Inbox
   const weekAgo = new Date(now - 7 * 24 * HOUR).toISOString();
   const today = utcToday();
 
-  const [pendingResources, pendingArticles, broFlags, deadline, ffDrafts, runway, failedReviews, stuckMarking, stuckReviews, feedback, ambMessages] = await Promise.all([
+  const [pendingResources, pendingArticles, broFlags, deadline, ffDrafts, runway, failedReviews, stuckMarking, stuckReviews, feedback, ambMessages, failedOrals, stuckOrals, stuckPhotos] = await Promise.all([
     count(admin.from("resources").select("id", { count: "exact", head: true }).eq("pending_review", true)),
     count(admin.from("articles").select("id", { count: "exact", head: true }).eq("pending_review", true)),
     count(admin.from("bro_flags").select("id", { count: "exact", head: true }).eq("status", "open")),
@@ -79,6 +79,9 @@ export const getAdminInbox = cache(async function getAdminInbox(): Promise<Inbox
     count(admin.from("review_drafts").select("id", { count: "exact", head: true }).eq("status", "marking").lt("claimed_at", hourAgo).gte("claimed_at", weekAgo)),
     count(admin.from("feedback").select("id", { count: "exact", head: true }).is("read_at", null)),
     countUnreadAmbassadorMessages().catch(() => 0),
+    count(admin.from("oral_sessions").select("id", { count: "exact", head: true }).eq("status", "failed").gte("started_at", weekAgo)),
+    count(admin.from("oral_sessions").select("id", { count: "exact", head: true }).eq("status", "marking").lt("marking_at", hourAgo).gte("marking_at", weekAgo)),
+    count(admin.from("photo_marks").select("id", { count: "exact", head: true }).is("usd", null).eq("refunded", false).lt("created_at", hourAgo).gte("created_at", weekAgo)),
   ]);
 
   const pending = pendingResources + pendingArticles;
@@ -100,6 +103,9 @@ export const getAdminInbox = cache(async function getAdminInbox(): Promise<Inbox
     { key: "stuck-marking", tab: "/admin/practice", href: "/admin/practice", count: stuckMarking, label: `practice ${stuckMarking === 1 ? "set" : "sets"} stuck marking`, hint: "Over an hour in marking, last 7 days", urgent: true },
     { key: "stuck-reviews", tab: "/admin/reviews", href: "/admin/reviews", count: stuckReviews, label: `coursework ${stuckReviews === 1 ? "review" : "reviews"} stuck`, hint: "Over an hour reviewing, last 7 days", urgent: true },
     { key: "failed-reviews", tab: "/admin/reviews", href: "/admin/reviews", count: failedReviews, label: `coursework ${failedReviews === 1 ? "review" : "reviews"} failed`, hint: "Last 7 days" },
+    { key: "stuck-orals", tab: "/admin/orals", href: "/admin/orals", count: stuckOrals, label: `mock ${stuckOrals === 1 ? "oral" : "orals"} stuck marking`, hint: "Over an hour, last 7 days. The student can ask again.", urgent: true },
+    { key: "failed-orals", tab: "/admin/orals", href: "/admin/orals", count: failedOrals, label: `mock ${failedOrals === 1 ? "oral" : "orals"} without feedback`, hint: "Marking failed, last 7 days. The student can ask again." },
+    { key: "stuck-photos", tab: "/admin/orals", href: "/admin/orals", count: stuckPhotos, label: `photo ${stuckPhotos === 1 ? "marking" : "markings"} never finished`, hint: "Last 7 days" },
     { key: "amb-messages", tab: "/admin/ambassadors", href: "/admin/ambassadors#messages", count: ambMessages, label: `unread ambassador ${ambMessages === 1 ? "message" : "messages"}`, hint: "Reply, or mark as read" },
     { key: "feedback", tab: "/admin/feedback", href: "/admin/feedback", count: feedback, label: `unread feedback ${feedback === 1 ? "message" : "messages"}`, hint: "Mark as read once you've seen it" },
   ];

@@ -4,12 +4,15 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { ArrowLeft, ArrowUp, Square, BookOpen, History, Maximize2, RotateCcw, X } from "lucide-react";
 import { BroAvatar } from "../BroAvatar";
-import { BRO_BUTTON_ICON_ID, useBroPlacement, type BroOpenRequest } from "./bro-visibility";
+import { BRO_BUTTON_ICON_ID, startVoice, useBroPlacement, type BroOpenRequest } from "./bro-visibility";
 import type { DiplomaBroState } from "./DiplomaBroIcon";
 import { BroChatList } from "./BroChatsMenu";
 import { FREE_BRO_TASTE } from "@/lib/plans";
 import { BroMessageList, BroStarters, QUESTION_STARTERS } from "./BroMessages";
 import { BroLengthWarning } from "./BroLengthWarning";
+import { BroPictureButton, BroPictureTray, useBroPictures } from "./BroPictures";
+import { isTalkKey, TalkButton, useHasKeyboard } from "./TalkButton";
+import { openShortcuts } from "../Shortcuts";
 import { isNewChatShortcut, useBroChat } from "./useBroChat";
 import { isBroMessageTooLong } from "@/lib/bro/limits";
 
@@ -26,13 +29,20 @@ const FLY_MS = 420;
 /** taste: a student without Pro asking about a practice question (no chats list, no memory, the question stays attached). */
 export function BroBar({ onClose, request = null, taste = false }: { onClose: () => void; request?: BroOpenRequest | null; taste?: boolean }) {
   const [input, setInput] = useState("");
+  const box = useBroPictures(!taste);
   // The question on screen ("Ask Bro" on one, or the player's current one), until the student removes it.
   const { question: pageQuestion } = useBroPlacement();
   const [detached, setDetached] = useState(false);
   const question = detached ? null : (request?.question ?? pageQuestion);
   // With a question on screen, Bro opens that practice set's own chat, not the latest general one.
-  const { messages, setMessages, loaded, phase, busy, remaining, submit, newChat, hasSent, conversationId, chats, openChat, deleteChat, stop, retry } =
+  const { messages, setMessages, loaded, phase, busy, remaining, submit, newChat, hasSent, conversationId, chats, openChat, deleteChat, stop, retry, handOver } =
     useBroChat(request, question?.attemptId || null, true);
+  // Talking out loud (Pro) hands the chat to the voice call (VoiceHost), which hands it back here.
+  const [notice, setNotice] = useState(request?.resume?.notice ?? "");
+  const keyboard = useHasKeyboard();
+  const talk = () => {
+    if (!taste && !busy) startVoice(handOver(), question, detached);
+  };
   const dialogRef = useRef<HTMLDivElement>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
@@ -42,7 +52,7 @@ export function BroBar({ onClose, request = null, taste = false }: { onClose: ()
   const [arrival, setAvatarState] = useState<DiplomaBroState>("answering");
   const avatarState: DiplomaBroState = phase === "thinking" ? "thinking" : phase === "answering" ? "answering" : arrival;
   // Normal size until the student sends something; "Talk to Bro" and prompt chips open big (there's already something to read).
-  const [big, setBig] = useState(() => !!(request?.context || request?.prompt));
+  const [big, setBig] = useState(() => !!(request?.context || request?.prompt || request?.resume));
   const expand = () => setBig(true);
   // The big view shows the chat, or the list of past chats.
   const [view, setView] = useState<"chat" | "chats">("chat");
@@ -144,11 +154,13 @@ export function BroBar({ onClose, request = null, taste = false }: { onClose: ()
   }, [busy]);
 
   const send = (text: string) => {
-    if (!text.trim() || busy || isBroMessageTooLong(text)) return;
+    if ((!text.trim() && !box.pictures.length) || box.busy || busy || isBroMessageTooLong(text)) return;
     expand();
     setView("chat");
     setInput("");
-    submit(text, question);
+    setNotice("");
+    submit(text, question, box.pictures);
+    box.clear();
   };
 
   const open = (id: string) => {
@@ -171,6 +183,7 @@ export function BroBar({ onClose, request = null, taste = false }: { onClose: ()
         e.preventDefault();
         send(input);
       }}
+      {...box.drop}
       className={`flex flex-wrap items-end gap-sm rounded-lg bg-surface-raised border border-outline-variant pl-[56px] pr-md py-sm ${big ? "" : "glass"}`}
     >
       {question && (
@@ -183,22 +196,30 @@ export function BroBar({ onClose, request = null, taste = false }: { onClose: ()
           )}
         </span>
       )}
+      <BroPictureTray box={box} />
       <textarea
         ref={inputRef}
         value={input}
         rows={1}
+        onPaste={box.onPaste}
         onChange={(e) => setInput(e.target.value)}
         // Enter sends; Shift+Enter starts a new line.
         onKeyDown={(e) => {
+          if (!taste && !busy && isTalkKey(e, !input && !box.pictures.length)) {
+            e.preventDefault();
+            return talk();
+          }
           if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
             e.preventDefault();
             send(input);
           }
         }}
-        placeholder={busy ? "Bro is answering…" : hasSent ? "Reply to Bro…" : taste ? "Ask Bro about this question…" : "Ask Bro anything about your studies…"}
+        placeholder={busy ? "Bro is answering…" : hasSent ? "Reply to Bro…" : taste ? "Ask Bro about this question…" : keyboard ? "Ask Bro, or press Space to talk" : "Ask Bro, or tap to talk"}
         aria-label="Message Bro"
         className="flex-1 resize-none bg-transparent outline-none text-body-md leading-6 text-on-surface placeholder:text-on-surface-variant py-sm"
       />
+      <BroPictureButton box={box} />
+      {!taste && !busy && !input.trim() && !box.pictures.length && <TalkButton onClick={talk} />}
       {busy ? (
         <button
           type="button"
@@ -212,7 +233,7 @@ export function BroBar({ onClose, request = null, taste = false }: { onClose: ()
       ) : (
         <button
           type="submit"
-          disabled={!input.trim() || isBroMessageTooLong(input)}
+          disabled={(!input.trim() && !box.pictures.length) || box.busy || isBroMessageTooLong(input)}
           aria-label="Send"
           className="rounded-[50%] bg-primary text-on-primary p-sm disabled:opacity-40 cursor-pointer disabled:cursor-default"
         >
@@ -220,6 +241,11 @@ export function BroBar({ onClose, request = null, taste = false }: { onClose: ()
         </button>
       )}
       <BroLengthWarning text={input} className="basis-full" />
+      {notice && (
+        <p role="status" className="basis-full text-label-md text-on-surface-variant pb-xs">
+          {notice}
+        </p>
+      )}
     </form>
   );
 
@@ -342,6 +368,15 @@ export function BroBar({ onClose, request = null, taste = false }: { onClose: ()
                 What Bro remembers
               </Link>{" "}
               · Esc to close
+              {keyboard && (
+                <>
+                  {" "}
+                  ·{" "}
+                  <button type="button" onClick={openShortcuts} className="hover:text-primary underline-offset-2 hover:underline cursor-pointer">
+                    Shortcuts
+                  </button>
+                </>
+              )}
               {remaining !== null && remaining <= 10 ? ` · ${remaining} message${remaining === 1 ? "" : "s"} left today` : ""}
             </p>
             )}

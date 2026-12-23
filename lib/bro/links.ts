@@ -1,3 +1,5 @@
+import { SITE } from "@/lib/site-guide";
+
 // Links Bro may put in a reply. Bro writes ordinary Markdown links to
 // DiplomaHub pages; the chat renders the ones that match a real page as
 // button chips, and anything else as plain text, so a reply can never
@@ -11,7 +13,7 @@ const SUBJECT_IDS = new Set([
   "business", "psychology", "philosophy", "ess", "sport_science", "theatre",
 ]);
 
-const FIXED = new Set(["/practice", "/practice/sets", "/hub", "/progress", "/bro", "/bro/memory", "/codes", "/leaderboard", "/forty-five", "/resources"]);
+const FIXED = new Set(SITE.map((p) => p.path));
 const UUID = "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}";
 
 /** The path to use when `href` is a real DiplomaHub page Bro may link to, otherwise null. */
@@ -29,6 +31,7 @@ export function broLink(href: string | undefined): string | null {
     FIXED.has(path) ||
     new RegExp(`^/practice/sets/${UUID}/(play|pdf|mark)$`).test(path) ||
     new RegExp(`^/practice/attempts/${UUID}$`).test(path) ||
+    new RegExp(`^/(oral|review|squads)/${UUID}$`).test(path) ||
     new RegExp(`^/resources/${UUID}$`).test(path) ||
     (() => {
       const m = /^\/practice\/([a-z_]+)(\/build\/(mcq_short|essay|mock))?$/.exec(path);

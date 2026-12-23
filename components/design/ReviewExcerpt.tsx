@@ -6,7 +6,7 @@ import { COMMENT_COUNT, CRITERIA, MAX, TOTAL } from "@/components/pro/sample-rev
 export function ReviewExcerpt() {
   return (
     <div className="relative w-full max-w-[28rem] mx-auto lg:mx-0 lg:ml-auto">
-      <span className={`${hand} absolute -top-lg right-md text-pen text-[2.6rem] leading-none rotate-[-6deg] z-10`} aria-hidden="true">
+      <span className={`${hand} absolute -top-lg right-md text-pen text-[2.6rem] leading-none rotate-[-6deg] z-10`} data-score aria-hidden="true">
         {TOTAL}/{MAX}
       </span>
       <Paper raised className="pr-lg py-lg flex flex-col gap-md" as="figure">

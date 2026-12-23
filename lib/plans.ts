@@ -28,6 +28,9 @@ export type FeaturePlan = {
   pro: Access;
 };
 
+/** Sets marked from photos a month (photoMarkCap below). */
+export const PRO_PHOTO_MARKS_PER_MONTH = 10;
+
 const unlimited: Access = { allowed: true, limit: null, period: null };
 const no: Access = { allowed: false };
 
@@ -42,7 +45,7 @@ export const FEATURES: Record<FeatureKey, FeaturePlan> = {
   short_answer_review: { label: "Answer checks", free: no, pro: { allowed: true, limit: 40, period: "month" } },
   // IA, EE and TOK reviews (/review): 6 a month in total, counted by dp_claim_review (migration 65).
   essay_review: { label: "Coursework reviews", free: no, pro: { allowed: true, limit: 6, period: "month" } },
-  photo_marking: { label: "Photo marking", free: no, pro: { allowed: true, limit: 10, period: "month" } },
+  photo_marking: { label: "Photo marking", free: no, pro: { allowed: true, limit: PRO_PHOTO_MARKS_PER_MONTH, period: "month" } },
   generate_more: { label: "Generate more", free: no, pro: { allowed: true, limit: 5, period: "month" } },
   scheduling: { label: "Scheduling", free: no, pro: unlimited },
   midnight_theme: { label: "Midnight theme", free: no, pro: unlimited },
@@ -67,7 +70,7 @@ const FREE_WHILE_COMING_SOON: FeatureKey[] = ["midnight_theme", "backgrounds"];
 
 /**
  * Capped features worth showing in the UsageBanner, in display order. Only
- * features that are built: photo_marking goes back in when it ships.
+ * features that are built: photo_marking shows its own count on the marking page.
  */
 export const BANNER_FEATURES: Record<"free" | "pro", FeatureKey[]> = {
   free: [],
@@ -92,6 +95,20 @@ export const DAILY_CAPS: Record<UsageMetric, { free: number | null; trial: numbe
 };
 
 /**
+ * Bro messages a month (UTC), on top of the daily cap, for Pro and trials. A
+ * reply costs about $0.025, so 150 a day all month would cost far more than
+ * Pro does. The terms promise notice before a limit drops, so it starts later
+ * than it's announced.
+ */
+export const BRO_PER_MONTH = 300;
+/** Messages with pictures a day (up to 3 pictures each, about $0.01 a message on top). The free taste has none. */
+export const BRO_PICTURE_MESSAGES: Record<LimitTier, number | null> = { free: 0, trial: 5, pro: 15, unlimited: null };
+export const BRO_MONTHLY_FROM = "2027-01-01";
+export function broMonthlyCap(tier: LimitTier, now = new Date()): number | null {
+  return (tier === "pro" || tier === "trial") && now.toISOString() >= BRO_MONTHLY_FROM ? BRO_PER_MONTH : null;
+}
+
+/**
  * Which set of limits a student gets. A trial (plan 'trial': the card-saved
  * launch trial, Pro trial codes and the referral week) is Pro with harsher
  * caps. PLACEHOLDER NUMBERS, like the Pro ones.
@@ -107,6 +124,39 @@ export function limitTier(plan: { isPro: boolean; plan?: string | null }): Limit
 /** IA, EE and TOK reviews a month (UTC month), per tier. */
 export const PRO_REVIEWS_PER_MONTH = 6;
 export const REVIEW_CAPS: Record<Exclude<LimitTier, "unlimited">, number> = { free: 0, trial: 1, pro: PRO_REVIEWS_PER_MONTH };
+
+/**
+ * Mock orals (/oral). A full one is the whole 15 minutes with written feedback
+ * by criterion; a warm-up is 2 minutes plus 2 of questions, talked through but
+ * not marked. They cost about $0.41 and $0.16 (measured 2026-12-23). Per UTC month, except the free warm-up: one, ever.
+ */
+export const PRO_ORALS_PER_MONTH = 4;
+export const ORAL_CAPS: Record<Exclude<LimitTier, "unlimited">, { full: number; warmup: number }> = {
+  free: { full: 0, warmup: 1 },
+  trial: { full: 1, warmup: 1 },
+  pro: { full: PRO_ORALS_PER_MONTH, warmup: 4 },
+};
+export function oralCap(tier: LimitTier, kind: "full" | "warmup"): number | null {
+  return tier === "unlimited" ? null : ORAL_CAPS[tier][kind];
+}
+
+/** Times a day we read an oral text from photos or a PDF (about $0.02 each). */
+export const ORAL_READS_PER_DAY: Record<LimitTier, number> = { free: 8, trial: 15, pro: 25, unlimited: 100 };
+
+/**
+ * Photo marking: a set done on paper, marked from photos (up to 8 pages a go).
+ * Per UTC month.
+ */
+const PHOTO_MARK_CAPS: Record<LimitTier, number | null> = { free: 0, trial: 2, pro: PRO_PHOTO_MARKS_PER_MONTH, unlimited: null };
+export const photoMarkCap = (tier: LimitTier): number | null => PHOTO_MARK_CAPS[tier];
+
+/**
+ * Talking to Bro out loud, in minutes a month (UTC). About $0.05 a minute:
+ * hearing, thinking and speaking. Spoken turns don't count as messages.
+ */
+export const BRO_VOICE_MINUTES = 60;
+const VOICE_MINUTES: Record<LimitTier, number | null> = { free: 0, trial: 10, pro: BRO_VOICE_MINUTES, unlimited: null };
+export const voiceMinutes = (tier: LimitTier): number | null => VOICE_MINUTES[tier];
 
 /** The day's cap for this student. The admin's unlimited plan has none. */
 export function dailyCap(metric: UsageMetric, tier: LimitTier): number | null {

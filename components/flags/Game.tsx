@@ -559,7 +559,7 @@ export function Game({ board, userId, attempts = null }: { board: FlagBoard; use
             </div>
           )}
         </section>
-        <ProNudge spot="flags" title="Fast with flags. How fast are you with mark schemes?" body="Pro adds Bro on every page and your IA, EE and TOK marked against the criteria." />
+        <ProNudge spot="flags" title="Fast with flags. How fast are you with mark schemes?" body="Pro adds mock orals, your IA, EE and TOK marked against the criteria, and Bro on every page." />
         </>
       ) : (
         <div className="sticky top-16 z-30 -mx-sm sm:mx-0 px-sm sm:px-md py-sm bg-surface/95 backdrop-blur border-b sm:border sm:rounded-lg border-outline-variant flex flex-col gap-xs">

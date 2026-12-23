@@ -1,6 +1,6 @@
 "use server";
 
-import { getCurrentUserId } from "@/app/lib/get-current-user";
+import { getCurrentUserId, getCurrentUserProfile } from "@/app/lib/get-current-user";
 import { getAppearancePreference, getDismissedHints, getProfileDefaults, getThemePreference, getViewer, setAppearancePreference, setExamSession, setThemePreference, type ThemePreference } from "@/lib/data";
 import { isAccent, isBackdrop, type Appearance } from "@/lib/appearance";
 import { PROFILE_NEWS_ID, pendingAnnouncement, profileAnnouncement, type Announcement } from "@/lib/announcements";
@@ -34,7 +34,7 @@ export async function getViewerPrefsAction(): Promise<ViewerPrefs> {
   // If the dismissed list can't be read, show neither rather than risk repeating them.
   const midnightTip = !!dismissed && !dismissed.includes("midnight") && access("midnight_theme", viewer.isPro).allowed && theme !== "midnight";
   const styleTip = !!dismissed && !dismissed.includes("style") && (appearance?.accent ?? "blue") === "blue";
-  let news = dismissed ? pendingAnnouncement(dismissed) : null;
+  let news = dismissed ? pendingAnnouncement(dismissed, (await getCurrentUserProfile().catch(() => null))?.ib_year === "MYP") : null;
   // First, once: the profile tip, for older accounts with no picture or still called by their email name.
   if (dismissed && !dismissed.includes(PROFILE_NEWS_ID)) {
     const defaults = await getProfileDefaults();

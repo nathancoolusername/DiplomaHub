@@ -4,10 +4,10 @@ import { revalidatePath } from "next/cache";
 import { createAdminClient } from "../supabase/admin";
 import { getCurrentUserId } from "../get-current-user";
 import { createClient } from "../supabase/server";
-import { addHubItems, createHubSetCode } from "@/lib/data";
-import { createHubSet, shareHubSet } from "./hub-sets";
-import { readCards, type HubCard, type HubCardItem, type HubChangesCard, type RedeemCard, type SettingsCard } from "@/lib/bro/cards";
-import { addExtraClass, getUserSubjects, redeemCode, removeExtraClass, setCoreSubjects, setExamSession, setProBadgeHidden, setSubjectLevel, setThemePreference } from "@/lib/data";
+import { createHubSetCode, redeemCode } from "@/lib/data";
+import { settleStored } from "@/lib/bro/settle";
+import { shareHubSet } from "./hub-sets";
+import { readCards, type BroCard, type HubCard, type HubCardItem, type HubChangesCard, type RedeemCard, type SettingsCard } from "@/lib/bro/cards";
 import { redeemedText } from "@/lib/bro/redeem";
 import type { ActionResult } from "../types";
 
@@ -16,34 +16,30 @@ import type { ActionResult } from "../types";
 // browser, then marks the card added so it can't be added twice.
 
 export async function addBroHubCard(messageId: number, index: number): Promise<ActionResult<HubCard>> {
+  return settle<HubCard>(messageId, index, "apply", "hub");
+}
+
+/** Takes the card's own changes and marks it (lib/bro/settle.ts). */
+async function settle<C extends BroCard>(messageId: number, index: number, what: "apply" | "cancel" | "undo", type?: C["type"]): Promise<ActionResult<C>> {
   const uid = await getCurrentUserId();
   if (!uid) return { success: false, error: "Sign in first." };
-  if (!Number.isSafeInteger(messageId) || !Number.isInteger(index) || index < 0 || index > 5) return { success: false, error: "Bad request." };
+  const r = await settleStored(uid, messageId, index, what).catch(() => null);
+  if (!r) return { success: false, error: "Something went wrong. Try again?" };
+  if (what !== "cancel") {
+    if (r.ok && r.card.type === "settings") revalidatePath("/", "layout");
+    else {
+      revalidatePath("/hub");
+      revalidatePath("/");
+    }
+  }
+  if (!r.ok) return { success: false, error: r.error };
+  if (type && r.card.type !== type) return { success: false, error: "That card is gone." };
+  return { success: true, data: r.card as BroCard as C };
+}
 
-  // RLS: only their own message comes back.
-  const { data: msg } = await (await createClient())
-    .from("bro_messages")
-    .select("id, attachments")
-    .eq("id", messageId)
-    .eq("user_id", uid)
-    .eq("role", "assistant")
-    .maybeSingle();
-  if (!msg) return { success: false, error: "That card is gone." };
-  const cards = readCards(msg.attachments);
-  const card = cards[index];
-  if (!card || card.type !== "hub") return { success: false, error: "That card is gone." };
-  if (card.status === "added") return { success: true, data: card };
-
-  const ids = await addHubItems(card.items);
-  // A named plan becomes a Hub set the student keeps (shown under Sets, shareable from there too).
-  const set = card.title && ids.length > 1 ? await createHubSet(card.title, ids, "bro") : null;
-  const added: HubCard = { ...card, status: "added", addedIds: ids, setId: set?.success ? set.data.id : null };
-  const next = cards.map((c, i) => (i === index ? added : c));
-  const { error } = await createAdminClient().from("bro_messages").update({ attachments: next }).eq("id", messageId).eq("user_id", uid);
-  if (error) return { success: false, error: "Added, but couldn't update the card." };
-  revalidatePath("/hub");
-  revalidatePath("/");
-  return { success: true, data: added };
+/** "Undo" on a change Bro made at once. */
+export async function undoBroCard(messageId: number, index: number): Promise<ActionResult<BroCard>> {
+  return settle<BroCard>(messageId, index, "undo");
 }
 
 /**
@@ -114,7 +110,7 @@ export async function editBroHubCard(messageId: number, index: number, items: Hu
   const cards = readCards(msg.attachments);
   const card = cards[index];
   if (!card || card.type !== "hub") return { success: false, error: "That card is gone." };
-  if (card.status === "added") return { success: false, error: "It's already in your Hub: edit it there." };
+  if (card.status !== "proposed") return { success: false, error: "It's already in your Hub: edit it there." };
 
   const subjects = new Map(card.items.filter((i) => i.subjectId).map((i) => [i.subjectId as string, i.subjectName]));
   const sets = new Map(card.items.filter((i) => i.practiceSetId).map((i) => [i.practiceSetId as string, i.practiceSetTitle ?? null]));
@@ -156,104 +152,12 @@ export async function editBroHubCard(messageId: number, index: number, items: Hu
  * student's own items and sets (RLS plus owner_id), then marks it applied.
  */
 export async function applyBroChangesCard(messageId: number, index: number): Promise<ActionResult<HubChangesCard>> {
-  return settleChangesCard(messageId, index, true);
+  return settle<HubChangesCard>(messageId, index, "apply", "hub_changes");
 }
 
 /** "Cancel" on a card of changes: nothing changes; the card says so. */
 export async function cancelBroChangesCard(messageId: number, index: number): Promise<ActionResult<HubChangesCard>> {
-  return settleChangesCard(messageId, index, false);
-}
-
-async function settleChangesCard(messageId: number, index: number, apply: boolean): Promise<ActionResult<HubChangesCard>> {
-  const uid = await getCurrentUserId();
-  if (!uid) return { success: false, error: "Sign in first." };
-  if (!Number.isSafeInteger(messageId) || !Number.isInteger(index) || index < 0 || index > 5) return { success: false, error: "Bad request." };
-  const supabase = await createClient();
-  const { data: msg } = await supabase
-    .from("bro_messages")
-    .select("id, attachments")
-    .eq("id", messageId)
-    .eq("user_id", uid)
-    .eq("role", "assistant")
-    .maybeSingle();
-  if (!msg) return { success: false, error: "That card is gone." };
-  const cards = readCards(msg.attachments);
-  const card = cards[index];
-  if (!card || card.type !== "hub_changes") return { success: false, error: "That card is gone." };
-  if (card.status !== "proposed") return { success: true, data: card };
-
-  if (apply) {
-    const failed: string[] = [];
-    for (const it of card.items) {
-      if (it.action === "delete") {
-        const { error } = await supabase.from("hub_items").delete().eq("id", it.id).eq("owner_id", uid);
-        if (error) failed.push(it.before.title);
-      } else if (it.after) {
-        const a = it.after;
-        const b = it.before;
-        // Checklist: keep ticks on stages that stay.
-        let stages: { label: string; done: boolean }[] | undefined;
-        if (a.stages && JSON.stringify(a.stages) !== JSON.stringify(b.stages ?? [])) {
-          const { data: cur } = await supabase.from("hub_items").select("stages").eq("id", it.id).eq("owner_id", uid).maybeSingle();
-          const was = new Map(((cur?.stages as { label: string; done: boolean }[] | null) ?? []).map((st) => [st.label, st.done]));
-          stages = a.stages.map((label) => ({ label, done: was.get(label) ?? false }));
-        }
-        const { data, error } = await supabase
-          .from("hub_items")
-          .update({
-            title: a.title,
-            ...(a.kind ? { kind: a.kind, type: a.kind === "study" ? "study_block" : "task" } : {}),
-            start_at: a.start,
-            end_at: a.end,
-            all_day: a.allDay,
-            ...(a.done !== undefined && a.done !== b.done ? { status: a.done ? "done" : "todo" } : {}),
-            ...(a.timer !== undefined && a.timer !== b.timer ? { has_timer: a.timer } : {}),
-            ...(a.notes !== undefined && a.notes !== b.notes ? { notes: a.notes ?? "" } : {}),
-            ...(a.subjectId !== undefined && a.subjectId !== b.subjectId ? { subject_id: a.subjectId } : {}),
-            ...(stages ? { stages } : {}),
-            import_batch_id: null,
-          })
-          .eq("id", it.id)
-          .eq("owner_id", uid)
-          .select("id");
-        if (error || !data?.length) failed.push(it.before.title);
-      }
-    }
-    for (const st of card.sets) {
-      if (st.action === "create" && st.itemIds?.length) {
-        const r = await createHubSet(st.name, st.itemIds, "bro");
-        if (!r.success) failed.push(st.name);
-      } else if ((st.action === "add_items" || st.action === "remove_items") && st.itemIds?.length) {
-        const q = supabase
-          .from("hub_items")
-          .update({ hub_set_id: st.action === "add_items" ? st.id : null })
-          .eq("owner_id", uid)
-          .in("id", st.itemIds);
-        const { error } = st.action === "remove_items" ? await q.eq("hub_set_id", st.id) : await q;
-        if (error) failed.push(st.name);
-      } else if (st.action === "rename" && st.newName) {
-        const { error } = await supabase.from("hub_sets").update({ name: st.newName, updated_at: new Date().toISOString() }).eq("id", st.id).eq("owner_id", uid);
-        if (error) failed.push(st.name);
-      } else if (st.action === "delete") {
-        if (st.deleteItems) {
-          const { error } = await supabase.from("hub_items").delete().eq("hub_set_id", st.id).eq("owner_id", uid);
-          if (error) { failed.push(st.name); continue; }
-        }
-        const { error } = await supabase.from("hub_sets").delete().eq("id", st.id).eq("owner_id", uid);
-        if (error) failed.push(st.name);
-      }
-    }
-    revalidatePath("/hub");
-    revalidatePath("/");
-    if (failed.length) {
-      return { success: false, error: `Couldn't change ${failed.slice(0, 3).join(", ")}${failed.length > 3 ? "…" : ""}. The rest is done; check your Hub.` };
-    }
-  }
-  const settled: HubChangesCard = { ...card, status: apply ? "applied" : "cancelled" };
-  const next = cards.map((c, i) => (i === index ? settled : c));
-  const { error } = await createAdminClient().from("bro_messages").update({ attachments: next }).eq("id", messageId).eq("user_id", uid);
-  if (error && !apply) return { success: false, error: "Couldn't save that. Try again?" };
-  return { success: true, data: settled };
+  return settle<HubChangesCard>(messageId, index, "cancel", "hub_changes");
 }
 
 /** The student's own card of changes Bro proposed (RLS + owner check). */
@@ -390,51 +294,5 @@ export async function redeemBroCodeCard(messageId: number, index: number, startO
  * the student's own account), then marks it applied. "Cancel" changes nothing.
  */
 export async function settleBroSettingsCard(messageId: number, index: number, apply: boolean): Promise<ActionResult<SettingsCard>> {
-  const uid = await getCurrentUserId();
-  if (!uid) return { success: false, error: "Sign in first." };
-  if (!Number.isSafeInteger(messageId) || !Number.isInteger(index) || index < 0 || index > 5) return { success: false, error: "Bad request." };
-  const { data: msg } = await (await createClient())
-    .from("bro_messages")
-    .select("id, attachments")
-    .eq("id", messageId)
-    .eq("user_id", uid)
-    .eq("role", "assistant")
-    .maybeSingle();
-  if (!msg) return { success: false, error: "That card is gone." };
-  const cards = readCards(msg.attachments);
-  const card = cards[index];
-  if (!card || card.type !== "settings") return { success: false, error: "That card is gone." };
-  if (card.status !== "proposed") return { success: true, data: card };
-
-  if (apply) {
-    const failed: string[] = [];
-    for (const o of card.ops) {
-      try {
-        if (o.op === "theme") await setThemePreference(o.value);
-        else if (o.op === "exam_session") await setExamSession(o.id);
-        else if (o.op === "level") await setSubjectLevel(o.subjectId as never, o.level);
-        else if (o.op === "add_class") await addExtraClass({ subjectId: o.subjectId as never, level: o.level });
-        else if (o.op === "remove_class") await removeExtraClass(o.subjectId as never);
-        else if (o.op === "pro_badge") await setProBadgeHidden(o.hidden);
-        else if (o.op === "swap_core") {
-          const core = (await getUserSubjects()).filter((u) => u.isCore);
-          if (!core.some((u) => u.subject.id === o.from)) throw new Error("gone");
-          await setCoreSubjects(
-            core.map((u) =>
-              u.subject.id === o.from
-                ? { subjectId: o.to as never, level: o.level }
-                : { subjectId: u.subject.id, level: u.level, ...(u.subject.id.startsWith("custom:") ? { name: u.subject.name } : {}) },
-            ),
-          );
-        }
-      } catch {
-        failed.push(`${o.label} (${o.after})`);
-      }
-    }
-    revalidatePath("/", "layout");
-    if (failed.length) return { success: false, error: `Couldn't change ${failed.join(", ")}. Anything else on the card is done.` };
-  }
-  const settled: SettingsCard = { ...card, status: apply ? "applied" : "cancelled" };
-  await createAdminClient().from("bro_messages").update({ attachments: cards.map((c, i) => (i === index ? settled : c)) }).eq("id", messageId).eq("user_id", uid);
-  return { success: true, data: settled };
+  return settle<SettingsCard>(messageId, index, apply ? "apply" : "cancel", "settings");
 }

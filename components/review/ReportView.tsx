@@ -3,7 +3,7 @@
 import { proPlansHref } from "@/lib/ref";
 import { useEffect, useMemo, useState, useTransition } from "react";
 import Link from "next/link";
-import { CheckCircle2, Circle, ExternalLink, Info, MessageCircle, Printer, TrendingUp, X } from "lucide-react";
+import { ExternalLink, Info, MessageCircle, Printer, TrendingUp, X } from "lucide-react";
 import { draftFileUrlAction, setPrioritiesDoneAction } from "@/app/review/actions";
 import type { ReviewDraft } from "@/lib/data/supabase/reviews";
 import { levelLabel, reportTotal, type CommentKind, type Report } from "@/lib/review/report";
@@ -12,7 +12,8 @@ import { Segmented } from "@/components/shared/Segmented";
 import { AnnotatedDocument, type IndexedComment } from "./AnnotatedDocument";
 import { openBro } from "@/components/shared/bro/bro-visibility";
 import { Paper } from "@/components/design/Paper";
-import { hand, PenScore } from "@/components/home/marked/pen";
+import { BandLine } from "@/components/oral/Bands";
+import { hand, PenMark, PenScore } from "@/components/home/marked/pen";
 
 const fmt = (low: number, high: number) => (low === high ? `${low}` : `${low}–${high}`);
 
@@ -86,7 +87,7 @@ export function ReportView({
       <Comments draftId={draft.id} report={report} byId={byId} fileUrl={fileUrl} isPro={isPro} />
 
       <section aria-label="Criteria" className="grid gap-md md:grid-cols-2">
-        {report.criteria.map((c) => {
+        {report.criteria.map((c, i) => {
           const info = byId[c.id];
           if (!info) return null;
           return (
@@ -105,13 +106,21 @@ export function ReportView({
                 )}
               </div>
               {!c.not_assessed && (
-                <div className="h-1.5 rounded-full bg-surface-container overflow-hidden" aria-hidden="true">
-                  <div className="h-full bg-pen/70 rounded-full" style={{ width: `${(c.mark_high / info.max) * 100}%` }} />
-                </div>
+                <>
+                  {info.max <= 12 ? (
+                    <div style={{ maxWidth: `${(info.max + 1) * 2.75}rem` }}>
+                      <BandLine from={0} max={info.max} low={c.mark_low} high={c.mark_high} delay={i * 250} />
+                    </div>
+                  ) : (
+                    <div className="h-1.5 rounded-full bg-surface-container overflow-hidden" aria-hidden="true">
+                      <div className="h-full bg-pen/70 rounded-full" style={{ width: `${(c.mark_high / info.max) * 100}%` }} />
+                    </div>
+                  )}
+                </>
               )}
               <p className="text-label-sm text-on-surface-variant">{info.summary}</p>
               <p className="text-body-md text-on-surface">{c.why}</p>
-              {c.strengths.length > 0 && <List title="What works" items={c.strengths} />}
+              {c.strengths.length > 0 && <List title="What works" right items={c.strengths} />}
               {c.to_raise.length > 0 && <List title="To raise it" items={c.to_raise} />}
             </article>
           );
@@ -133,13 +142,19 @@ export function ReportView({
   );
 }
 
-function List({ title, items }: { title: string; items: string[] }) {
+/** The moderator's notes: ticks beside what works, arrows beside what would raise it. */
+function List({ title, items, right = false }: { title: string; items: string[]; right?: boolean }) {
   return (
     <div className="flex flex-col gap-0.5">
       <p className="text-label-md font-semibold text-on-surface">{title}</p>
-      <ul className="list-disc pl-lg text-body-md text-on-surface-variant flex flex-col gap-0.5">
+      <ul className="text-body-md text-on-surface-variant flex flex-col gap-1">
         {items.map((i) => (
-          <li key={i}>{i}</li>
+          <li key={i} className="flex gap-sm">
+            <span className={`${right ? "pt-1" : `${hand} text-pen text-[1.4rem] leading-[1.1]`} w-5 shrink-0`} aria-hidden="true">
+              {right ? <PenMark right size={18} /> : "→"}
+            </span>
+            <span>{i}</span>
+          </li>
         ))}
       </ul>
     </div>
@@ -159,7 +174,7 @@ function Priorities({ draft, report, byId }: { draft: ReviewDraft; report: Repor
   };
   return (
     <section className="rounded-xl bg-surface-container-lowest border border-outline-variant p-lg flex flex-col gap-sm">
-      <h2 className="font-semibold tracking-[-0.02em] text-headline-md text-on-surface">Your next three changes</h2>
+      <h2 className="font-semibold tracking-[-0.02em] text-headline-md text-on-surface">Your next {["", "change", "two changes", "three changes"][report.priorities.length] ?? "changes"}</h2>
       <p className="text-label-sm text-on-surface-variant">The changes most likely to gain marks. Tick them off as you go; your next draft&apos;s review checks them too.</p>
       <ol className="flex flex-col gap-sm">
         {report.priorities.map((p, i) => {
@@ -167,10 +182,12 @@ function Priorities({ draft, report, byId }: { draft: ReviewDraft; report: Repor
           return (
             <li key={i}>
               <button type="button" onClick={() => toggle(i)} aria-pressed={on} className="w-full text-left flex gap-sm rounded-xl p-sm hover:bg-surface-container-low">
-                {on ? <CheckCircle2 size={20} className="text-primary shrink-0" aria-hidden="true" /> : <Circle size={20} className="text-on-surface-variant shrink-0" aria-hidden="true" />}
+                <span className="relative w-8 h-8 shrink-0 rounded-lg border border-outline-variant flex items-center justify-center" aria-hidden="true">
+                  {on ? <PenMark right size={26} /> : <span className={`${hand} text-pen text-[1.5rem] leading-none`}>{i + 1}</span>}
+                </span>
                 <span className="flex flex-col gap-0.5">
                   <span className={`text-body-md font-semibold ${on ? "line-through text-on-surface-variant" : "text-on-surface"}`}>
-                    {i + 1}. {p.title}
+                    {p.title}
                     {byId[p.criterion_id] && <span className="font-normal text-label-sm text-on-surface-variant"> · {byId[p.criterion_id].name}</span>}
                   </span>
                   <span className="text-body-md text-on-surface-variant">{p.detail}</span>

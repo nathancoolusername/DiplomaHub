@@ -50,7 +50,7 @@ export function AskParentButton({
     const url = !choice ? payUrl : `${payUrl}?${new URLSearchParams({ plan: choice.plan, ...(choice.plan === "until_exams" ? { session: choice.sessionId } : {}) })}`;
     const what = myp
       ? "It's a study site for IB students: hints when I'm stuck (never answers), my weeks planned, and coursework feedback, with a Personal Project review coming."
-      : "It reviews my IA, EE and TOK drafts against the IB criteria.";
+      : "It reviews my IA, EE and TOK drafts against the IB criteria and gives me mock orals with feedback.";
     const text = `Hi! Could you pay for DiplomaPro for me? ${what} ${costLine(choice, price, endDate)} You can ${endDate ? "add a card" : "pay"} here, no account needed: ${url}`;
     if (typeof navigator.share === "function" && window.matchMedia("(pointer: coarse)").matches) {
       try {

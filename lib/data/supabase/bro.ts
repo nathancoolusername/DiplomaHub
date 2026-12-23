@@ -1,6 +1,7 @@
 import "server-only";
 
 import { createAdminClient } from "@/app/lib/supabase/admin";
+import type { PastMessage } from "@/lib/bro/past-chats";
 import { check, db, requireUserId } from "./client";
 
 // DiplomaBro chat history ─ bro_messages (migration 37), in chats
@@ -76,6 +77,19 @@ export async function getBroHistory(conversationId: string | null, limit = 40): 
   return { conversationId: id, messages: rows, total: count ?? rows.length };
 }
 
+/** Messages with pictures the student has sent Bro today (UTC). */
+export async function countPictureMessages(uid: string): Promise<number> {
+  const { count, error } = await createAdminClient()
+    .from("bro_messages")
+    .select("id", { count: "exact", head: true })
+    .eq("user_id", uid)
+    .eq("role", "user")
+    .gte("created_at", `${new Date().toISOString().slice(0, 10)}T00:00:00Z`)
+    .filter("attachments", "cs", JSON.stringify([{ type: "pictures" }]));
+  check(error);
+  return count ?? 0;
+}
+
 /**
  * The end of their most recent chat, if it was in the last few hours: a practice set gets a
  * chat of its own, so without this Bro forgets what it said a minute earlier in the chat
@@ -107,6 +121,33 @@ export async function getRecentBroTurns(excludeId: string | null, withinMs = 3 *
   const messages = ((rows ?? []) as BroMessage[]).reverse();
   if (!messages.length) return null;
   return { minutesAgo: Math.max(0, Math.round((Date.now() - Date.parse(conv.updated_at as string)) / 60_000)), messages };
+}
+
+/**
+ * The student's own earlier messages, newest first: with any of these words (searchWords: letters
+ * and digits only), between two instants, or all of one chat. Never the chat they're in (exceptId).
+ */
+export async function findPastBroMessages(by: { words?: string[]; chatId?: string; from?: string; to?: string; exceptId: string | null; limit: number }): Promise<PastMessage[]> {
+  const uid = await requireUserId();
+  let q = (await db())
+    .from("bro_messages")
+    .select("id, conversation_id, role, content, created_at, chat:bro_conversations!inner(title)")
+    .eq("user_id", uid);
+  if (by.words?.length) q = q.or(by.words.map((w) => `content.ilike.%${w}%`).join(","));
+  if (by.chatId) q = q.eq("conversation_id", by.chatId);
+  if (by.exceptId) q = q.neq("conversation_id", by.exceptId);
+  if (by.from) q = q.gte("created_at", by.from);
+  if (by.to) q = q.lte("created_at", by.to);
+  const { data, error } = await q.order("id", { ascending: false }).limit(by.limit);
+  check(error);
+  return (data ?? []).map((m) => ({
+    id: m.id as number,
+    chat: m.conversation_id as string,
+    title: (m.chat as unknown as { title: string }).title,
+    role: m.role as PastMessage["role"],
+    content: m.content as string,
+    at: m.created_at as string,
+  }));
 }
 
 /** "This is wrong": flags one of Bro's replies to the student (flag_bro_message, migration 38). */
@@ -163,6 +204,8 @@ export async function saveBroExchange(
   forAttempt?: { attemptId: string; setTitle: string },
   /** Cards on the reply (sets Bro built, Hub items it proposed). */
   attachments: unknown[] = [],
+  /** What the student sent with the message (only a note of it: lib/bro/pictures.ts). */
+  sent: unknown[] = [],
 ): Promise<{ conversationId: string; replyId: number }> {
   const admin = createAdminClient();
   let id = conversationId;
@@ -190,7 +233,7 @@ export async function saveBroExchange(
     .insert([
       // Every row lists every column: in a multi-row insert a missing key is sent as null, not the
       // column default, and attachments is not null (the bug that dropped every reply after migration 45).
-      { user_id: userId, conversation_id: id, role: "user", content: question, attachments: [] },
+      { user_id: userId, conversation_id: id, role: "user", content: question, attachments: sent },
       {
         user_id: userId,
         conversation_id: id,
