@@ -5,9 +5,9 @@ import { useTheme } from "next-themes";
 import { showChange } from "./card-effects";
 import Link from "next/link";
 import { ArrowRight, BookOpen, Settings2, CalendarCheck, CalendarClock, FolderPen, FolderPlus, Gift, X, CalendarDays, CalendarPlus, Check, Copy, FileDown, Link2, List, Pencil, Play, Share2, Timer, Trash2, Undo2 } from "lucide-react";
-import { addBroHubCard, applyBroChangesCard, cancelBroChangesCard, editBroHubCard, redeemBroCodeCard, settleBroSettingsCard, shareBroHubCard, undoBroCard } from "@/app/lib/actions/bro-cards";
+import { addBroHubCard, applyBroChangesCard, cancelBroChangesCard, editBroHubCard, redeemBroCodeCard, settleBroNotesCard, settleBroSettingsCard, shareBroHubCard, undoBroCard } from "@/app/lib/actions/bro-cards";
 import { codeLink, formatCode } from "@/lib/codes";
-import { canUndo, HUB_KIND_LABEL, type BroCard, type HubCard, type HubCardItem, type HubChangesCard, type HubItemSnapshot, type CodeCard, type RedeemCard, type SettingsCard, type ResourcesCard, type SetCard } from "@/lib/bro/cards";
+import { canUndo, HUB_KIND_LABEL, type BroCard, type HubCard, type HubCardItem, type HubChangesCard, type HubItemSnapshot, type CodeCard, type NotesCard, type RedeemCard, type SettingsCard, type ResourcesCard, type SetCard } from "@/lib/bro/cards";
 import { broLink } from "@/lib/bro/links";
 import { closeBro } from "./bro-visibility";
 import { announceHubItemsChanged } from "@/lib/hub-events";
@@ -31,6 +31,7 @@ function PlainCard({ card: c, ...rest }: CardProps<BroCard>) {
   if (c.type === "resources") return <ResourcesCardView card={c} />;
   if (c.type === "code") return <CodeCardView card={c} />;
   if (c.type === "settings") return <SettingsCardView card={c} {...rest} />;
+  if (c.type === "notes") return <NotesCardView card={c} {...rest} />;
   if (c.type === "redeem") return <RedeemCardView card={c} {...rest} />;
   if (c.type === "hub_changes") return <HubChangesCardView card={c} {...rest} />;
   return <HubCardView card={c} {...rest} />;
@@ -730,6 +731,63 @@ function SettingsCardView({ card: c, messageId, index, onChange, undo }: CardPro
           </span>
         )}
       </div>
+    </div>
+  );
+}
+
+/** Sticky notes Bro would take off the desk: Delete or Keep. */
+function NotesCardView({ card: c, messageId, index, onChange }: CardProps<NotesCard>) {
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const { setTheme } = useTheme();
+  const several = c.notes.length > 1;
+  const run = async (apply: boolean) => {
+    if (messageId === undefined || busy) return;
+    setBusy(true);
+    setError(null);
+    const res = await settleBroNotesCard(messageId, index, apply);
+    setBusy(false);
+    if (!res.success) return setError(res.error);
+    showChange(res.data, setTheme);
+    onChange(res.data);
+  };
+  return (
+    <div className={card}>
+      <p className="px-md pt-sm text-label-sm font-semibold text-primary">
+        {c.status === "applied" ? (several ? "Notes deleted" : "Note deleted") : c.status === "cancelled" ? "Kept" : several ? `Delete these ${c.notes.length} notes?` : "Delete this note?"}
+      </p>
+      <ul className="px-md py-xs flex flex-col">
+        {c.notes.map((n) => (
+          <li key={n.id} className={`py-xs text-body-md text-on-surface whitespace-pre-line break-words border-b border-outline-variant last:border-b-0 ${c.status === "applied" ? "line-through opacity-60" : ""}`}>
+            {n.body}
+          </li>
+        ))}
+      </ul>
+      {(c.status === "proposed" || error) && (
+        <div className="flex flex-wrap items-center gap-sm px-md py-sm border-t border-outline-variant bg-surface-container-low bro-card-foot">
+          <button
+            type="button"
+            onClick={() => void run(true)}
+            disabled={busy || messageId === undefined}
+            className="inline-flex items-center gap-xs rounded-full bg-primary text-on-primary px-md py-xs text-label-md font-semibold hover:bg-primary/90 disabled:opacity-60 cursor-pointer"
+          >
+            <Trash2 size={14} aria-hidden="true" /> {messageId === undefined ? "One sec…" : "Delete"}
+          </button>
+          <button
+            type="button"
+            onClick={() => void run(false)}
+            disabled={busy || messageId === undefined}
+            className="inline-flex items-center gap-xs rounded-full px-sm py-xs text-label-md font-semibold text-on-surface-variant hover:text-primary disabled:opacity-60 cursor-pointer"
+          >
+            Keep
+          </button>
+          {error && (
+            <span role="alert" className="basis-full text-label-sm text-error">
+              {error}
+            </span>
+          )}
+        </div>
+      )}
     </div>
   );
 }

@@ -21,7 +21,7 @@ import {
   runBuildSet,
   runRedoSet,
   runRenameSet,
-  runProposeSettings,
+  runDeleteNotes, runProposeSettings,
   runFindHubItems,
   runFindResources,
   runProposeHubChanges,
@@ -372,6 +372,13 @@ const TOOLS: Anthropic.Beta.BetaTool[] = [
     strict: true,
   },
   {
+    name: "delete_notes",
+    description:
+      "Take sticky notes off the student's desk (theirs or yours), by the [id]s in the student context, when they ask. It shows a card and waits for their OK, since a note can't be brought back. Put every note they mean in one call; if it's unclear which one, ask. To change a note, delete it and leave a new one.",
+    input_schema: { type: "object", properties: { ids: { type: "array", items: { type: "string" }, description: "The notes' ids" } }, required: ["ids"], additionalProperties: false },
+    strict: true,
+  },
+  {
     name: "forget",
     description: "Delete one remembered item by its id (shown as [id] in the memory list) when the student asks you to forget it or says it's no longer true.",
     input_schema: { type: "object", properties: { id: { type: "integer", description: "The item's id" } }, required: ["id"], additionalProperties: false },
@@ -442,6 +449,7 @@ const TOOL_STATUS: Record<string, string> = {
   propose_settings: "Checking your settings…",
   remember: "Noting that down…",
   leave_note: "Sticking a note on your desk…",
+  delete_notes: "Finding that note…",
   forget: "Forgetting that…",
 };
 
@@ -760,7 +768,7 @@ export async function POST(req: Request) {
           // Run the tools, side by side (the inputs are checked again here, whatever the model sent).
           // What they show (cards, notes) goes out in the order Bro called them.
           let cardSlots = 6 - cards.length;
-          const CARD_TOOLS = ["build_set", "redo_set", "propose_hub_items", "find_resources", "propose_hub_changes", "share_code", "redeem_code", "propose_settings"];
+          const CARD_TOOLS = ["build_set", "redo_set", "propose_hub_items", "find_resources", "propose_hub_changes", "share_code", "redeem_code", "propose_settings", "delete_notes"];
           const ran = await Promise.all(
             calls.map(async (call): Promise<{ result: Anthropic.Beta.BetaToolResultBlockParam; out: unknown[]; card?: BroCard }> => {
               const done = (content: string, ok: boolean, out: unknown[] = [], card?: BroCard) => ({
@@ -840,9 +848,11 @@ export async function POST(req: Request) {
                               ? await runRedeemCode(i)
                               : call.name === "propose_settings"
                                 ? await runProposeSettings(i)
+                                : call.name === "delete_notes"
+                                  ? await runDeleteNotes(i)
                                 : await runProposeHubItems(i, timeZone);
                 if (!r.ok) return done(`Not done: ${r.reason}`, false);
-                if (r.card.type !== "hub" && r.card.type !== "hub_changes" && r.card.type !== "settings") return done(r.note, true, [{ t: "card", card: r.card }], r.card);
+                if (r.card.type !== "hub" && r.card.type !== "hub_changes" && r.card.type !== "settings" && r.card.type !== "notes") return done(r.note, true, [{ t: "card", card: r.card }], r.card);
                 let card: BroCard = r.card;
                 let failed: string | undefined;
                 if (safeAtOnce(card)) {
@@ -851,14 +861,14 @@ export async function POST(req: Request) {
                   const turn = applying.then(() => applyCard(userId, change)).catch(() => ({ ok: false as const, error: "Something went wrong." }));
                   applying = turn;
                   const a = await turn;
-                  if (a.ok) card = { ...a.card, auto: true };
+                  if (a.ok) card = a.card.type === "notes" ? a.card : { ...a.card, auto: true };
                   else failed = a.error;
                 }
                 return done(changeNote(card, r.note, failed), !failed, [{ t: "card", card }], card);
               }
               if (call.name === "leave_note") {
                 const r = await addBroNote(userId, i.text, i.colour);
-                return r.ok ? done("Stuck on their desk (Home, Hub and Practice).", true, [{ t: "note", note: r.note }]) : done(`Not done: ${r.reason}`, false);
+                return r.ok ? done(`Stuck on their desk (Home, Hub and Practice), id ${r.note.id.slice(0, 8)}.`, true, [{ t: "note", note: r.note }]) : done(`Not done: ${r.reason}`, false);
               }
               if (call.name === "forget" && Number.isSafeInteger(i.id)) {
                 const gone = await forgetBroMemory(userId, i.id as number);

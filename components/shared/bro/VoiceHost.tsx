@@ -24,12 +24,16 @@ function VoiceCall({ call }: { call: BroVoiceCall }) {
   if (askedOn.asked !== asked) setAskedOn({ asked, pathname });
   const question = detached ? null : (onScreen ?? (askedOn.pathname === pathname ? asked : null));
 
-  // Hung up: once a reply still coming in is saved, the chat opens where they are.
-  const [ended, setEnded] = useState<string | null>(null);
-  const onClose = useCallback((why = "") => setEnded((e) => e ?? why), []);
-  const over = ended ?? (voiceStop ? "" : null);
+  // Hung up: once a reply still coming in is saved, the call just goes (it's in Past chats). The chat opens
+  // only if they asked to type (or pressed Ctrl/⌘ K), or there's a reason to read. /bro shows it on the page.
+  const [ended, setEnded] = useState<{ why: string; toChat: boolean } | null>(null);
+  const onClose = useCallback((why = "", type = false) => setEnded((e) => e ?? { why, toChat: type || !!why }), []);
+  const over = ended ?? (voiceStop ? { why: "", toChat: true } : null);
+  const onChatPage = /^\/bro$/.test(pathname);
   useEffect(() => {
-    if (over !== null && !chat.busy) openBro({ resume: chat.handOver(over) });
+    if (over === null || chat.busy) return;
+    if (over.toChat || onChatPage) openBro({ resume: chat.handOver(over.why) });
+    else endVoice();
   });
 
   // No Bro here (a timed set, a mock oral): the call ends too. /bro only hides the button.

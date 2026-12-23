@@ -5,7 +5,7 @@ import { buildSet, createRedoSet, getSet, getSetQuestions, getUserSubjects, rena
 import { allSubjects } from "@/lib/catalog";
 import { sessionIdFromLabel, sessionLabelFromId } from "@/lib/exam-sessions";
 import type { BuildSettings, SubjectId } from "@/lib/data/types";
-import type { SettingsCard, SettingsOp, CodeCard, HubCard, HubCardItem, HubChangesCard, HubItemSnapshot, RedeemCard, ResourcesCard, SetCard } from "./cards";
+import type { SettingsCard, SettingsOp, CodeCard, HubCard, HubCardItem, HubChangesCard, HubItemSnapshot, NotesCard, RedeemCard, ResourcesCard, SetCard } from "./cards";
 import { createHubSetCode, createShareCode, getExamSession, getExamSessions, getProStatus, getThemePreference, redeemCode } from "@/lib/data";
 import { toCatalogSubjectId, toHubSubjectId } from "@/lib/hub-subjects";
 import { REDEEM_MESSAGES } from "@/lib/codes";
@@ -730,4 +730,16 @@ export async function runProposeSettings(input: Record<string, unknown>): Promis
     card: { type: "settings", status: "proposed", ops },
     note: `${ops.some((o) => o.op === "swap_core" || o.op === "drop_core") ? " Their practice history in the old subject is kept." : ""}${ops.some((o) => o.op === "reminder" && o.on) ? " Reminders only arrive on devices where they've allowed them: if they haven't, open /reminders." : ""}`,
   };
+}
+
+/** delete_notes: the student's own sticky notes, by the start of their id. Nothing goes until they agree. */
+export async function runDeleteNotes(input: Record<string, unknown>): Promise<Result<NotesCard>> {
+  const refs = Array.isArray(input.ids) ? input.ids.filter((x): x is string => typeof x === "string" && /^[0-9a-f-]{8,36}$/i.test(x)).slice(0, 20) : [];
+  if (!refs.length) return { ok: false, reason: "Give the [id]s of the notes from the student context." };
+  const uid = await requireUserId();
+  const { data, error } = await (await db()).from("desk_notes").select("id, body").eq("user_id", uid);
+  if (error) return { ok: false, reason: "Couldn't read their notes." };
+  const notes = ((data ?? []) as { id: string; body: string }[]).filter((n) => refs.some((r) => n.id.startsWith(r.toLowerCase())));
+  if (!notes.length) return { ok: false, reason: "No note with that id: it may be gone already." };
+  return { ok: true, card: { type: "notes", status: "proposed", notes }, note: notes.length < refs.length ? "Some of those notes weren't there any more." : "" };
 }

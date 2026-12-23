@@ -3,7 +3,7 @@
 import { MicConsent } from "./MicConsent";
 import "./oral.css";
 import Link from "next/link";
-import { soundFor, stayAwake } from "./awake";
+import { soundFor, soundReady, stayAwake } from "./awake";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { DiplomaBroMark } from "@/components/shared/bro/DiplomaBroIcon";
 import { useBroOverride } from "@/components/shared/bro/bro-visibility";
@@ -18,7 +18,7 @@ import { MarkSheet } from "./MarkSheet";
 import { courseName } from "@/lib/oral/langs";
 import { sampleOf, voicesFor, type VoiceId } from "@/lib/oral/voices";
 import { inkLink, quiet, solid } from "./ui";
-import { liveEar, naturalVoice, type Ear, type Voice } from "./voice";
+import { liveEar, naturalVoice, openSound, type Ear, type Voice } from "./voice";
 
 
 /** The examiner's words from the server, handed over a sentence at a time so they can start talking early. */
@@ -127,7 +127,7 @@ export function OralRoom({ setup: given, kind = "full", oral, talkSeconds = oral
     setProblem("");
     // Made in the tap itself: browsers allow sound only after one.
     soundFor(type ? "typing" : "talking");
-    const ctx = new AudioContext();
+    const ctx = openSound();
     void ctx.resume();
     let base = "/api/dev/oral";
     if (oral) {
@@ -145,6 +145,7 @@ export function OralRoom({ setup: given, kind = "full", oral, talkSeconds = oral
     // The microphone question comes before the greeting, not over it.
     let hear: OralSession["hear"] = () => {};
     const ear = type ? null : await liveEar(ctx, base, terms(setup), setup.lang, { onWords: (t, f) => hear(t, f), onLost: () => setTyping(true) });
+    if (ear) await soundReady(ctx, performance.now());
     const save = async (w: OralWords) => {
       if (!oral) {
         setNoting(!!pretend?.notes && kind === "warmup");

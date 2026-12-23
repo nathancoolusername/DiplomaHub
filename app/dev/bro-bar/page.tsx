@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { BroBarDemo, BroVoiceDemo } from "./BroBarDemo";
+import { BroBarDemo, BroHostDemo, BroVoiceDemo } from "./BroBarDemo";
 
 export const metadata: Metadata = { title: "Bro bar (dev)", robots: { index: false } };
 
@@ -8,5 +8,6 @@ export const metadata: Metadata = { title: "Bro bar (dev)", robots: { index: fal
 export default async function BroBarDevPage({ searchParams }: { searchParams: Promise<{ voice?: string }> }) {
   if (process.env.NODE_ENV === "production") notFound();
   const { voice } = await searchParams;
+  if (voice === "host") return <BroHostDemo />;
   return voice ? <BroVoiceDemo kind={voice} /> : <BroBarDemo />;
 }

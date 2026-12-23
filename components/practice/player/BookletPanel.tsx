@@ -17,7 +17,7 @@ const Tex = memo(function Tex({ math, className = "" }: { math: string; classNam
 
 /**
  * The subject's formula booklet beside the question: a side panel on large
- * screens, a sheet above the bottom bar on smaller ones. Opens at the current
+ * screens, a solid sheet above the bottom bar on smaller ones. Opens at the current
  * question's topic; search looks through names and keywords. Booklets with a
  * reference viewer (Chemistry, Biology) show their tables, diagrams and the
  * periodic table as cards that open it full screen.
@@ -75,7 +75,7 @@ export function BookletPanel({
   return (
     <aside
       aria-label={booklet.title}
-      className="fixed inset-x-0 bottom-[72px] z-40 h-[60vh] rounded-t-2xl border-t lg:sticky lg:top-36 lg:bottom-auto lg:left-auto lg:right-auto lg:z-auto lg:h-[calc(100vh-13rem)] lg:w-[380px] xl:w-[520px] 2xl:w-[600px] lg:shrink-0 lg:self-start lg:rounded-lg lg:border bg-surface-container-lowest border-outline-variant lg:shadow-none flex flex-col"
+      className="booklet-sheet fixed inset-x-0 bottom-[72px] z-40 h-[45vh] rounded-t-2xl border-t lg:sticky lg:top-36 lg:bottom-auto lg:left-auto lg:right-auto lg:z-auto lg:h-[calc(100vh-13rem)] lg:w-[380px] xl:w-[520px] 2xl:w-[600px] lg:shrink-0 lg:self-start lg:rounded-lg lg:border bg-surface-container-lowest border-outline-variant lg:shadow-none flex flex-col"
     >
       <div className="p-md pb-sm flex flex-col gap-sm border-b border-outline-variant">
         <div className="flex items-center justify-between gap-sm">

@@ -3,9 +3,9 @@
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
 import { Mic, MicOff, SlidersHorizontal, X } from "lucide-react";
-import { soundFor, stayAwake } from "@/components/oral/awake";
+import { soundFor, soundReady, stayAwake } from "@/components/oral/awake";
 import { MicConsent } from "@/components/oral/MicConsent";
-import { liveEar, naturalVoice, type Ear, type Voice } from "@/components/oral/voice";
+import { liveEar, naturalVoice, openSound, type Ear, type Voice } from "@/components/oral/voice";
 import { hello } from "@/lib/bro/spoken";
 import { BroTalk, type TalkState } from "@/lib/bro/talk";
 import { isLang, LANG_IDS, LANGS } from "@/lib/oral/langs";
@@ -80,7 +80,7 @@ let opening: Promise<void> = Promise.resolve();
 const START: TalkState = { who: "thinking", caption: "", hearing: "", over: null };
 const never = () => () => {};
 
-export function BroVoice({ chat, question = null, onClose, open = openCall }: { chat: Chat; question?: BroQuestion | null; /** `why`: something the student should know, for the chat they come back to. */ onClose: (why?: string) => void; open?: typeof openCall }) {
+export function BroVoice({ chat, question = null, onClose, open = openCall }: { chat: Chat; question?: BroQuestion | null; /** `why`: something the student should know, for the chat that then opens. `type`: they want to type instead. */ onClose: (why?: string, type?: boolean) => void; open?: typeof openCall }) {
   const [call, setCall] = useState<Call | null>(null);
   const [asking, setAsking] = useState(false);
   const [lang, setLang] = useState<OralLang>(savedLang);
@@ -105,7 +105,7 @@ export function BroVoice({ chat, question = null, onClose, open = openCall }: { 
       const mine = ++turn.current;
       soundFor("talking");
       // Made close to the tap or key press: browsers allow sound only after one.
-      const ctx = new AudioContext();
+      const ctx = openSound();
       void ctx.resume();
       const giveUp = (why?: string) => {
         void ctx.close().catch(() => {});
@@ -124,10 +124,14 @@ export function BroVoice({ chat, question = null, onClose, open = openCall }: { 
       let found: (base: string | null) => void = () => {};
       const place = new Promise<string | null>((r) => (found = r));
       const talkRef: { current: BroTalk | null } = { current: null };
+      let micAt = 0;
       const listen = () =>
         liveEar(ctx, place, [], inLang, {
           onWords: (t, f) => talkRef.current?.hear(t, f),
           onLost: () => talkRef.current && now.current.onClose("The connection to your microphone dropped. Try again?"),
+        }).then((e) => {
+          micAt = performance.now();
+          return e;
         });
       const early = knowsMic() ? listen() : null;
       const got = await now.current.open(consent).finally(free);
@@ -157,11 +161,21 @@ export function BroVoice({ chat, question = null, onClose, open = openCall }: { 
         hangUp(got);
         return giveUp(ear ? undefined : "Bro can't reach your microphone. Allow it in your browser's settings for this site, then try again.");
       }
+      // Phones lose the first second of sound after the microphone opens, which was his whole hello.
+      const ready = soundReady(ctx, micAt);
+      let hushes = 0;
       const talk = new BroTalk(
         {
-          speak: voice.speak,
+          speak: async (text, onSound) => {
+            const before = hushes;
+            await ready;
+            if (before === hushes) await voice.speak(text, onSound);
+          },
           prepare: voice.prepare,
-          hush: voice.hush,
+          hush: () => {
+            hushes++;
+            voice.hush();
+          },
           now: () => performance.now(),
           hearsEndings: true,
           ask: (text, onSentence, onWork) => now.current.chat.say(text, onSentence, got.session, inLang, now.current.question, onWork),
@@ -276,7 +290,7 @@ export function BroVoice({ chat, question = null, onClose, open = openCall }: { 
         <MicConsent bro onAgree={() => {
             setAsking(false);
             void start(lang, true);
-          }} onType={() => onClose()} onBack={() => onClose()} />
+          }} onType={() => onClose("", true)} onBack={() => onClose()} />
       </div>,
       document.body,
     );

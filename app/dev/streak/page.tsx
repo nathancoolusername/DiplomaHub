@@ -1,6 +1,7 @@
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import { StreakCard } from "@/components/practice/StreakCard";
+import { RankCard } from "@/components/leaderboard/RankCard";
 import { GameStreakCard, GameStreakLinks, GameStreakStrip } from "@/components/games/GameStreak";
 import type { GameStreak } from "@/lib/games/streaks";
 import { StreakTag } from "@/components/shared/StreakTag";
@@ -31,6 +32,12 @@ export default function StreakDemoPage() {
       <StreakCard streak={{ current: 5, best: 9, today: true, week: [true, true, true, true, true, false, false], todayIndex: 4 }} />
       <p className="text-label-md text-on-surface-variant">Before migration 20270117120000 (last 7 days, current run only):</p>
       <StreakCard streak={{ current: 4, best: 9, today: false, week: null, todayIndex: null }} />
+
+      <h2 className="font-serif font-bold text-body-lg text-on-surface">With the rank beside it (Practice)</h2>
+      <div className="grid gap-md items-center lg:grid-cols-[minmax(0,1fr)_minmax(0,25rem)] lg:w-[72rem] lg:-ml-28">
+        <StreakCard streak={{ current: 2, best: 9, today: false, week: [true, false, true, true, false, false, false], todayIndex: 4, subject: "Physics" }} />
+        <RankCard standing={{ points: 42, rank: 7, total: 61, hidden: false } as Parameters<typeof RankCard>[0]["standing"]} />
+      </div>
 
       <h2 className="font-serif font-bold text-body-lg text-on-surface">Forty-Five and Flags</h2>
       <GameStreakCard game="flags" streak={g({ current: 6, best: 9, today: true, week: [true, true, true, true, false, false, false] })} />

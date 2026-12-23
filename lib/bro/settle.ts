@@ -6,24 +6,29 @@ import { createAdminClient } from "@/app/lib/supabase/admin";
 import { createClient } from "@/app/lib/supabase/server";
 import { addExtraClass, addHubItems, getExamSession, getThemePreference, getUserSubjects, removeExtraClass, setCoreSubjects, setExamSession, setProBadgeHidden, setSubjectLevel, setThemePreference } from "@/lib/data";
 import { getAppearancePreference, setAppearancePreference } from "@/lib/data/supabase/viewer";
-import { canUndo, cardLine, isWaiting, readCards, type BroCard, type HubCard, type HubChangesCard, type SettingsCard, type SettingsOp } from "./cards";
+import { canUndo, cardLine, isWaiting, readCards, type BroCard, type HubCard, type HubChangesCard, type NotesCard, type SettingsCard, type SettingsOp } from "./cards";
 
 // Carrying out, and undoing, what a Bro card says. Used by the chat route
 // (safe changes happen at once, and "yes, do it" counts as the tap) and by
 // the buttons (app/lib/actions/bro-cards.ts). Always the student's own
 // account: their session client, plus owner_id on every write.
 
-type ChangeCard = HubCard | HubChangesCard | SettingsCard;
+type ChangeCard = HubCard | HubChangesCard | SettingsCard | NotesCard;
 export type Settled<C = ChangeCard> = { ok: true; card: C } | { ok: false; error: string };
 
-const isChange = (c: BroCard | undefined): c is ChangeCard => c?.type === "hub" || c?.type === "hub_changes" || c?.type === "settings";
+const isChange = (c: BroCard | undefined): c is ChangeCard => c?.type === "hub" || c?.type === "hub_changes" || c?.type === "settings" || c?.type === "notes";
 
 /** What puts an item back exactly as it was. */
 const ROW = "id, title, kind, type, start_at, end_at, all_day, status, has_timer, notes, subject_id, stages, import_batch_id, hub_set_id";
 
 export async function applyCard<C extends ChangeCard>(uid: string, card: C): Promise<Settled<C>> {
-  const r: Settled = card.type === "hub" ? await addItems(card) : card.type === "hub_changes" ? await changeHub(uid, card) : await changeSettings(card);
+  const r: Settled = card.type === "hub" ? await addItems(card) : card.type === "hub_changes" ? await changeHub(uid, card) : card.type === "notes" ? await deleteNotes(uid, card) : await changeSettings(card);
   return r as Settled<C>;
+}
+
+async function deleteNotes(uid: string, card: NotesCard): Promise<Settled> {
+  const { error } = await (await createClient()).from("desk_notes").delete().eq("user_id", uid).in("id", card.notes.map((n) => n.id));
+  return error ? { ok: false, error: "Couldn't take that off your desk. Try again?" } : { ok: true, card: { ...card, status: "applied" } };
 }
 
 async function addItems(card: HubCard): Promise<Settled> {
@@ -197,7 +202,7 @@ async function runOps(ops: SettingsOp[]): Promise<string[]> {
 }
 
 async function undoCard(uid: string, card: ChangeCard): Promise<Settled> {
-  if (!canUndo(card)) return { ok: false, error: "That can't be undone here any more." };
+  if (!canUndo(card) || card.type === "notes") return { ok: false, error: "That can't be undone here any more." };
   const sb = await createClient();
   const oops = { ok: false as const, error: "Couldn't undo all of that. Check your Hub." };
   if (card.type === "settings") {

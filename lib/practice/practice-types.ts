@@ -1,4 +1,5 @@
-import type { PracticeType } from "@/lib/data/types";
+import type { PracticeType, Subject } from "@/lib/data/types";
+import { links } from "./links";
 
 export const PRACTICE_TYPES: Record<PracticeType, { title: string; description: string; pro: boolean }> = {
   mcq_short: {
@@ -17,11 +18,14 @@ export const PRACTICE_TYPES: Record<PracticeType, { title: string; description: 
     pro: false,
   },
   grade_own: {
-    title: "Grade your own work",
-    description: "Upload a photo of a paper you did, or write your own questions, and have Bro mark them.",
+    title: "On paper, marked by Bro",
+    description: "Answer a set by hand, take a photo of your pages, and Bro marks them and shows where the marks went.",
     pro: true,
   },
 };
 
 /** Display order of the practice boxes. */
 export const PRACTICE_TYPE_ORDER: PracticeType[] = ["mcq_short", "essay", "mock", "grade_own"];
+
+/** "On paper, marked by Bro" is an ordinary set answered by hand: the form opens with Paper chosen. */
+export const onPaper = (subject: Subject) => `${links.build(subject.id, subject.supportedTypes.includes("mcq_short") ? "mcq_short" : "essay")}?on=paper`;

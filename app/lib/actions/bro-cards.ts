@@ -7,7 +7,7 @@ import { createClient } from "../supabase/server";
 import { createHubSetCode, redeemCode } from "@/lib/data";
 import { settleStored } from "@/lib/bro/settle";
 import { shareHubSet } from "./hub-sets";
-import { readCards, type BroCard, type HubCard, type HubCardItem, type HubChangesCard, type RedeemCard, type SettingsCard } from "@/lib/bro/cards";
+import { readCards, type BroCard, type HubCard, type HubCardItem, type HubChangesCard, type NotesCard, type RedeemCard, type SettingsCard } from "@/lib/bro/cards";
 import { redeemedText } from "@/lib/bro/redeem";
 import type { ActionResult } from "../types";
 
@@ -295,4 +295,9 @@ export async function redeemBroCodeCard(messageId: number, index: number, startO
  */
 export async function settleBroSettingsCard(messageId: number, index: number, apply: boolean): Promise<ActionResult<SettingsCard>> {
   return settle<SettingsCard>(messageId, index, apply ? "apply" : "cancel", "settings");
+}
+
+/** "Delete" or "Keep" on sticky notes Bro would take off the desk. */
+export async function settleBroNotesCard(messageId: number, index: number, apply: boolean): Promise<ActionResult<NotesCard>> {
+  return settle<NotesCard>(messageId, index, apply ? "apply" : "cancel", "notes");
 }

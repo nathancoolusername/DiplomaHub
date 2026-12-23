@@ -3,11 +3,18 @@
 import { useState } from "react";
 import { BroBar } from "@/components/shared/bro/BroBar";
 import { BroVoice } from "@/components/shared/bro/BroVoice";
+import { startVoice, useBroPlacement } from "@/components/shared/bro/bro-visibility";
 import type { BroCard, HubItemSnapshot } from "@/lib/bro/cards";
 import type { BroChatMessage } from "@/components/shared/bro/useBroChat";
 
 export function BroBarDemo() {
-  return <BroBar onClose={() => {}} />;
+  const [on, setOn] = useState(true);
+  if (on) return <BroBar onClose={() => setOn(false)} />;
+  return (
+    <button type="button" className="m-xl rounded-full bg-primary text-on-primary px-lg py-sm font-semibold cursor-pointer" onClick={() => setOn(true)}>
+      Open Bro
+    </button>
+  );
 }
 
 const REPLIES = [
@@ -66,6 +73,19 @@ export function BroVoiceDemo({ kind }: { kind: string }) {
           }}
         />
       )}
+    </div>
+  );
+}
+
+/** ?voice=host: a call started the real way (VoiceHost), to see what's left on screen when it ends. */
+export function BroHostDemo() {
+  const { voice, open, request } = useBroPlacement();
+  return (
+    <div className="p-xl flex flex-col gap-md">
+      <button type="button" className="self-start rounded-full bg-primary text-on-primary px-lg py-sm font-semibold cursor-pointer" onClick={() => startVoice({ conversationId: null, messages: [], review: null, n: 0 }, null, false)}>
+        Talk to Bro
+      </button>
+      <p role="status">{voice ? "call" : "no call"} · {open ? `chat open: ${request?.resume?.notice || "no note"}` : "chat closed"}</p>
     </div>
   );
 }
