@@ -19,6 +19,7 @@ type Row = {
   difficulty: number;
   calculator: boolean;
   variant_group: string | null;
+  subtopic_codes: string[] | null;
   skills: string[] | null;
   stem_md: string | null;
   parts: unknown;
@@ -56,7 +57,7 @@ export async function buildFocusSet(opts: {
   const [lo, hi] = DIFFICULTY[s.difficulty];
   let q = admin
     .from("questions")
-    .select("id, type, marks, hl_only, difficulty, calculator, variant_group, skills, stem_md, parts")
+    .select("id, type, marks, hl_only, difficulty, calculator, variant_group, subtopic_codes, skills, stem_md, parts")
     .eq("subject_id", opts.subjectId)
     .eq("status", "verified")
     .is("owner_id", null)
@@ -69,7 +70,8 @@ export async function buildFocusSet(opts: {
   if (!opts.includeHl) q = q.eq("hl_only", false);
   const { data, error } = await q;
   if (error) throw new Error(error.message);
-  const rows = (data ?? []) as Row[];
+  // A mixed-topic question needs all its topics to be picked, like dp_candidates.
+  const rows = ((data ?? []) as Row[]).filter((r) => (r.subtopic_codes ?? []).every((c) => s.subtopicIds.includes(c)));
 
   const terms = opts.focus.map(norm).filter((t) => t.length > 1);
   const hits = terms.length ? rows.filter((r) => matches(r, terms)) : rows;
@@ -93,17 +95,29 @@ export async function buildFocusSet(opts: {
     best.set(h.question_id, Math.max(best.get(h.question_id) ?? 0, (h.marks_awarded ?? 0) / marks));
   }
   const grp = (r: Row) => (!best.has(r.id) ? 0 : (best.get(r.id) ?? 0) < 1 ? 1 : 2);
-  const shuffled = hits.map((r) => ({ r, g: grp(r), k: Math.random() })).sort((a, b) => a.g - b.g || a.k - b.k);
-  // One per variant family first, like dp_candidates.
-  const seen = new Set<string>();
-  const first = shuffled.filter(({ r }) => {
+  // Same order as dp_candidates: one of each kind they never had, then a new version of kinds they
+  // lost marks on, then of kinds they got right; exact questions return only when nothing unseen is left.
+  const famBest = new Map<string, number>();
+  for (const r of hits) {
+    const b = best.get(r.id);
     const fam = r.variant_group ?? r.id;
-    if (seen.has(fam)) return false;
-    seen.add(fam);
-    return true;
-  });
-  const rest = shuffled.filter((x) => !first.includes(x));
-  const picked = [...first, ...rest].slice(0, s.count).map(({ r }) => r);
+    if (b !== undefined) famBest.set(fam, Math.max(famBest.get(fam) ?? 0, b));
+  }
+  const rankInFam = new Map<string, number>();
+  const ordered = hits
+    .map((r) => ({ r, k: Math.random() }))
+    .sort((a, b) => a.k - b.k)
+    .map(({ r, k }) => {
+      const fam = r.variant_group ?? r.id;
+      const g = grp(r);
+      const rank = (rankInFam.get(`${g}:${fam}`) ?? 0) + 1;
+      rankInFam.set(`${g}:${fam}`, rank);
+      const fb = famBest.get(fam);
+      const order = g === 1 ? 6 : g === 2 ? 7 : rank > 2 ? 5 : rank === 2 ? 4 : fb === undefined ? 0 : fb < 1 ? 1 : 3;
+      return { r, order, rank, k };
+    })
+    .sort((a, b) => a.order - b.order || a.rank - b.rank || a.k - b.k);
+  const picked = ordered.slice(0, s.count).map(({ r }) => r);
 
   const { data: set, error: e2 } = await admin
     .from("practice_sets")

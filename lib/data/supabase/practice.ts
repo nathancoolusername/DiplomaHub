@@ -235,18 +235,16 @@ export async function getAttemptResult(attemptId: string): Promise<AttemptResult
 
   const items = (r.items ?? []).map((i: any) => {
     const question = toQuestion(i.question);
+    // Present only once the attempt is finished; before that the page redirects to the player.
+    const markscheme = i.markscheme ? toMarkscheme(i.markscheme) : (null as unknown as Markscheme);
+    const sub = (id: string) => findSubtopic(set.subjectId, id) ?? { id, code: id, name: id, shortName: id, hlOnly: false };
+    const mixed = (markscheme?.parts ?? []).filter((p) => p.subtopicId);
     return {
       question,
-      subtopic: findSubtopic(set.subjectId, question.subtopicId) ?? {
-        id: question.subtopicId,
-        code: question.subtopicId,
-        name: question.subtopicId,
-        shortName: question.subtopicId,
-        hlOnly: false,
-      },
+      subtopic: sub(question.subtopicId),
+      ...(mixed.length ? { partSubtopics: Object.fromEntries(mixed.map((p) => [p.label, sub(p.subtopicId!)])) } : {}),
       answer: toAnswer(i.answer),
-      // Present only once the attempt is finished; before that the page redirects to the player.
-      markscheme: i.markscheme ? toMarkscheme(i.markscheme) : (null as unknown as Markscheme),
+      markscheme,
     };
   });
 

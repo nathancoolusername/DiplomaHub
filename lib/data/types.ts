@@ -130,6 +130,8 @@ export type PartMarkscheme = {
   answerMd: string;
   markschemeMd: string;
   markPoints: MarkPoint[];
+  /** Mixed-topic questions only: the subtopic this part is about. */
+  subtopicId?: string;
 };
 
 /** One marking criterion for an essay (e.g. "Knowledge and understanding", 10 marks) and its markbands. */
@@ -250,6 +252,8 @@ export type AttemptResult = {
   items: {
     question: Question;
     subtopic: Subtopic;
+    /** Mixed-topic questions only: each part's own subtopic, by part label. */
+    partSubtopics?: Record<string, Subtopic>;
     answer: AttemptAnswer;
     markscheme: Markscheme;
   }[];

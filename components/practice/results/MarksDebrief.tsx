@@ -23,6 +23,17 @@ function missedKinds(item: Item, into: Record<string, number>) {
   }
 }
 
+/** Marks per subtopic: a mixed-topic question counts each part under its own topic. */
+function marksByTopic(item: Item): { subtopic: Item["subtopic"]; possible: number; got: number }[] {
+  const { question, answer, partSubtopics, subtopic } = item;
+  if (!partSubtopics) return [{ subtopic, possible: question.totalMarks, got: answer.marksAwarded ?? 0 }];
+  return question.parts.map((part) => {
+    const points = item.markscheme.parts.find((p) => p.label === part.label)?.markPoints ?? [];
+    const got = [...new Set(answer.tickedPoints[part.label] ?? [])].reduce((n, i) => n + (points[i]?.marks ?? 0), 0);
+    return { subtopic: partSubtopics[part.label] ?? subtopic, possible: part.marks, got: Math.min(got, part.marks) };
+  });
+}
+
 const KIND_LINE: Record<string, string> = {
   M: "Most of the lost marks were method marks (M), so the setup is where it goes wrong: get the first step right and the rest follows.",
   A: "Most of the lost marks were accuracy marks (A): the method was there, the final answers slipped. Check each line before moving on.",
@@ -39,10 +50,12 @@ export function MarksDebrief({ result, isPro }: { result: AttemptResult; isPro: 
   let mcq = 0;
   for (const item of items) {
     const earned = item.answer.marksAwarded ?? 0;
-    const s = bySubtopic.get(item.subtopic.code) ?? { code: item.subtopic.code, name: item.subtopic.shortName, lost: 0, possible: 0 };
-    s.lost += item.question.totalMarks - earned;
-    s.possible += item.question.totalMarks;
-    bySubtopic.set(item.subtopic.code, s);
+    for (const { subtopic, possible, got } of marksByTopic(item)) {
+      const s = bySubtopic.get(subtopic.code) ?? { code: subtopic.code, name: subtopic.shortName, lost: 0, possible: 0 };
+      s.lost += possible - got;
+      s.possible += possible;
+      bySubtopic.set(subtopic.code, s);
+    }
     if (item.markscheme.correctOption) {
       mcq++;
       if (earned < item.question.totalMarks) wrongMcq++;

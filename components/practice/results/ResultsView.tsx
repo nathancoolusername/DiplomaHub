@@ -161,7 +161,8 @@ export function ResultsView({
       <section className="rounded-xl bg-surface-container-lowest border border-outline-variant overflow-hidden">
         <h2 className="font-semibold tracking-[-0.02em] text-headline-md text-on-surface p-lg pb-sm">Questions</h2>
         <ol>
-          {items.map(({ question, subtopic, answer, markscheme }, i) => {
+          {items.map(({ question, subtopic, partSubtopics, answer, markscheme }, i) => {
+            const topics = [...new Map([subtopic, ...Object.values(partSubtopics ?? {})].map((s) => [s.code, s])).values()];
             const earned = answer.marksAwarded ?? 0;
             const full = earned >= question.totalMarks;
             const isOpen = open === question.id;
@@ -169,8 +170,8 @@ export function ResultsView({
               <li key={question.id} className="border-t border-outline-variant">
                 <div className="flex items-center gap-md px-lg py-sm">
                   <span className="w-7 text-label-md text-on-surface-variant tabular-nums">{i + 1}</span>
-                  <span className="flex-1 min-w-0 text-body-md text-on-surface truncate" title={subtopic.name}>
-                    <span className="font-semibold">{subtopic.code}</span> {subtopic.shortName}
+                  <span className="flex-1 min-w-0 text-body-md text-on-surface truncate" title={topics.map((s) => `${s.code} ${s.name}`).join(", ")}>
+                    <span className="font-semibold">{topics.map((s) => s.code).join(" + ")}</span> {topics.length > 1 ? "Mixed topics" : subtopic.shortName}
                   </span>
                   {/* The examiner's mark: a tick for full marks, a cross for none, and the score in red pen. */}
                   <span className="flex items-center gap-xs shrink-0">

@@ -27,6 +27,8 @@ export type ExportQuestion = {
   hl_only: boolean;
   topic: string;
   subtopic: string;
+  /** Mixed-topic questions: every subtopic they cover (the main one included); each part then has its own. */
+  subtopics?: string[];
   skills: string[];
   paper_type: PaperCode;
   calculator: boolean;
@@ -36,6 +38,8 @@ export type ExportQuestion = {
   parts: {
     label: string;
     marks: number;
+    /** Only in mixed-topic questions. */
+    subtopic?: string;
     text_md: string;
     answer: string;
     markscheme_md: string;
@@ -66,6 +70,8 @@ export type QuestionRow = {
   subject_id: SubjectId;
   topic_code: string;
   subtopic_code: string;
+  /** All the subtopics of a mixed-topic question; empty when there is only one. */
+  subtopic_codes?: string[];
   type: QuestionType;
   paper: PaperCode;
   calculator: boolean;
@@ -83,6 +89,8 @@ export type QuestionRow = {
   correct_option: string | null;
   markscheme: {
     label: string;
+    /** The part's own topic, in mixed-topic questions. */
+    subtopic?: string;
     answer_md: string;
     markscheme_md: string;
     mark_points: MarkPoint[];
@@ -124,11 +132,19 @@ const toPaperCode = (paper: string): PaperCode => {
 export function exportToRow(q: ExportQuestion): QuestionRow {
   const subjectId = SUBJECT_ID_BY_EXPORT_SLUG[q.subject];
   if (!subjectId) throw new Error(`Unknown export subject "${q.subject}"`);
+  const mixed = (q.subtopics?.length ?? 0) > 1 ? q.subtopics! : [];
+  if (mixed.length) {
+    // Marks are counted per part, so a missing or unlisted subtopic would credit the wrong topic.
+    const used = new Set(q.parts.map((p) => p.subtopic));
+    if (!mixed.includes(q.subtopic) || used.size !== mixed.length || !mixed.every((s) => used.has(s)))
+      throw new Error("mixed question: subtopics must match the parts' subtopics and include the main one");
+  }
   return {
     id: q.id,
     subject_id: subjectId,
     topic_code: q.topic,
     subtopic_code: q.subtopic,
+    subtopic_codes: mixed,
     type: q.type,
     paper: toPaperCode(q.paper_type),
     calculator: q.calculator,
@@ -144,6 +160,7 @@ export function exportToRow(q: ExportQuestion): QuestionRow {
     correct_option: q.correct_option ?? null,
     markscheme: q.parts.map((p) => ({
       label: p.label,
+      ...(mixed.length ? { subtopic: p.subtopic } : {}),
       answer_md: p.answer,
       markscheme_md: p.markscheme_md,
       mark_points: p.mark_points.map(({ code, marks, implied, text, note }) => ({
