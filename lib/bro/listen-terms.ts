@@ -4,7 +4,26 @@ import type { SubjectId } from "@/lib/data/types";
 // listener gets wrong, chosen for each subject: a long list of ordinary words
 // makes it hear them where they weren't said.
 
-const BASE = ["Bro", "DiplomaHub", "DiplomaPro", "IB", "TOK", "CAS", "IA", "EE", "HL", "SL", "markscheme", "mock oral", "Forty-Five", "Squad"];
+// Whole phrases for the letters: what still comes out wrong is put right by mendNames in spoken.ts.
+const BASE = ["Bro", "DiplomaHub", "DiplomaPro", "IB", "TOK essay", "CAS experiences", "extended essay", "my EE", "HL", "SL", "markscheme", "mock oral", "Forty-Five", "Squad"];
+
+/** How students name their subjects out loud: each gets its "… IA". */
+const SPOKEN: Partial<Record<SubjectId, string[]>> = {
+  math_aa: ["Math IA", "Maths IA", "Math AA"],
+  math_ai: ["Math IA", "Maths IA", "Math AI"],
+  physics: ["Physics IA"],
+  chemistry: ["Chemistry IA", "Chem IA"],
+  biology: ["Biology IA", "Bio IA"],
+  economics: ["Econ IA"],
+  history: ["History IA"],
+  geography: ["Geography IA"],
+  business: ["Business IA"],
+  psychology: ["Psychology IA"],
+  cs: ["Computer Science IA"],
+  ess: ["ESS IA"],
+  philosophy: ["Philosophy IA"],
+  sport_science: ["Sports Science IA"],
+};
 
 const MATHS = ["derivative", "integral", "logarithm", "binomial", "vectors", "asymptote", "sine", "cosine", "standard deviation", "normal distribution"];
 const WORDS: Partial<Record<SubjectId, string[]>> = {
@@ -29,7 +48,7 @@ const TEXTS = ["global issue", "Paper 1", "Paper 2", "imagery", "juxtaposition",
 /** Up to 45 (Deepgram's best range is 20 to 50), a few from each subject in turn. */
 export function listenTerms(subjects: string[]): string[] {
   const lists = subjects.map((id) => WORDS[id as SubjectId] ?? (/_a_lit|_a_langlit|_b$/.test(id) ? TEXTS : []));
-  const out = new Set(BASE);
+  const out = new Set([...BASE, ...subjects.flatMap((id) => SPOKEN[id as SubjectId] ?? [])]);
   for (let i = 0; i < 14; i++) for (const l of lists) if (l[i] && out.size < 45) out.add(l[i]);
   return [...out];
 }

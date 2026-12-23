@@ -75,6 +75,8 @@ type Line =
   | { t: "note"; note: DeskNote }
   | { t: "card"; card: BroCard }
   | { t: "status"; text: string }
+  /** On a call: that was the last word, before it's saved. */
+  | { t: "said" }
   | { t: "error"; message: string }
   | { t: "open"; href: string }
   | { t: "settled"; messageId: number; index: number; card: BroCard };
@@ -304,6 +306,7 @@ export function useBroChat(request: BroOpenRequest | null = null, attemptId: str
             flush();
             // A tool is about to run: say what's been written so far instead of going quiet.
             spoken?.onPause();
+            if (line.t === "said") continue;
             if (line.t !== "status" && line.t !== "done" && line.t !== "error") actedRef.current = true;
             if (line.t === "status") {
               setReply((r) => (r.role === "bro" ? { ...r, status: line.text } : r));

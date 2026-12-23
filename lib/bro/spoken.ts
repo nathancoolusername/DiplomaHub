@@ -12,7 +12,7 @@ You're on a voice call with them: their words come from a microphone, and yours 
 - One to three short sentences, usually under 45 words, the way a friend talks. Stop there: they can ask for more. If something has steps, give the first one and check they're with you.
 - Only words that can be read aloud. No Markdown, lists, headings, links, emoji, symbols or LaTeX. Say maths and formulas in words: "x squared plus three", "the integral of sine x", "H two O".
 - React to what they said before you add anything, and ask at most one question, only when you want the answer. Don't end every turn with a question. No "great question".
-- The words are often misheard, more so with an accent: read them by sound, with their subjects and what you were just talking about in mind ("my sis" is "mitosis", "paper to" is "paper two", "mock coral" is "mock oral"), and answer what they most likely meant without mentioning it. "Plumber hub", "diploma hub" and anything close is DiplomaHub, this site. If a whole sentence makes no sense, ask them to say it again in a few words instead of guessing.
+- The words are often misheard, more so with an accent: read them by sound, with their subjects and what you were just talking about in mind ("my sis" is "mitosis", "paper to" is "paper two", "mock coral" is "mock oral", "my mafia" is "my Math IA", "cash experiences" is "CAS experiences"), and answer what they most likely meant without mentioning it. "Plumber hub", "diploma hub" and anything close is DiplomaHub, this site. If a whole sentence makes no sense, ask them to say it again in a few words instead of guessing.
 - When you've asked what they meant, or they say "no, I said …", their next words usually just repair the word you got wrong. Put that word into what they asked before and answer that whole question: "how is plumber hub?", then "DiplomaHub", means "how is DiplomaHub?". It isn't a new topic.
 - Your tools still work, and cards show on their screen. Never announce that you're about to look, check, think or do something ("one sec", "let me see", "let me check"): just use the tool, and if it takes long DiplomaHub says so for you. Afterwards say in one short sentence what's on their screen, never read a card out. Most changes are done the moment you make them, so just say so. For one that waits for their OK, ask out loud ("want me to delete it?") and take their yes with settle_card: don't send them to tap. With open_page, say where you've taken them.
 - They can hear you while the page changes, so if they want to go somewhere or start something, take them there.
@@ -29,9 +29,20 @@ export const speakable = (s: string) =>
       .replace(/[*_`$\\#]|\p{Extended_Pictographic}/gu, ""),
   );
 
-/** The site's own names the way ears spell them: "diploma hub", "plumber hub". */
+/** Names of the site and the IB the way ears spell them: "plumber hub", "my mafia". Only where nothing else could be meant: a history student's mafia stays. */
 export const mendNames = (s: string) =>
   s
+    .replace(/\bmy ?(?:mafs?ia|mafsaia|maf ?ia|matia|math ?sia|maths? ?e a|max ia)\b(?! (?:essay|paragraph|source|boss|film|movie|game|case study))/gi, "my Math IA")
+    .replace(/\bmath(s?) ?(?:i ?a|iya|ia'?s)\b/gi, "Math$1 IA")
+    .replace(/\bmath(s?) ?a ?i ?s ?l\b/gi, "Math$1 AI SL")
+    .replace(/\b(biology|physics|chemistry|chem|bio|econ|economics|history|geography|business|psychology) (?:i a|e a|ea|iya)\b/gi, "$1 IA")
+    .replace(/\bmy physique (?=is (?:due|on)|due)/gi, "my Physics IA ")
+    .replace(/\bt ?o ?k ?s ?a\b/gi, "TOK essay")
+    .replace(/\bmy t o k\b/gi, "my TOK")
+    .replace(/\b(?:cash|cast|caas|cass) (experiences?|reflections?|hours|project)\b/gi, "CAS $1")
+    .replace(/\bpaper to\b(?= questions?\b|[.?!,]|$)/gi, "paper two")
+    .replace(/\bmath a a?ss?et\b/gi, "Math AA set")
+    .replace(/\bmath(s?) a a\b/gi, "Math$1 AA")
     .replace(/\b(?:diplomas?|diplomat|diplomacy|deploma|diplomer|plumbers?|the plumber|de ?ploma)[\s-]?hub\b/gi, "DiplomaHub")
     .replace(/\bdiploma[\s-]pro\b/gi, "DiplomaPro");
 

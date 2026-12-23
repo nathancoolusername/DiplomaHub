@@ -33,6 +33,14 @@ export function ownWords(heard: string, saying: string): number {
   return end;
 }
 
+/** Something of theirs has begun, perhaps only a word: too little to stop him, enough for him to lower his voice. */
+export function stirs(heard: string, saying: string, lang: OralLang): boolean {
+  const his = new Set(plain(saying));
+  const own = ownWords(heard, saying);
+  const fresh = plain(heard.trim().split(/\s+/).slice(own).join(" ")).filter((w) => !his.has(w) && !nod(w, lang)).length;
+  return fresh >= (own ? 2 : 1);
+}
+
 /** Should Bro stop and listen? `saying`: his current line and the one before. */
 export function cutsIn(heard: string, saying: string, lang: OralLang, final: boolean): boolean {
   const his = new Set(plain(saying));

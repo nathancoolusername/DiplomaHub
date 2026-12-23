@@ -40,6 +40,19 @@ export function patience(said: string, lang: OralLang = "en"): number {
 
 export const isHanging = (said: string, lang: OralLang = "en") => (other(lang)?.hanging ?? HANGING).test(clean(said));
 
+/** Words nobody finishes a sentence on, even when the listener wrote a full stop after them. */
+const MID: Record<OralLang, RegExp> = {
+  en: /(?:^|\s)(?:and|but|because|or|the|a|an|um+|uh+|er+|erm+|hmm+)[\s,.…-]*$/i,
+  fr: /(?:^|\s)(?:et|mais|parce que|car|ou|euh+|heu+|hum+)[\s,.…-]*$/i,
+  es: /(?:^|\s)(?:y|pero|porque|o|eh+|em+)[\s,.…-]*$/i,
+  de: /(?:^|\s)(?:und|aber|weil|oder|äh+|ähm+|hm+)[\s,.…-]*$/i,
+};
+/**
+ * The listener says the turn is over: are they still in the middle of it? It heard the voice fall
+ * and wrote the full stop, so "Explain that." and "I think so." are finished; "I think so" isn't yet.
+ */
+export const isMidway = (said: string, lang: OralLang = "en") => MID[lang].test(clean(said)) || (!/[.?!]["'”’)\s]*$/.test(said) && isHanging(said, lang));
+
 /** "That's everything", "I'm done", "thank you for listening": the end of a talk, said out loud. */
 const CLOSING = /(?:\bthat(?:'s| is| was) (?:all|it|everything|the end|my (?:oral|talk|presentation))(?: from me| for me| I have| I've got| really| of my (?:oral|talk|presentation))?|\bI(?:'m| am) (?:done|finished)(?: now)?|\bthat concludes my (?:oral|talk|presentation)|\bthank you(?: (?:very|so) much)?(?: for (?:listening|your time))?)[\s.!,]*$/i;
 export const isClosing = (said: string, lang: OralLang = "en") => (other(lang)?.closing ?? CLOSING).test(clean(said));
