@@ -17,6 +17,9 @@ import { BroTasteCard } from "./BroTasteCard";
 import { Navigator, type DotState } from "./Navigator";
 import { PlayerTimer } from "./PlayerTimer";
 import { ShortAnswer } from "./ShortAnswer";
+import type { PhotoJob } from "./PhotoBox";
+import type { MarkedQuestion, PhotoAllowance } from "@/lib/data/supabase/photo-marks";
+import type { PhotoMarks } from "@/lib/practice/photo-marks";
 import { EssayAnswer } from "./EssayAnswer";
 import { paperLabel } from "./question-format";
 import { BookletPanel } from "./BookletPanel";
@@ -58,6 +61,8 @@ export function SetPlayer({
   level,
   topicNames = {},
   startAt = null,
+  photos = null,
+  photosUrl,
 }: {
   set: PracticeSet;
   attempt: Attempt;
@@ -78,6 +83,10 @@ export function SetPlayer({
   topicNames?: Record<string, string>;
   /** Open on this question (1-based, from a desk note's link) instead of the first unanswered one. */
   startAt?: number | null;
+  /** Pro: photo markings left, and what Bro already marked in this set. */
+  photos?: { allowance: PhotoAllowance; marks: PhotoMarks | null } | null;
+  /** Dev pages only. */
+  photosUrl?: string;
 }) {
   const router = useRouter();
   const timed = attempt.timed;
@@ -210,14 +219,6 @@ export function SetPlayer({
     [saveNow, attempt.id],
   );
 
-  /** Answered on paper: Bro opens on this question, waiting for a photo of it. */
-  const photoToBro = (qid: string, label: string) =>
-    openBro({
-      question: { attemptId: attempt.id, questionId: qid, label },
-      draft: "Check my working in the photo against the markscheme. Tell me what's right, what's missing, and which marks I'd get.",
-      notice: "Add a photo of your working with the picture button, then send.",
-    });
-
   const flushAll = useCallback(async () => {
     const qids = new Set([...pending.current.keys(), questions[indexRef.current].id]);
     pending.current.forEach((t) => clearTimeout(t));
@@ -278,6 +279,50 @@ export function SetPlayer({
     },
     [attempt.id],
   );
+
+  // ── marking one answer from a photo ─────────────────────────────────────
+  const [jobs, setJobs] = useState<Record<string, PhotoJob>>({});
+  const [photoRead, setPhotoRead] = useState<PhotoMarks["parts"]>(photos?.marks?.parts ?? {});
+  const [setsLeft, setSetsLeft] = useState(photos && !photos.allowance.counted ? photos.allowance.left : null);
+  const running = useRef(new Set<Promise<void>>());
+  const clearJob = (qid: string) =>
+    setJobs((j) => {
+      const rest = { ...j };
+      delete rest[qid];
+      return rest;
+    });
+  /** Runs here, not in the box, so it survives moving to another question. */
+  const markPhoto = (qid: string, shots: string[]) => {
+    setJobs((j) => ({ ...j, [qid]: { shots } }));
+    const run = (async () => {
+      let error = "The connection dropped. Reload the page to see if Bro finished, or try again.";
+      try {
+        await saveNow(qid); // Bro reads what they typed too
+        const res = await fetch(photosUrl ?? `/api/practice/${attempt.id}/photos`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ question: qid, pages: shots.map((s) => s.slice(s.indexOf(",") + 1)) }),
+        });
+        const got = (await res.json().catch(() => null)) as (MarkedQuestion & { error?: string }) | null;
+        if (!res.ok || !got) {
+          error = got?.error ?? "Marking it didn't work. Try again in a moment.";
+          throw new Error(error);
+        }
+        setSchemes((s) => ({ ...s, [qid]: got.markscheme }));
+        setPhotoRead((r) => ({ ...r, [qid]: { ...r[qid], ...got.parts } }));
+        // Anything they typed while Bro was marking stays.
+        const typed = Object.fromEntries(Object.entries(answersRef.current[qid].partAnswers).filter(([, t]) => t.trim()));
+        update(qid, { tickedPoints: got.tickedPoints, partAnswers: { ...got.partAnswers, ...typed }, onPaper: got.onPaper, revealed: true });
+        setSetsLeft(null); // this set is counted now: more photos of it are free
+        clearJob(qid);
+      } catch {
+        setJobs((j) => ({ ...j, [qid]: { shots, error } }));
+      }
+    })();
+    running.current.add(run);
+    void run.finally(() => running.current.delete(run));
+  };
+  const photoBusy = Object.values(jobs).some((j) => !j.error);
 
   // ── navigation ──────────────────────────────────────────────────────────
   const goTo = (next: number) => {
@@ -376,7 +421,7 @@ export function SetPlayer({
   const forPhotos = isPro && questions.some((q) => q.type !== "mcq" && answers[q.id]?.onPaper && !answers[q.id]?.revealed);
   const straightToResults = !timed && questions.every((q) => q.type === "mcq" || (q.type === "short" && !!answers[q.id]?.revealed));
   const hasShort = questions.some((q) => q.type === "short");
-  const finishLabel = finishing ? "Finishing…" : straightToResults ? "See your results" : "Finish set";
+  const finishLabel = finishing ? (photoBusy ? "Bro is still marking…" : "Finishing…") : straightToResults ? "See your results" : "Finish set";
   const requestFinish = () => (unanswered > 0 ? setConfirmFinish(true) : finish());
   // Under a marked short answer: on to the next question, back to the ones
   // still to mark, or (all marked) the results.
@@ -390,6 +435,7 @@ export function SetPlayer({
   const finish = () => {
     setConfirmFinish(false);
     startFinish(async () => {
+      await Promise.all(running.current);
       await flushAll();
       await finishAttemptAction(attempt.id);
     });
@@ -603,7 +649,6 @@ export function SetPlayer({
               onChange={(patch) => update(question.id, patch)}
               onAskBro={canAskBro ? (p) => void askBro(question.id, `Question ${index + 1}`, p) : undefined}
               hasPro={isPro}
-              onPhoto={canAskBro && isPro ? () => photoToBro(question.id, `Question ${index + 1}`) : undefined}
             />
           ) : (
             <ShortAnswer
@@ -621,7 +666,11 @@ export function SetPlayer({
               onReveal={() => void reveal(question.id)}
               onAskBro={canAskBro ? (p) => void askBro(question.id, `Question ${index + 1}`, p) : undefined}
               hasPro={isPro}
-              onPhoto={canAskBro && isPro ? () => photoToBro(question.id, `Question ${index + 1}`) : undefined}
+              photo={
+                timed
+                  ? undefined
+                  : { job: jobs[question.id], left: setsLeft, read: photoRead[question.id], onMark: (shots) => markPhoto(question.id, shots), onClear: () => clearJob(question.id) }
+              }
               done={timed ? undefined : afterMarking}
             />
           )}

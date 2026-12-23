@@ -30,7 +30,7 @@ const FLY_MS = 420;
 /** taste: a student without Pro asking about a practice question (no chats list, no memory, the question stays attached). */
 export function BroBar({ onClose: close, request = null, taste = false }: { onClose: () => void; request?: BroOpenRequest | null; taste?: boolean }) {
   const { dismiss: onClose, drag } = useSheet(close);
-  const [input, setInput] = useState(request?.draft ?? "");
+  const [input, setInput] = useState("");
   const box = useBroPictures(!taste);
   // The question on screen ("Ask Bro" on one, or the player's current one), until the student removes it.
   const { question: pageQuestion } = useBroPlacement();
@@ -40,7 +40,7 @@ export function BroBar({ onClose: close, request = null, taste = false }: { onCl
   const { messages, setMessages, loaded, phase, busy, remaining, submit, newChat, hasSent, conversationId, chats, openChat, deleteChat, stop, retry, handOver } =
     useBroChat(request, question?.attemptId || null, true);
   // Talking out loud (Pro) hands the chat to the voice call (VoiceHost), which hands it back here.
-  const [notice, setNotice] = useState(request?.resume?.notice ?? request?.notice ?? "");
+  const [notice, setNotice] = useState(request?.resume?.notice ?? "");
   const keyboard = useHasKeyboard();
   const talk = () => {
     if (!taste && !busy) startVoice(handOver(), question, detached);

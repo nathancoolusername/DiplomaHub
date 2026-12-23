@@ -1,5 +1,6 @@
 "use server";
 
+import { settleQuestionPhotos } from "@/lib/data/supabase/photo-marks";
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import type { AnswerDraft, AttemptAnswer, BuildSettings, Level, Markscheme, PracticeType, SetPreview, SubjectId } from "@/lib/data/types";
@@ -58,7 +59,11 @@ export async function revealMarkschemeAction(attemptId: string, questionId: stri
 
 export async function finishAttemptAction(attemptId: string): Promise<never> {
   await getViewer();
+  // Questions Bro marked from photos on the way; never block finishing on it.
+  const photos = (when: "before" | "after") => settleQuestionPhotos(attemptId, when).catch((e) => console.error("photo marks, finishing:", e?.message));
+  await photos("before");
   const attempt = await finishAttempt(attemptId);
+  await photos("after");
   // Tick off any study session scheduled for this set; never block finishing on it.
   await completeScheduledSet(attempt.setId).catch(() => {});
   revalidatePath("/hub");

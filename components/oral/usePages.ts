@@ -15,8 +15,8 @@ const PREFIX = "data:image/jpeg;base64,";
  * once, then read into text when the student says so. `ask`: a long PDF,
  * waiting to hear which pages.
  */
-export function usePages<W extends keyof Got>(what: W, url: string, onRead: (got: Got[W], shots: string[]) => void, most = MOST_PAGES) {
-  const [shots, setShots] = useState<string[]>([]);
+export function usePages<W extends keyof Got>(what: W, url: string, onRead: (got: Got[W], shots: string[]) => void, most = MOST_PAGES, start: string[] = []) {
+  const [shots, setShots] = useState<string[]>(start);
   const [busy, setBusy] = useState<"" | "adding" | "reading">("");
   /** The pile is out: pages are being added or taken away. */
   const [open, setOpen] = useState(false);
@@ -127,3 +127,25 @@ export function usePages<W extends keyof Got>(what: W, url: string, onRead: (got
   };
 }
 export type Pages = Pick<ReturnType<typeof usePages>, "most" | "shots" | "busy" | "open" | "ask" | "error" | "add" | "read" | "remove" | "earlier" | "close" | "cancelAsk" | "pick">;
+
+/** Drop files anywhere on a sheet. */
+export function useDrop(onFiles: (f: File[]) => void) {
+  const [over, setOver] = useState(false);
+  return {
+    over,
+    drop: {
+      onDragOver: (e: React.DragEvent) => {
+        if (!e.dataTransfer.types.includes("Files")) return;
+        e.preventDefault();
+        setOver(true);
+      },
+      onDragLeave: () => setOver(false),
+      onDrop: (e: React.DragEvent) => {
+        if (!e.dataTransfer.files.length) return;
+        e.preventDefault();
+        setOver(false);
+        onFiles([...e.dataTransfer.files]);
+      },
+    },
+  };
+}

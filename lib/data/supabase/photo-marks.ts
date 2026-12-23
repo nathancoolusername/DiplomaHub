@@ -1,10 +1,12 @@
 import "server-only";
 
 import { createAdminClient } from "@/app/lib/supabase/admin";
-import type { AttemptResult } from "@/lib/data/types";
+import { subjectById } from "@/lib/catalog";
+import type { AttemptResult, Markscheme } from "@/lib/data/types";
 import { limitTier, photoMarkCap } from "@/lib/plans";
-import { leftToCheck, withPhotoTicks, type PhotoMarks } from "@/lib/practice/photo-marks";
+import { leftToCheck, withLostTicks, withPhotoTicks, type PhotoMarks, type PhotoPart } from "@/lib/practice/photo-marks";
 import { db, requireUserId } from "./client";
+import { toAnswer, toMarkscheme, toQuestion } from "./map";
 import { confirmMarks } from "./practice";
 import { getProStatus } from "./pro";
 
@@ -17,7 +19,7 @@ const checkPhotos = (error: { code?: string; message: string } | null) => {
   throw new Error(error.message);
 };
 
-export type PhotoAllowance = { /** null: no cap. */ left: number | null; cap: number | null };
+export type PhotoAllowance = { /** null: no cap. */ left: number | null; cap: number | null; /** This set is already one of them: more photos of it are free. */ counted: boolean };
 
 /** What's left this month, and what Bro already read in this set. Null before the migration. */
 export async function getPhotoMarking(attemptId: string): Promise<{ allowance: PhotoAllowance; marks: PhotoMarks | null } | null> {
@@ -25,8 +27,10 @@ export async function getPhotoMarking(attemptId: string): Promise<{ allowance: P
   const cap = photoMarkCap(limitTier(pro));
   const month = `${new Date().toISOString().slice(0, 7)}-01T00:00:00Z`;
   const sb = await db();
+  const counted = (key: "set_key" | "set_key:attempt_id") => sb.from("photo_marks").select(`id, ${key}`).eq("user_id", uid).eq("refunded", false).gte("created_at", month);
   const [used, last] = await Promise.all([
-    sb.from("photo_marks").select("id", { count: "exact", head: true }).eq("user_id", uid).eq("refunded", false).gte("created_at", month),
+    // One set is one marking, however many photos (migration 20270215120000).
+    counted("set_key").then((r) => (r.error?.code === "42703" ? counted("set_key:attempt_id") : r)),
     sb.from("photo_marks").select("result").eq("attempt_id", attemptId).not("result", "is", null).order("created_at"),
   ]);
   try {
@@ -38,8 +42,9 @@ export async function getPhotoMarking(attemptId: string): Promise<{ allowance: P
   }
   // Two rounds of photos for one set: later pages add to the earlier ones.
   const all = (last.data ?? []).map((r) => r.result as PhotoMarks);
+  const sets = new Set(((used.data ?? []) as unknown as { id: string; set_key: string | null }[]).map((r) => r.set_key ?? r.id));
   const marks = all.length ? all.reduce(mergeMarks) : null;
-  return { allowance: { cap, left: cap === null ? null : Math.max(0, cap - (used.count ?? 0)) }, marks };
+  return { allowance: { cap, left: cap === null ? null : Math.max(0, cap - sets.size), counted: sets.has(attemptId) }, marks };
 }
 
 export function mergeMarks(a: PhotoMarks, b: PhotoMarks): PhotoMarks {
@@ -48,7 +53,7 @@ export function mergeMarks(a: PhotoMarks, b: PhotoMarks): PhotoMarks {
   return { parts, essays: { ...a.essays, ...b.essays } };
 }
 
-export async function claimPhotoMark(attemptId: string, pages: number): Promise<{ allowed: true; id: string } | { allowed: false; reason: "used" | "busy" | "banned" | "gone" }> {
+export async function claimPhotoMark(attemptId: string, pages: number): Promise<{ allowed: true; id: string } | { allowed: false; reason: "used" | "busy" | "full" | "banned" | "gone" }> {
   const [uid, pro] = await Promise.all([requireUserId(), getProStatus()]);
   const { data, error } = await createAdminClient().rpc("dp_claim_photo_mark", { p_user: uid, p_attempt: attemptId, p_pages: pages, p_cap: photoMarkCap(limitTier(pro)) });
   checkPhotos(error);
@@ -99,4 +104,75 @@ export async function savePhotoMarks(id: string, result: AttemptResult, marks: P
   const by = await admin.from("attempt_answers").update({ marked_by: "bro" }).eq("attempt_id", result.attempt.id).in("question_id", Object.keys(all.parts));
   if (by.error) console.error("photo marks, marked by:", by.error.message);
   return true;
+}
+
+/** One written question of an untimed set in progress, ready for markPhotos; null when it can't be marked (yet). */
+export async function loadPhotoQuestion(attemptId: string, questionId: string): Promise<Pick<AttemptResult, "items" | "subject"> | null> {
+  const uid = await requireUserId();
+  const admin = createAdminClient();
+  const [att, q, ans, before] = await Promise.all([
+    admin.from("attempts").select("user_id, timed, status").eq("id", attemptId).maybeSingle(),
+    admin.from("questions").select("*").eq("id", questionId).maybeSingle(),
+    admin.from("attempt_answers").select("*").eq("attempt_id", attemptId).eq("question_id", questionId).maybeSingle(),
+    admin.from("photo_marks").select("result").eq("attempt_id", attemptId).eq("user_id", uid).not("result", "is", null),
+  ]);
+  for (const { error } of [att, q, ans]) if (error) throw new Error(error.message);
+  if (att.data?.user_id !== uid || att.data.timed || att.data.status !== "in_progress" || !q.data || !ans.data) return null;
+  const question = toQuestion(q.data);
+  const subject = subjectById(question.subjectId);
+  if (question.type !== "short" || !subject) return null;
+  const answer = toAnswer(ans.data);
+  // What Bro copied from an earlier photo isn't something they typed.
+  const copied = (label: string, text: string) => (before.data ?? []).some((r) => (r.result as PhotoMarks).parts[questionId]?.[label]?.work === text);
+  const partAnswers = Object.fromEntries(Object.entries(answer.partAnswers).filter(([label, t]) => t?.trim() && !copied(label, t)));
+  const item = { question, answer: { ...answer, partAnswers, marksAwarded: null }, markscheme: toMarkscheme({ ...q.data, question_id: q.data.id }) };
+  return { subject, items: [item as unknown as AttemptResult["items"][number]] };
+}
+
+export type MarkedQuestion = { parts: Record<string, PhotoPart>; tickedPoints: Record<string, number[]>; partAnswers: Record<string, string>; onPaper: boolean; markscheme: Markscheme };
+
+/** Marks for one question, during the set: ticks in, markscheme open, as if they'd ticked it themselves. */
+export async function saveQuestionMarks(id: string, attemptId: string, { items: [{ question, answer, markscheme }] }: Pick<AttemptResult, "items">, marks: PhotoMarks, usd: number): Promise<MarkedQuestion> {
+  const uid = await requireUserId();
+  const admin = createAdminClient();
+  checkPhotos((await admin.from("photo_marks").update({ result: marks, usd }).eq("id", id).eq("user_id", uid)).error);
+  const parts = marks.parts[question.id];
+  const typed = answer.partAnswers;
+  const got = {
+    tickedPoints: withPhotoTicks({ [question.id]: answer.tickedPoints }, marks)[question.id],
+    partAnswers: { ...Object.fromEntries(Object.entries(parts).map(([label, p]) => [label, p.work])), ...typed },
+    onPaper: answer.onPaper || !Object.keys(typed).length,
+  };
+  const { error } = await admin
+    .from("attempt_answers")
+    .update({ ticked_points: got.tickedPoints, part_answers: got.partAnswers, on_paper: got.onPaper, revealed: true })
+    .eq("attempt_id", attemptId)
+    .eq("question_id", question.id)
+    .is("marks_awarded", null);
+  if (error) throw new Error(error.message);
+  return { parts, ...got, markscheme };
+}
+
+/**
+ * Around finishing a set with questions Bro marked on the way: before, ticks
+ * that a closed page wrote over go back in; after, those questions say who marked them.
+ */
+export async function settleQuestionPhotos(attemptId: string, when: "before" | "after"): Promise<void> {
+  const uid = await requireUserId();
+  const admin = createAdminClient();
+  const { data } = await admin.from("photo_marks").select("result").eq("attempt_id", attemptId).eq("user_id", uid).not("result", "is", null).order("created_at");
+  if (!data?.length) return;
+  const marks = data.map((r) => r.result as PhotoMarks).reduce(mergeMarks);
+  const mine = () => admin.from("attempt_answers");
+  if (when === "after") {
+    await mine().update({ marked_by: "bro" }).eq("attempt_id", attemptId).in("question_id", Object.keys(marks.parts)).not("marks_awarded", "is", null);
+    return;
+  }
+  const { data: rows } = await mine().select("*").eq("attempt_id", attemptId).in("question_id", Object.keys(marks.parts)).is("marks_awarded", null);
+  const had = (rows ?? []).map(toAnswer);
+  await Promise.all(
+    withLostTicks(had, marks).map((a, i) =>
+      a === had[i] ? null : mine().update({ ticked_points: a.tickedPoints, part_answers: a.partAnswers, on_paper: a.onPaper, revealed: true }).eq("attempt_id", attemptId).eq("question_id", a.questionId),
+    ),
+  );
 }

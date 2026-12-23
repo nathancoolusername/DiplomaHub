@@ -13,7 +13,7 @@ const names = (ns: number[], start = false) => `${start ? "Q" : "q"}uestion${ns.
 
 /** A set done on paper: photograph the pages, and Bro marks it. The student only sees what it couldn't read or find. */
 export function PhotoMarking({ url, isPro, allowance, found, unsure, missing, onMarks, onDone }: { url: string; isPro: boolean; allowance: PhotoAllowance; /** How many questions Bro has marked; null: no photos yet. */ found: number | null; /** Numbers of the questions left for the student. */ unsure: number[]; missing: number[]; onMarks: (m: PhotoMarks) => void; /** Everything is marked: show the results. */ onDone: () => void }) {
-  const [left, setLeft] = useState(allowance.left);
+  const [left, setLeft] = useState(allowance.counted ? null : allowance.left);
   const [again, setAgain] = useState(false);
   const [done, setDone] = useState(false);
   const pages = usePages(
@@ -25,7 +25,7 @@ export function PhotoMarking({ url, isPro, allowance, found, unsure, missing, on
         return onDone();
       }
       onMarks(got);
-      setLeft((n) => (n === null ? null : Math.max(0, n - 1)));
+      setLeft(null); // one set is one marking: more pages of it are free
       setAgain(false);
     },
     PHOTO_PAGES,

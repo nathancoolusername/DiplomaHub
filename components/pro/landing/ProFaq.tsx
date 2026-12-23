@@ -72,7 +72,7 @@ export function ProFaq(p: Props) {
       a: (
         <>
           Yes. Print a practice set or do it by hand, photograph your pages, and Bro reads your handwriting and marks it against the markscheme, with a note on every
-          mark you lost. That&apos;s {PRO_PHOTO_MARKS_PER_MONTH} sets a month, up to 8 pages each. It works on DiplomaHub practice sets, not other papers. Your photos
+          mark you lost. That&apos;s {PRO_PHOTO_MARKS_PER_MONTH} sets a month, as many photos of a set as you need. It works on DiplomaHub practice sets, not other papers. Your photos
           aren&apos;t kept.
         </>
       ),
