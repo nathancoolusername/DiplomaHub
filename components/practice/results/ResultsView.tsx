@@ -165,7 +165,7 @@ export function ResultsView({
       {/* Questions */}
       <section className="rounded-xl bg-surface-container-lowest border border-outline-variant overflow-hidden">
         <h2 className="font-semibold tracking-[-0.02em] text-headline-md text-on-surface p-lg pb-sm">Questions</h2>
-        {photos && <p className="px-lg pb-sm text-body-md text-on-surface-variant">Marked by Bro from your photos. Open a question to see what it wrote.</p>}
+        {photos && <p className="px-lg pb-sm text-body-md text-on-surface-variant">Bro marked the ones you photographed. Open a question to see what it wrote.</p>}
         <ol>
           {items.map(({ question, subtopic, partSubtopics, answer, markscheme }, i) => {
             const topics = [...new Map([subtopic, ...Object.values(partSubtopics ?? {})].map((s) => [s.code, s])).values()];

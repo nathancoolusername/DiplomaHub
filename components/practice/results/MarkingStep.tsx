@@ -5,7 +5,7 @@ import { useEffect, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import type { AttemptAnswer, AttemptResult } from "@/lib/data/types";
 import type { PhotoAllowance } from "@/lib/data/supabase/photo-marks";
-import { withPhotoTicks, leftToCheck, type PhotoMarks } from "@/lib/practice/photo-marks";
+import { withPhotoTicks, leftToCheck, marksFor as marksOf, type PhotoMarks } from "@/lib/practice/photo-marks";
 import { essayMarks, tickedMarks } from "@/lib/practice/marking";
 import { confirmMarksAction, saveAnswerAction } from "@/app/practice/actions";
 import { MathMarkdown } from "@/components/shared/MathMarkdown";
@@ -32,7 +32,7 @@ export function MarkingStep({ result, isPro = false, photos = null, photosUrl }:
   const [essays, setEssays] = useState<Record<string, AttemptAnswer["criterionMarks"]>>(() =>
     Object.fromEntries(toMark.filter((i) => i.question.type === "extended").map((i) => [i.question.id, i.answer.criterionMarks])),
   );
-  const [read, setRead] = useState<PhotoMarks | null>(photos?.marks ?? null);
+  const [read, setRead] = useState<PhotoMarks | null>(() => marksOf(photos?.marks, toMark.map((i) => i.question.id))); // not the ones marked during the set
   const putIn = (got: PhotoMarks) => {
     setRead((r) => (r ? { parts: { ...r.parts, ...got.parts }, essays: { ...r.essays, ...got.essays } } : got));
     setTicks((t) => withPhotoTicks(t, got));
@@ -101,7 +101,7 @@ export function MarkingStep({ result, isPro = false, photos = null, photosUrl }:
         {!read && <p className="text-body-md text-on-surface-variant">
           Tick each mark your working earns, and for essays pick the band and mark that fit best, like an examiner would.
           {mcqCount > 0 && ` ${plural(mcqCount, "multiple-choice question was", "multiple-choice questions were")} marked automatically.`}
-          {selfMarked > 0 && ` You already marked ${plural(selfMarked, "question", "questions")} during the set.`}
+          {selfMarked > 0 && ` ${plural(selfMarked, "question", "questions")} already marked during the set.`}
         </p>}
       </header>
 

@@ -3,6 +3,8 @@ import { links } from "@/lib/practice/links";
 import { getDismissedHints, getInstantMcqKeys, getSet, getSetQuestions, getSubject, getTopicTree, getViewer, revealMarkscheme, startOrResumeAttempt, syncStreakTimeZone } from "@/lib/data";
 import { BOOKLET_TIP_ID, bookletFor } from "@/lib/booklets";
 import { examPaceSeconds } from "@/lib/practice/pace";
+import { getPhotoMarking } from "@/lib/data/supabase/photo-marks";
+import { withLostTicks } from "@/lib/practice/photo-marks";
 import { SetPlayer } from "@/components/practice/player/SetPlayer";
 
 export default async function PlayPage({ params, searchParams }: { params: Promise<{ setId: string }>; searchParams: Promise<{ paper?: string; q?: string }> }) {
@@ -18,8 +20,12 @@ export default async function PlayPage({ params, searchParams }: { params: Promi
   if (!subject) notFound();
 
   // Resumes the unfinished attempt for this set if there is one.
-  const [questions, { attempt, answers }] = await Promise.all([getSetQuestions(setId), startOrResumeAttempt(setId)]);
+  const [questions, { attempt, answers: saved }] = await Promise.all([getSetQuestions(setId), startOrResumeAttempt(setId)]);
   if (questions.length === 0) notFound();
+
+  // Pro: what Bro already marked from photos in this set, also if the page was closed while it did.
+  const photos = viewer.isPro && !attempt.timed ? await getPhotoMarking(attempt.id).catch(() => null) : null;
+  const answers = photos?.marks ? withLostTicks(saved, photos.marks) : saved;
 
   // Untimed: bring back markschemes the student had already opened. Feedback
   // after each question: the MCQ answers come with the page so right/wrong
@@ -50,6 +56,7 @@ export default async function PlayPage({ params, searchParams }: { params: Promi
       mcqKeys={mcqKeys}
       examPaceS={examPaceSeconds(subject, set.settings.level, questions)}
       isPro={viewer.isPro}
+      photos={photos}
       booklet={booklet}
       bookletTip={!!booklet && !dismissed.includes(BOOKLET_TIP_ID)}
       level={set.settings.level}

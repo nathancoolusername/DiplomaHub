@@ -1,14 +1,17 @@
 "use client";
 
 import { useState } from "react";
-import { ArrowRight, CheckCheck, Eye, Lock } from "lucide-react";
+import { ArrowRight, Camera, CheckCheck, Eye, Lock } from "lucide-react";
 import type { AttemptAnswer, Markscheme, Question } from "@/lib/data/types";
 import { tickedMarks } from "@/lib/practice/marking";
 import { MathMarkdown } from "@/components/shared/MathMarkdown";
 import { ProGate } from "@/components/shared/ProUpsell";
 import { Switch } from "@/components/shared/Switch";
 import { MarkPointList } from "../MarkPointList";
+import type { PhotoPart } from "@/lib/practice/photo-marks";
+import { BroComment } from "../results/BroComment";
 import { PaperNote } from "./PaperNote";
+import { PhotoBox, type PhotoJob } from "./PhotoBox";
 import { partHeading } from "./question-format";
 
 /**
@@ -29,7 +32,7 @@ export function ShortAnswer({
   onReveal,
   onAskBro,
   hasPro,
-  onPhoto,
+  photo,
   done,
 }: {
   question: Question;
@@ -42,13 +45,18 @@ export function ShortAnswer({
   onReveal: () => void;
   /** Opens Bro on this question with a request (saves the answer first). Absent in timed sets. */
   onAskBro?: (prompt: string) => void;
-  /** On paper: whether Bro will mark it from a photo, and how to ask about this one now. */
+  /** Whether Bro marks their photos. */
   hasPro: boolean;
-  onPhoto?: () => void;
+  /** Marking this answer from a photo, here. Absent in timed sets. `read`: what Bro made of an earlier one. */
+  photo?: { job?: PhotoJob; left: number | null; read?: Record<string, PhotoPart>; onMark: (shots: string[]) => void; /** Forget a failed one. */ onClear: () => void };
   /** Shown under the ticks once the markscheme is open: carries on to the next question, or to results. */
   done?: { label: string; onClick: () => void; disabled?: boolean };
 }) {
   const [showSolution, setShowSolution] = useState(false);
+  // On paper the photo box is out from the start; otherwise the camera button opens it. Null: they haven't said.
+  const [boxChoice, setBoxChoice] = useState<boolean | null>(null);
+  const read = photo?.read;
+  const boxOpen = !!photo && hasPro && (!!photo.job || (boxChoice ?? (answer.onPaper && !markscheme)));
   const single = question.parts.length === 1;
   // Something to mark: typed in a box, or answering on paper.
   const hasWork = answer.onPaper || Object.values(answer.partAnswers).some((t) => t?.trim());
@@ -87,6 +95,17 @@ export function ShortAnswer({
 
       <div className="flex flex-wrap items-center gap-md">
         <Switch checked={answer.onPaper} onChange={(onPaper) => onChange({ onPaper })} label="I'm answering on paper" />
+
+        {photo && !boxOpen && (
+          <ProGate
+            isPro={hasPro}
+            feature="Photo marking"
+            onClick={() => setBoxChoice(true)}
+            className="rounded-lg border border-primary text-primary px-md py-xs text-label-md font-semibold hover:bg-primary-fixed"
+          >
+            <Camera size={16} aria-hidden="true" /> {read ? "Add another photo" : "Mark it from a photo"}
+          </ProGate>
+        )}
 
         {timed ? (
           <span className="inline-flex items-center gap-xs text-label-md text-on-surface-variant">
@@ -132,7 +151,22 @@ export function ShortAnswer({
           </ProGate>
         )}
       </div>
-      {answer.onPaper && !markscheme && <PaperNote isPro={hasPro} onCheck={onPhoto} />}
+      {boxOpen && (
+        <PhotoBox
+          job={photo.job}
+          left={photo.left}
+          onMark={(shots) => {
+            // Once it's marked the box goes; a failed one stays, with its photos.
+            setBoxChoice(false);
+            photo.onMark(shots);
+          }}
+          onClose={() => {
+            setBoxChoice(false);
+            photo.onClear();
+          }}
+        />
+      )}
+      {answer.onPaper && !markscheme && !(photo && hasPro) && <PaperNote isPro={hasPro} />}
 
       {markscheme && (
         <section className="rounded-xl border border-outline-variant bg-surface-container-low p-md flex flex-col gap-md" aria-label="Markscheme">
@@ -142,11 +176,13 @@ export function ShortAnswer({
               {tickedMarks(markscheme, answer.tickedPoints)} / {question.totalMarks}
             </span>
           </div>
-          <p className="text-label-sm text-on-surface-variant -mt-sm">Tick each mark your working earns. Marks in brackets are implied by later correct work.</p>
+          <p className="text-label-sm text-on-surface-variant -mt-sm">{read ? "Bro ticked these from your photo. Change any you don't agree with." : "Tick each mark your working earns. Marks in brackets are implied by later correct work."}</p>
           {markscheme.parts.map((part) => (
             <div key={part.label} className="flex flex-col gap-xs">
               {!single && <h4 className="text-label-md font-semibold text-on-surface-variant">{partHeading(part.label)}</h4>}
               <MarkPointList part={part} ticked={answer.tickedPoints[part.label] ?? []} onToggle={(i) => toggleTick(part.label, i)} />
+              <BroComment part={read?.[part.label]} />
+              {read && !read[part.label] && <p className="px-sm text-label-md text-on-surface-variant">Not in your photo.</p>}
             </div>
           ))}
           <button

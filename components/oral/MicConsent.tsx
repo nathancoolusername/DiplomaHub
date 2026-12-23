@@ -3,9 +3,8 @@ import { quiet, solid } from "./ui";
 /** Once, before they first speak. The button is the agreement (saved with its version, lib/oral/consent.ts), so its words say so. */
 export function MicConsent({ bro = false, onAgree, onType, onBack }: { bro?: boolean; onAgree: () => void; onType: () => void; onBack: () => void }) {
   const points = [
-    ["Nothing is recorded.", "Your voice goes to Deepgram (EU servers), which turns it into text."],
-    ["The text goes to Anthropic", bro ? "for Bro's answers. It's saved with your chats until you delete it." : "for the examiner's questions and your feedback. It's saved for you until you delete it."],
-    ["Under 16?", "A parent or guardian has to agree too."],
+    ["Nothing is recorded.", "Your voice is turned into text by our servers and the services we use, then it's gone."],
+    ["Only the text is kept,", bro ? "with your chats, until you delete it." : "for your examiner's questions and your feedback, until you delete it."],
   ];
   return (
     <main className="oral-in min-h-full flex flex-col items-center justify-center gap-lg px-md py-xl text-center">

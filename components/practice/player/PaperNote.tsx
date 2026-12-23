@@ -5,9 +5,9 @@ import { Camera } from "lucide-react";
 
 /**
  * Under a question answered by hand: what happens next. Bro marks the whole set
- * from photos after "Finish set" (MarkingStep); `onCheck` asks him about this one now.
+ * from photos after "Finish set" (MarkingStep). Untimed short answers have PhotoBox instead.
  */
-export function PaperNote({ isPro, onCheck }: { isPro: boolean; onCheck?: () => void }) {
+export function PaperNote({ isPro }: { isPro: boolean }) {
   return (
     <div className="rounded-xl bg-primary-fixed text-on-primary-fixed px-md py-sm flex flex-wrap items-center gap-x-md gap-y-sm">
       <Camera size={18} className="shrink-0" aria-hidden="true" />
@@ -24,11 +24,6 @@ export function PaperNote({ isPro, onCheck }: { isPro: boolean; onCheck?: () => 
           </>
         )}
       </p>
-      {isPro && onCheck && (
-        <button type="button" onClick={onCheck} className="text-label-md font-semibold underline underline-offset-2 cursor-pointer">
-          Check just this one now
-        </button>
-      )}
     </div>
   );
 }

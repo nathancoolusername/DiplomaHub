@@ -10,7 +10,7 @@ import { LIMITS, MAX_LINES, MAX_WORDS, type OralInput } from "@/lib/oral/setup";
 import { isB, prepMinutes, wordCount, type OralCourse, type OralExtract, type OralLang } from "@/lib/oral/types";
 import { PageTray } from "./AddPages";
 import { tableLink, solid } from "./ui";
-import { usePages } from "./usePages";
+import { useDrop, usePages } from "./usePages";
 
 // The student's own oral, laid out on the table they'll sit at: the global
 // issue, two sheets for their texts (a photo, a PDF, or typed), and the outline.
@@ -51,28 +51,6 @@ function Switch<T extends string>({ name, value, options, onChange }: { name: st
       ))}
     </span>
   );
-}
-
-/** Drop files anywhere on a sheet. */
-function useDrop(onFiles: (f: File[]) => void) {
-  const [over, setOver] = useState(false);
-  return {
-    over,
-    drop: {
-      onDragOver: (e: React.DragEvent) => {
-        if (!e.dataTransfer.types.includes("Files")) return;
-        e.preventDefault();
-        setOver(true);
-      },
-      onDragLeave: () => setOver(false),
-      onDrop: (e: React.DragEvent) => {
-        if (!e.dataTransfer.files.length) return;
-        e.preventDefault();
-        setOver(false);
-        onFiles([...e.dataTransfer.files]);
-      },
-    },
-  };
 }
 
 function Shots({ shots, reading = false }: { shots: string[]; reading?: boolean }) {

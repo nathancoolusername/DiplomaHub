@@ -1,22 +1,22 @@
 "use client";
 
 import { useId, useState } from "react";
-import { ArrowLeft, Camera, FileUp, X } from "lucide-react";
+import { ArrowLeft, Camera, FileUp, Images, X } from "lucide-react";
 import { PICTURE_TYPES, type PageRange, type TooManyPages } from "@/lib/pictures";
 import { solid, tableLink } from "./ui";
 import type { Pages } from "./usePages";
 
 const line = "!bg-transparent !text-[#f3ead8] border border-white/25 hover:border-white/60";
 
-/** "Choose files" everywhere, and the camera on phones. `more`: there are pages already, so these step back. */
-export function AddPages({ onFiles, label, more = false }: { onFiles: (f: File[]) => void; label: string; more?: boolean }) {
+/** "Choose files" everywhere, and the camera on phones. `more`: there are pages already, so these step back. `gallery`: phones get their photos instead of files. */
+export function AddPages({ onFiles, label, more = false, gallery = false }: { onFiles: (f: File[]) => void; label: string; more?: boolean; gallery?: boolean }) {
   const id = useId();
-  const input = (key: string, camera: boolean) => (
+  const input = (key: string, camera: boolean, accept = camera ? "image/*" : PICTURE_TYPES) => (
     <input
       id={`${id}${key}`}
       type="file"
       className="sr-only peer"
-      accept={camera ? "image/*" : PICTURE_TYPES}
+      accept={accept}
       multiple={!camera}
       {...(camera && { capture: "environment" as const })}
       onChange={(e) => {
@@ -34,7 +34,15 @@ export function AddPages({ onFiles, label, more = false }: { onFiles: (f: File[]
           <Camera size={17} aria-hidden="true" /> {more ? "Another photo" : "Take a photo"}
         </label>
       </span>
-      <span>
+      {gallery && (
+        <span className="pointer-fine:hidden">
+          {input("g", false, "image/*")}
+          <label htmlFor={`${id}g`} className={`${solid} ${ring} ${line}`}>
+            <Images size={17} aria-hidden="true" /> From your photos
+          </label>
+        </span>
+      )}
+      <span className={gallery ? "pointer-coarse:hidden" : ""}>
         {input("f", false)}
         <label htmlFor={`${id}f`} className={`${solid} ${ring} ${more ? line : ""} pointer-coarse:!bg-transparent pointer-coarse:!text-[#f3ead8] pointer-coarse:border pointer-coarse:border-white/25`}>
           <FileUp size={17} aria-hidden="true" /> {label}
@@ -75,7 +83,7 @@ function WhichPages({ ask, most, onPick, onCancel }: { ask: TooManyPages; most: 
 }
 
 /** The pages so far, in reading order: add more, take one away, swap two, then have them read. */
-export function PageTray({ pages, what, go, replaces = false }: { pages: Pages; what: string; /** The button, if not "Read these pages". */ go?: string; /** There's text already, which reading again writes over. */ replaces?: boolean }) {
+export function PageTray({ pages, what, go, replaces = false, gallery }: { pages: Pages; what: string; /** Phones: camera or their photos, no files. */ gallery?: boolean; /** The button, if not "Read these pages". */ go?: string; /** There's text already, which reading again writes over. */ replaces?: boolean }) {
   const { shots, busy, ask, error } = pages;
   if (ask) return <WhichPages ask={ask} most={pages.most - shots.length} onPick={pages.pick} onCancel={pages.cancelAsk} />;
   const room = pages.most - shots.length;
@@ -116,7 +124,7 @@ export function PageTray({ pages, what, go, replaces = false }: { pages: Pages; 
               {go ?? (what === "picture" ? "Use this picture" : shots.length === 1 ? `Read this ${what}` : `Read these ${shots.length} ${what}s`)}
             </button>
           )}
-          {room > 0 && <AddPages more={shots.length > 0} onFiles={pages.add} label={shots.length ? "Add a file" : pages.most === 1 ? "Choose a picture" : "Choose files"} />}
+          {room > 0 && <AddPages gallery={gallery} more={shots.length > 0} onFiles={pages.add} label={shots.length ? "Add a file" : pages.most === 1 ? "Choose a picture" : "Choose files"} />}
           <span className="text-label-md text-[#a7adbd] text-pretty">
             {pages.most === 1 ? "" : room === 0 ? `That's the most: ${pages.most} pages.` : shots.length ? `Room for ${room} more.` : `Up to ${pages.most} pages, one by one or all at once.`}
             {replaces && shots.length > 0 ? " Reading again replaces the text you have." : ""}

@@ -24,7 +24,6 @@ export function EssayAnswer({
   onChange,
   onAskBro,
   hasPro,
-  onPhoto,
 }: {
   question: Question;
   answer: AttemptAnswer;
@@ -32,9 +31,8 @@ export function EssayAnswer({
   onChange: (patch: Partial<AttemptAnswer>) => void;
   /** Opens Bro on this essay with a request (saves it first). Absent in timed sets. */
   onAskBro?: (prompt: string) => void;
-  /** On paper: whether Bro will mark it from a photo, and how to ask about this one now. */
+  /** On paper: whether Bro will mark it from a photo. */
   hasPro: boolean;
-  onPhoto?: () => void;
 }) {
   const part = question.parts[0];
   const text = answer.partAnswers[part.label] ?? "";
@@ -116,7 +114,7 @@ export function EssayAnswer({
         </ProGate>
         )}
       </div>
-      {answer.onPaper && <PaperNote isPro={hasPro} onCheck={onPhoto} />}
+      {answer.onPaper && <PaperNote isPro={hasPro} />}
     </div>
   );
 }

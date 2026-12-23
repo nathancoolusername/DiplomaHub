@@ -4,6 +4,8 @@ import type { AttemptResult } from "@/lib/data/types";
 // what comes out, checked. Client-safe; the model call is photo-marks-run.ts.
 
 export const PHOTO_PAGES = 8;
+/** Pages for one question, during the set. */
+export const QUESTION_PAGES = 4;
 
 /** One part (or a whole essay) Bro found on the pages. */
 export type PhotoPart = {
@@ -80,4 +82,23 @@ export function withPhotoTicks(ticks: Record<string, Record<string, number[]>>, 
     next[q] = { ...next[q], ...Object.fromEntries(Object.entries(parts).map(([label, p]) => [label, p.points])) };
   }
   return next;
+}
+
+/** Answers whose ticks from a photo went missing (the page was closed while Bro was marking) get them back. An emptied list of ticks is the student's own choice. */
+export function withLostTicks<A extends { questionId: string; tickedPoints: Record<string, number[]>; partAnswers: Record<string, string>; onPaper: boolean }>(answers: A[], marks: PhotoMarks): A[] {
+  return answers.map((a) => {
+    const read = marks.parts[a.questionId];
+    if (!read || marks.essays[a.questionId] || Object.keys(a.tickedPoints).length) return a;
+    const typed = Object.fromEntries(Object.entries(a.partAnswers).filter(([, t]) => t?.trim()));
+    const work = Object.fromEntries(Object.entries(read).map(([label, p]) => [label, p.work]));
+    return { ...a, tickedPoints: Object.fromEntries(Object.entries(read).map(([label, p]) => [label, p.points])), partAnswers: { ...work, ...typed }, onPaper: a.onPaper || !Object.keys(typed).length };
+  });
+}
+
+/** Only the marks for these questions; null when there are none. */
+export function marksFor(marks: PhotoMarks | null | undefined, ids: string[]): PhotoMarks | null {
+  if (!marks) return null;
+  const only = <T,>(o: Record<string, T>) => Object.fromEntries(Object.entries(o).filter(([q]) => ids.includes(q)));
+  const parts = only(marks.parts);
+  return Object.keys(parts).length ? { parts, essays: only(marks.essays) } : null;
 }

@@ -84,7 +84,7 @@ export function photoTask(result: Pick<AttemptResult, "items" | "subject">): str
 }
 
 /** `pages`: JPEGs in base64, in order. Null: nothing on them could be used. */
-export async function markPhotos(result: Pick<AttemptResult, "items" | "subject">, pages: string[]): Promise<{ marks: PhotoMarks | null; usd: number }> {
+export async function markPhotos(result: Pick<AttemptResult, "items" | "subject">, pages: string[], /** Pages for one question only, whatever number is on them. */ one = false): Promise<{ marks: PhotoMarks | null; usd: number }> {
   const stream = anthropic().beta.messages.stream({
     model: REVIEW_MODEL,
     max_tokens: 32_000,
@@ -101,7 +101,7 @@ export async function markPhotos(result: Pick<AttemptResult, "items" | "subject"
             { type: "text", text: `Page ${i + 1}:` },
             { type: "image", source: { type: "base64", media_type: "image/jpeg", data } },
           ]),
-          { type: "text", text: "Mark what's on these pages." },
+          { type: "text", text: one ? "They photographed only their answer to this question, in the middle of the set. Treat everything on these pages as that answer, whatever number they wrote, and give it as question 1. Mark it." : "Mark what's on these pages." },
         ],
       },
     ],

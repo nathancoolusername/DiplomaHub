@@ -162,7 +162,7 @@ export default async function PracticePlayerDemo({ searchParams }: { searchParam
       );
     return (
       <div className="dh-page-bg bg-surface-container-low">
-        <MarkingStep result={result} isPro={sp.photo !== "free"} photos={{ allowance: { cap: 10, left: 9 }, marks: null }} photosUrl={`/api/dev/practice/photos?as=${sp.photo}`} />
+        <MarkingStep result={result} isPro={sp.photo !== "free"} photos={{ allowance: { cap: 10, left: 9, counted: false }, marks: null }} photosUrl={`/api/dev/practice/photos?as=${sp.photo}`} />
       </div>
     );
   }
@@ -206,6 +206,8 @@ export default async function PracticePlayerDemo({ searchParams }: { searchParam
       mcqKeys={{ "demo-1": "B" }}
       examPaceS={0}
       isPro={!!sp.pro}
+      photos={sp.pro ? { allowance: { cap: 10, left: sp.pro === "none" ? 0 : 7, counted: false }, marks: null } : null}
+      photosUrl={`/api/dev/practice/photos?as=${sp.pro === "fail" ? "fail" : "question"}`}
       level="SL"
     />
     </div>
