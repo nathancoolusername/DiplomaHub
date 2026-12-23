@@ -117,6 +117,8 @@ const blockComponents: Components = {
   ul: ({ children }) => <ul className="list-disc pl-lg mb-sm">{children}</ul>,
   ol: ({ children }) => <ol className="list-decimal pl-lg mb-sm">{children}</ol>,
   strong: ({ children }) => <strong className="font-semibold">{children}</strong>,
+  // Long lines of code scroll sideways instead of running off the card on a phone.
+  pre: ({ children }) => <pre className="overflow-x-auto max-w-full mb-sm text-[0.9em] leading-relaxed">{children}</pre>,
   table: ({ children }) => (
     <div className="overflow-x-auto mb-sm">
       <table className="border-collapse text-label-md [&_td]:border [&_td]:border-outline-variant [&_td]:px-sm [&_td]:py-xs [&_th]:border [&_th]:border-outline-variant [&_th]:px-sm [&_th]:py-xs">

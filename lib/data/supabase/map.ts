@@ -33,6 +33,7 @@ export function toMarkscheme(j: any): Markscheme {
       answerMd: p.answer_md ?? "",
       markschemeMd: p.markscheme_md ?? "",
       markPoints: (p.mark_points ?? []) as MarkPoint[],
+      ...(p.subtopic ? { subtopicId: p.subtopic as string } : {}),
     })),
     correctOption: j.correct_option ?? null,
     workedSolutionMd: j.worked_solution_md ?? "",
