@@ -81,6 +81,11 @@ Re-read the work and check each mark against the band descriptors, strand by str
 First marker's review:
 `;
 
+/** Added to the moderation task for sets with errorCheck. */
+export const ERROR_CHECK_MODERATION = `Before the marks, check the first marker's error_check yourself: rework each error and add any that were missed, and check its scope: is the approach wrong (foundational), or is it a slip in a sound method (local)? If an error is foundational, don't raise criterion E above the limit in the guidance. You may only drop an error from the list by showing in its effect that it isn't one, never because the working would be right for a different setup. If every error is local, make sure E wasn't held down for slips. Don't mention error_check in the review itself.
+
+`;
+
 export function precheckTask(kind: ReviewKind, subjectName: string | null, rules: string[]): string {
   return `This file was uploaded as a student's ${KIND_LABELS[kind]}${subjectName ? ` in ${subjectName}` : ""}. Before it is marked, check it:
 - readable: can you read the content (not blank, not just images of unreadable text)?

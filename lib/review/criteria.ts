@@ -38,6 +38,8 @@ export type CriteriaSet = {
   markscheme: string;
   /** Extra marking notes for this kind of work, from how examiners apply the criteria (calibrated on IB's marked samples). */
   guidance?: string;
+  /** The marker lists the errors it found and what rests on them before giving marks (see ErrorCheck in report.ts). */
+  errorCheck?: boolean;
   /** Show a two-level range instead of the marker's mark (TOK essay: see levelRange in report.ts). */
   levelRange?: boolean;
   /** For subjects whose guide changed: the exam years this set is for. */
@@ -133,6 +135,15 @@ const SETS: CriteriaSet[] = [
     rules: [ANON, "About 12 to 20 pages with double line spacing."],
     source: "Mathematics: analysis and approaches / applications and interpretation guides, first assessment 2021",
     markscheme: "maths",
+    errorCheck: true,
+    // Calibrated 2026-12-24 on marked explorations: a model that contradicted its own
+    // setup was being marked as correct for a different setup.
+    guidance:
+      "Criterion E turns on whether the mathematics is correct for the problem the student set. Judge it against their own aim, diagram, definitions and stated setup. If the equations describe a different situation from the one set up, the mathematics is wrong for this exploration: never re-read the aim or the setup so that the equations come out right, and never call it correct 'for the case the equations model'. " +
+      "Before marking, fill in error_check: rework the setup of the model, the key steps and the main results, and list each real mathematical error, its scope, and what correcting it would change. An error is foundational only if the model, method or data processing behind the main results is wrong, so that they answer a different problem or have to be derived again and the conclusions no longer hold as argued. An error is local if the method is right and correcting it only changes a value, a line of notation, one example or prediction, or a side claim, even when that value is a stated result. When unsure, ask whether a teacher would say 'wrong approach' or 'slip in the working'. " +
+      "If there is a foundational error, the mathematics is at most partially correct. At HL that is level 2 at most, because level 3 and above require correct mathematics; at SL it is level 4 at most, and lower where understanding is limited. Advanced content, neat algebra and correct working after the error do not lift it above that. " +
+      "If every error is local, the mathematics can count as correct: occasional slips, an unproved side claim or an imprecise sentence are not a reason to keep E out of level 4 or 5, though they do rule out 'precise' (level 6 at HL), and many of them together show weaker understanding. At HL, level 5 needs sophistication or rigour, not both. Mathematics within the syllabus, used in a complex way and understood throughout, can reach the top levels. " +
+      "Take the effect of an error on the mathematics in E. Lower D only if the student's reflection should have caught it, and A or B only for real problems of coherence or notation, so one error isn't punished in every criterion.",
   },
   {
     id: "science",

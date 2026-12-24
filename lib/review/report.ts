@@ -46,6 +46,12 @@ export type ReportComment = {
 
 export type ReportPriority = { title: string; detail: string; criterion_id: string };
 
+/**
+ * One mathematical error the marker found, written down before any mark is given
+ * (sets with errorCheck). For marking only: taken off the report before it's saved.
+ */
+export type ErrorCheck = { page: number; error: string; scope: "foundational" | "local"; effect: string };
+
 export type Report = {
   summary: string;
   criteria: ReportCriterion[];
@@ -118,6 +124,24 @@ export const REPORT_SCHEMA = {
   },
   required: ["summary", "criteria", "comments", "priorities", "progress", "notes"],
   additionalProperties: false,
+} as const;
+
+/** REPORT_SCHEMA with the error check first, so the errors are settled before the marks. */
+export const REPORT_SCHEMA_WITH_ERRORS = {
+  ...REPORT_SCHEMA,
+  properties: {
+    error_check: {
+      type: "array",
+      items: {
+        type: "object",
+        properties: { page: int, error: str, scope: { type: "string", enum: ["foundational", "local"] }, effect: str },
+        required: ["page", "error", "scope", "effect"],
+        additionalProperties: false,
+      },
+    },
+    ...REPORT_SCHEMA.properties,
+  },
+  required: ["error_check", ...REPORT_SCHEMA.required],
 } as const;
 
 /** Total mark range from the criteria that were assessed, and the maximum for those. */
