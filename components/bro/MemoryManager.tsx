@@ -5,6 +5,7 @@ import { Pencil, Trash2 } from "lucide-react";
 import { addMemoryItem, deleteAllMemory, deleteMemoryItem, editMemoryItem, listMemory } from "@/app/lib/actions/bro-memory";
 import { MEMORY_KINDS, MEMORY_KIND_LABEL, MEMORY_MAX_ITEMS, MEMORY_MAX_LENGTH, type MemoryKind } from "@/lib/bro/memory-rules";
 import type { BroMemoryItem } from "@/lib/data/supabase/bro-memory";
+import { useFollowServer } from "@/lib/use-follow-server";
 import { press, sm } from "@/components/design/kit";
 
 const HINT: Record<MemoryKind, string> = {
@@ -25,6 +26,7 @@ const input =
  */
 export function MemoryManager({ initial, compact = false, refreshKey = 0 }: { initial: BroMemoryItem[]; compact?: boolean; refreshKey?: number }) {
   const [items, setItems] = useState(initial);
+  useFollowServer(initial, items, setItems); // on a call, or from the bar
   const firstKey = useRef(refreshKey);
   useEffect(() => {
     if (refreshKey === firstKey.current) return;
@@ -47,7 +49,7 @@ export function MemoryManager({ initial, compact = false, refreshKey = 0 }: { in
     const res = await addMemoryItem(kind, text);
     setBusy(false);
     if (!res.success) return setError(res.error);
-    setItems((all) => [...all, res.data]);
+    setItems((all) => [...all.filter((i) => i.id !== res.data.id), res.data]);
     setText("");
   };
 

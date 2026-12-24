@@ -4,6 +4,7 @@ import { SentPictures } from "./BroPictures";
 import { useEffect, useState } from "react";
 import { Brain, Flag, LineChart, RotateCcw, StickyNote } from "lucide-react";
 import { deleteDeskNote } from "@/app/lib/actions/desk-notes";
+import { announceBroChange } from "@/lib/bro-changes";
 import { DESK_NOTE_REMOVED } from "@/lib/desk-notes";
 import { deleteMemoryItem } from "@/app/lib/actions/bro-memory";
 import { removeResult } from "@/app/lib/actions/results";
@@ -290,7 +291,9 @@ function MemoryNote({ note, onUndone }: { note: Extract<BroChatMessage, { role: 
     setBusy(true);
     const res = await deleteMemoryItem(note.memoryId);
     setBusy(false);
-    if (res.success) onUndone();
+    if (!res.success) return;
+    announceBroChange();
+    onUndone();
   };
   return (
     <p className="self-start inline-flex flex-wrap items-center gap-xs text-label-sm text-on-surface-variant px-xs">
@@ -320,6 +323,7 @@ function DeskNoteLine({ note, onUndone }: { note: Extract<BroChatMessage, { role
     setBusy(false);
     if (!res.success) return;
     window.dispatchEvent(new CustomEvent(DESK_NOTE_REMOVED, { detail: { id: note.noteId } }));
+    announceBroChange();
     onUndone();
   };
   return (
@@ -342,7 +346,9 @@ function ResultNote({ note, onUndone }: { note: Extract<BroChatMessage, { role: 
     setBusy(true);
     const res = await removeResult(note.resultId);
     setBusy(false);
-    if (res.success) onUndone();
+    if (!res.success) return;
+    announceBroChange();
+    onUndone();
   };
   return (
     <p className="self-start inline-flex flex-wrap items-center gap-xs text-label-sm text-on-surface-variant px-xs">

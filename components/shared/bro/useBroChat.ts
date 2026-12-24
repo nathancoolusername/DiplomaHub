@@ -11,7 +11,7 @@ import { readCards, type BroCard } from "@/lib/bro/cards";
 import { BRO_PICTURE_FOLLOWUPS, PICTURE_ONLY, savedPictures } from "@/lib/bro/pictures";
 import { useTheme } from "next-themes";
 import { showChange } from "./card-effects";
-import { announceHubItemsChanged } from "@/lib/hub-events";
+import { announceBroChange } from "@/lib/bro-changes";
 import { DESK_NOTE_ADDED, type DeskNote } from "@/lib/desk-notes";
 
 // The chat itself, shared by the Bro bar (BroBar) and the full page (/bro).
@@ -74,6 +74,8 @@ type Line =
   | { t: "result"; id: string; text: string }
   | { t: "note"; note: DeskNote }
   | { t: "card"; card: BroCard }
+  /** Something without a card changed (a set was renamed). */
+  | { t: "changed" }
   | { t: "status"; text: string }
   /** On a call: that was the last word, before it's saved. */
   | { t: "said" }
@@ -185,14 +187,11 @@ export function useBroChat(request: BroOpenRequest | null = null, attemptId: str
   }, [conversationId, messages, chats, phase, mode]);
   const router = useRouter();
   const { setTheme } = useTheme();
-  /** Bro changed something himself: show it, and re-read the page (the Hub re-reads its own items). */
+  /** Bro changed something himself: show it (card-effects also has the page re-read). */
   const changed = useRef<(card: BroCard) => void>(() => {});
   useEffect(() => {
-    changed.current = (card) => {
-      showChange(card, setTheme);
-      if (card.type === "settings" || !window.location.pathname.startsWith("/hub")) router.refresh();
-    };
-  }, [router, setTheme]);
+    changed.current = (card) => showChange(card, setTheme);
+  }, [setTheme]);
   const abortRef = useRef<AbortController | null>(null);
   const stoppedRef = useRef(false);
   // Voice: whether Bro has already done something (saved, built) for this message, and whether it was taken back.
@@ -313,20 +312,24 @@ export function useBroChat(request: BroOpenRequest | null = null, attemptId: str
               spoken?.onWork?.(line.text);
             } else if (line.t === "memory") {
               addNote({ role: "memory", text: line.content, memoryId: line.id });
+              announceBroChange();
             } else if (line.t === "forgot") {
               addNote({ role: "memory", text: line.content });
+              announceBroChange();
             } else if (line.t === "card") {
               setReply((r) => (r.role === "bro" ? { ...r, cards: [...(r.cards ?? []), line.card], status: undefined } : r));
-              // A code Bro redeemed straight away may have put a set in the Hub.
-              if (line.card.type === "redeem" && line.card.status === "done") announceHubItemsChanged();
-              if ("auto" in line.card && line.card.auto) changed.current(line.card);
+              if (line.card.type === "redeem" || ("auto" in line.card && line.card.auto)) changed.current(line.card);
+              // A new set, for My sets and the cards on Practice.
+              else if (line.card.type === "set") announceBroChange();
+            } else if (line.t === "changed") {
+              announceBroChange();
             } else if (line.t === "settled") {
               // They said yes (or "undo that") to a card from an earlier reply.
               setMessages((all) => all.map((m) => (m.role === "bro" && m.id === line.messageId ? { ...m, cards: m.cards?.map((c, k) => (k === line.index ? line.card : c)) } : m)));
-              if (line.card.type === "redeem") announceHubItemsChanged();
-              else changed.current(line.card);
+              changed.current(line.card);
             } else if (line.t === "result") {
               addNote({ role: "result", text: line.text, resultId: line.id });
+              announceBroChange();
             } else if (line.t === "open") {
               // On a call the page changes while he talks.
               if (spoken) router.push(line.href);
@@ -335,6 +338,8 @@ export function useBroChat(request: BroOpenRequest | null = null, attemptId: str
               addNote({ role: "desknote", text: line.note.body, noteId: line.note.id });
               // A desk on this page (Home, Hub, Practice) sticks it on straight away.
               window.dispatchEvent(new CustomEvent(DESK_NOTE_ADDED, { detail: line.note }));
+              // And a desk that's still loading, or on a page they go to next, has it too.
+              announceBroChange();
             } else if (line.t === "done") {
               ok = true;
               setRemaining(line.remaining);

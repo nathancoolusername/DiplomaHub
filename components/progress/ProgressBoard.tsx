@@ -2,6 +2,7 @@
 
 import { useMemo, useState } from "react";
 import { ArrowDown, ArrowUp, Minus, Pencil, Plus, Trash2 } from "lucide-react";
+import { useFollowServer } from "@/lib/use-follow-server";
 import { editResult, logResult, removeResult } from "@/app/lib/actions/results";
 import { chartGrade, describeResult, RESULT_KIND_LABEL, type StudentResult } from "@/lib/results";
 import type { PastTest, PracticeSubject } from "@/lib/data/supabase/results";
@@ -40,6 +41,7 @@ export function ProgressBoard({
 }) {
   const [overrides, setOverrides] = useState(initialOverrides);
   const [results, setResults] = useState(initial);
+  useFollowServer(initial, results, setResults); // Bro logged one, or it was undone in the chat
   const [pending, setPending] = useState(testsToLog);
   // The open form: a new result, a Hub test being logged, or one result being edited.
   const [form, setForm] = useState<{ type: "new" } | { type: "hub"; test: PastTest } | { type: "edit"; result: StudentResult } | null>(null);
@@ -70,7 +72,7 @@ export function ProgressBoard({
     } else {
       const res = await logResult(input);
       if (!res.success) return res.error;
-      setResults((all) => [...all, res.data]);
+      setResults((all) => [...all.filter((r) => r.id !== res.data.id), res.data]);
       if (form?.type === "hub") setPending((p) => p.filter((t) => t.hubItemId !== form.test.hubItemId));
     }
     setForm(null);
