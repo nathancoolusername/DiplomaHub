@@ -797,7 +797,7 @@ export async function POST(req: Request) {
               }
               if (call.name === "rename_set") {
                 const r = await runRenameSet(i);
-                return r.ok ? done(r.text, true) : done(`Not done: ${r.reason}`, false);
+                return r.ok ? done(r.text, true, [{ t: "changed" }]) : done(`Not done: ${r.reason}`, false);
               }
               if (call.name === "open_page") {
                 const href = typeof i.path === "string" ? broLink(i.path) : null;

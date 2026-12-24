@@ -24,6 +24,7 @@ import {
   type DeskPin,
   type NoteColour,
 } from "@/lib/desk-notes";
+import { useFollowServer } from "@/lib/use-follow-server";
 import { kicker, pressQuiet, sm } from "@/components/design/kit";
 import "./desk-notes.css";
 
@@ -74,6 +75,8 @@ export function DeskNotes({
   const [notes, setNotes] = useState<DeskNote[]>(initial);
   // Nothing goes to the server: the /dev preview, or a guest (whose notes are kept in this browser).
   const offline = !persist || guest;
+  // The page was re-read (Bro stuck one on or took one off while this desk was loading or away).
+  useFollowServer(initial, notes, setNotes, !offline);
   const [editing, setEditing] = useState<string | null>(null);
   const [selected, setSelected] = useState<string | null>(null);
   const [pressing, setPressing] = useState<string | null>(null);
@@ -216,7 +219,7 @@ export function DeskNotes({
       if (r.success) {
         // Keep whatever happened to it while it saved (moved, recoloured, pinned), and save that too.
         const now = latest.current.find((n) => n.id === id);
-        setNotes((all) => all.map((n) => (n.id === id ? { ...r.data, x: n.x, y: n.y, colour: n.colour, z: n.z, pin: n.pin } : n)));
+        setNotes((all) => all.filter((n) => n.id !== r.data.id).map((n) => (n.id === id ? { ...r.data, x: n.x, y: n.y, colour: n.colour, z: n.z, pin: n.pin } : n)));
         if (now && (now.x !== r.data.x || now.y !== r.data.y || now.colour !== r.data.colour || now.pin))
           save(r.data.id, { x: now.x, y: now.y, z: now.z, colour: now.colour, pin: now.pin });
       } else {
@@ -267,7 +270,7 @@ export function DeskNotes({
     const r = await addDeskNote({ body: note.body, colour: note.colour, x: note.x, y: note.y, z: back.z, link: note.link, pin: note.pin });
     if (!r.success) return fail(r.error);
     // Bro's note comes back as theirs (only the server can sign for Bro); it reads the same.
-    setNotes((all) => [...all, r.data]);
+    setNotes((all) => [...all.filter((n) => n.id !== r.data.id), r.data]);
     markFresh(r.data.id);
   };
 

@@ -10,7 +10,6 @@ import { codeLink, formatCode } from "@/lib/codes";
 import { canUndo, HUB_KIND_LABEL, type BroCard, type HubCard, type HubCardItem, type HubChangesCard, type HubItemSnapshot, type CodeCard, type NotesCard, type RedeemCard, type SettingsCard, type ResourcesCard, type SetCard } from "@/lib/bro/cards";
 import { broLink } from "@/lib/bro/links";
 import { closeBro } from "./bro-visibility";
-import { announceHubItemsChanged } from "@/lib/hub-events";
 
 // The previews on Bro's replies: what Bro built (a set) or proposes (Hub
 // items). Clean, scannable, one obvious button. Links close the bar so the
@@ -217,6 +216,7 @@ const KIND_DOT: Record<HubCardItem["kind"], string> = { test: "bg-tertiary", moc
 function HubCardView({ card: c, messageId, index, onChange, undo }: CardProps<HubCard>) {
   const [busy, setBusy] = useState<"add" | "share" | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const { setTheme } = useTheme();
   const added = c.status === "added";
   const waiting = c.status === "proposed";
   const isPlan = !!c.title && c.items.length > 1;
@@ -238,7 +238,7 @@ function HubCardView({ card: c, messageId, index, onChange, undo }: CardProps<Hu
     setBusy(null);
     if (!res.success) return setError(res.error);
     onChange(res.data);
-    if (what === "add") announceHubItemsChanged();
+    if (what === "add") showChange(res.data, setTheme);
   };
 
   const first = dayParts(c.items[0].start);
@@ -819,6 +819,7 @@ function RedeemCardView({ card: c, messageId, index, onChange }: { card: RedeemC
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [startOn, setStartOn] = useState("");
+  const { setTheme } = useTheme();
   const run = async (day: string | null) => {
     if (messageId === undefined || busy) return;
     setBusy(true);
@@ -827,7 +828,7 @@ function RedeemCardView({ card: c, messageId, index, onChange }: { card: RedeemC
     setBusy(false);
     if (!res.success) return setError(res.error);
     onChange(res.data);
-    announceHubItemsChanged();
+    showChange(res.data, setTheme);
   };
   const p = c.preview;
   const range = p ? `${dayParts(p.firstStart).day} ${dayParts(p.firstStart).month} – ${dayParts(p.lastEnd).day} ${dayParts(p.lastEnd).month}` : "";
@@ -901,6 +902,7 @@ function RedeemCardView({ card: c, messageId, index, onChange }: { card: RedeemC
 function HubChangesCardView({ card: c, messageId, index, onChange, undo }: CardProps<HubChangesCard>) {
   const [busy, setBusy] = useState<"apply" | "cancel" | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const { setTheme } = useTheme();
   const deletes = c.items.filter((i) => i.action === "delete").length + c.sets.filter((st) => st.action === "delete" && st.deleteItems).reduce((n, st) => n + st.itemCount, 0);
 
   async function run(what: "apply" | "cancel") {
@@ -911,7 +913,7 @@ function HubChangesCardView({ card: c, messageId, index, onChange, undo }: CardP
     setBusy(null);
     if (!res.success) return setError(res.error);
     onChange(res.data);
-    if (what === "apply") announceHubItemsChanged();
+    if (what === "apply") showChange(res.data, setTheme);
   }
 
   const done = c.status !== "proposed";

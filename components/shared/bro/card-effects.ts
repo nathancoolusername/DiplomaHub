@@ -1,3 +1,4 @@
+import { announceBroChange } from "@/lib/bro-changes";
 import { readStoredAppearance, storeAppearance } from "@/lib/appearance";
 import type { BroCard } from "@/lib/bro/cards";
 import { DESK_NOTE_REMOVED } from "@/lib/desk-notes";
@@ -6,6 +7,12 @@ import { switchTheme } from "../theme-transition";
 
 /** A card was just carried out or undone: the page shows it straight away. */
 export function showChange(card: BroCard, setTheme: (theme: string) => void) {
+  if ("status" in card && (card.status === "added" || card.status === "applied" || card.status === "undone" || card.status === "done")) announceBroChange();
+  if (card.type === "redeem") {
+    // A redeemed code may have put a set in the Hub.
+    if (card.status === "done") announceHubItemsChanged();
+    return;
+  }
   if (card.type === "hub" || card.type === "hub_changes") {
     if (card.status === "added" || card.status === "applied" || card.status === "undone") announceHubItemsChanged();
     return;

@@ -33,6 +33,12 @@ export function SetEditor({
   // Keep the Bro button above the fixed action bar.
   useBroOverride(false, 80);
   const [title, setTitle] = useState(set.title);
+  // Renamed elsewhere (Bro): follow it, unless they're in the middle of changing it here.
+  const [savedTitle, setSavedTitle] = useState(set.title);
+  if (savedTitle !== set.title) {
+    setSavedTitle(set.title);
+    if (title === savedTitle) setTitle(set.title);
+  }
   const [settings, setSettings] = useState<Editable>({
     timer: set.settings.timer,
     mcqFeedback: set.settings.mcqFeedback,
