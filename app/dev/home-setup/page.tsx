@@ -4,6 +4,7 @@ import { Greeting } from "@/components/shared/Greeting";
 import { SetupCard } from "@/components/home/pro-home/SetupCard";
 import { ReviewCard } from "@/components/home/pro-home/ReviewCard";
 import { GamesCard } from "@/components/home/pro-home/GamesCard";
+import { Snow } from "@/components/snow/Snow";
 import { kicker } from "@/components/design/kit";
 import "@/components/design/desk.css";
 
@@ -23,6 +24,7 @@ export default function HomeSetupDemo() {
         <ReviewCard isPro={false} freeLeft={1} />
         <GamesCard />
       </div>
+      <Snow />
     </div>
   );
 }
