@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { Check, StickyNote } from "lucide-react";
 import { addDeskNote } from "@/app/lib/actions/desk-notes";
-import { NOTE_COLOURS, NOTE_MAX_CHARS, NOTE_PAPER, type NoteColour } from "@/lib/desk-notes";
+import { DESK_NOTE_ADDED, NOTE_COLOURS, NOTE_MAX_CHARS, NOTE_PAPER, type DeskNote, type NoteColour } from "@/lib/desk-notes";
 import { press, sm } from "@/components/design/kit";
 import { links } from "@/lib/practice/links";
 import "./desk-notes.css";
@@ -14,7 +14,22 @@ import "./desk-notes.css";
  * (Home, Hub, Practice) with a link back to this question. Give it `key`
  * per question, so each question starts with a fresh note.
  */
-export function NoteThisButton({ link }: { link: { href: string; label: string } }) {
+export function NoteThisButton({
+  link,
+  guest = false,
+  suggestion = "",
+  highlight = false,
+  onStuck,
+}: {
+  link: { href: string; label: string };
+  /** No account (the public question pages): the note goes on this page's desk, which keeps it in the browser. */
+  guest?: boolean;
+  /** Written on the note when it opens, to edit or keep. */
+  suggestion?: string;
+  /** The guided tour is pointing at it. */
+  highlight?: boolean;
+  onStuck?: () => void;
+}) {
   const [open, setOpen] = useState(false);
   const [body, setBody] = useState("");
   const [colour, setColour] = useState<NoteColour>("yellow");
@@ -42,6 +57,14 @@ export function NoteThisButton({ link }: { link: { href: string; label: string }
 
   const stick = async () => {
     if (!body.trim()) return setError("Write something on the note first");
+    if (guest) {
+      const note: DeskNote = { id: `guest-${crypto.randomUUID()}`, body: body.trim(), colour, x: Math.random() * 0.9, y: 0.1, z: Date.now() % 1_000_000, author: "me", link, pin: null, createdAt: new Date().toISOString() };
+      window.dispatchEvent(new CustomEvent(DESK_NOTE_ADDED, { detail: note }));
+      setStuck(true);
+      setOpen(false);
+      onStuck?.();
+      return;
+    }
     setBusy(true);
     setError(null);
     const r = await addDeskNote({ body, colour, link });
@@ -49,6 +72,7 @@ export function NoteThisButton({ link }: { link: { href: string; label: string }
     if (!r.success) return setError(r.error);
     setStuck(true);
     setOpen(false);
+    onStuck?.();
   };
 
   const paper = NOTE_PAPER[colour];
@@ -58,11 +82,15 @@ export function NoteThisButton({ link }: { link: { href: string; label: string }
     <div ref={box} className="relative max-sm:static">
       <button
         type="button"
-        onClick={() => (stuck ? undefined : setOpen((o) => !o))}
+        onClick={() => {
+          if (stuck) return;
+          if (!open && !body) setBody(suggestion.slice(0, NOTE_MAX_CHARS));
+          setOpen(!open);
+        }}
         aria-expanded={open}
         className={`inline-flex items-center gap-xs rounded-lg px-sm py-xs text-label-md font-semibold cursor-pointer ${
           stuck ? "text-on-surface-variant" : "text-on-surface-variant hover:text-primary"
-        }`}
+        } ${highlight && !stuck ? "ring-2 ring-primary text-primary" : ""}`}
         title={stuck ? "This note is on your desk" : "Stick a note about this question on your desk"}
       >
         {stuck ? <Check size={14} aria-hidden="true" /> : <StickyNote size={14} aria-hidden="true" />}
@@ -113,6 +141,8 @@ export function NoteThisButton({ link }: { link: { href: string; label: string }
           </div>
           {error ? (
             <p className="text-label-sm text-error">{error}</p>
+          ) : guest ? (
+            <p className="text-label-sm text-on-surface-variant">It lands on your desk, under the question.</p>
           ) : (
             <p className="text-label-sm text-on-surface-variant">
               It goes on your desk on <Link href={links.practice()} className="underline hover:text-primary">Practice</Link>, Home and the Hub, with a link back here.

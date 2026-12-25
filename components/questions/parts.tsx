@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import Link from "next/link";
 import { h2, md, press } from "@/components/design/kit";
 import { JsonLd } from "@/components/JsonLd";
@@ -58,3 +59,13 @@ export function SignUpBand({ title, body }: { title: string; body: string }) {
 export const Disclaimer = () => (
   <p className="text-label-sm text-on-surface-variant">Written for DiplomaHub in the style of IB papers. Not affiliated with the IB.</p>
 );
+
+/** Everything the player above shows, written out: for search engines, printing, and anyone who'd rather read. */
+export function Fold({ label, children }: { label: string; children: ReactNode }) {
+  return (
+    <details className="group">
+      <summary className="cursor-pointer text-label-lg font-semibold text-primary hover:underline">{label}</summary>
+      <div className="pt-lg flex flex-col gap-xl">{children}</div>
+    </details>
+  );
+}

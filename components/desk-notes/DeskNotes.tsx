@@ -14,6 +14,7 @@ import {
   DESK_NOTE_ADDED,
   DESK_NOTE_REMOVED,
   clamp01,
+  cleanNoteLink,
   cleanPin,
   deskRows,
   freeSpot,
@@ -148,7 +149,7 @@ export function DeskNotes({
       const kept: DeskNote[] = [];
       const failed: DeskNote[] = [];
       for (const n of left) {
-        const r = await addDeskNote({ body: n.body, colour: n.colour, x: n.x, y: n.y, z: n.z, pin: n.pin });
+        const r = await addDeskNote({ body: n.body, colour: n.colour, x: n.x, y: n.y, z: n.z, link: n.link, pin: n.pin });
         if (r.success) kept.push(r.data);
         else failed.push(n);
       }
@@ -863,8 +864,8 @@ function readGuestNotes(): DeskNote[] {
         y: clamp01(n.y, 0.1),
         z: Number.isFinite(n.z) ? n.z : 0,
         author: "me" as const,
-        link: null,
-        pin: cleanPin(n.pin),
+        link: n.link ? cleanNoteLink(n.link.href, n.link.label) : null,
+        pin: cleanPin(n.pin, true),
       }));
   } catch {
     return [];

@@ -16,18 +16,20 @@ export const DESK_FULL_MESSAGE = `Your desk is full: ${NOTE_MAX_COUNT} notes. Pe
 
 /** The pages with a desk. A note pinned on one shows only there. */
 export const DESK_PAGES = ["home", "hub", "practice"] as const;
-export type DeskPage = (typeof DESK_PAGES)[number];
+/** The public question pages have a desk too, for visitors without an account: those pins only ever live in the browser (the database knows DESK_PAGES). */
+export type DeskPage = (typeof DESK_PAGES)[number] | `questions/${string}`;
 export const isDeskPage = (p: unknown): p is DeskPage => typeof p === "string" && (DESK_PAGES as readonly string[]).includes(p);
 
 /** Where a note pinned on a page sits: its left edge in pixels from the middle of the page, its top in pixels from the top. */
 export type DeskPin = { page: DeskPage; x: number; y: number };
 
-/** A pin's numbers kept in range (the database checks the same). Null when it isn't a pin. */
-export function cleanPin(pin: unknown): DeskPin | null {
+/** A pin's numbers kept in range (the database checks the same). Null when it isn't a pin. `guest`: notes kept in the browser may be pinned on a public question page. */
+export function cleanPin(pin: unknown, guest = false): DeskPin | null {
   if (!pin || typeof pin !== "object") return null;
   const p = pin as Record<string, unknown>;
-  if (!isDeskPage(p.page) || typeof p.x !== "number" || typeof p.y !== "number" || !Number.isFinite(p.x) || !Number.isFinite(p.y)) return null;
-  return { page: p.page, x: Math.round(Math.min(5000, Math.max(-5000, p.x))), y: Math.round(Math.min(100000, Math.max(0, p.y))) };
+  const known = isDeskPage(p.page) || (guest && typeof p.page === "string" && /^questions\/[a-z0-9/-]{1,80}$/.test(p.page));
+  if (!known || typeof p.x !== "number" || typeof p.y !== "number" || !Number.isFinite(p.x) || !Number.isFinite(p.y)) return null;
+  return { page: p.page as DeskPage, x: Math.round(Math.min(5000, Math.max(-5000, p.x))), y: Math.round(Math.min(100000, Math.max(0, p.y))) };
 }
 
 export type DeskNote = {

@@ -1,10 +1,10 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { PaperStackCheck } from "@/components/home/marked/PaperStackCheck";
 import { h2, more, pageLede, pageTitle, wrap } from "@/components/design/kit";
 import { QuestionList } from "@/components/questions/QuestionList";
-import { Crumbs, Disclaimer, SignUpBand } from "@/components/questions/parts";
+import { Desk } from "@/components/questions/Desk";
+import { Crumbs, Fold, SignUpBand } from "@/components/questions/parts";
 import { topicTree } from "@/lib/catalog";
 import { LOST_MARKS, PUBLIC_SUBJECTS, getPublicQuestions, publicSubjectBySlug, publicTopics } from "@/lib/marketing/public-questions";
 
@@ -48,25 +48,16 @@ export default async function TopicQuestionsPage({ params }: Props) {
 
   return (
     <div className="flex flex-col">
-      <section className="px-md pt-12 md:pt-16 pb-20 overflow-x-clip">
-        <div className={`${wrap} flex flex-col gap-xl`}>
+      <section className="px-md pt-md md:pt-12 pb-20">
+        <div className={`${wrap} flex flex-col gap-md md:gap-lg`}>
           <Crumbs trail={[{ name: "Questions", href: "/questions" }, { name: s.name, href: `/questions/${s.slug}` }, { name: t.label, href: `/questions/${s.slug}/${t.slug}` }]} />
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-x-16 gap-y-xl items-center">
-            <div className="flex flex-col gap-md">
-              <h1 className={pageTitle}>
-                IB {s.name} {name} questions
-              </h1>
-              <p className={pageLede}>
-                {sheet.questions.length} questions, marked point by point like the real markscheme. No account needed.
-              </p>
-            </div>
-            <div className="w-full min-w-0 max-w-[560px] mx-auto lg:max-w-none flex flex-col gap-md">
-              <PaperStackCheck subjects={[sheet]} tabs="Topic" />
-              <div className="text-center pt-sm">
-                <Disclaimer />
-              </div>
-            </div>
+          <div className="flex flex-col gap-xs">
+            <h1 className={pageTitle}>
+              IB {s.name} {name} questions
+            </h1>
+            <p className={pageLede}>Watch one being marked, then try it yourself. No account needed.</p>
           </div>
+          <Desk sheets={[sheet]} subject={s} path={`questions/${s.slug}/${t.slug}`} />
         </div>
       </section>
 
@@ -81,10 +72,6 @@ export default async function TopicQuestionsPage({ params }: Props) {
             </ul>
           </div>
           <div className="flex flex-col gap-md">
-            <h2 className={h2}>The questions and their markschemes</h2>
-            <QuestionList questions={sheet.questions} />
-          </div>
-          <div className="flex flex-col gap-md">
             <h2 className={h2}>What {name} covers</h2>
             <ul className="grid sm:grid-cols-2 gap-x-lg gap-y-xs text-body-md text-on-surface-variant">
               {subtopics.map((x) => (
@@ -95,6 +82,9 @@ export default async function TopicQuestionsPage({ params }: Props) {
               ))}
             </ul>
           </div>
+          <Fold label={`All ${sheet.questions.length} questions and markschemes as a list`}>
+            <QuestionList questions={sheet.questions} />
+          </Fold>
           <div className="flex flex-wrap gap-x-lg gap-y-xs">
             {others.map((o) => (
               <Link key={o.code} href={`/questions/${s.slug}/${o.slug}`} prefetch={false} className={more}>
