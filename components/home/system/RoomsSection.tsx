@@ -3,6 +3,7 @@ import { Flag, LayoutGrid, ListChecks, PenLine, Timer, Users, type LucideIcon } 
 import { MiniTable } from "@/components/room/RoomsPromo";
 import { Paper } from "@/components/design/Paper";
 import { kicker, lede, md, press, pressQuiet, wrap } from "@/components/design/kit";
+import { RoomWays } from "./RoomWays";
 
 // Signed-out homepage: live rooms, pitched at a class (20 fits one), with the
 // games as much as practice, then Squads for keeping the group. Same for every
@@ -32,17 +33,7 @@ export function RoomsSection() {
                 Up to 20 people in one room, live. Practise the same questions, mark each other&apos;s answers, then race through flags or play Deadline. The host picks what&apos;s next.
               </p>
             </div>
-            <ul className="border-t border-outline-variant">
-              {WAYS.map((w) => (
-                <li key={w.name} className="flex gap-md border-b border-outline-variant py-sm">
-                  <w.icon size={18} className="mt-0.5 shrink-0 text-primary" aria-hidden="true" />
-                  <span className="min-w-0">
-                    <span className="block text-body-md font-semibold text-on-surface">{w.name}</span>
-                    <span className="block text-body-md text-on-surface-variant">{w.body}</span>
-                  </span>
-                </li>
-              ))}
-            </ul>
+            <RoomWays ways={WAYS.map(({ icon: Icon, name, body }) => ({ name, body, icon: <Icon size={16} aria-hidden="true" /> }))} />
             <div className="flex flex-wrap items-center gap-md">
               <Link href="/room" prefetch={false} className={`${press} ${md}`}>Open a room</Link>
               <Link href="/room" prefetch={false} className={`${pressQuiet} ${md}`}>Join with a code</Link>

@@ -1,5 +1,6 @@
 import type { MetadataRoute } from "next";
 import { createPublicClient } from "@/app/lib/supabase/public";
+import { LOST_MARKS, PUBLIC_SUBJECTS, publicTopics } from "@/lib/marketing/public-questions";
 
 // www is the canonical domain — apex 308-redirects to it (see
 // PROJECT_CONTEXT.md's "Deployment & Google OAuth verification" section).
@@ -31,6 +32,11 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { url: `${BASE_URL}/hub`, changeFrequency: "weekly", priority: 0.7 },
     { url: `${BASE_URL}/oral`, changeFrequency: "weekly", priority: 0.8 },
     { url: `${BASE_URL}/review`, changeFrequency: "weekly", priority: 0.8 },
+    { url: `${BASE_URL}/pro`, changeFrequency: "weekly", priority: 0.7 },
+    { url: `${BASE_URL}/forty-five`, changeFrequency: "daily", priority: 0.8 },
+    { url: `${BASE_URL}/flags`, changeFrequency: "daily", priority: 0.7 },
+    { url: `${BASE_URL}/games`, changeFrequency: "weekly", priority: 0.6 },
+    { url: `${BASE_URL}/ambassadors`, changeFrequency: "weekly", priority: 0.5 },
     { url: `${BASE_URL}/roadmap`, changeFrequency: "weekly", priority: 0.5 },
     { url: `${BASE_URL}/about`, changeFrequency: "monthly", priority: 0.5 },
     { url: `${BASE_URL}/myp`, changeFrequency: "weekly", priority: 0.7 },
@@ -67,5 +73,14 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     priority: 0.6,
   }));
 
-  return [...staticRoutes, ...resourceRoutes, ...articleRoutes];
+  // Public question pages: every subject, and the topics that have their own page.
+  const questionRoutes: MetadataRoute.Sitemap = [
+    "/questions",
+    ...PUBLIC_SUBJECTS.flatMap((s) => [
+      `/questions/${s.slug}`,
+      ...publicTopics(s.id).filter((t) => LOST_MARKS[s.id]?.[t.code]).map((t) => `/questions/${s.slug}/${t.slug}`),
+    ]),
+  ].map((path) => ({ url: `${BASE_URL}${path}`, changeFrequency: "weekly", priority: 0.9 }));
+
+  return [...staticRoutes, ...questionRoutes, ...resourceRoutes, ...articleRoutes];
 }

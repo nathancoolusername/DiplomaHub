@@ -22,7 +22,8 @@ const isMcq = (q: CheckQuestion) => q.question.type === "mcq" && !!q.question.op
 const earnedFor = (q: CheckQuestion, t: Ticks, pick: string | null) =>
   isMcq(q) ? (pick === q.markscheme.correctOption ? q.question.totalMarks : 0) : tickedMarks(q.markscheme, t);
 
-export function PaperStackCheck({ subjects }: { subjects: CheckSubject[] }) {
+/** `tabs` names what the tabs are, for screen readers: subjects on the homepage, topics on /questions pages. */
+export function PaperStackCheck({ subjects, tabs = "Subject" }: { subjects: CheckSubject[]; tabs?: string }) {
   const [id, setId] = useState(subjects[0]?.id);
   const [tilt, setTilt] = useState({ x: 0, y: 0, on: false });
   const [typing, setTyping] = useState(false);
@@ -44,7 +45,7 @@ export function PaperStackCheck({ subjects }: { subjects: CheckSubject[] }) {
   return (
     <div className="dm-rise w-full min-w-0" style={vars({ "--d": "250ms" })}>
       {/* Index tabs: one per subject. */}
-      <div role="tablist" aria-label="Subject" className="flex gap-1 overflow-x-auto px-sm -mb-px relative z-10 [scrollbar-width:none] [mask-image:linear-gradient(to_right,black_calc(100%-2rem),transparent)]">
+      <div role="tablist" aria-label={tabs} className="flex gap-1 overflow-x-auto px-sm -mb-px relative z-10 [scrollbar-width:none] [mask-image:linear-gradient(to_right,black_calc(100%-2rem),transparent)]">
         {subjects.map((s) => {
           const on = s.id === current.id;
           return (

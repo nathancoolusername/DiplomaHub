@@ -5,7 +5,7 @@ import { createAdminClient } from "@/app/lib/supabase/admin";
 import { toMarkscheme, toQuestion } from "@/lib/data/supabase/map";
 import { findSubtopic, subjectById } from "@/lib/catalog";
 import type { SubjectId } from "@/lib/data/types";
-import type { CheckSubject } from "@/components/home/system/QuickCheck";
+import type { CheckQuestion, CheckSubject } from "@/components/home/system/QuickCheck";
 import { getSampleQuestions } from "./sample";
 
 // The homepage's "Try 3 questions": three verified bank questions per
@@ -31,38 +31,42 @@ const QUICK_CHECK: Partial<Record<SubjectId, string[]>> = {
 const label = (id: SubjectId) => subjectById(id)?.shortName ?? id;
 const topic = (id: SubjectId, sub: string) => findSubtopic(id, sub)?.shortName ?? sub;
 
+/** Marks are shown beside each part already, so a "[2+2]" typed at the end of its text goes. */
+const withoutMarks = (md: string) => md.replace(/\s*\[\d+(?:\s*\+\s*\d+)*\]\s*$/, "");
+
+/** Verified bank questions by key ("id", or "id#b" for one part), ready for the question card. Missing ones are left out. */
+export async function fetchCheckQuestions(keys: string[]): Promise<Map<string, CheckQuestion>> {
+  const ids = [...new Set(keys.map((k) => k.split("#")[0]))];
+  const { data, error } = await createAdminClient().from("questions").select("*").in("id", ids).eq("status", "verified").is("owner_id", null);
+  if (error || !data?.length) throw error ?? new Error("no questions");
+  const byId = new Map(data.map((row) => [row.id as string, row]));
+  const out = new Map<string, CheckQuestion>();
+  for (const key of keys) {
+    const [qid, only] = key.split("#");
+    const row = byId.get(qid);
+    if (!row) continue;
+    let question = toQuestion(row);
+    let markscheme = toMarkscheme({ ...row, question_id: row.id });
+    if (only) {
+      const parts = question.parts.filter((p) => p.label === only);
+      if (parts.length === 0) continue;
+      // One part on its own: no "(b)" heading, and the marks are that part's.
+      question = { ...question, parts: parts.map((p) => ({ ...p, label: "whole" })), totalMarks: parts[0].marks };
+      markscheme = { ...markscheme, parts: markscheme.parts.filter((p) => p.label === only).map((p) => ({ ...p, label: "whole" })) };
+    }
+    question = { ...question, parts: question.parts.map((p) => ({ ...p, textMd: withoutMarks(p.textMd) })) };
+    out.set(key, { question, markscheme, subjectLabel: label(question.subjectId), topic: topic(question.subjectId, question.subtopicId) });
+  }
+  return out;
+}
+
 /** One question set per subject, in the order above (cached for a day; the page is static). */
 export const getQuickCheckSubjects = unstable_cache(
   async (): Promise<CheckSubject[]> => {
     try {
-      const ids = Object.values(QUICK_CHECK)
-        .flat()
-        .flatMap((k) => (k ? [k.split("#")[0]] : []));
-      const { data, error } = await createAdminClient().from("questions").select("*").in("id", ids).eq("status", "verified");
-      if (error || !data?.length) throw error ?? new Error("no questions");
-      const byId = new Map(data.map((row) => [row.id as string, row]));
+      const questions = await fetchCheckQuestions(Object.values(QUICK_CHECK).flatMap((k) => k ?? []));
       return (Object.entries(QUICK_CHECK) as [SubjectId, string[]][])
-        .map(([id, qids]) => ({
-          id,
-          label: label(id),
-          questions: qids
-            .map((key) => {
-              const [qid, only] = key.split("#");
-              const row = byId.get(qid);
-              if (!row) return null;
-              let question = toQuestion(row);
-              let markscheme = toMarkscheme({ ...row, question_id: row.id });
-              if (only) {
-                const parts = question.parts.filter((p) => p.label === only);
-                if (parts.length === 0) return null;
-                // One part on its own: no "(b)" heading, and the marks are that part's.
-                question = { ...question, parts: parts.map((p) => ({ ...p, label: "whole" })), totalMarks: parts[0].marks };
-                markscheme = { ...markscheme, parts: markscheme.parts.filter((p) => p.label === only).map((p) => ({ ...p, label: "whole" })) };
-              }
-              return { question, markscheme, subjectLabel: label(id), topic: topic(id, question.subtopicId) };
-            })
-            .filter((q) => q !== null),
-        }))
+        .map(([id, keys]) => ({ id, label: label(id), questions: keys.flatMap((k) => questions.get(k) ?? []) }))
         .filter((s) => s.questions.length > 0);
     } catch {
       // Never break the homepage: fall back to the hand-written samples, one subject each.
@@ -72,6 +76,6 @@ export const getQuickCheckSubjects = unstable_cache(
       });
     }
   },
-  ["homepage-quick-check-v3"],
+  ["homepage-quick-check-v4"],
   { revalidate: 86_400 },
 );

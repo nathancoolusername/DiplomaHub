@@ -10,8 +10,13 @@ export const homeMetadata: Metadata = {
   title: "DiplomaHub – IB practice questions, planner and resources",
   description,
   alternates: { canonical: "/" },
+  // What a link to the site shows in a message: the homepage's own headline.
   openGraph: {
-    title: "DiplomaHub – IB practice questions, planner and resources",
+    siteName: "DiplomaHub",
+    type: "website",
+    locale: "en_US",
+    url: "/",
+    title: "Find your lost marks. Win them back.",
     description,
   },
 };
