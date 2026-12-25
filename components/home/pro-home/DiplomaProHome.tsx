@@ -9,8 +9,6 @@ import { countMyReviewProjects, getMyFreeReviews } from "@/lib/data/supabase/rev
 import { links } from "@/lib/practice/links";
 import { Greeting } from "@/components/shared/Greeting";
 import { Countdown } from "@/components/shared/Countdown";
-import { SuggestionCard } from "@/components/shared/SuggestionCard";
-import { suggestionGridCols } from "@/components/shared/suggestion-grid";
 import { StrengthCarousel } from "@/components/shared/strength/StrengthCarousel";
 import { BroButton } from "@/components/shared/bro/BroButton";
 import { ReviewCard } from "./ReviewCard";
@@ -150,20 +148,30 @@ export async function DiplomaProHome({
   // Not set up yet: the set-up card leads, and parts with nothing in them wait until it's done.
   const settingUp = unfinished && !isMyp;
   const exams = settingUp ? await nextExams(session) : null;
-  const moreSuggestions = suggestions[0]?.headline ? suggestions.slice(1) : suggestions;
 
   return (
     // Home sits on the desk (app/dashboard/page.tsx paints it, under the admin band too).
     <div>
       <div className="max-w-[1200px] mx-auto px-md md:px-xl py-12 md:py-14 flex flex-col gap-xl">
-        {/* 1. Greeting (with the top suggestion in a line) + countdown */}
+        {/* 1. Greeting, the one suggestion, the two ways in + countdown */}
         <header className="flex flex-col md:flex-row md:items-start md:justify-between gap-lg">
           <div className="min-w-0 flex flex-col gap-1">
             <p className={kicker}>Home</p>
             <Greeting firstName={viewer.firstName} />
             <HomeNudge suggestion={suggestions[0]} broLine={brief?.nudge ?? null} />
+            {/* Phones have both in the tab bar. */}
+            {!settingUp && (
+              <div className="hidden lg:flex gap-sm mt-md">
+                <Link href={links.practice()} className={`${press} ${sm}`}>
+                  <Dumbbell size={18} aria-hidden="true" /> Practice
+                </Link>
+                <Link href={links.hub()} prefetch={false} className={`${pressQuiet} ${sm}`}>
+                  <CalendarDays size={18} aria-hidden="true" /> Hub
+                </Link>
+              </div>
+            )}
           </div>
-          {(!settingUp || nextItem) && <Countdown nextItem={nextItem} session={session} />}
+          {(!settingUp || nextItem) && <Countdown nextItem={nextItem} session={session} showAddTest={!gettingStarted.addCountdownTest} />}
         </header>
 
         {isMyp && <MypHomeCard />}
@@ -172,33 +180,6 @@ export async function DiplomaProHome({
         {settingUp ? <SetupCard exams={exams} /> : <GettingStartedCard progress={gettingStarted} />}
         {/* Phones and iPads, from the second visit, until it's installed or closed. */}
         <InstallCard where="home" minVisits={2} />
-
-        {/* Do this next: the suggestions and the two ways in. */}
-        {(!settingUp || moreSuggestions.length > 0) && (
-          <section className="grid md:grid-cols-[1fr_auto] gap-sm items-stretch" aria-label="Suggestions">
-            {/* The first suggestion is the line under the greeting; the cards are the next ones. */}
-            <div className={`grid gap-md items-stretch ${suggestionGridCols(moreSuggestions.length)}`}>
-              {moreSuggestions.map((s) => (
-                <SuggestionCard key={s.id} suggestion={s} compact />
-              ))}
-            </div>
-            <div className="flex md:flex-col gap-sm md:w-36">
-              <Link
-                href={links.practice()}
-                className={`${press} ${sm} flex-1 justify-center`}
-              >
-                <Dumbbell size={18} aria-hidden="true" /> Practice
-              </Link>
-              <Link
-                href={links.hub()}
-                prefetch={false}
-                className={`${pressQuiet} ${sm} flex-1 justify-center`}
-              >
-                <CalendarDays size={18} aria-hidden="true" /> Hub
-              </Link>
-            </div>
-          </section>
-        )}
 
         <FriendNotes notes={friendNotes} />
 

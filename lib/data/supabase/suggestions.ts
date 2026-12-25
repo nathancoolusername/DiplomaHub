@@ -1,6 +1,7 @@
 import "server-only";
 
 import type { CalendarItem, StrengthMap, Suggestion, SuggestionSurface, SubtopicStrength } from "@/lib/data/types";
+import { planTitle } from "@/lib/hub-plan";
 import { getUpcomingItems } from "./calendar";
 import { getBroMemory } from "./bro-memory";
 import { getStrengthMaps } from "./strength";
@@ -231,16 +232,17 @@ export async function getSuggestions(surface: SuggestionSurface, subjectId?: str
   }
 
   // Tests and other items soonest first (a test wins a tie), then weakest topics.
-  // Home: the first is the line under the greeting, the next two are cards.
+  // Home shows only the first, as the line under the greeting; the Hub shows them all.
   const max = 3;
   const fromFocus = ranked
     .filter((f) => f.test || f.remembered || f.weakest.length)
     .map((f) => ({ rank: focusRank(f), test: f.test, s: toSuggestion(f, bro) }));
-  // Everything else coming up, except study sessions and tests that already
-  // have a practice suggestion above.
+  // Everything else coming up, except study sessions, tests that already have a
+  // practice suggestion above, and deadlines they've already planned time for.
+  const planned = new Set(upcoming.filter((i) => i.kind === "study").map((i) => i.title));
   const covered = new Set(fromFocus.map((x) => x.test).filter((t) => t !== null).map((t) => t.id));
   const fromUpcoming = upcoming
-    .filter((i) => i.kind !== "study" && !covered.has(i.id))
+    .filter((i) => i.kind !== "study" && !covered.has(i.id) && !(i.isDeadline && planned.has(planTitle(i.title))))
     .map((i) => ({ rank: daysUntil(i.startsAt) + 0.5, s: upcomingSuggestion(i) }));
   const out = [...fromFocus, ...fromUpcoming]
     .filter((x): x is { rank: number; s: Suggestion } => x.s !== null)
