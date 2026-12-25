@@ -8,12 +8,12 @@ const ACCENT_NAMES: Record<string, string> = { sage: "Sage", tide: "Tide", orchi
 const BACKDROP_NAMES: Record<string, string> = { dawn: "Dawn", aurora: "Aurora", dusk: "Dusk" };
 const bars = (rows: { label: string; count: number }[], names: Record<string, string> = {}) => rows.map((r) => ({ label: names[r.label] ?? r.label, value: r.count }));
 
-// The system features: Sunday Reset, Squads and their shelf, and how students style the site.
+// The system features: Squads and their shelf, and how students style the site.
 export default async function AdminSystemPage({ searchParams }: Props) {
   const range = parseRange((await searchParams).range);
   const result = await getSystemStats(range);
   const header = (
-    <PageHeader title="System" description="Sunday Reset, Squads, the squad shelf, and accent colours." right={<RangeSelect basePath="/admin/system" range={range} />} />
+    <PageHeader title="System" description="Squads, the squad shelf, and accent colours." right={<RangeSelect basePath="/admin/system" range={range} />} />
   );
   if (!result.ok)
     return (
@@ -22,25 +22,14 @@ export default async function AdminSystemPage({ searchParams }: Props) {
         <StatsError error={result.error} />
       </>
     );
-  const { resets, squads, shelf, appearance, missing } = result.data;
+  const { squads, shelf, appearance, missing } = result.data;
 
   return (
     <>
       {header}
-      {missing.length > 0 && <StatsError error={`Not set up yet: ${missing.join(", ")} (a migration from 50–55 hasn't run).`} />}
+      {missing.length > 0 && <StatsError error={`Not set up yet: ${missing.join(", ")} (a migration from 48–55 hasn't run).`} />}
 
-      <h2 className="font-semibold tracking-[-0.02em] text-headline-md text-on-surface">Sunday Reset</h2>
-      <StatGrid>
-        <StatCard accent label="Resets done" value={resets.total} hint={`${resets.window.toLocaleString()} in the last ${range} days`} />
-        <StatCard label="Students who've done one" value={resets.students} hint={`${resets.studentsWindow.toLocaleString()} in the last ${range} days`} />
-        <StatCard label="Sessions per Reset" value={resets.avgSessions ?? "–"} hint="Added to the Hub, on average" />
-        <StatCard label="Weeks tracked" value={resets.byWeek.length} hint="Most recent 8 shown below" />
-      </StatGrid>
-      <Panel title="Resets per week" description="By the Monday of the week planned">
-        {resets.byWeek.length ? <BarChart data={bars(resets.byWeek)} color={CHART_1} /> : <Empty>No Resets yet.</Empty>}
-      </Panel>
-
-      <h2 className="font-semibold tracking-[-0.02em] text-headline-md text-on-surface pt-md">Squads</h2>
+      <h2 className="font-semibold tracking-[-0.02em] text-headline-md text-on-surface">Squads</h2>
       <StatGrid>
         <StatCard accent label="Squads" value={squads.total} hint={`${squads.window.toLocaleString()} new in the last ${range} days`} />
         <StatCard label="Students in a squad" value={squads.inASquad} hint={`${squads.members.toLocaleString()} memberships`} />

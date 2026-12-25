@@ -88,6 +88,8 @@ const nextConfig = {
       // there, the browser signed them in quietly under a page that still looked
       // signed out until a refresh. The callback finishes it properly.
       { source: "/", has: [{ type: "query", key: "code" }], destination: "/auth/callback", permanent: false },
+      // The Sunday Reset (removed December 2026): old links open the Hub.
+      { source: "/hub/reset", destination: "/hub", permanent: true },
       { source: "/community", destination: "/hub", permanent: true },
       { source: "/community/:path*", destination: "/hub", permanent: true },
     ];

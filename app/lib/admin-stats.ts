@@ -179,10 +179,9 @@ export async function getMypInterestStats(): Promise<Result<MypInterestStats>> {
   };
 }
 
-// ── The system features (migrations 48–55): Sunday Reset, Squads, shelf, appearance ──
+// ── The system features (migrations 48–55): Squads, shelf, appearance ──
 
 export type SystemStats = {
-  resets: { total: number; window: number; students: number; studentsWindow: number; avgSessions: number | null; byWeek: Labelled[] };
   squads: { total: number; window: number; members: number; inASquad: number; avgSize: number | null; solo: number; largest: number; joinsWindow: number };
   shelf: { total: number; window: number; byType: Labelled[]; adds: number };
   appearance: { accents: Labelled[]; backdrops: Labelled[]; styleTipSeen: number; homepageWaitlist: number };
@@ -209,8 +208,7 @@ export async function getSystemStats(days: number): Promise<Result<SystemStats>>
     return error ? 0 : (n ?? 0);
   };
 
-  const [resets, squads, members, shares, accents, backdrops, styleTipSeen, homepageWaitlist] = await Promise.all([
-    rows<{ user_id: string; week_start: string; sessions: number; done_at: string }>("weekly_resets", sb.from("weekly_resets").select("user_id, week_start, sessions, done_at").limit(20000)),
+  const [squads, members, shares, accents, backdrops, styleTipSeen, homepageWaitlist] = await Promise.all([
     rows<{ id: string; created_at: string }>("squads", sb.from("squads").select("id, created_at").limit(20000)),
     rows<{ squad_id: string; user_id: string; joined_at: string }>("squad_members", sb.from("squad_members").select("squad_id, user_id, joined_at").limit(50000)),
     rows<{ code_id: string | null; resource_id: string | null; created_at: string; share_codes: { type: string } | null }>(
@@ -223,12 +221,7 @@ export async function getSystemStats(days: number): Promise<Result<SystemStats>>
     count(sb.from("pro_waitlist").select("id", { count: "exact", head: true }).eq("source", "homepage")),
   ]);
 
-  // Sunday Reset
   const inWindow = (iso: string) => iso >= since;
-  const recentResets = resets.filter((r) => inWindow(r.done_at));
-  const weeks = new Map<string, number>();
-  for (const r of resets) weeks.set(r.week_start, (weeks.get(r.week_start) ?? 0) + 1);
-  const byWeek = [...weeks.entries()].sort((a, b) => b[0].localeCompare(a[0])).slice(0, 8).map(([label, n]) => ({ label: `Week of ${label}`, count: n }));
 
   // Squads
   const sizes = new Map<string, number>();
@@ -248,14 +241,6 @@ export async function getSystemStats(days: number): Promise<Result<SystemStats>>
   return {
     ok: true,
     data: {
-      resets: {
-        total: resets.length,
-        window: recentResets.length,
-        students: new Set(resets.map((r) => r.user_id)).size,
-        studentsWindow: new Set(recentResets.map((r) => r.user_id)).size,
-        avgSessions: resets.length ? Math.round((resets.reduce((s, r) => s + r.sessions, 0) / resets.length) * 10) / 10 : null,
-        byWeek,
-      },
       squads: {
         total: squads.length,
         window: squads.filter((s) => inWindow(s.created_at)).length,

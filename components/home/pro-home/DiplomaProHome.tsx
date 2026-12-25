@@ -4,7 +4,7 @@ import { ProNudge } from "@/components/pro/ProNudge";
 import { CalendarDays, Dumbbell } from "lucide-react";
 import type { ExamSession } from "@/lib/data/types";
 import type { HubItem } from "@/components/hub/mock-data";
-import { getBroBrief, getDeskNotes, getDoneWeeks, getFriendNotes, getMyOpenRooms, getMySquads, getExamSession, getGettingStarted, getMyStanding, getNextTimedItem, getPendingHints, getSharingStats, getStrengthMaps, getSuggestions, getViewer, getMyStreak, getMyGameStreaks, getExamSessions, needsOnboarding } from "@/lib/data";
+import { getBroBrief, getDeskNotes, getFriendNotes, getMyOpenRooms, getMySquads, getExamSession, getGettingStarted, getMyStanding, getNextTimedItem, getPendingHints, getSharingStats, getStrengthMaps, getSuggestions, getViewer, getMyStreak, getMyGameStreaks, getExamSessions, needsOnboarding } from "@/lib/data";
 import { countMyReviewProjects, getMyFreeReviews } from "@/lib/data/supabase/reviews";
 import { links } from "@/lib/practice/links";
 import { Greeting } from "@/components/shared/Greeting";
@@ -18,7 +18,6 @@ import { OralCard } from "@/components/oral/OralCard";
 import DashboardNextDays from "@/components/home/dashboard-next-days";
 import { GettingStartedCard } from "./GettingStartedCard";
 import { SetupCard } from "./SetupCard";
-import { ResetBanner } from "@/components/reset/ResetBanner";
 import { WrappedHomeCard } from "@/components/wrapped/WrappedHomeCard";
 import { SquadsCard } from "./SquadsCard";
 import { GamesCard } from "./GamesCard";
@@ -60,7 +59,6 @@ export function loadDiplomaProHome() {
     getGettingStarted(),
     getPendingHints(),
     getBroBrief().catch(() => null), // Pro: Bro's line under the greeting (cached)
-    getDoneWeeks(), // Sunday Reset: weeks already planned (none before migration 50)
     getMyFreeReviews().catch(() => null), // free coursework reviews; null before migration 20270105120000
     countMyReviewProjects().catch(() => 0),
     getMyStreak(), // null before migration 20270113120000
@@ -148,7 +146,7 @@ export async function DiplomaProHome({
   /** MYP students: their MYP page comes first. */
   isMyp?: boolean;
 }) {
-  const [viewer, session, nextItem, suggestions, gettingStarted, hints, brief, doneWeeks, freeReviews, reviewProjects, streak, deskNotes, openRooms, friendNotes, gameStreaks, unfinished] = await data.top;
+  const [viewer, session, nextItem, suggestions, gettingStarted, hints, brief, freeReviews, reviewProjects, streak, deskNotes, openRooms, friendNotes, gameStreaks, unfinished] = await data.top;
   // Not set up yet: the set-up card leads, and parts with nothing in them wait until it's done.
   const settingUp = unfinished && !isMyp;
   const exams = settingUp ? await nextExams(session) : null;
@@ -170,9 +168,8 @@ export async function DiplomaProHome({
 
         {isMyp && <MypHomeCard />}
 
-        {/* Time-sensitive, shown only when they apply: new-student checklist, the Sunday Reset. */}
+        {/* Shown only when it applies: the new-student checklist. */}
         {settingUp ? <SetupCard exams={exams} /> : <GettingStartedCard progress={gettingStarted} />}
-        <ResetBanner doneWeeks={doneWeeks} />
         {/* Phones and iPads, from the second visit, until it's installed or closed. */}
         <InstallCard where="home" minVisits={2} />
 
