@@ -5,6 +5,7 @@ import { isAdmin } from "@/app/lib/admin";
 import { AdminHomeBand, AdminHomeBandSkeleton } from "@/components/home/AdminHomeBand";
 import SignedInHome from "@/components/home/signed-in-home";
 import LinkExpiredBanner from "@/components/home/link-expired-banner";
+import { Snow } from "@/components/snow/Snow";
 import { homeMetadata } from "@/components/home/home-metadata";
 import "@/components/design/desk.css";
 
@@ -32,6 +33,7 @@ export default async function Dashboard() {
         </Suspense>
       )}
       <SignedInHome />
+      <Snow />
     </div>
   );
 }

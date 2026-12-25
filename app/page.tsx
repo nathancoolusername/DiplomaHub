@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import SignedOutHome from "@/components/home/signed-out-home";
 import LinkExpiredBanner from "@/components/home/link-expired-banner";
+import { Snow } from "@/components/snow/Snow";
 import { homeMetadata } from "@/components/home/home-metadata";
 
 export const metadata = homeMetadata;
@@ -20,6 +21,7 @@ export default function Home() {
         <LinkExpiredBanner />
       </Suspense>
       <SignedOutHome />
+      <Snow />
     </div>
   );
 }

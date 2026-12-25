@@ -153,7 +153,7 @@ function Sheet({ questions }: { questions: CheckQuestion[] }) {
     "why-wrong": { line: "Bro can explain why your answer was wrong.", cta: "Ask Bro why →" },
   };
   const shell = (margin: ReactNode, body: ReactNode, bro: Bro) => (
-    <div className="relative rounded-xl border border-outline-variant bg-surface-container-lowest overflow-hidden">
+    <div data-snow-cap="4" className="relative rounded-xl border border-outline-variant bg-surface-container-lowest overflow-hidden">
       <span className="absolute top-0 bottom-0 left-11 sm:left-12 w-px bg-margin" aria-hidden="true" />
       <div className="absolute left-0 top-lg w-11 sm:w-12 flex flex-col items-center gap-0.5" aria-live="polite">
         {margin}
