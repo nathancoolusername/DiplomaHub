@@ -88,6 +88,17 @@ const nextConfig = {
       // there, the browser signed them in quietly under a page that still looked
       // signed out until a refresh. The callback finishes it properly.
       { source: "/", has: [{ type: "query", key: "code" }], destination: "/auth/callback", permanent: false },
+      // Practice needs an account, so visitors without one get the public questions
+      // instead of a login wall. Only Practice itself: a link to a set still asks them to log in.
+      {
+        source: "/practice",
+        missing: [
+          { type: "cookie", key: "sb-gmfqdkbghbxdlxffwfca-auth-token" },
+          { type: "cookie", key: "sb-gmfqdkbghbxdlxffwfca-auth-token.0" },
+        ],
+        destination: "/questions",
+        permanent: false,
+      },
       // The Sunday Reset (removed December 2026): old links open the Hub.
       { source: "/hub/reset", destination: "/hub", permanent: true },
       { source: "/community", destination: "/hub", permanent: true },

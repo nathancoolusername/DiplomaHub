@@ -34,6 +34,7 @@ export const SITE: SitePage[] = [
   { path: "/forty-five/archive", name: "Forty-Five archive", about: "Every past puzzle." },
   { path: "/flags", name: "Flags", about: "Name flags against the clock: 20 a day, or all 197. Has its own streak." },
   { path: "/play/deadline", name: "Deadline", about: "A fast typing party game with friends: rarer answers score more, last one in wins." },
+  { path: "/questions", name: "Free questions", about: "A few questions per topic with their markschemes, in 12 subjects, open to anyone without an account: the page to send a friend who wants to try DiplomaHub. Signed in, Practice has the whole bank." },
   { path: "/room", name: "Rooms", about: "Live with 2 to 20 friends or a whole class: practise the same questions at the same time, mark each other's answers, or play a game. They open a room and send its code." },
   { path: "/squads", name: "Squads", about: "A standing group of friends: a weekly board, sets and resources shared with each other, test dates, and notes on each other's desks. They make one and send the invite link." },
   { path: "/leaderboard", name: "Leaderboard", about: "Practice points for the week and all time, and the games' best scores." },

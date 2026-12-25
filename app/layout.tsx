@@ -26,7 +26,7 @@ import { ThemeProvider } from "@/components/ThemeProvider";
 import { APPEARANCE_SCRIPT } from "@/lib/appearance";
 
 const description =
-  "Plan your whole IB Diploma with the Hub — a personal calendar for deadlines and study blocks — plus a library of student-made resources for every subject.";
+  "Find your lost marks. Win them back. IB-style questions marked like the markscheme, then practice on exactly what you dropped, before every test.";
 
 export const metadata: Metadata = {
   // www is the canonical domain — apex 308-redirects to it (see
@@ -34,13 +34,14 @@ export const metadata: Metadata = {
   // Lets Next resolve relative OG image URLs and canonical links.
   metadataBase: new URL("https://www.diplomahub.org"),
   title: {
-    default: "DiplomaHub — Plan your IB Diploma",
+    default: "DiplomaHub: find your lost marks",
     // Pages that set their own `title` (e.g. "Resources") get it appended
     // automatically: "Resources | DiplomaHub".
     template: "%s | DiplomaHub",
   },
   description,
-  alternates: { canonical: "/" },
+  // No canonical here: every page without its own would inherit it and tell
+  // Google it is a copy of the homepage. Public pages each set their own.
   // No description set here on purpose — Next.js falls back to the
   // page-resolved `description` (root default or whatever a page's own
   // `generateMetadata`/`metadata` sets) as long as openGraph/twitter don't
@@ -51,7 +52,7 @@ export const metadata: Metadata = {
     locale: "en_US",
   },
   twitter: {
-    card: "summary",
+    card: "summary_large_image",
   },
   // Added to the home screen on an iPhone or iPad: opens full screen, named DiplomaHub.
   // "default" keeps the status bar readable on every theme (black-translucent's

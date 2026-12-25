@@ -17,6 +17,7 @@ import { FreeReviewLanding } from "@/components/review/FreeReviewLanding";
 export const metadata: Metadata = {
   title: "Free IA, EE and TOK review",
   description: "Upload a draft of your IB IA, extended essay or TOK essay and get it marked against the official criteria. Your first review is free.",
+  alternates: { canonical: "/review" },
 };
 
 // /review: the student's IA, EE and TOK projects, each with its drafts and

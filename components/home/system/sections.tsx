@@ -42,7 +42,7 @@ export async function Hero({ freeReview = false }: { freeReview?: boolean }) {
     questions > 0 ? `${questions.toLocaleString("en-GB")} questions` : null,
     "free",
   ].filter(Boolean);
-  const chip = "inline-flex items-center gap-xs text-label-md text-on-surface-variant hover:text-on-surface";
+  const chip = "flex flex-col sm:flex-row items-center gap-xs text-center text-label-md text-on-surface-variant hover:text-on-surface sm:whitespace-nowrap";
   return (
     <section className="px-md pt-16 md:pt-24 pb-20 overflow-x-clip">
       <div className="max-w-[1120px] mx-auto grid grid-cols-1 lg:grid-cols-2 gap-x-16 gap-y-xl items-center">
@@ -71,7 +71,7 @@ export async function Hero({ freeReview = false }: { freeReview?: boolean }) {
             </span>
           </h1>
           <p className="dm-rise text-body-lg text-on-surface-variant max-w-110" style={vars({ "--d": "220ms" })}>
-            IB-style questions, marked like an examiner would. Then practice aimed at exactly what you dropped, before each test on your Hub.
+            IB-style questions, marked like an examiner would. Then practice on exactly what you dropped.
           </p>
           <div className="dm-rise flex flex-wrap items-center justify-center lg:justify-start gap-lg" style={vars({ "--d": "320ms" })}>
             <Link href="/signup" className={`${press} px-lg py-2.5 text-body-md`}>
@@ -84,32 +84,38 @@ export async function Hero({ freeReview = false }: { freeReview?: boolean }) {
           <p className="dm-rise text-label-md text-on-surface-variant/80" style={vars({ "--d": "420ms" })}>
             {facts.join(" · ")}
           </p>
-          {/* The daily games, and DiplomaPro: quiet links, not buttons. */}
-          <div className="dm-rise flex flex-wrap justify-center lg:justify-start gap-x-lg gap-y-xs" style={vars({ "--d": "500ms" })}>
+          {/* Everything else worth a look, in one quiet row: icons over labels on phones. */}
+          <nav
+            aria-label="Also on DiplomaHub"
+            className="dm-rise w-full max-w-110 border-t border-outline-variant pt-md grid grid-cols-4 gap-sm sm:flex sm:justify-center sm:gap-lg lg:justify-start"
+            style={vars({ "--d": "500ms" })}
+          >
             <Link href="/forty-five" prefetch={false} className={chip}>
-              <FortyFiveMark /> Forty-Five, today&apos;s puzzle
+              <FortyFiveMark /> Forty-Five
             </Link>
-            <Link href="/oral" prefetch={false} className={`${chip} !text-primary`}>
-              <Mic size={14} aria-hidden="true" /> Free mock oral warm-up
+            <Link href="/oral" prefetch={false} className={chip}>
+              <Mic size={14} aria-hidden="true" /> Mock oral
             </Link>
-            <a href="#home-rooms" className={`${chip} !text-primary`}>
-              <Users size={14} aria-hidden="true" /> Rooms, for your whole class
+            <a href="#home-rooms" className={chip}>
+              <Users size={14} aria-hidden="true" /> Rooms
             </a>
             {freeReview ? (
-              <Link href="/review" className={`${chip} !text-primary`}>
-                <Sparkles size={14} aria-hidden="true" /> First IA review free
+              <Link href="/review" className={chip}>
+                <Sparkles size={14} aria-hidden="true" /> Free IA review
               </Link>
             ) : (
               <a href="#pro" className={chip}>
-                <Sparkles size={14} aria-hidden="true" /> DiplomaPro,{" "}
-                {PRO_COMING_SOON || !campaignOpen() ? "IA, EE, TOK and oral marking" : `free until ${campaignEndLabel}`}
+                <Sparkles size={14} aria-hidden="true" /> DiplomaPro
               </a>
             )}
-          </div>
+          </nav>
         </div>
         <div id="try-it" className="scroll-mt-24 w-full max-w-[560px] mx-auto lg:max-w-none flex flex-col gap-sm">
           <PaperStackCheck subjects={subjects} />
-          <p className="text-center text-label-sm text-on-surface-variant/80 pt-sm">
+          <Link href="/questions" className="self-center pt-sm text-label-lg font-semibold text-primary hover:underline">
+            More free questions, by subject →
+          </Link>
+          <p className="text-center text-label-sm text-on-surface-variant/80">
             Written for DiplomaHub in the style of IB papers. Not affiliated with the IB.
           </p>
         </div>
@@ -169,9 +175,10 @@ export function Loop() {
           <p className={eyebrow}>How it works</p>
           <h2 className={h2}>Add a test. Practise before it. Watch the grade climb.</h2>
         </div>
-        <ol className="grid md:grid-cols-2 lg:grid-cols-4 gap-x-lg gap-y-xl">
+        {/* On phones the steps sit side by side and swipe; the next one peeks in. */}
+        <ol className="-mx-md px-md scroll-px-md flex gap-md overflow-x-auto snap-x snap-mandatory [scrollbar-width:none] md:mx-0 md:px-0 md:grid md:grid-cols-2 md:gap-x-lg md:gap-y-xl md:overflow-visible lg:grid-cols-4">
           {steps.map((s, i) => (
-            <li key={s.name} className="border-t-2 border-on-surface pt-md flex flex-col gap-sm">
+            <li key={s.name} className="w-[76%] shrink-0 snap-start md:w-auto border-t-2 border-on-surface pt-md flex flex-col gap-sm">
               <span className="flex items-center gap-sm text-label-md font-semibold text-primary tabular-nums">
                 {String(i + 1).padStart(2, "0")}
                 <span className="text-on-surface-variant" aria-hidden="true">
@@ -274,13 +281,14 @@ export async function ProSection({ freeReview = false }: { freeReview?: boolean 
   const next = joined === null ? null : nextTier(joined);
   const lowest = Math.min(...TIERS.map((t) => t.price));
   const fix = CRITERIA.flatMap((c) => c.comments.map((m) => ({ ...m, criterion: c.id }))).find((m) => m.kind === "issue" && m.criterion === "E");
+  // Everything Pro does, one short line each; /pro has the detail.
   const perks = [
-    { icon: Mic, title: `${PRO_ORALS_PER_MONTH} mock orals a month`, body: "Language A or B, in English, French, Spanish or German, with an examiner's questions and a mark for each criterion." },
-    { icon: FileText, title: "6 coursework reviews a month", body: "IA, EE or TOK drafts marked against the official IB criteria, with comments pinned to your pages." },
-    { icon: Camera, title: "Handwriting, marked", body: `Do a practice set on paper, photograph it, and see where each mark went. ${PRO_PHOTO_MARKS_PER_MONTH} sets a month.` },
-    { icon: AudioLines, title: "Bro, out loud", body: `Talk to him on any page while your work stays in view. ${BRO_VOICE_MINUTES} minutes a month.` },
-    { icon: Lightbulb, title: "Ask Bro mid-question", body: "Hints instead of answers, and which marks your working has already earned." },
-    { icon: CalendarDays, title: "Your weeks, planned", body: "Tell Bro your test dates and it puts study sessions on your calendar, each one opening the right practice." },
+    { icon: FileText, title: "6 coursework reviews a month", body: "IA, EE and TOK, with comments on your pages." },
+    { icon: Mic, title: `${PRO_ORALS_PER_MONTH} mock orals a month`, body: "Language A or B, in four languages." },
+    { icon: Camera, title: "Handwriting, marked", body: `Photograph a set you did on paper. ${PRO_PHOTO_MARKS_PER_MONTH} a month.` },
+    { icon: AudioLines, title: "Bro, out loud", body: `Talk to him on any page. ${BRO_VOICE_MINUTES} minutes a month.` },
+    { icon: Lightbulb, title: "Bro, mid-question", body: "Hints first, not the answer." },
+    { icon: CalendarDays, title: "Your weeks, planned", body: "Test dates become study sessions." },
   ];
   return (
     <section id="pro" className="px-md py-20 bg-surface-container-low">
@@ -294,10 +302,14 @@ export async function ProSection({ freeReview = false }: { freeReview?: boolean 
               <span className="text-primary">Pro marks your IA, your oral and your handwriting.</span>
             </h2>
             <p className="text-body-lg text-on-surface-variant">
-              Upload a draft of your IA, EE or TOK and get a mark for every criterion with the reasons, comments on the exact lines that cost you marks, and the three
-              changes most likely to win them back. Feedback, never a rewrite: the work stays yours. Your drafts stay private too: never published, never sent to plagiarism
-              checkers.
+              Your coursework and orals marked on every criterion, your handwriting marked from a photo, and Bro there to explain it, plan your week and talk it through.
             </p>
+            <details className="text-body-md text-on-surface-variant">
+              <summary className="cursor-pointer text-label-lg font-semibold text-on-surface">Is it safe?</summary>
+              <p className="pt-xs">
+                Yes. Your draft stays private: never published, never sent to plagiarism checkers. And it&apos;s feedback, never a rewrite, so the work stays yours.
+              </p>
+            </details>
             {freeReview ? (
               <div className="flex flex-wrap items-center gap-md">
                 <Link href="/review" className={`${press} px-lg py-2.5 text-body-md`}>
@@ -367,12 +379,12 @@ export async function ProSection({ freeReview = false }: { freeReview?: boolean 
 
         <Testimonials />
 
-        <ul className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-x-lg gap-y-lg">
+        <ul className="grid grid-cols-2 lg:grid-cols-3 gap-x-md sm:gap-x-lg gap-y-lg">
           {perks.map(({ icon: Icon, title, body }) => (
             <li key={title} className="border-t border-outline-variant pt-md flex flex-col gap-xs">
               <Icon size={18} className="text-primary" aria-hidden="true" />
-              <p className="text-body-lg font-semibold text-on-surface">{title}</p>
-              <p className="text-body-md text-on-surface-variant">{body}</p>
+              <p className="text-body-md sm:text-body-lg font-semibold text-on-surface">{title}</p>
+              <p className="text-label-lg sm:text-body-md text-on-surface-variant">{body}</p>
             </li>
           ))}
         </ul>

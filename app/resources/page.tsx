@@ -6,9 +6,9 @@ import Link from "next/link";
 import { kicker, md, pageLede, pageTitle, press, pressQuiet, wrapWide } from "@/components/design/kit";
 
 export const metadata: Metadata = {
-  title: "Resources",
+  title: "Free IB resources: IA and EE exemplars, notes and guides",
   description:
-    "Practical IB materials, exemplars, notes and revision guides curated by the IB community.",
+    "Free IA and EE exemplars, notes and revision guides for IB Diploma subjects, shared by IB students.",
   alternates: { canonical: "/resources" },
 };
 

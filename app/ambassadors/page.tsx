@@ -16,6 +16,7 @@ const INSTAGRAM_DM = `https://ig.me/m/${INSTAGRAM_HANDLE}`;
 export const metadata: Metadata = {
   title: "Ambassadors",
   description: "IB students around the world who help others find DiplomaHub.",
+  alternates: { canonical: "/ambassadors" },
 };
 
 // Public list of current ambassadors who show their badge (public_ambassadors),
