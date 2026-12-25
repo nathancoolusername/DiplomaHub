@@ -1,11 +1,11 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { PaperStackCheck } from "@/components/home/marked/PaperStackCheck";
-import { MathMarkdown } from "@/components/shared/MathMarkdown";
-import { card, h2, h3, more, pageLede, pageTitle, wrap } from "@/components/design/kit";
+import { h2, h3, more, pageLede, pageTitle, wrap } from "@/components/design/kit";
 import { QuestionList } from "@/components/questions/QuestionList";
-import { Crumbs, Disclaimer, SignUpBand } from "@/components/questions/parts";
+import { Desk } from "@/components/questions/Desk";
+import { EssayDesk } from "@/components/questions/EssayDesk";
+import { Crumbs, Fold, SignUpBand } from "@/components/questions/parts";
 import { topicTree } from "@/lib/catalog";
 import { LOST_MARKS, PUBLIC_SUBJECTS, getPublicCounts, getPublicEssays, getPublicQuestions, publicSubjectBySlug, publicTopics } from "@/lib/marketing/public-questions";
 
@@ -38,68 +38,44 @@ export default async function SubjectQuestionsPage({ params }: Props) {
 
   return (
     <div className="flex flex-col">
-      <section className="px-md pt-12 md:pt-16 pb-20 overflow-x-clip">
-        <div className={`${wrap} flex flex-col gap-xl`}>
+      <section className="px-md pt-md md:pt-12 pb-20">
+        <div className={`${wrap} flex flex-col gap-md md:gap-lg`}>
           <Crumbs trail={[{ name: "Questions", href: "/questions" }, { name: s.name, href: `/questions/${s.slug}` }]} />
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-x-16 gap-y-xl items-center">
-            <div className="flex flex-col gap-md">
-              <h1 className={pageTitle}>{s.essays ? `IB ${s.name} Paper 2 questions` : `IB ${s.name} practice questions`}</h1>
-              <p className={pageLede}>
-                {s.essays
-                  ? `Pick one, plan it for five minutes, and see if your two works can carry it. There are ${count} more once you have a free account.`
-                  : `A few from every topic, marked point by point like the real markscheme. No account needed. There are ${count} in the bank.`}
-              </p>
-            </div>
-            {!s.essays && (
-              <div className="w-full min-w-0 max-w-[560px] mx-auto lg:max-w-none flex flex-col gap-md">
-                <PaperStackCheck subjects={sheets} tabs="Topic" />
-                <div className="text-center pt-sm">
-                  <Disclaimer />
-                </div>
-              </div>
-            )}
+          <div className="flex flex-col gap-xs">
+            <h1 className={pageTitle}>{s.essays ? `IB ${s.name} Paper 2 questions` : `IB ${s.name} practice questions`}</h1>
+            <p className={pageLede}>
+              {s.essays ? "Pick one and plan it in five minutes. No account needed." : "Watch one being marked, then try it yourself. No account needed."}
+            </p>
           </div>
-          {s.essays && (
-            <div className="flex flex-col gap-md">
-              <ol className="grid md:grid-cols-2 gap-md">
-                {essays.map((e, i) => (
-                  <li key={i} lang={s.slug === "french-a" ? "fr" : undefined} className={`${card} p-lg flex gap-sm text-body-lg text-on-surface`}>
-                    <span className="font-semibold text-on-surface-variant">{i + 1}.</span>
-                    <div className="min-w-0">
-                      <MathMarkdown>{e}</MathMarkdown>
-                    </div>
-                  </li>
-                ))}
-              </ol>
-              <Disclaimer />
-            </div>
-          )}
+          {s.essays ? <EssayDesk essays={essays} subject={s} lang={s.slug === "french-a" ? "fr" : undefined} /> : <Desk sheets={sheets} subject={s} path={`questions/${s.slug}`} />}
         </div>
       </section>
 
       {!s.essays && (
         <section className="px-md pb-20">
           <div className="max-w-[760px] mx-auto flex flex-col gap-xl">
-            <h2 className={h2}>All the questions on this page</h2>
-            {sheets.map((sheet) => {
-              const subtopics = tree.get(sheet.id)?.subtopics ?? [];
-              return (
-                <div key={sheet.id} id={slugs.get(sheet.id)} className="scroll-mt-24 flex flex-col gap-md">
-                  <div className="flex flex-col gap-xs">
-                    <h3 className={h3}>{tree.get(sheet.id)?.name ?? sheet.label}</h3>
-                    {/* A topic with its own page lists what it covers there. */}
-                    {!LOST_MARKS[s.id]?.[sheet.id] ? (
-                      <p className="text-label-md text-on-surface-variant">{subtopics.map((x) => x.shortName + (x.hlOnly ? " (HL)" : "")).join(" · ")}</p>
-                    ) : (
-                      <Link href={`/questions/${s.slug}/${slugs.get(sheet.id)}`} prefetch={false} className={`${more} self-start`}>
-                        Where marks go in {sheet.label.toLowerCase()} →
-                      </Link>
-                    )}
-                  </div>
+            <h2 className={h2}>What {s.name} covers</h2>
+            <ul className="border-t border-outline-variant">
+              {sheets.map((sheet) => (
+                <li key={sheet.id} className="border-b border-outline-variant py-md flex flex-col gap-xs">
+                  <h3 className={h3}>{tree.get(sheet.id)?.name ?? sheet.label}</h3>
+                  <p className="text-body-md text-on-surface-variant">{(tree.get(sheet.id)?.subtopics ?? []).map((x) => x.shortName + (x.hlOnly ? " (HL)" : "")).join(" · ")}</p>
+                  {LOST_MARKS[s.id]?.[sheet.id] && (
+                    <Link href={`/questions/${s.slug}/${slugs.get(sheet.id)}`} prefetch={false} className={`${more} self-start`}>
+                      Where marks go in {sheet.label.toLowerCase()} →
+                    </Link>
+                  )}
+                </li>
+              ))}
+            </ul>
+            <Fold label={`All ${sheets.reduce((n, x) => n + x.questions.length, 0)} questions and markschemes as a list`}>
+              {sheets.map((sheet) => (
+                <div key={sheet.id} className="flex flex-col gap-md">
+                  <h3 className={h3}>{sheet.label}</h3>
                   <QuestionList questions={sheet.questions} />
                 </div>
-              );
-            })}
+              ))}
+            </Fold>
           </div>
         </section>
       )}

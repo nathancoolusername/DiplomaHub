@@ -1,0 +1,36 @@
+/* The self-playing demo on the public question pages (Demo.tsx). The page of
+   working keeps its paper colours in every theme: it's a photograph. */
+.gd-paper {
+  color: #1d2b5e;
+  background: repeating-linear-gradient(to bottom, transparent 0 2.35rem, #cfdcf0 2.35rem calc(2.35rem + 1px)), #fdfcf6;
+  background-position: 0 0.9rem;
+  transition: transform 500ms cubic-bezier(0.2, 0.8, 0.2, 1), box-shadow 500ms;
+}
+.gd-line { height: calc(2.35rem + 1px); }
+.gd-ink { clip-path: inset(-20% 100% -20% 0); }
+.gd-ink[data-on] { clip-path: inset(-20% -2% -20% 0); transition: clip-path 900ms linear; }
+.gd-paper sup, .gd-paper sub { font-size: 0.68em; line-height: 0; }
+/* The photo being taken: a white flash, then the page settles like a print. */
+.gd-paper[data-shot] { box-shadow: 0 0 0 6px #fff, 0 18px 34px -14px rgb(0 0 0 / 0.55); transform: rotate(-1.1deg) scale(0.97); }
+.gd-flash { animation: gd-flash 700ms ease-out both; }
+@keyframes gd-flash { 0% { opacity: 0; } 18% { opacity: 1; } 100% { opacity: 0; } }
+.gd-corner { position: absolute; width: 1.6rem; height: 1.6rem; border: 3px solid var(--color-primary); animation: gd-focus 800ms cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+@keyframes gd-focus { from { opacity: 0; transform: scale(1.9); } to { opacity: 1; transform: none; } }
+/* The note comes off Bro's bar and is pressed on. */
+.gd-note { animation: gd-note 900ms cubic-bezier(0.2, 0.9, 0.25, 1) both; }
+@keyframes gd-note { 0% { opacity: 0; transform: translate(-9rem, -12rem) rotate(-22deg) scale(0.5); } 70% { opacity: 1; transform: translate(0, 0) rotate(5deg) scale(1.08); } 100% { opacity: 1; transform: rotate(3deg); } }
+/* The set drops into the week. */
+.gd-drop { animation: gd-drop 700ms cubic-bezier(0.3, 1.4, 0.5, 1) 700ms both; }
+@keyframes gd-drop { from { opacity: 0; transform: translateY(-3.5rem) rotate(-5deg); } to { opacity: 1; transform: none; } }
+/* Bro pressing a button for them. */
+.gd-press { animation: gd-press 900ms ease-in-out both; }
+@keyframes gd-press { 0%, 100% { transform: none; box-shadow: 0 0 0 0 transparent; } 45% { transform: scale(0.94); box-shadow: 0 0 0 6px color-mix(in srgb, var(--color-primary) 35%, transparent); } }
+/* Waiting for a tap. */
+.gd-tap { animation: gd-tap 1.5s ease-in-out infinite; }
+@keyframes gd-tap { 0%, 100% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--color-primary) 45%, transparent); } 60% { box-shadow: 0 0 0 10px transparent; } }
+@media (prefers-reduced-motion: reduce) {
+  .gd-paper, .gd-ink[data-on] { transition: none; }
+  .gd-flash { display: none; }
+  .gd-corner, .gd-note, .gd-drop, .gd-press, .gd-tap { animation: none; }
+  .gd-note { transform: rotate(3deg); }
+}
