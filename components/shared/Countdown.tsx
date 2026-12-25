@@ -1,8 +1,9 @@
 "use client";
 
 import Link from "next/link";
-import { Plus } from "lucide-react";
+import { ArrowRight, CalendarPlus } from "lucide-react";
 import type { CalendarItem, ExamSession } from "@/lib/data/types";
+import { dpProgress } from "@/lib/dp-progress";
 import { calendarDaysUntil, useNow } from "./use-now";
 
 function daysLabel(days: number) {
@@ -11,61 +12,85 @@ function daysLabel(days: number) {
 }
 
 /**
- * Home's countdown: the nearest item ticked "Show a countdown" (big), then
- * the exam session (small). With no timed item, the session goes big and
- * the card explains how to add one.
+ * Home's countdown: the nearest item ticked "Show a countdown" (big), or the
+ * final exams when there isn't one, then how much of the Diploma is done.
+ * The invitation to add a test goes for good once they've had a countdown.
  */
 export function Countdown({
   nextItem,
   session,
+  showAddTest,
   addItemHref = "/hub?add=1",
 }: {
   nextItem: CalendarItem | null;
   session: ExamSession | null;
+  /** They've never had a test counting down here. */
+  showAddTest: boolean;
   addItemHref?: string;
 }) {
   const now = useNow();
-  const ready = now !== null;
-  const itemDays = ready && nextItem ? calendarDaysUntil(nextItem.startsAt, now) : null;
-  const sessionDays = ready && session ? calendarDaysUntil(session.firstExamDate, now) : null;
+  const itemDays = now !== null && nextItem ? calendarDaysUntil(nextItem.startsAt, now) : null;
+  const sessionDays = now !== null && session ? calendarDaysUntil(session.firstExamDate, now) : null;
+  const done = now !== null && session ? dpProgress(session.firstExamDate, now) : null;
+  // Nothing to count down to once their exams have started.
+  const exams = session && (sessionDays === null || sessionDays >= 0) ? session : null;
+  const invite = showAddTest && !nextItem;
+  if (!nextItem && !exams && !invite) return null;
+
+  const bigDays = nextItem ? itemDays : sessionDays;
 
   return (
-    <div className="flex flex-col gap-xs md:items-end md:text-right">
-      {nextItem ? (
-        <>
-          <p className="font-semibold tracking-[-0.02em] text-headline-lg text-primary leading-none">
-            {itemDays === null ? " " : <span className="rise inline-block">{daysLabel(itemDays)}</span>}
+    <div className="flex flex-col gap-md w-full md:w-72 shrink-0">
+      {(nextItem || exams) && (
+        <div className="flex flex-col gap-xs md:text-right">
+          <p className="font-semibold tracking-[-0.02em] text-headline-lg text-primary leading-none tabular-nums">
+            {bigDays === null ? " " : <span className="rise inline-block">{daysLabel(bigDays)}</span>}
           </p>
           <p className="text-body-md text-on-surface">
-            {itemDays === 0 ? "" : "until "}
-            <span className="font-semibold">{nextItem.title}</span>
+            {bigDays === 0 ? "" : "until "}
+            {nextItem ? <span className="font-semibold">{nextItem.title}</span> : `your final exams (${exams!.label})`}
           </p>
-          {session && (
-            <p className="text-label-md text-on-surface-variant mt-xs">
-              {sessionDays === null ? " " : <span className="rise inline-block">{`${sessionDays} days until your final exams (${session.label})`}</span>}
-            </p>
+        </div>
+      )}
+
+      {/* Kept in place (unseen) until the date is known, so nothing below jumps. */}
+      {exams && (now === null || done !== null || nextItem) && (
+        <div className={`flex flex-col gap-xs ${now === null ? "invisible" : ""}`}>
+          {(now === null || done !== null) && (
+            <div
+              role="progressbar"
+              aria-label="How much of the Diploma is done"
+              aria-valuemin={0}
+              aria-valuemax={100}
+              aria-valuenow={done ?? 0}
+              className="h-1.5 rounded-full bg-on-surface/12 overflow-hidden"
+            >
+              <div className="h-full rounded-full bg-primary transition-[width] duration-700 motion-reduce:transition-none" style={{ width: `${done ?? 0}%` }} />
+            </div>
           )}
-        </>
-      ) : (
-        <>
-          {session && (
-            <>
-              <p className="font-semibold tracking-[-0.02em] text-headline-lg text-primary leading-none">
-                {sessionDays === null ? " " : <span className="rise inline-block">{`${sessionDays} days`}</span>}
-              </p>
-              <p className="text-body-md text-on-surface">until your final exams ({session.label})</p>
-            </>
-          )}
-          <p className="text-label-md text-on-surface-variant mt-sm max-w-80">
-            Add a test and tick <span className="font-semibold">Show a countdown</span> to track it here.
+          <p className="flex flex-wrap justify-between md:justify-end gap-x-md text-label-md text-on-surface-variant tabular-nums">
+            {nextItem && <span className={now === null || done !== null ? "md:mr-auto" : ""}>{sessionDays === 0 ? "Finals start today" : `${daysLabel(sessionDays ?? 1)} to finals`}</span>}
+            {(now === null || done !== null) && (
+              <span>
+                <span className="font-semibold text-on-surface">{done ?? 0}%</span> of the DP done
+              </span>
+            )}
           </p>
-          <Link
-            href={addItemHref}
-            className="mt-xs inline-flex items-center gap-xs text-label-md font-semibold text-primary hover:underline"
-          >
-            <Plus size={14} aria-hidden="true" /> Add a test
-          </Link>
-        </>
+        </div>
+      )}
+
+      {invite && (
+        <Link
+          href={addItemHref}
+          className="group flex items-center gap-sm rounded-lg border border-dashed border-outline px-md py-sm transition-colors hover:border-primary"
+        >
+          <CalendarPlus size={18} className="shrink-0 text-primary" aria-hidden="true" />
+          <span className="flex-1 min-w-0">
+            <span className="block text-label-lg font-semibold text-on-surface">Got a test coming up?</span>
+            <span className="block text-label-md text-on-surface-variant">Add it and count down to it here</span>
+          </span>
+          <ArrowRight size={16} className="shrink-0 text-primary transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
+        </Link>
       )}
     </div>
   );

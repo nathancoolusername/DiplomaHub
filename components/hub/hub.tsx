@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useReducer, useRef, useState } from "react";
 import { HUB_ITEMS_CHANGED } from "@/lib/hub-events";
+import { planTitle } from "@/lib/hub-plan";
 import Link from "next/link";
 import { X } from "lucide-react";
 import { Spinner } from "@/components/spinner";
@@ -193,7 +194,7 @@ export default function Hub({
     const date = new Date();
     date.setDate(date.getDate() + 1);
     if (date.getTime() >= due.start.getTime()) date.setDate(date.getDate() - 1);
-    return { date, prefill: { type: "study_block" as const, title: `Work on ${due.title}`.slice(0, 200), subjectId: due.subjectId } };
+    return { date, prefill: { type: "study_block" as const, title: planTitle(due.title), subjectId: due.subjectId } };
   });
   const [isAddDialogOpen, setIsAddDialogOpen] = useState(openAddOnLoad || !!planItemId);
   const [editingItem, setEditingItem] = useState<HubItem | null>(null);
