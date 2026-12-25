@@ -41,9 +41,6 @@ export type SquadMember = {
   isOwner: boolean;
   points: number;
   wonBack: number;
-  resetDone: boolean;
-  /** Weeks planned in total. */
-  resets: number;
   practised: { subjectId: SubjectId; subtopicCode: string; subjectName: string; topic: string }[];
   /** Today's Forty-Five, if they've finished it. */
   ffToday: { score: number; seconds: number } | null;
@@ -124,8 +121,6 @@ type BoardRow = {
     is_owner: boolean;
     points: number;
     won_back: number;
-    reset_done: boolean;
-    resets?: number;
     practised: { subject_id: string; subtopic_code: string }[];
     ff_today?: { score: number; seconds: number } | null;
     ff_total?: number;
@@ -168,8 +163,6 @@ export async function getSquadBoard(id: string, period: SquadPeriod = "week"): P
         isOwner: m.is_owner,
         points: Number(m.points) || 0,
         wonBack: Number(m.won_back) || 0,
-        resetDone: !!m.reset_done,
-        resets: Number(m.resets) || 0,
         practised: (m.practised ?? []).map((p) => ({
           subjectId: p.subject_id as SubjectId,
           subtopicCode: p.subtopic_code,

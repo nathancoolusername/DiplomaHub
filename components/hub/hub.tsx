@@ -153,7 +153,7 @@ export default function Hub({
   hubSubjects: SubjectId[] | null;
   initialCustomSubjects: CustomSubject[];
   resourcesBySubject: Record<SubjectId, Resource[]>;
-  /** Time-sensitive rows that belong above the calendar (the Sunday Reset banner). */
+  /** Rows that belong above the calendar (the reminder prompt, notes). */
   proTop?: React.ReactNode;
   /** Practice rows (next steps, pick up, Bro's brief): below the calendar, since Home and Practice lead with them. */
   proRows?: React.ReactNode;

@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useState, useTransition, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
-import { CalendarCheck, Check, Crown, Link2, LogOut, PenLine, RefreshCw, UserMinus, X } from "lucide-react";
+import { Check, Crown, Link2, LogOut, PenLine, RefreshCw, UserMinus, X } from "lucide-react";
 import type { SquadBoard } from "@/lib/data";
 import { leaveSquadAction, newSquadCodeAction, removeSquadMemberAction, renameSquadAction } from "@/app/squads/actions";
 import { Avatar } from "@/components/avatar";
@@ -19,7 +19,7 @@ import { LeaveNote } from "./FriendNotes";
 
 const ghost = "inline-flex items-center gap-xs rounded-lg px-md py-xs text-label-md font-semibold text-on-surface-variant hover:text-primary cursor-pointer disabled:opacity-50";
 
-/** A squad's weekly board: rank by practice points, plus marks won back, Sunday Reset and topics practised. */
+/** A squad's weekly board: rank by practice points, plus marks won back and topics practised. */
 export function SquadBoardView({ board, noted, children, after }: {
   board: SquadBoard;
   /** Who you've a note up with; null before migration 20270201120000 (no notes). */
@@ -139,7 +139,7 @@ export function SquadBoardView({ board, noted, children, after }: {
             <FortyFiveMark /> <span className="whitespace-nowrap"><span className="hidden sm:inline">Today&apos;s </span>Forty-Five</span>
           </Link>
         </div>
-        <div className="hidden sm:grid grid-cols-[1.5rem_1fr_7rem_4rem_4.5rem_3rem_3.5rem] gap-sm px-sm text-label-sm text-on-surface-variant">
+        <div className="hidden sm:grid grid-cols-[1.5rem_1fr_7rem_4rem_4.5rem_3rem] gap-sm px-sm text-label-sm text-on-surface-variant">
           <span />
           <span>Member</span>
           <span>Points</span>
@@ -148,12 +148,11 @@ export function SquadBoardView({ board, noted, children, after }: {
             {week ? "45 today" : "45 total"}
           </span>
           <span className="text-right" title={`Flags: most named in one run${week ? " this week" : ""}`}>Flags</span>
-          <span className="text-right">{week ? "Reset" : "Weeks"}</span>
         </div>
         <ol className="flex flex-col gap-xs">
           {board.members.map((m, i) => (
             <li key={m.userId} className={`rounded-lg px-sm py-sm flex flex-col gap-xs ${m.isMe ? "bg-primary-fixed" : ""}`}>
-              <div className="grid grid-cols-[1.5rem_1fr_auto] sm:grid-cols-[1.5rem_1fr_7rem_4rem_4.5rem_3rem_3.5rem] items-center gap-sm">
+              <div className="grid grid-cols-[1.5rem_1fr_auto] sm:grid-cols-[1.5rem_1fr_7rem_4rem_4.5rem_3rem] items-center gap-sm">
                 <span className="text-label-md font-bold text-on-surface-variant tabular-nums">{i + 1}</span>
                 <span className="flex items-center gap-sm min-w-0">
                   <span className="relative shrink-0">
@@ -171,7 +170,6 @@ export function SquadBoardView({ board, noted, children, after }: {
                     <span className="sm:hidden block text-label-sm text-on-surface-variant tabular-nums">
                       {m.points} pts · {m.wonBack} won back · {week ? (m.ffToday ? `45: ${m.ffToday.score} today` : "45: not yet") : `45: ${m.ffTotal}`}
                       {m.flagsBest !== null ? ` · Flags: ${m.flagsBest}` : ""}
-                      {week ? (m.resetDone ? " · week planned" : "") : ` · ${m.resets} weeks planned`}
                     </span>
                   </span>
                 </span>
@@ -186,13 +184,6 @@ export function SquadBoardView({ board, noted, children, after }: {
                   {week ? (m.ffToday ? <span className="font-bold">{m.ffToday.score}</span> : <span className="text-on-surface-variant">–</span>) : <span className="font-bold">{m.ffTotal}</span>}
                 </span>
                 <span className="hidden sm:block text-right text-label-md tabular-nums text-on-surface">{m.flagsBest !== null ? <span className="font-bold">{m.flagsBest}</span> : <span className="text-on-surface-variant">–</span>}</span>
-                <span className="hidden sm:flex justify-end text-label-md tabular-nums">
-                  {week ? (
-                    m.resetDone ? <CalendarCheck size={18} className="text-primary" aria-label="Planned their week" /> : <span className="text-on-surface-variant">–</span>
-                  ) : (
-                    <span className="font-bold text-on-surface">{m.resets}</span>
-                  )}
-                </span>
                 {board.isOwner && !m.isMe && (
                   <button
                     type="button"

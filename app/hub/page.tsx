@@ -7,8 +7,7 @@ import { getMyHubSubjects } from "@/app/lib/hub-subjects";
 import { getWeekDates, toDateInputValue } from "@/components/hub/calendar/calendar-utils";
 import type { SubjectId } from "@/components/hub/mock-data";
 import type { TaskPracticeSuggestion } from "@/components/hub/calendar/week-calendar";
-import { getAllSubjects, getBroBrief, getDeskNotes, getDoneWeeks, getFriendNotes, getPendingHints, getPracticeStats, getRecentSessions, getSuggestions, getUserSubjects, getViewer } from "@/lib/data";
-import { ResetBanner } from "@/components/reset/ResetBanner";
+import { getAllSubjects, getBroBrief, getDeskNotes, getFriendNotes, getPendingHints, getPracticeStats, getRecentSessions, getSuggestions, getUserSubjects, getViewer } from "@/lib/data";
 import { suggestionHref } from "@/lib/practice/links";
 import { NextStepsRow } from "@/components/hub/pro/NextStepsRow";
 import { PickUpCard } from "@/components/shared/PickUpCard";
@@ -73,7 +72,6 @@ export default async function HubPage({ searchParams }: { searchParams: Promise<
             <DeskNotes key="desk-notes" initial={[]} page="hub" guest />
           ) : (
             <>
-              <ResetBanner key="reset" doneWeeks={pro.doneWeeks} />
               {/* Up here so it's seen without scrolling. */}
               <ReminderPrompt key="reminder-prompt" />
               <FriendNotes key="friend-notes" notes={pro.friendNotes} />
@@ -108,7 +106,7 @@ export default async function HubPage({ searchParams }: { searchParams: Promise<
 }
 
 async function loadPro() {
-  const [viewer, nextSteps, sessions, brief, stats, userSubjects, hints, doneWeeks, deskNotes, friendNotes, catalog] = await Promise.all([
+  const [viewer, nextSteps, sessions, brief, stats, userSubjects, hints, deskNotes, friendNotes, catalog] = await Promise.all([
     getViewer(),
     getSuggestions("hub"),
     getRecentSessions(3),
@@ -116,7 +114,6 @@ async function loadPro() {
     getPracticeStats(14),
     getUserSubjects(),
     getPendingHints(),
-    getDoneWeeks(),
     getDeskNotes().catch(() => null), // null before migration 20270118120000
     getFriendNotes(), // [] before migration 20270201120000
     getAllSubjects(), // for picking subjects with HL/SL (the tour and Edit subjects)
@@ -133,5 +130,5 @@ async function loadPro() {
     ).filter((e) => e !== null),
   );
   const core = userSubjects.filter((us) => us.isCore);
-  return { viewer, nextSteps, sessions, brief, stats, hints, practiceBySubject, doneWeeks, deskNotes, friendNotes, levelSubjects: { core, catalog } };
+  return { viewer, nextSteps, sessions, brief, stats, hints, practiceBySubject, deskNotes, friendNotes, levelSubjects: { core, catalog } };
 }

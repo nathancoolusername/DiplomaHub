@@ -431,7 +431,7 @@ export function wrappedCards(d: WrappedData, now = new Date()): StoryCard[] {
       big: `${p.streak}`,
       line: `day${p.streak === 1 ? "" : "s"} in a row.`,
       sub: "Practice or any game: all of them count.",
-      foot: `You showed up on ${p.activeDays} day${p.activeDays === 1 ? "" : "s"} in ${y}.${d.resets ? ` ${d.resets} Sunday Reset${d.resets === 1 ? "" : "s"} done.` : ""}`,
+      foot: `You showed up on ${p.activeDays} day${p.activeDays === 1 ? "" : "s"} in ${y}.`,
     });
 
   if (d.top.length >= 3 && d.top[2].questions >= MIN.topicQuestions)
