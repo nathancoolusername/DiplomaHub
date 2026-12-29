@@ -344,34 +344,39 @@ export function BuildSetForm({
             <TopicPicker map={map} selected={s.subtopicIds} onChange={(subtopicIds) => set({ subtopicIds })} includeHl={s.includeHl} weakIds={weakIds} />
           </Field>
         ) : (
-          <Field
-            label="Paper"
-            hint={
-              papers.some((p) => p.code === "P1A")
-                ? "A full paper at exam pace. In the exam, 1A and 1B are one sitting. Markschemes unlock when you finish."
-                : "A full paper at exam pace. Markschemes unlock when you finish."
-            }
-          >
-            <div className="flex flex-col gap-sm">
-              {papers.map((p) => (
-                <label
-                  key={p.code}
-                  className={`flex items-center gap-md rounded-xl border-2 px-md py-sm cursor-pointer ${
-                    s.paper === p.code ? "border-primary bg-primary-fixed" : "border-outline-variant hover:border-primary"
-                  }`}
-                >
-                  <input type="radio" name="paper" checked={s.paper === p.code} onChange={() => choosePaper(p.code)} className="accent-[var(--color-primary)]" />
-                  <span className="flex-1 font-semibold text-on-surface">
-                    Paper {p.code.slice(1)}
-                    {PAPER_SECTION[p.code] && <span className="ml-sm font-normal text-label-md text-on-surface-variant">{PAPER_SECTION[p.code]}</span>}
-                  </span>
-                  <span className="text-label-md text-on-surface-variant tabular-nums">
-                    {p.duration[level]} min · {p.totalMarks[level]} marks · {p.calculator ? "calculator" : "no calculator"}
-                  </span>
-                </label>
-              ))}
-            </div>
-          </Field>
+          <div className="flex flex-col gap-lg">
+            <Field
+              label="Paper"
+              hint={
+                papers.some((p) => p.code === "P1A")
+                  ? "A full paper at exam pace. In the exam, 1A and 1B are one sitting. Markschemes unlock when you finish."
+                  : "A full paper at exam pace. Markschemes unlock when you finish."
+              }
+            >
+              <div className="flex flex-col gap-sm">
+                {papers.map((p) => (
+                  <label
+                    key={p.code}
+                    className={`flex items-center gap-md rounded-xl border-2 px-md py-sm cursor-pointer ${
+                      s.paper === p.code ? "border-primary bg-primary-fixed" : "border-outline-variant hover:border-primary"
+                    }`}
+                  >
+                    <input type="radio" name="paper" checked={s.paper === p.code} onChange={() => choosePaper(p.code)} className="accent-[var(--color-primary)]" />
+                    <span className="flex-1 font-semibold text-on-surface">
+                      Paper {p.code.slice(1)}
+                      {PAPER_SECTION[p.code] && <span className="ml-sm font-normal text-label-md text-on-surface-variant">{PAPER_SECTION[p.code]}</span>}
+                    </span>
+                    <span className="text-label-md text-on-surface-variant tabular-nums">
+                      {p.duration[level]} min · {p.totalMarks[level]} marks · {p.calculator ? "calculator" : "no calculator"}
+                    </span>
+                  </label>
+                ))}
+              </div>
+            </Field>
+            <Field label="Topics (optional)" hint="Questions that mix topics only come up when you tick all of their topics.">
+              <TopicPicker map={map} selected={s.subtopicIds} onChange={(subtopicIds) => set({ subtopicIds })} includeHl={level === "HL"} weakIds={weakIds} />
+            </Field>
+          </div>
         )}
 
         <div className="flex flex-col gap-lg">
@@ -520,7 +525,7 @@ export function BuildSetForm({
         </p>
         {preview && isMock && mockMarks !== undefined && preview.marksInSet < mockMarks && !empty && (
           <p className="text-label-md text-on-surface-variant">
-            A full Paper {s.paper?.slice(1)} is {mockMarks} marks; the bank has {preview.marksInSet} so far, so this mock is shorter than the real thing.
+            A full Paper {s.paper?.slice(1)} is {mockMarks} marks; the bank has {preview.marksInSet} {s.subtopicIds.length > 0 ? "on these topics" : "so far"}, so this mock is shorter than the real thing{s.subtopicIds.length > 0 ? ". Tick more topics to fill it" : ""}.
           </p>
         )}
         {preview && allDone && !isPro && (

@@ -11,6 +11,8 @@ import { toCatalogSubjectId, toHubSubjectId } from "@/lib/hub-subjects";
 import { REDEEM_MESSAGES } from "@/lib/codes";
 import { normaliseCode, redeemedText } from "./redeem";
 import { buildFocusSet } from "./focus-set";
+import { planMock } from "./mock";
+import { examPaceSeconds } from "@/lib/practice/pace";
 import { ACCENTS, BACKDROPS, isAccent, isBackdrop } from "@/lib/appearance";
 import { access } from "@/lib/plans";
 import { MAX_SUBJECTS, MIN_SUBJECTS } from "@/lib/subject-count";
@@ -138,6 +140,54 @@ export async function runBuildSet(input: Record<string, unknown>): Promise<Resul
       `Built "${setTitle}" (practice_set_id ${setId}): ${questionCount} questions${focus.length ? `, all on ${focus.join(" / ")}` : ""}` +
       `${sl && hlCount ? `, ${hlCount} of them HL only (they asked for HL), so say so` : ""}. ` +
       "The student sees it as a card with Start and Edit buttons, so don't paste a link to it. To schedule it, give its study session this practice_set_id in propose_hub_items.",
+  };
+}
+
+/** build_mock: a full mock paper, the same as "Full mock paper" in Build your set. */
+export async function runBuildMock(input: Record<string, unknown>): Promise<Result<SetCard>> {
+  const us = (await getUserSubjects()).find((s) => s.subject.id === input.subject_id);
+  if (!us) return { ok: false, reason: "That isn't one of their subjects." };
+  const { subject, level } = us;
+  const p = planMock(input, subject, level);
+  if (!p.ok) return p;
+  const { settings, paper, ids, unknown, hlDropped, title } = p.plan;
+  const name = `Paper ${paper.code.slice(1)}`;
+  let set;
+  try {
+    set = await buildSet(subject.id, "mock", level, settings, { writtenCap: null, save: true });
+  } catch (e) {
+    const none = e instanceof Error && /no questions/i.test(e.message);
+    return { ok: false, reason: none ? `There aren't ${name} questions ${ids.length ? "on those topics" : "in this subject"} yet.` : "Couldn't build that mock." };
+  }
+  if (title) await renameSet(set.id, title).catch(() => undefined);
+  const setTitle = title ?? set.title;
+  const questions = await getSetQuestions(set.id).catch(() => []);
+  const marks = questions.reduce((n, q) => n + q.totalMarks, 0);
+  const minutes = Math.round(examPaceSeconds(subject, level, questions) / 60);
+  const full = paper.totalMarks[level] ?? 0;
+  const topics = ids.slice(0, 6).map((id) => {
+    const s = findSubtopic(subject.id, id);
+    return s ? `${s.code} ${s.shortName}` : id;
+  });
+  return {
+    ok: true,
+    card: {
+      type: "set",
+      setId: set.id,
+      title: setTitle,
+      subjectId: subject.id,
+      subjectName: subject.shortName,
+      questionCount: set.questionIds.length,
+      topics: ids.length === 0 ? ["Whole syllabus"] : ids.length > 6 ? [...topics, `+${ids.length - 6} more`] : topics,
+      timed: true,
+      ...(marks ? { mock: { paper: name, marks, minutes } } : {}),
+    },
+    note:
+      `Built "${setTitle}" (practice_set_id ${set.id}): ${subject.shortName} ${level} ${name}, ${set.questionIds.length} questions${marks ? `, ${marks} marks, about ${minutes} minutes` : ""}, on ${ids.length ? ids.join(", ") : "the whole syllabus"}. ` +
+      (marks && marks < full ? `A full ${name} is ${full} marks and there aren't enough questions${ids.length ? " on those topics" : ""} to fill it: tell them it's shorter. ` : "") +
+      (unknown.length ? `These codes don't exist and were left out: ${unknown.join(", ")}. ` : "") +
+      (hlDropped.length ? `Left out as HL only: ${hlDropped.join(", ")}. ` : "") +
+      "The student sees it as a card with Start, Edit and PDF, so don't paste a link to it. Markschemes open when they finish. To schedule it, give its study session this practice_set_id in propose_hub_items.",
   };
 }
 
