@@ -14,6 +14,8 @@ export type SetCard = {
   questionCount: number;
   topics: string[];
   timed: boolean;
+  /** A full mock paper (build_mock). */
+  mock?: { paper: string; marks: number; minutes: number };
 };
 
 export type HubCardItem = {

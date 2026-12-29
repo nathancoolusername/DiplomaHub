@@ -14,7 +14,7 @@ export const PRACTICE_TYPES: Record<PracticeType, { title: string; description: 
   },
   mock: {
     title: "Full mock paper",
-    description: "A complete timed paper at exam pace, marked at the end.",
+    description: "A timed paper at exam pace, on the whole syllabus or the topics you pick, marked at the end.",
     pro: false,
   },
   grade_own: {

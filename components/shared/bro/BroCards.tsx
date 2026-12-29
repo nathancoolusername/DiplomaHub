@@ -124,10 +124,13 @@ function SetCardView({ card: c }: { card: SetCard }) {
   return (
     <div className={card}>
       <div className="px-md pt-sm pb-xs flex flex-col gap-xs">
-        <p className="text-label-sm font-semibold text-primary">{c.subjectName} · practice set</p>
+        <p className="text-label-sm font-semibold text-primary">{c.subjectName} · {c.mock ? `mock ${c.mock.paper}` : "practice set"}</p>
         <p className="font-semibold tracking-[-0.02em] text-body-lg text-on-surface leading-snug">{c.title}</p>
         <p className="inline-flex flex-wrap items-center gap-x-sm text-label-md text-on-surface-variant">
-          <span>{c.questionCount} questions</span>
+          <span>
+            {c.questionCount} {c.questionCount === 1 ? "question" : "questions"}
+            {c.mock && ` · ${c.mock.marks} marks · ${c.mock.minutes} min`}
+          </span>
           {c.timed && (
             <span className="inline-flex items-center gap-0.5">
               <Timer size={12} aria-hidden="true" /> timed

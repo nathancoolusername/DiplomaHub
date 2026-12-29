@@ -18,6 +18,7 @@ import { describeResult, RESULT_KINDS } from "@/lib/results";
 import { loadQuestionForBro, loadRoomQuestionForBro, questionRef, roomQuestionRef } from "@/lib/bro/question";
 import { loadReviewCommentForBro, reviewRef } from "@/lib/bro/review";
 import {
+  runBuildMock,
   runBuildSet,
   runRedoSet,
   runRenameSet,
@@ -37,6 +38,7 @@ import { redeemBroCodeCard } from "@/app/lib/actions/bro-cards";
 import { applyCard, openCards, openCardsBlock, settleStored } from "@/lib/bro/settle";
 import { runLookUp } from "@/lib/bro/look-up";
 import { changeNote, isWaiting, safeAtOnce, SETTLE_TOOL } from "@/lib/bro/cards";
+import { BUILD_MOCK_TOOL } from "@/lib/bro/mock";
 import { LOOK_UP_TOOL } from "@/lib/bro/look-up-text";
 import { LOOK_BACK_TOOL } from "@/lib/bro/past-chats";
 import { estimateCost } from "@/lib/bro/pricing";
@@ -206,6 +208,7 @@ const TOOLS: Anthropic.Beta.BetaTool[] = [
   },
   // These aren't strict: strict tools allow only 16 nullable parameters in all.
   // Their inputs are checked on the server (lib/bro/tools.ts) like every tool's.
+  BUILD_MOCK_TOOL,
   {
     name: "find_hub_items",
     description:
@@ -435,6 +438,7 @@ function broBase(context: string, withAdvisor = false) {
 /** What the student sees while a tool runs. */
 const TOOL_STATUS: Record<string, string> = {
   build_set: "Building your set…",
+  build_mock: "Putting your mock together…",
   propose_hub_items: "Planning it for your Hub…",
   propose_hub_changes: "Checking your Hub…",
   find_hub_items: "Looking through your Hub…",
@@ -770,7 +774,7 @@ export async function POST(req: Request) {
           // Run the tools, side by side (the inputs are checked again here, whatever the model sent).
           // What they show (cards, notes) goes out in the order Bro called them.
           let cardSlots = 6 - cards.length;
-          const CARD_TOOLS = ["build_set", "redo_set", "propose_hub_items", "find_resources", "propose_hub_changes", "share_code", "redeem_code", "propose_settings", "delete_notes"];
+          const CARD_TOOLS = ["build_set", "build_mock", "redo_set", "propose_hub_items", "find_resources", "propose_hub_changes", "share_code", "redeem_code", "propose_settings", "delete_notes"];
           const ran = await Promise.all(
             calls.map(async (call): Promise<{ result: Anthropic.Beta.BetaToolResultBlockParam; out: unknown[]; card?: BroCard }> => {
               const done = (content: string, ok: boolean, out: unknown[] = [], card?: BroCard) => ({
@@ -838,6 +842,8 @@ export async function POST(req: Request) {
                 const r =
                   call.name === "build_set"
                     ? await runBuildSet(i)
+                    : call.name === "build_mock"
+                      ? await runBuildMock(i)
                     : call.name === "redo_set"
                       ? await runRedoSet(i)
                       : call.name === "find_resources"
