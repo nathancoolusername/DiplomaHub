@@ -37,6 +37,8 @@ export function suggestionHref(action: SuggestionAction): string {
       return links.subject(action.subjectId);
     case "add_item":
       return `${links.hub()}?add=1`;
+    case "win_back": // where there's only room for a link: the set builder, on that topic
+      return links.build(action.subjectId, "mcq_short", [action.subtopicId]);
     case "plan_time":
       return `${links.hub()}?plan=${encodeURIComponent(action.itemId)}`;
   }

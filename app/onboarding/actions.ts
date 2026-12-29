@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { createClient } from "@/app/lib/supabase/server";
-import { buildQuickSet } from "@/app/practice/quick-set";
+import { buildTopicSet } from "@/app/practice/quick-set";
 import { completeOnboarding, dismissHint, getUserSubject, getViewer, type OnboardingAnswers } from "@/lib/data";
 import { links } from "@/lib/practice/links";
 import { nameProblem } from "@/lib/names";
@@ -38,12 +38,12 @@ export async function completeOnboardingAction(answers: OnboardingAnswers): Prom
   await completeOnboarding(answers);
 }
 
-/** The last Welcome screen: the student picked one of their papers, so 3 quick questions on it open. */
-export async function startFirstSetAction(subjectId: string): Promise<never> {
+/** The last Welcome screen: a paper and the topic they're doing in class (null: not sure), so 3 exam-level questions on it open. */
+export async function startFirstSetAction(subjectId: string, topicCode: string | null = null): Promise<never> {
   await getViewer();
   const us = await getUserSubject(subjectId);
   if (!us) throw new Error("You don't take this subject");
-  const setId = await buildQuickSet(us, `First look: ${us.subject.shortName}`);
+  const setId = await buildTopicSet(us, "First look", typeof topicCode === "string" ? topicCode : null);
   revalidatePath("/", "layout");
   redirect(links.play(setId));
 }

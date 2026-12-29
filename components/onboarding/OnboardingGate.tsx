@@ -1,6 +1,7 @@
 import { cookies } from "next/headers";
 import { getAllSubjects, getExamSessions, getOnboardingSubjects, getSubjectsWithQuestions, getViewer, needsOnboarding } from "@/lib/data";
 import { getCurrentUser, getCurrentUserProfile } from "@/app/lib/get-current-user";
+import { classTopics } from "@/lib/catalog";
 import { WelcomeFlow } from "@/components/welcome/WelcomeFlow";
 import { hasAmbassador } from "@/lib/ambassadors";
 import { nameProblem } from "@/lib/names";
@@ -63,6 +64,7 @@ export async function Welcome({ next = null, setup = true, canWait = false }: { 
       initialSubjects={initialSubjects}
       catalog={catalog}
       practiceIds={practiceIds}
+      topics={Object.fromEntries(catalog.map((s) => [s.id, classTopics(s.id)]))}
     />
   );
 }

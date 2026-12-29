@@ -114,9 +114,39 @@ const SCHEME = {
   ],
 };
 
-// ?results=1: the results page for this set, marked.
+const point = (code: string, text: string, note?: string) => ({ code, marks: 1, implied: false, text, note });
+const SCHEMES: AttemptResult["items"][number]["markscheme"][] = [
+  { questionId: "demo-1", parts: [], correctOption: "B", workedSolutionMd: "Use $u_n = u_1 + (n-1)d$. So $u_{10} = 3 + 9 \\times 4 = 39$. Option D comes from using $n$ instead of $n - 1$.", criteria: null, feedbackPoints: null },
+  {
+    questionId: "demo-2",
+    correctOption: null,
+    workedSolutionMd: "$2(x^2 - 4x) + 5 = 2(x-2)^2 - 3$, so the vertex is $(2, -3)$ and $x = 2 \\pm \\sqrt{\\tfrac{3}{2}}$.",
+    criteria: null,
+    feedbackPoints: null,
+    parts: [
+      { label: "a", answerMd: "$2(x-2)^2 - 3$", markschemeMd: "", markPoints: [point("M1", "attempt to complete the square"), point("A1", "$2(x-2)^2 - 3$")] },
+      { label: "b", answerMd: "$(2, -3)$", markschemeMd: "", markPoints: [point("A1", "$x = 2$"), point("A1", "$y = -3$")] },
+      { label: "c", answerMd: "$2 \\pm \\sqrt{\\tfrac{3}{2}}$", markschemeMd: "", markPoints: [point("M1", "sets their completed square equal to zero"), point("A1", "$x = 2 \\pm \\sqrt{\\tfrac{3}{2}}$", "Both roots, in exact form.")] },
+    ],
+  },
+  {
+    questionId: "demo-3",
+    correctOption: null,
+    workedSolutionMd: "$y' = 3x^2 - 3 = 0$ gives $x = \\pm 1$, so the points are $(1, -2)$ and $(-1, 2)$.",
+    criteria: null,
+    feedbackPoints: null,
+    parts: [{ label: "whole", answerMd: "$(1, -2)$ and $(-1, 2)$", markschemeMd: "", markPoints: [point("M1", "differentiates: $3x^2 - 3$"), point("A1", "$x = \\pm 1$"), point("A1", "$(1, -2)$"), point("A1", "$(-1, 2)$")] }],
+  },
+];
+const ANSWERS: Partial<AttemptAnswer>[] = [
+  { selectedOption: "D" },
+  { partAnswers: { a: "2(x-2)^2 - 3", b: "(2, -3)", c: "x = 2 + 1.22" }, tickedPoints: { a: [0, 1], b: [0, 1] } },
+  { partAnswers: { whole: "3x^2 - 3 = 0, x = 1 and x = -1" }, tickedPoints: { whole: [0, 1] } },
+];
+
+// ?results=1: the results page for this set, marked (&won=2: marks won back).
 function sampleResult(): AttemptResult {
-  const marks = [1, 4, 0];
+  const marks = [0, 4, 2];
   const sub = (id: string, code: string, name: string) => ({ id, code, name, shortName: name, hlOnly: false });
   const subs = [sub("AHL1.1", "1.2", "Arithmetic sequences"), sub("AHL2.1", "2.6", "Quadratic functions"), sub("AHL5.1", "5.8", "Stationary points")];
   return {
@@ -126,10 +156,10 @@ function sampleResult(): AttemptResult {
     items: QUESTIONS.map((q, i) => ({
       question: q,
       subtopic: subs[i],
-      answer: { ...blank(q.id), marksAwarded: marks[i], markedBy: "self", revealed: true },
-      markscheme: { questionId: q.id, parts: [], correctOption: q.type === "mcq" ? "B" : null, workedSolutionMd: "", criteria: null, feedbackPoints: null },
+      answer: { ...blank(q.id), ...ANSWERS[i], marksAwarded: marks[i], markedBy: "self", revealed: true },
+      markscheme: SCHEMES[i],
     })),
-    marksEarned: 5,
+    marksEarned: 6,
     marksPossible: 11,
     timeTakenS: 1080,
     examPaceS: 990,
@@ -141,13 +171,13 @@ function sampleResult(): AttemptResult {
   };
 }
 
-export default async function PracticePlayerDemo({ searchParams }: { searchParams: Promise<{ marks?: string; results?: string; home?: string; skeleton?: string; photo?: string; pro?: string }> }) {
+export default async function PracticePlayerDemo({ searchParams }: { searchParams: Promise<{ marks?: string; results?: string; won?: string; home?: string; skeleton?: string; photo?: string; pro?: string }> }) {
   if (process.env.NODE_ENV === "production") notFound();
   const sp = await searchParams;
   if (sp.results) {
     return (
       <div className="dh-page-bg bg-surface-container-low">
-        <ResultsView result={sampleResult()} isPro={false} points={42} />
+        <ResultsView result={sampleResult()} isPro={false} points={42} wonBack={Number(sp.won) || 0} />
       </div>
     );
   }

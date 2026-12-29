@@ -34,10 +34,19 @@ export default function HomeTopDemo() {
     hasTimer: true,
     setId: null,
   };
-  const states: { name: string; item: CalendarItem | null; session: ExamSession | null; invite: boolean }[] = [
+  const winBack: Suggestion = {
+    id: "w",
+    text: "",
+    headline: "You lost 3 marks on Quadratic functions. Win them back?",
+    actionLabel: "3 questions",
+    action: { type: "win_back", attemptId: "x", subjectId: "math_aa", subtopicId: "AHL2.1" },
+    source: "rule",
+  };
+  const states: { name: string; suggestion?: Suggestion; item: CalendarItem | null; session: ExamSession | null; invite: boolean }[] = [
     { name: "Never had a countdown", item: null, session: may27, invite: true },
     { name: "Has had one, none now", item: null, session: may27, invite: false },
     { name: "A test counting down", item: test, session: may27, invite: false },
+    { name: "Marks to win back", suggestion: winBack, item: test, session: may27, invite: false },
     { name: "Exams over", item: null, session: nov26, invite: true },
     { name: "Diploma not started", item: test, session: may29, invite: false },
   ];
@@ -49,7 +58,7 @@ export default function HomeTopDemo() {
             <div className="min-w-0 flex flex-col gap-1">
               <p className={kicker}>{s.name}</p>
               <Greeting firstName="Maya" />
-              <HomeNudge suggestion={suggestion} broLine={null} />
+              <HomeNudge suggestion={s.suggestion ?? suggestion} broLine={null} />
               <div className="hidden lg:flex gap-sm mt-md">
                 <span className={`${press} ${sm}`}>Practice</span>
                 <span className={`${pressQuiet} ${sm}`}>Hub</span>

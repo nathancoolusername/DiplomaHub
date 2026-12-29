@@ -1,12 +1,13 @@
 "use client";
 
-import { useSyncExternalStore, useTransition } from "react";
+import { useState, useSyncExternalStore, useTransition } from "react";
 import { Flame } from "lucide-react";
 import { useSeen } from "@/components/home/marked/useSeen";
-import { press, sm } from "@/components/design/kit";
+import { press, pressQuiet, sm } from "@/components/design/kit";
+import { Dialog } from "@/components/shared/Dialog";
 import { streakSetAction } from "@/app/practice/actions";
 import { Spinner } from "@/components/spinner";
-import type { PracticeStreak } from "@/lib/data";
+import type { PracticeStreak, StreakTopic } from "@/lib/data";
 
 /**
  * The practice streak (Practice and Home): days in a row with at least one
@@ -14,9 +15,16 @@ import type { PracticeStreak } from "@/lib/data";
  * components/games/GameStreak.tsx). Before today's practice it says the
  * streak ends at midnight and offers 3 quick questions to keep it, in today's
  * subject (it rotates daily through the student's subjects, no languages).
+ *
+ * One tap goes over topics they've practised before. "Pick a topic" is for a
+ * new one, and is what the button opens while there's nothing to go over: we
+ * never guess a topic they may not have been taught.
  */
 export function StreakCard({ streak }: { streak: PracticeStreak }) {
   const [starting, start] = useTransition();
+  const [picking, setPicking] = useState(false);
+  const topics = streak.topics ?? [];
+  const canReview = topics.length === 0 || topics.some((t) => t.covered);
   const { current, best, today } = streak;
   const days = (n: number) => `${n} ${n === 1 ? "day" : "days"}`;
 
@@ -46,8 +54,14 @@ export function StreakCard({ streak }: { streak: PracticeStreak }) {
       </div>
       <StreakDays streak={streak} />
       {!today && (
-        <button type="button" disabled={starting} onClick={() => start(() => streakSetAction())} className={`${press} ${sm} shrink-0 disabled:opacity-60`}>
-          {starting && <Spinner size={14} />}
+        <div className="flex flex-wrap items-center gap-sm">
+        <button
+          type="button"
+          disabled={starting}
+          onClick={() => (canReview ? start(() => streakSetAction()) : setPicking(true))}
+          className={`${press} ${sm} shrink-0 disabled:opacity-60`}
+        >
+          {starting && !picking && <Spinner size={14} />}
           {starting
             ? "Building…"
             : streak.subject
@@ -58,8 +72,64 @@ export function StreakCard({ streak }: { streak: PracticeStreak }) {
                 ? "Keep it: 3 questions"
                 : "3 quick questions"}
         </button>
+        {canReview && topics.length > 0 && (
+          <button type="button" disabled={starting} onClick={() => setPicking(true)} className={`${pressQuiet} ${sm} shrink-0`}>
+            Pick a topic
+          </button>
+        )}
+        </div>
+      )}
+      {picking && (
+        <TopicDialog
+          subject={streak.subject ?? "today's subject"}
+          topics={topics}
+          busy={starting}
+          onClose={() => !starting && setPicking(false)}
+          onPick={(code) => start(() => streakSetAction(code))}
+        />
       )}
     </section>
+  );
+}
+
+/** Today's subject, topic by topic: go over one, or start a new one. */
+function TopicDialog({ subject, topics, busy, onClose, onPick }: { subject: string; topics: StreakTopic[]; busy: boolean; onClose: () => void; onPick: (code: string) => void }) {
+  const [picked, setPicked] = useState<string | null>(null);
+  const groups = [
+    { name: "New to you here", note: "Pick one you've started in class.", list: topics.filter((t) => !t.covered) },
+    { name: "Go over again", note: null, list: topics.filter((t) => t.covered) },
+  ].filter((g) => g.list.length > 0);
+  return (
+    <Dialog title={`3 ${subject} questions on…`} onClose={onClose}>
+      <div className="flex flex-col gap-lg">
+        {groups.map((g) => (
+          <section key={g.name} className="flex flex-col gap-sm" aria-label={g.name}>
+            <p className="text-label-md text-on-surface-variant">
+              <span className="font-semibold text-on-surface">{g.name}</span>
+              {g.note && ` · ${g.note}`}
+            </p>
+            <ul className="grid gap-xs">
+              {g.list.map((t) => (
+                <li key={t.code}>
+                  <button
+                    type="button"
+                    disabled={busy}
+                    onClick={() => {
+                      setPicked(t.code);
+                      onPick(t.code);
+                    }}
+                    className="w-full min-h-11 flex items-center justify-between gap-sm rounded-lg border border-outline-variant bg-surface-container-lowest px-md py-sm text-left text-body-md font-semibold text-on-surface hover:border-primary disabled:opacity-60 cursor-pointer"
+                  >
+                    {t.name}
+                    {busy && picked === t.code && <Spinner size={16} />}
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </section>
+        ))}
+      </div>
+    </Dialog>
   );
 }
 

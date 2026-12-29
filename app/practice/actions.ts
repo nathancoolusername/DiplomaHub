@@ -38,10 +38,11 @@ import {
   getSubjectsWithQuestions,
   getPastSets,
   getStreakSubject,
+  getStrengthMap,
   type SubjectChoice,
 } from "@/lib/data";
 import { links } from "@/lib/practice/links";
-import { buildQuickSet } from "./quick-set";
+import { buildFocusSet, buildReviewSet, buildTopicSet } from "./quick-set";
 
 // Thin wrappers. Server actions are reachable by direct POST, so each one
 // starts with getViewer(), which throws for signed-out callers; ownership is
@@ -245,19 +246,40 @@ export async function goAction(subjectId: SubjectId, practiceType: PracticeType,
 }
 
 /**
- * "Keep your streak": 3 quick questions, no setup. The subject rotates daily
- * through the student's own subjects, languages and essay-only subjects left
- * out (getStreakSubject); with none of those, it takes the subject of their
- * latest set (else their first core subject with questions). Every topic,
- * multiple choice when there are enough (else mixed), feedback after each,
- * and opens the player.
+ * "Keep your streak": 3 quick questions in today's subject, which rotates
+ * daily through the student's own subjects, languages and essay-only subjects
+ * left out (getStreakSubject); with none of those, the subject of their latest
+ * set (else their first core subject with questions).
+ *
+ * With no topic it goes over what they've practised before, shakiest first,
+ * never a topic they haven't met. With one (they picked it), exam-level questions
+ * on that topic. Feedback after each, and it opens the player.
  */
-export async function streakSetAction(): Promise<never> {
+export async function streakSetAction(topicCode: string | null = null): Promise<never> {
   await getViewer();
   const us = (await getStreakSubject().catch(() => null)) ?? (await fallbackStreakSubject());
   if (!us) redirect(links.practice());
-  const setId = await buildQuickSet(us, `Streak set: ${us.subject.shortName}`);
-  redirect(links.play(setId));
+  const label = "Streak set";
+  const topic = typeof topicCode === "string" ? topicCode : null;
+  const review = topic ? null : await buildReviewSet(us, await getStrengthMap(us.subject.id).catch(() => null), label);
+  redirect(links.play(review ?? (await buildTopicSet(us, label, topic))));
+}
+
+/**
+ * One tap from lost marks to 3 questions that can win them back: the results
+ * page, and Home a few days later. The topic and level come from the student's
+ * own marked attempt. Essays have nothing short to offer, so those open "Build
+ * your set" on the topic.
+ */
+export async function winBackAction(attemptId: string, subtopicId: string | null = null): Promise<never> {
+  await getViewer();
+  const result = await getAttemptResult(attemptId);
+  if (!result || result.attempt.status !== "marked") redirect(links.practice());
+  const us = await getUserSubject(result.set.subjectId);
+  if (!us) redirect(links.practice()); // they've dropped the subject since
+  const wanted = typeof subtopicId === "string" ? subtopicId : null;
+  const setId = await buildFocusSet(us, result, wanted);
+  redirect(setId ? links.play(setId) : links.build(us.subject.id, result.set.practiceType, wanted ? [wanted] : []));
 }
 
 /** The streak set's subject before the daily rotation: latest set's, else first core. */

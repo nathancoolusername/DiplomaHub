@@ -51,6 +51,7 @@ export function ResultsView({
   standing = null,
   squad = null,
   photos = null,
+  wonBack = 0,
 }: {
   result: AttemptResult;
   isPro: boolean;
@@ -61,6 +62,8 @@ export function ResultsView({
   squad?: { id: string; name: string; rank: number; members: number } | null;
   /** What Bro read and said, when it marked the set from photos. */
   photos?: PhotoMarks | null;
+  /** Marks lost in earlier sets that this one won back. */
+  wonBack?: number;
 }) {
   const { marksEarned, marksPossible, items, set } = result;
   const pct = marksPossible ? Math.round((marksEarned / marksPossible) * 100) : 0;
@@ -117,10 +120,19 @@ export function ResultsView({
         </div>
       </Paper>
 
+      {wonBack > 0 && (
+        <p className="-mt-sm self-start inline-flex items-center gap-sm rounded-lg border border-pen/30 bg-surface-container-lowest px-md py-sm text-body-md font-semibold text-on-surface">
+          <PenMark right size={24} /> You won back {wonBack} lost {wonBack === 1 ? "mark" : "marks"} in this set.
+        </p>
+      )}
+
+      {/* What the set was for: where the marks went, why, and 3 more on it. */}
+      <MarksDebrief result={result} isPro={isPro} />
+
       {points !== null && (
         <Link
           href="/leaderboard"
-          className="-mt-sm self-start inline-flex flex-wrap items-center gap-sm rounded-full bg-secondary-container text-on-secondary-container px-md py-xs text-label-md font-semibold hover:opacity-90"
+          className="self-start inline-flex flex-wrap items-center gap-sm rounded-full bg-secondary-container text-on-secondary-container px-md py-xs text-label-md font-semibold hover:opacity-90"
         >
           <Trophy size={14} aria-hidden="true" /> +{points} points
           {standing?.rank && !standing.hidden ? ` · #${standing.rank} this week` : ""}
@@ -129,13 +141,11 @@ export function ResultsView({
       {points !== null && squad && (
         <Link
           href={`/squads/${squad.id}`}
-          className="-mt-sm self-start inline-flex items-center gap-xs rounded-full border border-outline-variant px-md py-xs text-label-md font-semibold text-on-surface hover:border-primary hover:text-primary"
+          className="self-start inline-flex items-center gap-xs rounded-full border border-outline-variant px-md py-xs text-label-md font-semibold text-on-surface hover:border-primary hover:text-primary"
         >
           <Users size={14} aria-hidden="true" /> #{squad.rank} of {squad.members} in {squad.name}
         </Link>
       )}
-
-      <RoomsLink title="Do the next ones with friends" text="Open a room and everyone gets the same question at the same time." />
 
       {/* What changed */}
       <section className="rounded-xl bg-surface-container-lowest border border-outline-variant p-lg flex flex-col gap-md">
@@ -152,12 +162,10 @@ export function ResultsView({
         </ul>
       </section>
 
-      <MarksDebrief result={result} isPro={isPro} />
-
       {!isPro && marksPossible - marksEarned > 0 && (
         <ProNudge
           spot="practice"
-          title={`${marksPossible - marksEarned} mark${marksPossible - marksEarned === 1 ? "" : "s"} dropped. Want to know exactly where?`}
+          title={`${marksPossible - marksEarned} mark${marksPossible - marksEarned === 1 ? "" : "s"} dropped. Want to go through them?`}
           body="Tap Ask Bro on a question below: it's free to try today. With Pro, Bro takes you through every question you lost marks on, hints first, and plans a redo."
         />
       )}
@@ -331,6 +339,8 @@ export function ResultsView({
           Revising this with friends? <span className="font-semibold text-on-surface">Share</span> gives them a code for their own copy of this set.
         </p>
       </section>
+
+      <RoomsLink title="Do the next ones with friends" text="Open a room and everyone gets the same question at the same time." />
 
       {scheduling && (
         <ScheduleDialog

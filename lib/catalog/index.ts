@@ -49,6 +49,16 @@ export function topicTree(id: SubjectId): Topic[] {
   return TOPICS[id] ?? [];
 }
 
+/** A topic a student can say they're doing in class. */
+export type ClassTopic = { code: string; name: string; hlOnly: boolean };
+
+/** The subject's topics as taught: "Tools and inquiry" and toolkits run through every topic, so nobody is "on" them. */
+export function classTopics(id: SubjectId): ClassTopic[] {
+  return topicTree(id)
+    .filter((t) => t.code !== "T" && t.subtopics.length > 0)
+    .map((t) => ({ code: t.code, name: t.name, hlOnly: t.subtopics.every((s) => s.hlOnly) }));
+}
+
 export function findSubtopic(subjectId: SubjectId, subtopicId: string) {
   for (const topic of topicTree(subjectId)) {
     const sub = topic.subtopics.find((s) => s.id === subtopicId);
