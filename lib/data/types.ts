@@ -19,6 +19,16 @@ export type PaperSpec = {
   duration: Partial<Record<Level, number>>;
   totalMarks: Partial<Record<Level, number>>;
   calculator: boolean;
+  /** How a mock of this paper is put together (dp_mock_pick builds it; lib/practice/mock-papers.ts explains it). */
+  mock?: {
+    /** Topic codes the paper is about, when it isn't the whole syllabus. */
+    topics?: string[];
+    /** The student answers on this many options (Geography Paper 1). */
+    options?: Partial<Record<Level, number>>;
+    /** The same paper at SL and HL, so no HL-only questions. */
+    noHl?: boolean;
+    sections?: Partial<Record<Level, unknown[]>>;
+  };
 };
 
 export type Subject = {

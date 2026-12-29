@@ -10,6 +10,28 @@ const answer = (questionId: string, over: Partial<AttemptAnswer> = {}): AttemptA
 const sub = { id: "SL2.6", code: "2.6", name: "Quadratic functions", shortName: "Quadratics", hlOnly: false };
 const blank = { correctOption: null, workedSolutionMd: "", criteria: null, feedbackPoints: null };
 
+/** ?photo=essay: one typed essay, waiting for Bro. */
+export function essaySample(): { result: AttemptResult; marks: PhotoMarks } {
+  const { result } = photoSample();
+  const text = "Climate change shapes the nexus because droughts cut water, food and energy at once. In Malawi most electricity comes from hydropower on the Shire River, so a dry year means less power and smaller harvests.\n\nHowever, population growth matters too. In South Africa demand is rising faster than supply.\n\nIn conclusion, climate change is the most important factor, but it acts together with population.";
+  const criterion = "Overall: knowledge, application, evaluation and skills";
+  return {
+    result: {
+      ...result,
+      set: { ...result.set, title: "Geography Paper 2 essay", subjectId: "geography", practiceType: "essay" },
+      subject: getSubject("geography")!,
+      items: [{
+        question: q("e1", { subjectId: "geography", type: "extended", paper: "P2", totalMarks: 10, parts: [{ label: "whole", marks: 10, textMd: "\u201cThe most important factor influencing the water\u2013food\u2013energy nexus is climate change.\u201d To what extent do you agree?" }] }),
+        subtopic: { ...sub, id: "geo", code: "3.2", name: "Resource security", shortName: "Resource security" },
+        answer: answer("e1", { onPaper: false, partAnswers: { whole: text } }),
+        markscheme: { questionId: "e1", ...blank, parts: [], criteria: [{ name: criterion, maxMarks: 10, bands: [{ min: 1, max: 4, descriptor: "General, with little detail or structure." }, { min: 5, max: 6, descriptor: "Partly answers the question; limited evaluation." }, { min: 7, max: 8, descriptor: "Answers most of the question with a structured, supported argument." }, { min: 9, max: 10, descriptor: "Answers every part with a well-structured, evaluative argument." }] }] },
+      }],
+      marksEarned: 0, marksPossible: 10,
+    },
+    marks: { parts: { e1: { whole: { work: text, points: [], comment: "Clear chain from drought to power to food in Malawi. South Africa needs a figure to weigh against it.", check: false } } }, essays: { e1: { [criterion]: 6 } } },
+  };
+}
+
 export function photoSample(part = false): { result: AttemptResult; marks: PhotoMarks } {
   const items = [
     {

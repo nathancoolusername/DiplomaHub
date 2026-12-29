@@ -26,7 +26,7 @@ function TopicCheckbox({ state, onChange, label }: { state: "all" | "some" | "no
 /**
  * Topic → subtopic checkboxes. Ticking a topic ticks all its subtopics.
  * Each subtopic shows its strength as a small tile. Nothing ticked means
- * the whole syllabus.
+ * the whole syllabus (unless there's a `max`: then the student has to choose).
  */
 export function TopicPicker({
   map,
@@ -34,12 +34,18 @@ export function TopicPicker({
   onChange,
   includeHl,
   weakIds,
+  only,
+  max,
 }: {
   map: StrengthMap;
   selected: string[];
   onChange: (ids: string[]) => void;
   includeHl: boolean;
   weakIds: string[];
+  /** Just these topics (a paper that isn't on the whole syllabus). */
+  only?: string[];
+  /** At most this many ticks: the options of a Geography Paper 1. */
+  max?: number;
 }) {
   const soon = comingSoonIds(map.subject.id);
   const chosen = new Set(selected.filter((id) => !soon.has(id)));
@@ -50,12 +56,14 @@ export function TopicPicker({
         map.topics
           .filter((t) => {
             const n = t.subtopics.filter((s) => chosen.has(s.id)).length;
-            return n > 0 && n < t.subtopics.length;
+            return max !== undefined || (n > 0 && n < t.subtopics.length);
           })
           .map((t) => t.code),
       ),
   );
+  const full = max !== undefined && chosen.size >= max;
   const topics = map.topics
+    .filter((t) => !only || only.includes(t.code))
     .map((t) => ({ ...t, subtopics: t.subtopics.filter((s) => includeHl || !s.hlOnly) }))
     .filter((t) => t.subtopics.length > 0);
 
@@ -65,30 +73,31 @@ export function TopicPicker({
     onChange([...next]);
   };
 
-  const weakSelected = weakIds.length > 0 && weakIds.every((id) => chosen.has(id)) && chosen.size === weakIds.length;
+  const weak = weakIds.filter((id) => topics.some((t) => t.subtopics.some((s) => s.id === id)));
+  const weakSelected = weak.length > 0 && weak.every((id) => chosen.has(id)) && chosen.size === weak.length;
 
   return (
     <div className="flex flex-col gap-sm">
       <div className="flex flex-wrap items-center gap-xs">
-        <button
+        {max === undefined && <button
           type="button"
-          onClick={() => onChange(weakSelected ? [] : weakIds)}
-          disabled={weakIds.length === 0}
+          onClick={() => onChange(weakSelected ? [] : weak)}
+          disabled={weak.length === 0}
           aria-pressed={weakSelected}
-          title={weakIds.length === 0 ? "Practise a little first: weak topics show up once there's enough data" : undefined}
+          title={weak.length === 0 ? "Practise a little first: weak topics show up once there's enough data" : undefined}
           className={`rounded-full px-md py-xs text-label-md font-semibold border cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed ${
             weakSelected ? "bg-primary text-on-primary border-primary" : "border-outline-variant text-on-surface hover:border-primary"
           }`}
         >
-          My weak topics{weakIds.length > 0 ? ` (${weakIds.length})` : ""}
-        </button>
+          My weak topics{weak.length > 0 ? ` (${weak.length})` : ""}
+        </button>}
         {selected.length > 0 && (
           <button type="button" onClick={() => onChange([])} className="text-label-md text-on-surface-variant hover:text-primary cursor-pointer px-sm">
             Clear
           </button>
         )}
         <span className="ml-auto text-label-sm text-on-surface-variant">
-          {selected.length === 0 ? "No topics ticked: the whole syllabus" : `${selected.length} ticked`}
+          {max !== undefined ? `${selected.length} of ${max} picked` : selected.length === 0 ? (only ? "No topics ticked: all of them" : "No topics ticked: the whole syllabus") : `${selected.length} ticked`}
         </span>
       </div>
 
@@ -114,7 +123,7 @@ export function TopicPicker({
                 className="group"
               >
                 <summary className="flex items-center gap-sm px-md py-sm cursor-pointer list-none [&::-webkit-details-marker]:hidden hover:bg-surface-container-low">
-                  <TopicCheckbox state={state} onChange={() => toggle(ids, state !== "all")} label={`All of ${t.name}`} />
+                  {max === undefined && <TopicCheckbox state={state} onChange={() => toggle(ids, state !== "all")} label={`All of ${t.name}`} />}
                   <span className="flex-1 text-body-md font-semibold text-on-surface">{t.name}</span>
                   <span className="text-label-sm text-on-surface-variant tabular-nums">
                     {count > 0 ? `${count}/` : ""}
@@ -126,13 +135,13 @@ export function TopicPicker({
                   {t.subtopics.map((s) => (
                     <li key={s.id}>
                       <label
-                        className={`flex items-center gap-sm pl-xl pr-md py-xs ${soon.has(s.id) ? "opacity-60 cursor-not-allowed" : "cursor-pointer hover:bg-surface-container-low"}`}
+                        className={`flex items-center gap-sm pl-xl pr-md py-xs ${soon.has(s.id) || (full && !chosen.has(s.id)) ? "opacity-60 cursor-not-allowed" : "cursor-pointer hover:bg-surface-container-low"}`}
                         title={soon.has(s.id) ? `${s.name} (coming soon)` : s.name}
                       >
                         <input
                           type="checkbox"
                           checked={chosen.has(s.id)}
-                          disabled={soon.has(s.id)}
+                          disabled={soon.has(s.id) || (full && !chosen.has(s.id))}
                           onChange={(e) => toggle([s.id], e.target.checked)}
                           className="w-4 h-4 accent-[var(--color-primary)] cursor-pointer"
                         />

@@ -1,6 +1,6 @@
 import type { OralAdminStats } from "@/app/lib/admin-orals";
 import { formatDollars } from "@/lib/bro/pricing";
-import { BRO_VOICE_MINUTES, ORAL_CAPS, PRO_PHOTO_MARKS_PER_MONTH } from "@/lib/plans";
+import { BRO_VOICE_MINUTES, ORAL_CAPS, PRO_PHOTO_MARKS_PER_MONTH, PRO_TYPED_MARKS_PER_MONTH } from "@/lib/plans";
 import { BarChart } from "@/components/admin/charts/BarChart";
 import { LineChart } from "@/components/admin/charts/LineChart";
 import { CHART_1, CHART_2, Empty, Panel, StatCard, StatGrid, percent } from "@/components/admin/ui";
@@ -19,7 +19,7 @@ export function OralsStats({ stats: { orals: o, photos: p, voice: v, costMonth, 
         <StatCard label="Failed or stuck" value={o.failed + o.stuck} hint={`${o.failed} failed · ${o.stuck} over an hour in marking`} />
       </StatGrid>
       <StatGrid>
-        <StatCard label="Sets marked from photos" value={p.sets} hint={`${p.pages.toLocaleString()} pages · ${p.students.toLocaleString()} students · Pro gets ${PRO_PHOTO_MARKS_PER_MONTH} a month`} />
+        <StatCard label="Sets marked by Bro" value={p.sets} hint={`${p.pages.toLocaleString()} pages · ${p.students.toLocaleString()} students · Pro gets ${PRO_PHOTO_MARKS_PER_MONTH} from photos and ${PRO_TYPED_MARKS_PER_MONTH} typed a month`} />
         <StatCard label="Photo marking cost" value={formatDollars(p.cost)} hint={`${formatDollars(p.perSet)} a set · ${p.failed} refunded, ${p.stuck} never finished`} />
         <StatCard label="Minutes talking to Bro" value={Math.round(v.minutes)} hint={`${v.calls.toLocaleString()} calls · ${v.students.toLocaleString()} students · Pro gets ${BRO_VOICE_MINUTES} a month`} />
         <StatCard label="Voice cost" value={formatDollars(v.cost)} hint={`${formatDollars(v.perMinute)} a minute for the sound. His thinking is counted under Bro.`} />

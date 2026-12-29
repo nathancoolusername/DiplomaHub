@@ -12,7 +12,7 @@ import { PHOTO_PAGES, type PhotoMarks } from "@/lib/practice/photo-marks";
 const names = (ns: number[], start = false) => `${start ? "Q" : "q"}uestion${ns.length === 1 ? "" : "s"} ${ns.length === 1 ? ns[0] : `${ns.slice(0, -1).join(", ")} and ${ns.at(-1)}`}`;
 
 /** A set done on paper: photograph the pages, and Bro marks it. The student only sees what it couldn't read or find. */
-export function PhotoMarking({ url, isPro, allowance, found, unsure, missing, onMarks, onDone }: { url: string; isPro: boolean; allowance: PhotoAllowance; /** How many questions Bro has marked; null: no photos yet. */ found: number | null; /** Numbers of the questions left for the student. */ unsure: number[]; missing: number[]; onMarks: (m: PhotoMarks) => void; /** Everything is marked: show the results. */ onDone: () => void }) {
+export function PhotoMarking({ url, typed = false, isPro, allowance, found, unsure, missing, onMarks, onDone }: { url: string; /** Without Pro: some answers are typed. */ typed?: boolean; isPro: boolean; allowance: PhotoAllowance; /** How many questions Bro has marked; null: no photos yet. */ found: number | null; /** Numbers of the questions left for the student. */ unsure: number[]; missing: number[]; onMarks: (m: PhotoMarks) => void; /** Everything is marked: show the results. */ onDone: () => void }) {
   const [left, setLeft] = useState(allowance.counted ? null : allowance.left);
   const [again, setAgain] = useState(false);
   const [done, setDone] = useState(false);
@@ -37,10 +37,10 @@ export function PhotoMarking({ url, isPro, allowance, found, unsure, missing, on
   if (!isPro)
     return (
       <section className={shell} aria-label="Photo marking">
-        <h2 className={title}>Did it on paper? Bro can mark it from a photo</h2>
-        <p className="text-body-md text-[#c3c7d3] max-w-[34rem]">It reads your handwriting, marks it and shows you where the marks went.</p>
+        <h2 className={title}>{typed ? "Let Bro mark it" : "Did it on paper? Bro can mark it from a photo"}</h2>
+        <p className="text-body-md text-[#c3c7d3] max-w-[34rem]">{typed ? "No picking your own marks: Bro marks your essays and written answers, typed or photographed, and shows you where the marks went." : "It reads your handwriting, marks it and shows you where the marks went."}</p>
         <Link href="/pro?ref=photo" className={solid}>
-          Get photo marking with DiplomaPro
+          Get it marked with DiplomaPro
         </Link>
       </section>
     );

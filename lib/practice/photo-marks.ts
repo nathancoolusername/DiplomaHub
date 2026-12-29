@@ -1,4 +1,5 @@
 import type { AttemptResult } from "@/lib/data/types";
+import { PLAN_KEY } from "./marking";
 
 // Marking a practice set from photos of the student's pages: what goes in and
 // what comes out, checked. Client-safe; the model call is photo-marks-run.ts.
@@ -28,6 +29,9 @@ type Item = AttemptResult["items"][number];
 /** The questions a photo can mark: written, and not marked yet. `n`: the number on the paper. */
 export const photoQuestions = (items: Item[]) => items.map((item, i) => ({ item, n: i + 1 })).filter(({ item }) => item.question.type !== "mcq" && item.answer.marksAwarded === null);
 
+/** Whether there's something typed to mark (the planning pad isn't). */
+export const hasTyped = (a: { partAnswers: Record<string, string> }) => Object.entries(a.partAnswers).some(([k, t]) => k !== PLAN_KEY && !!t?.trim());
+
 /** What's left for the student: questions with something Bro couldn't read, and ones it didn't find. Both empty: the set is marked. */
 export function leftToCheck(items: Item[], marks: PhotoMarks) {
   const qs = photoQuestions(items);
@@ -42,6 +46,18 @@ export type RawPhotoMarks = {
   essays: { question: number; text: string; marks: { criterion: string; mark: number }[]; comment: string; check: boolean }[];
 };
 
+const labelKey = (s: string) => String(s).toLowerCase().replace(/[^a-z0-9]/g, "");
+
+/** Marked without photos: what they wrote is what they typed, not the model's copy of it. A part they left empty has no marks. */
+export function withTypedWork(raw: RawPhotoMarks, items: Item[]): RawPhotoMarks {
+  const byN = new Map(photoQuestions(items).map((q) => [q.n, q.item.answer.partAnswers]));
+  const typed = (n: number, part: string) => {
+    const all = Object.entries(byN.get(n) ?? {}).filter(([k]) => k !== PLAN_KEY);
+    return (all.find(([k]) => labelKey(k) === labelKey(part)) ?? (all.length === 1 ? all[0] : undefined))?.[1] ?? "";
+  };
+  return { ...raw, parts: (raw.parts ?? []).map((p) => ({ ...p, work: typed(p.question, p.part), check: false })), essays: (raw.essays ?? []).map((e) => ({ ...e, text: typed(e.question, "whole"), check: false })) };
+}
+
 /** Keeps only what's really in this set: known questions, parts, mark points and criteria. */
 export function cleanPhotoMarks(raw: RawPhotoMarks, items: Item[]): PhotoMarks {
   const out: PhotoMarks = { parts: {}, essays: {} };
@@ -51,8 +67,8 @@ export function cleanPhotoMarks(raw: RawPhotoMarks, items: Item[]): PhotoMarks {
     const item = byN.get(p.question);
     if (!item || item.question.type === "extended") continue;
     const parts = item.markscheme.parts;
-    const label = String(p.part).toLowerCase().replace(/[^a-z0-9]/g, "");
-    const ms = parts.find((x) => x.label.toLowerCase().replace(/[^a-z0-9]/g, "") === label) ?? (parts.length === 1 ? parts[0] : undefined);
+    const label = labelKey(p.part);
+    const ms = parts.find((x) => labelKey(x.label) === label) ?? (parts.length === 1 ? parts[0] : undefined);
     const work = text(p.work, 6000);
     if (!ms || !work) continue;
     const points = [...new Set(p.points ?? [])].filter((i) => Number.isInteger(i) && i >= 0 && i < ms.markPoints.length).sort((a, b) => a - b);

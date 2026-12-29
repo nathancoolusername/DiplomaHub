@@ -48,7 +48,7 @@ export function ShortAnswer({
   /** Whether Bro marks their photos. */
   hasPro: boolean;
   /** Marking this answer from a photo, here. Absent in timed sets. `read`: what Bro made of an earlier one. */
-  photo?: { job?: PhotoJob; left: number | null; read?: Record<string, PhotoPart>; onMark: (shots: string[]) => void; /** Forget a failed one. */ onClear: () => void };
+  photo?: { job?: PhotoJob; left: number | null; /** Typed sets left this month; 0: they mark it themselves. */ typedLeft: number | null; read?: Record<string, PhotoPart>; onMark: (shots: string[]) => void; /** Forget a failed one. */ onClear: () => void };
   /** Shown under the ticks once the markscheme is open: carries on to the next question, or to results. */
   done?: { label: string; onClick: () => void; disabled?: boolean };
 }) {
@@ -56,10 +56,15 @@ export function ShortAnswer({
   // On paper the photo box is out from the start; otherwise the camera button opens it. Null: they haven't said.
   const [boxChoice, setBoxChoice] = useState<boolean | null>(null);
   const read = photo?.read;
-  const boxOpen = !!photo && hasPro && (!!photo.job || (boxChoice ?? (answer.onPaper && !markscheme)));
+  const boxOpen = !!photo && hasPro && (!!photo.job?.shots.length || (boxChoice ?? (answer.onPaper && !markscheme)));
   const single = question.parts.length === 1;
   // Something to mark: typed in a box, or answering on paper.
   const hasWork = answer.onPaper || Object.values(answer.partAnswers).some((t) => t?.trim());
+
+  const typedJob = photo?.job && !photo.job.shots.length ? photo.job : undefined;
+  const typedMarking = !!typedJob && !typedJob.error;
+  // Pro: Bro marks what they typed. They tick their own only when its markings are used up.
+  const byBro = !!photo && hasPro && photo.typedLeft !== 0 && !answer.onPaper;
 
   const toggleTick = (label: string, i: number) => {
     const current = answer.tickedPoints[label] ?? [];
@@ -96,7 +101,7 @@ export function ShortAnswer({
       <div className="flex flex-wrap items-center gap-md">
         <Switch checked={answer.onPaper} onChange={(onPaper) => onChange({ onPaper })} label="I'm answering on paper" />
 
-        {photo && !boxOpen && (
+        {photo && !boxOpen && !typedMarking && (
           <ProGate
             isPro={hasPro}
             feature="Photo marking"
@@ -113,7 +118,16 @@ export function ShortAnswer({
           </span>
         ) : (
           !markscheme &&
-          (hasWork && !answer.onPaper ? (
+          (hasWork && byBro ? (
+            <button
+              type="button"
+              onClick={() => photo.onMark([])}
+              disabled={typedMarking || revealing}
+              className="inline-flex items-center gap-xs rounded-lg bg-primary text-on-primary px-md py-xs text-label-md font-semibold hover:bg-primary/90 cursor-pointer disabled:opacity-60"
+            >
+              <CheckCheck size={14} aria-hidden="true" /> {typedMarking ? "Bro is marking it…" : "Grade with Bro"}
+            </button>
+          ) : hasWork && !answer.onPaper ? (
             <button
               type="button"
               onClick={onReveal}
@@ -141,16 +155,32 @@ export function ShortAnswer({
             onClick={() =>
               onAskBro(
                 Object.values(answer.partAnswers).some((t) => t?.trim())
-                  ? "Check my answer against the markscheme. Don't give me the full solution: tell me what's right, what's missing, and which marks I'd get."
+                  ? byBro
+                    ? "Give me a hint about what's missing from my answer. Don't give me the solution or my marks yet."
+                    : "Check my answer against the markscheme. Don't give me the full solution: tell me what's right, what's missing, and which marks I'd get."
                   : "I haven't written anything yet. Give me a hint to get started.",
               )
             }
             className="rounded-lg px-md py-xs text-label-md font-semibold text-on-surface-variant hover:text-primary"
           >
-            Have Bro check my answer
+            {byBro ? "Get a hint first" : "Have Bro check my answer"}
           </ProGate>
         )}
       </div>
+      {typedJob && (
+        <p role="status" className="text-label-md text-on-surface-variant">
+          {typedJob.error ? (
+            <>
+              {typedJob.error}{" "}
+              <button type="button" onClick={onReveal} className="font-semibold text-primary hover:underline cursor-pointer">
+                Mark it yourself
+              </button>
+            </>
+          ) : (
+            "Carry on with the next question if you like."
+          )}
+        </p>
+      )}
       {boxOpen && (
         <PhotoBox
           job={photo.job}
@@ -176,13 +206,13 @@ export function ShortAnswer({
               {tickedMarks(markscheme, answer.tickedPoints)} / {question.totalMarks}
             </span>
           </div>
-          <p className="text-label-sm text-on-surface-variant -mt-sm">{read ? "Bro ticked these from your photo. Change any you don't agree with." : "Tick each mark your working earns. Marks in brackets are implied by later correct work."}</p>
+          <p className="text-label-sm text-on-surface-variant -mt-sm">{read ? "Bro marked this. Change any tick you don't agree with." : "Tick each mark your working earns. Marks in brackets are implied by later correct work."}</p>
           {markscheme.parts.map((part) => (
             <div key={part.label} className="flex flex-col gap-xs">
               {!single && <h4 className="text-label-md font-semibold text-on-surface-variant">{partHeading(part.label)}</h4>}
               <MarkPointList part={part} ticked={answer.tickedPoints[part.label] ?? []} onToggle={(i) => toggleTick(part.label, i)} />
               <BroComment part={read?.[part.label]} />
-              {read && !read[part.label] && <p className="px-sm text-label-md text-on-surface-variant">Not in your photo.</p>}
+              {read && !read[part.label] && <p className="px-sm text-label-md text-on-surface-variant">{answer.onPaper ? "Not in your photo." : "No answer here."}</p>}
             </div>
           ))}
           <button
