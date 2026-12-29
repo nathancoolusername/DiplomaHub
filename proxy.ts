@@ -84,6 +84,20 @@ export async function proxy(request: NextRequest, event: NextFetchEvent) {
   if (userId) requestHeaders.set("x-verified-user-id", userId);
   if (isGuest) requestHeaders.set("x-verified-guest-id", sub!);
 
+  // A link into practice (a study email's "Practise Kinematics", a set) from
+  // someone signed out: log in, then open that exact page. The practice layout
+  // has the same check, but a layout can't see the address, so it can only
+  // send people back to /practice.
+  if (!userId && request.method === "GET" && request.nextUrl.pathname.startsWith("/practice/")) {
+    const login = new URL("/login", request.url);
+    login.searchParams.set("next", request.nextUrl.pathname + request.nextUrl.search);
+    const toLogin = NextResponse.redirect(login);
+    pendingCookies.forEach(({ name, value, options }) =>
+      toLogin.cookies.set(name, value, options),
+    );
+    return toLogin;
+  }
+
   // The signed-out homepage at `/` is static and served from the CDN, so a
   // verified session gets the signed-in dashboard instead via a rewrite —
   // the browser still shows `/`. Only a verified sub counts: an expired or
@@ -142,7 +156,8 @@ export async function proxy(request: NextRequest, event: NextFetchEvent) {
 // was costing CPU even when it immediately returned. It's only invoked for
 // requests carrying the Supabase auth cookie (one entry for the plain name,
 // one for the chunked `.0` name used when the session is large). Logged-out
-// visitors and bots, including the static signed-out `/`, skip it. Don't add
+// visitors and bots, including the static signed-out `/`, skip it, except on
+// links into practice (last entry), which need the login redirect above. Don't add
 // a `missing` prefetch condition: see the prefetch early return above.
 // Skipped requests don't get a client-sent x-verified-user-id stripped, so
 // getCurrentUserId() (app/lib/get-current-user.ts) only trusts that header
@@ -159,6 +174,13 @@ export const config = {
       source:
         "/((?!_next/static|_next/image|api/calendar|favicon.ico|sitemap.xml|robots.txt|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico|txt|xml|webmanifest|woff|woff2|ttf|otf|pdf|map)$).*)",
       has: [{ type: "cookie", key: "sb-gmfqdkbghbxdlxffwfca-auth-token.0" }],
+    },
+    {
+      source: "/practice/:path+",
+      missing: [
+        { type: "cookie", key: "sb-gmfqdkbghbxdlxffwfca-auth-token" },
+        { type: "cookie", key: "sb-gmfqdkbghbxdlxffwfca-auth-token.0" },
+      ],
     },
   ],
 };
