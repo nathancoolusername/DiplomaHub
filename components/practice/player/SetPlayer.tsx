@@ -19,7 +19,7 @@ import { PlayerTimer } from "./PlayerTimer";
 import { ShortAnswer } from "./ShortAnswer";
 import type { PhotoJob } from "./PhotoBox";
 import type { MarkedQuestion, PhotoAllowance } from "@/lib/data/supabase/photo-marks";
-import type { PhotoMarks } from "@/lib/practice/photo-marks";
+import { hasTyped, type PhotoMarks } from "@/lib/practice/photo-marks";
 import { EssayAnswer } from "./EssayAnswer";
 import { paperLabel } from "./question-format";
 import { BookletPanel } from "./BookletPanel";
@@ -284,6 +284,7 @@ export function SetPlayer({
   const [jobs, setJobs] = useState<Record<string, PhotoJob>>({});
   const [photoRead, setPhotoRead] = useState<PhotoMarks["parts"]>(photos?.marks?.parts ?? {});
   const [setsLeft, setSetsLeft] = useState(photos && !photos.allowance.counted ? photos.allowance.left : null);
+  const [typedLeft, setTypedLeft] = useState(photos && !photos.allowance.typed.counted ? photos.allowance.typed.left : null);
   const running = useRef(new Set<Promise<void>>());
   const clearJob = (qid: string) =>
     setJobs((j) => {
@@ -291,7 +292,7 @@ export function SetPlayer({
       delete rest[qid];
       return rest;
     });
-  /** Runs here, not in the box, so it survives moving to another question. */
+  /** Runs here, not in the box, so it survives moving to another question. No photos: marks what they typed. */
   const markPhoto = (qid: string, shots: string[]) => {
     setJobs((j) => ({ ...j, [qid]: { shots } }));
     const run = (async () => {
@@ -301,7 +302,7 @@ export function SetPlayer({
         const res = await fetch(photosUrl ?? `/api/practice/${attempt.id}/photos`, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ question: qid, pages: shots.map((s) => s.slice(s.indexOf(",") + 1)) }),
+          body: JSON.stringify(!shots.length ? { question: qid, typed: true } : { question: qid, pages: shots.map((s) => s.slice(s.indexOf(",") + 1)) }),
         });
         const got = (await res.json().catch(() => null)) as (MarkedQuestion & { error?: string }) | null;
         if (!res.ok || !got) {
@@ -313,7 +314,7 @@ export function SetPlayer({
         // Anything they typed while Bro was marking stays.
         const typed = Object.fromEntries(Object.entries(answersRef.current[qid].partAnswers).filter(([, t]) => t.trim()));
         update(qid, { tickedPoints: got.tickedPoints, partAnswers: { ...got.partAnswers, ...typed }, onPaper: got.onPaper, revealed: true });
-        setSetsLeft(null); // this set is counted now: more photos of it are free
+        (shots.length ? setSetsLeft : setTypedLeft)(null); // this set is counted now: marking more of it is free
         clearJob(qid);
       } catch {
         setJobs((j) => ({ ...j, [qid]: { shots, error } }));
@@ -416,12 +417,15 @@ export function SetPlayer({
   const markedCount = questions.filter((q) =>
     q.type === "mcq" ? answers[q.id]?.selectedOption != null : q.type === "short" && !timed && !!answers[q.id]?.revealed,
   ).length;
-  const toMark = timed ? [] : questions.flatMap((q, i) => (q.type === "short" && !answers[q.id]?.revealed && !(isPro && answers[q.id]?.onPaper) ? [i] : []));
+  // Pro: what they typed is graded by Bro, here or as soon as they finish.
+  const broGrades = (q: Question) => isPro && !!photos && typedLeft !== 0 && q.type !== "mcq" && !answers[q.id]?.onPaper && !answers[q.id]?.revealed && hasTyped(answers[q.id]);
+  const forBro = questions.filter(broGrades).length;
+  const toMark = timed ? [] : questions.flatMap((q, i) => (q.type === "short" && !answers[q.id]?.revealed && !(isPro && answers[q.id]?.onPaper) && !broGrades(q) ? [i] : []));
   // Done by hand and not marked yet: Bro marks them from photos after Finish.
   const forPhotos = isPro && questions.some((q) => q.type !== "mcq" && answers[q.id]?.onPaper && !answers[q.id]?.revealed);
   const straightToResults = !timed && questions.every((q) => q.type === "mcq" || (q.type === "short" && !!answers[q.id]?.revealed));
   const hasShort = questions.some((q) => q.type === "short");
-  const finishLabel = finishing ? (photoBusy ? "Bro is still marking…" : "Finishing…") : straightToResults ? "See your results" : "Finish set";
+  const finishLabel = finishing ? (photoBusy ? "Bro is still marking…" : "Finishing…") : straightToResults ? "See your results" : forBro > 0 ? "Finish and grade with Bro" : "Finish set";
   const requestFinish = () => (unanswered > 0 ? setConfirmFinish(true) : finish());
   // Under a marked short answer: on to the next question, back to the ones
   // still to mark, or (all marked) the results.
@@ -649,6 +653,7 @@ export function SetPlayer({
               onChange={(patch) => update(question.id, patch)}
               onAskBro={canAskBro ? (p) => void askBro(question.id, `Question ${index + 1}`, p) : undefined}
               hasPro={isPro}
+              onGrade={broGrades(question) || (!isPro && hasTyped(answer)) ? { label: questions.length > 1 ? "Finish set and grade with Bro" : "Grade with Bro", onClick: requestFinish, busy: finishing } : undefined}
             />
           ) : (
             <ShortAnswer
@@ -669,7 +674,7 @@ export function SetPlayer({
               photo={
                 timed
                   ? undefined
-                  : { job: jobs[question.id], left: setsLeft, read: photoRead[question.id], onMark: (shots) => markPhoto(question.id, shots), onClear: () => clearJob(question.id) }
+                  : { job: jobs[question.id], left: setsLeft, typedLeft, read: photoRead[question.id], onMark: (shots) => markPhoto(question.id, shots), onClear: () => clearJob(question.id) }
               }
               done={timed ? undefined : afterMarking}
             />
@@ -685,14 +690,17 @@ export function SetPlayer({
             />
           )}
 
-          {/* Everything answered: say so, and point at the results (students used to stop here without finishing). */}
-          {unanswered === 0 && (
+          {/* Everything answered: say so, and point at the results (students used to stop here without finishing).
+              Not under a single essay Bro grades: its own button does the same. */}
+          {unanswered === 0 && !(questions.length === 1 && question.type === "extended" && broGrades(question)) && (
             <div className="rounded-xl bg-primary-fixed text-on-primary-fixed p-md flex flex-wrap items-center gap-sm">
               <CheckCheck size={18} aria-hidden="true" className="shrink-0" />
               <p className="flex-1 min-w-48 text-body-md">
                 <span className="font-semibold">All {questions.length} answered.</span>{" "}
                 {forPhotos
                   ? "Finish, then take a photo of your pages and Bro marks them."
+                  : forBro > 0
+                  ? "Finish, and Bro marks what's left straight away."
                   : timed
                   ? "Finish to see the markscheme and mark them."
                   : toMark.length > 0
@@ -758,10 +766,10 @@ export function SetPlayer({
             className={`${!timed && hasShort ? "sm:ml-0 ml-auto" : "ml-auto"} ${press} ${sm} disabled:opacity-60 cursor-pointer whitespace-nowrap`}
           >
             {/* Short on phones, where the bar is tight. */}
-            {straightToResults && !finishing ? (
+            {(straightToResults || forBro > 0) && !finishing ? (
               <>
-                <span className="sm:hidden">Results</span>
-                <span className="hidden sm:inline">See your results</span>
+                <span className="sm:hidden">{straightToResults ? "Results" : "Finish"}</span>
+                <span className="hidden sm:inline">{finishLabel}</span>
               </>
             ) : (
               finishLabel

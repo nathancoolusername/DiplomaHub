@@ -30,6 +30,8 @@ export type FeaturePlan = {
 
 /** Sets marked from photos a month (photoMarkCap below). */
 export const PRO_PHOTO_MARKS_PER_MONTH = 10;
+/** Sets with typed answers Bro marks a month (typedMarkCap below). */
+export const PRO_TYPED_MARKS_PER_MONTH = 20;
 
 const unlimited: Access = { allowed: true, limit: null, period: null };
 const no: Access = { allowed: false };
@@ -149,6 +151,9 @@ export const ORAL_READS_PER_DAY: Record<LimitTier, number> = { free: 8, trial: 1
  */
 const PHOTO_MARK_CAPS: Record<LimitTier, number | null> = { free: 0, trial: 2, pro: PRO_PHOTO_MARKS_PER_MONTH, unlimited: null };
 export const photoMarkCap = (tier: LimitTier): number | null => PHOTO_MARK_CAPS[tier];
+/** Typed essays and written answers, marked by Bro: sets a UTC month (about $0.05 each). */
+const TYPED_MARK_CAPS: Record<LimitTier, number | null> = { free: 0, trial: 4, pro: PRO_TYPED_MARKS_PER_MONTH, unlimited: null };
+export const typedMarkCap = (tier: LimitTier): number | null => TYPED_MARK_CAPS[tier];
 
 /**
  * Talking to Bro out loud, in minutes a month (UTC). About $0.05 a minute:

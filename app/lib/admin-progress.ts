@@ -156,7 +156,7 @@ export async function getProgressStats(range = 30): Promise<Result<{ sections: P
         m("finished", "Practice sets finished", "sets", "/admin/practice", countBy(attempts, "finished_at", "user_id"), ["attempts"]),
         m("reviews", "Coursework reviews", "reviews", "/admin/reviews", countBy(reviews, "finished_at", "user_id"), ["review_drafts"]),
         m("orals", "Mock orals, warm-ups included", "orals", "/admin/orals", countBy(orals, "started_at", "user_id"), ["oral_sessions"]),
-        m("photos", "Sets marked from photos", "sets", "/admin/orals", countBy(photos, "created_at", "user_id"), ["photo_marks"]),
+        m("photos", "Sets marked by Bro", "sets", "/admin/orals", countBy(photos, "created_at", "user_id"), ["photo_marks"]),
         m("voice", "Students talking to Bro out loud", "students", "/admin/orals", sizes(peopleBy(calls, "started_at", "user_id")), ["bro_voice_calls"]),
         m("bro", "Students talking to Bro", "students", "/admin/bro", sizes(peopleBy(bro, "created_at", "user_id")), ["bro_messages"]),
         m("hub", "Students using the Hub", "students", "/admin/hub", sizes(peopleBy(hub, "created_at", "owner_id")), ["hub_items"]),

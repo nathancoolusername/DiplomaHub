@@ -7,7 +7,7 @@ import { getProStatus } from "@/lib/data";
 import { getCampaignJoined } from "@/lib/data/supabase/campaign";
 import { hasSignedUp } from "@/lib/stripe/signup";
 import { type SignupPlan, LIST_PRICE, TIERS, campaignEndLabel, currentTier, euros, examOptions, freeUntilLabel, joinPrice, nextTier, showJoined } from "@/lib/campaign";
-import { BRO_PER_MONTH, BRO_VOICE_MINUTES, DAILY_CAPS, ORAL_CAPS, PRO_COMING_SOON, PRO_ORALS_PER_MONTH, PRO_PHOTO_MARKS_PER_MONTH, REVIEW_CAPS } from "@/lib/plans";
+import { BRO_PER_MONTH, BRO_VOICE_MINUTES, DAILY_CAPS, ORAL_CAPS, PRO_COMING_SOON, PRO_ORALS_PER_MONTH, PRO_PHOTO_MARKS_PER_MONTH, PRO_TYPED_MARKS_PER_MONTH, REVIEW_CAPS } from "@/lib/plans";
 import { JoinCheckout } from "@/components/pro/JoinCheckout";
 import { joinHref } from "@/components/pro/landing/ProCta";
 import { ParentPitch } from "@/components/pro/ParentPitch";
@@ -32,6 +32,7 @@ const INCLUDED = [
   `${PRO_ORALS_PER_MONTH} mock orals a month, Language A or B: an examiner who listens, asks questions and marks you`,
   "DiplomaBro on every page: hints on the question in front of you, sets built for you, your weeks planned",
   "IA, EE and TOK drafts marked against the official IB criteria",
+  `Practice essays and written answers marked by Bro, ${PRO_TYPED_MARKS_PER_MONTH} sets a month`,
   `Practice you did on paper, marked from a photo, ${PRO_PHOTO_MARKS_PER_MONTH} sets a month`,
   `Bro out loud, on any page, ${BRO_VOICE_MINUTES} minutes a month`,
   "A brief that knows your week, and Bro remembers how you study",

@@ -8,7 +8,7 @@ import { useDrop, usePages } from "@/components/oral/usePages";
 import { QUESTION_PAGES } from "@/lib/practice/photo-marks";
 
 /** A question whose photos are being marked, or whose marking failed. Kept by the player, so moving to another question doesn't lose it. */
-export type PhotoJob = { shots: string[]; error?: string };
+export type PhotoJob = { /** None: the typed answer is being marked. */ shots: string[]; error?: string };
 
 /** Photos of one answer: dropped or picked on a computer, the camera or their photos on a phone. Bro marks it right here. */
 export function PhotoBox({ job, left, onMark, onClose }: { job: PhotoJob | undefined; /** Sets left this month; null: don't say. */ left: number | null; onMark: (shots: string[]) => void; onClose: () => void }) {

@@ -18,7 +18,7 @@ import { ManagePlan } from "@/components/pro/ManagePlan";
 import { getExamSessions, getViewer } from "@/lib/data/supabase/viewer";
 import type { PlanSummaryProps } from "@/components/pro/PlanSummary";
 import { getUpcomingPro, type UpcomingPro } from "@/lib/data/supabase/pro";
-import { BRO_PER_MONTH, DAILY_CAPS, PRO_COMING_SOON, PRO_ORALS_PER_MONTH, PRO_PHOTO_MARKS_PER_MONTH, BRO_VOICE_MINUTES, REVIEW_CAPS } from "@/lib/plans";
+import { BRO_PER_MONTH, DAILY_CAPS, PRO_COMING_SOON, PRO_ORALS_PER_MONTH, PRO_PHOTO_MARKS_PER_MONTH, PRO_TYPED_MARKS_PER_MONTH, BRO_VOICE_MINUTES, REVIEW_CAPS } from "@/lib/plans";
 import { REVIEWS_PER_MONTH } from "@/lib/review/labels";
 import { getCurrentUserId, getCurrentUserProfile } from "@/app/lib/get-current-user";
 import { getBroConversations, getProStatus, onProWaitlist } from "@/lib/data";
@@ -394,6 +394,7 @@ function FreeVsPro({ broPerMonth, reviews }: { broPerMonth: number; reviews: num
     ["Hub calendar, resource library, games and leaderboard", true, true],
     ["IA, EE and TOK reviews against the official criteria", false, `${reviews} a month`],
     ["Mock orals for Language A and B, with marks by criterion", "1 warm-up", `${PRO_ORALS_PER_MONTH} a month`],
+    ["Practice essays and written answers, marked by Bro", false, `${PRO_TYPED_MARKS_PER_MONTH} sets a month`],
     ["Practice done on paper, marked from a photo", false, `${PRO_PHOTO_MARKS_PER_MONTH} a month`],
     ["Talk to Bro out loud, on any page", false, `${BRO_VOICE_MINUTES} minutes a month`],
     ["DiplomaBro on every page: hints, photos of your work, sets built for you", false, `${broPerMonth} messages a month`],

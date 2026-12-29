@@ -3,8 +3,9 @@ import "server-only";
 import { createAdminClient } from "@/app/lib/supabase/admin";
 import { subjectById } from "@/lib/catalog";
 import type { AttemptResult, Markscheme } from "@/lib/data/types";
-import { limitTier, photoMarkCap } from "@/lib/plans";
-import { leftToCheck, withLostTicks, withPhotoTicks, type PhotoMarks, type PhotoPart } from "@/lib/practice/photo-marks";
+import { limitTier, photoMarkCap, typedMarkCap } from "@/lib/plans";
+import { hasTyped, leftToCheck, withLostTicks, withPhotoTicks, type PhotoMarks, type PhotoPart } from "@/lib/practice/photo-marks";
+import type { ToMark } from "@/lib/practice/photo-marks-run";
 import { db, requireUserId } from "./client";
 import { toAnswer, toMarkscheme, toQuestion } from "./map";
 import { confirmMarks } from "./practice";
@@ -19,15 +20,17 @@ const checkPhotos = (error: { code?: string; message: string } | null) => {
   throw new Error(error.message);
 };
 
-export type PhotoAllowance = { /** null: no cap. */ left: number | null; cap: number | null; /** This set is already one of them: more photos of it are free. */ counted: boolean };
+type Allowance = { /** null: no cap. */ left: number | null; cap: number | null; /** This set is already one of them: marking more of it is free. */ counted: boolean };
+/** Sets from photos, and sets with typed answers: each has its own count. */
+export type PhotoAllowance = Allowance & { typed: Allowance };
 
 /** What's left this month, and what Bro already read in this set. Null before the migration. */
 export async function getPhotoMarking(attemptId: string): Promise<{ allowance: PhotoAllowance; marks: PhotoMarks | null } | null> {
   const [uid, pro] = await Promise.all([requireUserId(), getProStatus()]);
-  const cap = photoMarkCap(limitTier(pro));
+  const tier = limitTier(pro);
   const month = `${new Date().toISOString().slice(0, 7)}-01T00:00:00Z`;
   const sb = await db();
-  const counted = (key: "set_key" | "set_key:attempt_id") => sb.from("photo_marks").select(`id, ${key}`).eq("user_id", uid).eq("refunded", false).gte("created_at", month);
+  const counted = (key: "set_key" | "set_key:attempt_id") => sb.from("photo_marks").select(`id, pages, ${key}`).eq("user_id", uid).eq("refunded", false).gte("created_at", month);
   const [used, last] = await Promise.all([
     // One set is one marking, however many photos (migration 20270215120000).
     counted("set_key").then((r) => (r.error?.code === "42703" ? counted("set_key:attempt_id") : r)),
@@ -42,9 +45,13 @@ export async function getPhotoMarking(attemptId: string): Promise<{ allowance: P
   }
   // Two rounds of photos for one set: later pages add to the earlier ones.
   const all = (last.data ?? []).map((r) => r.result as PhotoMarks);
-  const sets = new Set(((used.data ?? []) as unknown as { id: string; set_key: string | null }[]).map((r) => r.set_key ?? r.id));
+  const rows = (used.data ?? []) as unknown as { id: string; pages: number; set_key: string | null }[];
+  const allowance = (cap: number | null, typed: boolean): Allowance => {
+    const sets = new Set(rows.filter((r) => (r.pages === 0) === typed).map((r) => r.set_key ?? r.id));
+    return { cap, left: cap === null ? null : Math.max(0, cap - sets.size), counted: sets.has(attemptId) };
+  };
   const marks = all.length ? all.reduce(mergeMarks) : null;
-  return { allowance: { cap, left: cap === null ? null : Math.max(0, cap - sets.size), counted: sets.has(attemptId) }, marks };
+  return { allowance: { ...allowance(photoMarkCap(tier), false), typed: allowance(typedMarkCap(tier), true) }, marks };
 }
 
 export function mergeMarks(a: PhotoMarks, b: PhotoMarks): PhotoMarks {
@@ -53,9 +60,19 @@ export function mergeMarks(a: PhotoMarks, b: PhotoMarks): PhotoMarks {
   return { parts, essays: { ...a.essays, ...b.essays } };
 }
 
+/** Bro is on this set's typed answers right now (another tab, or a reload while it was marking). */
+export async function typedMarkRunning(attemptId: string): Promise<boolean> {
+  const uid = await requireUserId();
+  const since = new Date(Date.now() - 4 * 60_000).toISOString();
+  const { data, error } = await createAdminClient().from("photo_marks").select("id").eq("attempt_id", attemptId).eq("user_id", uid).eq("pages", 0).eq("refunded", false).is("result", null).gte("created_at", since).limit(1);
+  checkPhotos(error);
+  return !!data?.length;
+}
+
+/** `pages`: 0 for typed answers. */
 export async function claimPhotoMark(attemptId: string, pages: number): Promise<{ allowed: true; id: string } | { allowed: false; reason: "used" | "busy" | "full" | "banned" | "gone" }> {
   const [uid, pro] = await Promise.all([requireUserId(), getProStatus()]);
-  const { data, error } = await createAdminClient().rpc("dp_claim_photo_mark", { p_user: uid, p_attempt: attemptId, p_pages: pages, p_cap: photoMarkCap(limitTier(pro)) });
+  const { data, error } = await createAdminClient().rpc("dp_claim_photo_mark", { p_user: uid, p_attempt: attemptId, p_pages: pages, p_cap: (pages ? photoMarkCap : typedMarkCap)(limitTier(pro)) });
   checkPhotos(error);
   return data;
 }
@@ -71,7 +88,7 @@ export async function refundPhotoMark(id: string, usd: number | null = null): Pr
  * ticks. True when that settles the whole set, which is then marked for good;
  * otherwise the student does what's left (leftToCheck).
  */
-export async function savePhotoMarks(id: string, result: AttemptResult, marks: PhotoMarks, usd: number): Promise<boolean> {
+export async function savePhotoMarks(id: string, result: AttemptResult, marks: PhotoMarks, usd: number, /** Typed answers: a question left empty is just empty, not missing from the photos. */ typedOnly = false): Promise<boolean> {
   const uid = await requireUserId();
   const admin = createAdminClient();
   checkPhotos((await admin.from("photo_marks").update({ result: marks, usd }).eq("id", id).eq("user_id", uid)).error);
@@ -99,7 +116,7 @@ export async function savePhotoMarks(id: string, result: AttemptResult, marks: P
   // Pages added in an earlier round count too.
   const all = mergeMarks((await getPhotoMarking(result.attempt.id))?.marks ?? marks, marks);
   const { unsure, missing } = leftToCheck(result.items, all);
-  if (unsure.length || missing.length) return false;
+  if (unsure.length || (typedOnly ? missing.filter((q) => q.item.answer.onPaper || hasTyped(q.item.answer)) : missing).length) return false;
   await confirmMarks(result.attempt.id, {}, {});
   const by = await admin.from("attempt_answers").update({ marked_by: "bro" }).eq("attempt_id", result.attempt.id).in("question_id", Object.keys(all.parts));
   if (by.error) console.error("photo marks, marked by:", by.error.message);
@@ -107,14 +124,14 @@ export async function savePhotoMarks(id: string, result: AttemptResult, marks: P
 }
 
 /** One written question of an untimed set in progress, ready for markPhotos; null when it can't be marked (yet). */
-export async function loadPhotoQuestion(attemptId: string, questionId: string): Promise<Pick<AttemptResult, "items" | "subject"> | null> {
+export async function loadPhotoQuestion(attemptId: string, questionId: string): Promise<ToMark | null> {
   const uid = await requireUserId();
   const admin = createAdminClient();
   const [att, q, ans, before] = await Promise.all([
     admin.from("attempts").select("user_id, timed, status").eq("id", attemptId).maybeSingle(),
     admin.from("questions").select("*").eq("id", questionId).maybeSingle(),
     admin.from("attempt_answers").select("*").eq("attempt_id", attemptId).eq("question_id", questionId).maybeSingle(),
-    admin.from("photo_marks").select("result").eq("attempt_id", attemptId).eq("user_id", uid).not("result", "is", null),
+    admin.from("photo_marks").select("result").eq("attempt_id", attemptId).eq("user_id", uid).gt("pages", 0).not("result", "is", null),
   ]);
   for (const { error } of [att, q, ans]) if (error) throw new Error(error.message);
   if (att.data?.user_id !== uid || att.data.timed || att.data.status !== "in_progress" || !q.data || !ans.data) return null;

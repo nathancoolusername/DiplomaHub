@@ -9,7 +9,7 @@ import { SetPlayer } from "@/components/practice/player/SetPlayer";
 import { MarkPointList } from "@/components/practice/MarkPointList";
 import HomeLoading from "@/app/dashboard/loading";
 import HubLoading from "@/app/hub/loading";
-import { photoSample } from "./photo-sample";
+import { essaySample, photoSample } from "./photo-sample";
 import Link from "next/link";
 import { CalendarDays, Dumbbell } from "lucide-react";
 import { SuggestionCard } from "@/components/shared/SuggestionCard";
@@ -171,7 +171,7 @@ function sampleResult(): AttemptResult {
   };
 }
 
-export default async function PracticePlayerDemo({ searchParams }: { searchParams: Promise<{ marks?: string; results?: string; won?: string; home?: string; skeleton?: string; photo?: string; pro?: string }> }) {
+export default async function PracticePlayerDemo({ searchParams }: { searchParams: Promise<{ marks?: string; results?: string; won?: string; home?: string; skeleton?: string; photo?: string; pro?: string; free?: string; fail?: string; out?: string; essay?: string }> }) {
   if (process.env.NODE_ENV === "production") notFound();
   const sp = await searchParams;
   if (sp.results) {
@@ -183,6 +183,20 @@ export default async function PracticePlayerDemo({ searchParams }: { searchParam
   }
   if (sp.photo) {
     // ?photo=1: marking from photos, with sample marks (?photo=part leaves two questions for the student, ?photo=free without Pro, ?photo=done the results).
+    // ?photo=essay: a typed essay, marked by itself (&free=1 without Pro, &fail=1 when it doesn't work, &out=1 with none left); essaydone: its results.
+    if (sp.photo.startsWith("essay")) {
+      const { result, marks } = essaySample();
+      const marked = { ...result, attempt: { ...result.attempt, status: "marked" as const }, marksEarned: 6, items: result.items.map((it) => ({ ...it, answer: { ...it.answer, marksAwarded: 6, markedBy: "bro" as const, criterionMarks: marks.essays.e1 } })) };
+      return (
+        <div className="dh-page-bg bg-surface-container-low">
+          {sp.photo === "essaydone" ? (
+            <ResultsView result={marked} isPro points={42} photos={marks} />
+          ) : (
+            <MarkingStep result={result} isPro={!sp.free} photos={{ allowance: { cap: 10, left: 9, counted: false, typed: { cap: 20, left: sp.out ? 0 : 19, counted: false } }, marks: null }} photosUrl={`/api/dev/practice/photos?as=${sp.fail ? "fail" : "essay"}`} />
+          )}
+        </div>
+      );
+    }
     const { result, marks } = photoSample();
     if (sp.photo === "done")
       return (
@@ -192,7 +206,7 @@ export default async function PracticePlayerDemo({ searchParams }: { searchParam
       );
     return (
       <div className="dh-page-bg bg-surface-container-low">
-        <MarkingStep result={result} isPro={sp.photo !== "free"} photos={{ allowance: { cap: 10, left: 9, counted: false }, marks: null }} photosUrl={`/api/dev/practice/photos?as=${sp.photo}`} />
+        <MarkingStep result={result} isPro={sp.photo !== "free"} photos={{ allowance: { cap: 10, left: 9, counted: false, typed: { cap: 20, left: 19, counted: false } }, marks: null }} photosUrl={`/api/dev/practice/photos?as=${sp.photo}`} />
       </div>
     );
   }
@@ -225,18 +239,20 @@ export default async function PracticePlayerDemo({ searchParams }: { searchParam
       </div>
     );
   }
+  // ?essay=1: an essay question in the player.
+  const questions = sp.essay ? essaySample().result.items.map((i) => i.question) : QUESTIONS;
   return (
     <div className="dh-page-bg bg-surface-container-low">
     <SetPlayer
       set={SET}
       attempt={ATTEMPT}
-      questions={QUESTIONS}
-      initialAnswers={QUESTIONS.map((q) => blank(q.id))}
+      questions={questions}
+      initialAnswers={questions.map((q) => blank(q.id))}
       initialSchemes={{}}
       mcqKeys={{ "demo-1": "B" }}
       examPaceS={0}
       isPro={!!sp.pro}
-      photos={sp.pro ? { allowance: { cap: 10, left: sp.pro === "none" ? 0 : 7, counted: false }, marks: null } : null}
+      photos={sp.pro ? { allowance: { cap: 10, left: sp.pro === "none" ? 0 : 7, counted: false, typed: { cap: 20, left: sp.pro === "none" ? 0 : 19, counted: false } }, marks: null } : null}
       photosUrl={`/api/dev/practice/photos?as=${sp.pro === "fail" ? "fail" : "question"}`}
       level="SL"
     />

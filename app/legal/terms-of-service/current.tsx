@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { B, Box, LegalPage, Mail, OL, P, Section, Sub, UL } from "../parts";
 import { CONFIRM_DAYS, LIST_PRICE, PAY_ONCE_DISCOUNT, TIERS, campaignEndLabel, campaignEndLabelWithYear, euros } from "@/lib/campaign";
-import { BRO_PER_MONTH, DAILY_CAPS, REVIEW_CAPS, PRO_ORALS_PER_MONTH, PRO_PHOTO_MARKS_PER_MONTH, BRO_VOICE_MINUTES } from "@/lib/plans";
+import { BRO_PER_MONTH, DAILY_CAPS, REVIEW_CAPS, PRO_ORALS_PER_MONTH, PRO_PHOTO_MARKS_PER_MONTH, PRO_TYPED_MARKS_PER_MONTH, BRO_VOICE_MINUTES } from "@/lib/plans";
 
 // The Terms of Service from DiplomaPro's launch (1 December 2026): adds
 // practice, DiplomaBro and coursework reviews, games and codes, and the paid
@@ -175,7 +175,7 @@ export function TermsDecember2026() {
           </Link>
           . Practice from the question bank stays free. Pro features have fair-use limits, shown on the DiplomaPro page and in your account (for example{" "}
           {DAILY_CAPS.bro_message.pro} Bro messages a day and, from 1 January 2027, {BRO_PER_MONTH} a month; {REVIEW_CAPS.pro} coursework reviews a month;{" "}
-          {PRO_ORALS_PER_MONTH} mock orals a month; {PRO_PHOTO_MARKS_PER_MONTH} photo markings a month; {BRO_VOICE_MINUTES} minutes a month of talking to Bro). We may adjust limits and features to keep the
+          {PRO_ORALS_PER_MONTH} mock orals a month; {PRO_PHOTO_MARKS_PER_MONTH} photo markings a month; {PRO_TYPED_MARKS_PER_MONTH} sets with typed answers marked a month; {BRO_VOICE_MINUTES} minutes a month of talking to Bro). We may adjust limits and features to keep the
           service working well, and will tell you in advance about changes that reduce what you get.
         </P>
         <P>

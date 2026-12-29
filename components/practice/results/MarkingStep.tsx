@@ -5,7 +5,7 @@ import { useEffect, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import type { AttemptAnswer, AttemptResult } from "@/lib/data/types";
 import type { PhotoAllowance } from "@/lib/data/supabase/photo-marks";
-import { withPhotoTicks, leftToCheck, marksFor as marksOf, type PhotoMarks } from "@/lib/practice/photo-marks";
+import { hasTyped, withPhotoTicks, leftToCheck, marksFor as marksOf, type PhotoMarks } from "@/lib/practice/photo-marks";
 import { essayMarks, tickedMarks } from "@/lib/practice/marking";
 import { confirmMarksAction, saveAnswerAction } from "@/app/practice/actions";
 import { MathMarkdown } from "@/components/shared/MathMarkdown";
@@ -15,15 +15,18 @@ import { partHeading } from "../player/question-format";
 import { EssayMarking } from "./EssayMarking";
 import { BroComment } from "./BroComment";
 import { PhotoMarking } from "./PhotoMarking";
+import { TypedMarking, useTypedMarking } from "./TypedMarking";
 import { McqReview } from "./McqReview";
 import { Spinner } from "@/components/spinner";
 import { pageTitle } from "@/components/design/kit";
 
 /**
  * After finishing: every written answer that wasn't marked during the set
- * (all of them in timed mode) gets marked here, against the markscheme.
+ * (all of them in timed mode) gets marked here, against the markscheme. With
+ * Pro, Bro does it: typed answers straight away, the ones on paper from photos.
+ * Students mark their own without Pro, once Bro's markings run out, or if they ask to.
  */
-export function MarkingStep({ result, isPro = false, photos = null, photosUrl }: { result: AttemptResult; isPro?: boolean; /** Marking from photos; null: not switched on. */ photos?: { allowance: PhotoAllowance; marks: PhotoMarks | null } | null; /** Dev pages only. */ photosUrl?: string }) {
+export function MarkingStep({ result, isPro = false, photos = null, photosUrl }: { result: AttemptResult; isPro?: boolean; /** Marking by Bro; null: not switched on. */ photos?: { allowance: PhotoAllowance; marks: PhotoMarks | null } | null; /** Dev pages only. */ photosUrl?: string }) {
   const router = useRouter();
   const toMark = result.items.filter((i) => i.answer.marksAwarded === null);
   const [ticks, setTicks] = useState<Record<string, AttemptAnswer["tickedPoints"]>>(() =>
@@ -40,6 +43,17 @@ export function MarkingStep({ result, isPro = false, photos = null, photosUrl }:
   };
   // After photos, only what Bro couldn't read or find is left for them.
   const left = read && leftToCheck(result.items, read);
+  const url = photosUrl ?? `/api/practice/${result.attempt.id}/photos`;
+  const typedLeft = toMark.filter((i) => !i.answer.onPaper && hasTyped(i.answer) && !read?.parts[i.question.id]);
+  const paper = toMark.filter((i) => i.answer.onPaper || !hasTyped(i.answer));
+  const onPaper = paper.filter((i) => i.answer.onPaper);
+  const byBro = isPro && !!photos;
+  const typed = useTypedMarking(url, byBro && typedLeft.length > 0 && (photos.allowance.typed.counted || photos.allowance.typed.left !== 0), (got) => (got ? putIn(got) : undefined), () => router.refresh());
+  const [self, setSelf] = useState(false);
+  const readPaper = paper.some((i) => read?.parts[i.question.id]);
+  const canPhotograph = byBro && (photos.allowance.counted || photos.allowance.left !== 0);
+  // Bro is on it, or waiting for their photos: nothing for them to mark.
+  const waiting = !self && (typed.state !== "off" || (typedLeft.length === 0 && canPhotograph && !readPaper && onPaper.length > 0));
   const theirs = left ? toMark.filter((i) => [...left.unsure, ...left.missing].some((q) => q.item === i)) : toMark;
   const [saving, start] = useTransition();
   // Ticks save as you go (save_answer keeps them while the set is in marking),
@@ -97,25 +111,37 @@ export function MarkingStep({ result, isPro = false, photos = null, photosUrl }:
     <div className="max-w-[900px] mx-auto px-md md:px-xl py-12 md:py-14 flex flex-col gap-lg pb-32">
       <header className="flex flex-col gap-xs">
         <p className="text-label-md text-on-surface-variant">{result.set.title}</p>
-        <h1 className={pageTitle}>{read ? "Nearly done" : "Mark your answers"}</h1>
-        {!read && <p className="text-body-md text-on-surface-variant">
+        <h1 className={pageTitle}>{waiting ? "Your answers" : read ? "Nearly done" : "Mark your answers"}</h1>
+        {!read && !waiting && <p className="text-body-md text-on-surface-variant">
           Tick each mark your working earns, and for essays pick the band and mark that fit best, like an examiner would.
           {mcqCount > 0 && ` ${plural(mcqCount, "multiple-choice question was", "multiple-choice questions were")} marked automatically.`}
           {selfMarked > 0 && ` ${plural(selfMarked, "question", "questions")} already marked during the set.`}
         </p>}
       </header>
 
-      {photos && toMark.length > 0 && (
+      {typed.state !== "off" && !self && <TypedMarking job={typed} count={typedLeft.length} essay={typedLeft.every((i) => i.question.type === "extended")} />}
+      {byBro && typedLeft.length > 0 && typed.state === "off" && !self && (
+        <p className="rounded-xl bg-primary-fixed text-on-primary-fixed px-md py-sm text-body-md">Bro has marked all {photos.allowance.typed.cap} of your typed sets this month, so mark this one yourself.</p>
+      )}
+
+      {photos && toMark.length > 0 && typed.state === "off" && !self && (!isPro || paper.length > 0) && (
         <PhotoMarking
-          url={photosUrl ?? `/api/practice/${result.attempt.id}/photos`}
+          url={url}
+          typed={typedLeft.length > 0}
           isPro={isPro}
           allowance={photos.allowance}
-          found={left && toMark.length - left.unsure.length - left.missing.length}
+          found={left && readPaper ? toMark.length - left.unsure.length - left.missing.length : null}
           unsure={left?.unsure.map((q) => q.n) ?? []}
           missing={left?.missing.map((q) => q.n) ?? []}
           onDone={() => router.refresh()}
           onMarks={putIn}
         />
+      )}
+
+      {waiting && typed.state !== "marking" && (
+        <button type="button" onClick={() => setSelf(true)} className="self-center text-label-md font-semibold text-on-surface-variant hover:text-primary hover:underline cursor-pointer">
+          Mark it myself instead
+        </button>
       )}
 
       {mcqs.length > 0 && (
@@ -176,7 +202,7 @@ export function MarkingStep({ result, isPro = false, photos = null, photosUrl }:
         </section>
       )}
 
-      {theirs.map((item) => {
+      {!waiting && theirs.map((item) => {
         const { question, answer, markscheme } = item;
         const n = result.items.findIndex((i) => i.question.id === question.id) + 1;
         return (
@@ -248,7 +274,7 @@ export function MarkingStep({ result, isPro = false, photos = null, photosUrl }:
         );
       })}
 
-      <div className="fixed bottom-0 inset-x-0 z-30 bg-surface glass border-t border-outline-variant">
+      {!waiting && <div className="fixed bottom-0 inset-x-0 z-30 bg-surface glass border-t border-outline-variant">
         <div className="max-w-[900px] mx-auto px-md h-18 flex items-center justify-between gap-md">
           <span className="flex flex-col">
             <span className="text-body-md text-on-surface tabular-nums">
@@ -273,7 +299,7 @@ export function MarkingStep({ result, isPro = false, photos = null, photosUrl }:
                 {saving ? "Saving…" : read ? "See my results" : "Confirm marks"}
           </button>
         </div>
-      </div>
+      </div>}
     </div>
   );
 }

@@ -78,7 +78,7 @@ export function PrivacyDecember2026() {
             were some.
           </li>
           <li>
-            Photo marking: what Bro read from your pages, its marks and comments. The photos themselves are used to mark your work and aren&apos;t stored.
+            Practice marked by Bro: what you typed or what Bro read from your pages, its marks and comments. The photos themselves are used to mark your work and aren&apos;t stored.
           </li>
           <li>What DiplomaBro remembers about you (Bro memory), which you can see, edit and delete</li>
           <li>Briefs Bro writes for your Home and Hub, and &quot;This is wrong&quot; reports you send</li>
@@ -152,7 +152,7 @@ export function PrivacyDecember2026() {
             memory
           </li>
           <li>When you ask about a question: the question, your answer and the markscheme</li>
-          <li>For photo marking: the photos of your pages, the questions and their markscheme, and answers you typed</li>
+          <li>When Bro marks your practice: the answers you typed, photos of your pages if you add them, and the questions and their markscheme</li>
           <li>For a coursework review: the uploaded document and its text, the subject and criteria</li>
           <li>For a mock oral: your first name, extracts or picture, global issue or theme, and outline or notes (and the photos or PDF pages you add, to read them), and the text of what you said</li>
         </UL>

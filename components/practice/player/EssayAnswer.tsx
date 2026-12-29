@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { ChevronDown, Lock } from "lucide-react";
+import { CheckCheck, ChevronDown, Lock } from "lucide-react";
 import type { AttemptAnswer, Question } from "@/lib/data/types";
 import { PaperNote } from "./PaperNote";
 import { PLAN_KEY } from "@/lib/practice/marking";
@@ -24,6 +24,7 @@ export function EssayAnswer({
   onChange,
   onAskBro,
   hasPro,
+  onGrade,
 }: {
   question: Question;
   answer: AttemptAnswer;
@@ -33,6 +34,8 @@ export function EssayAnswer({
   onAskBro?: (prompt: string) => void;
   /** On paper: whether Bro will mark it from a photo. */
   hasPro: boolean;
+  /** Finishes the set, and Bro marks the essay. Without Pro the button explains that. */
+  onGrade?: { label: string; onClick: () => void; busy: boolean };
 }) {
   const part = question.parts[0];
   const text = answer.partAnswers[part.label] ?? "";
@@ -94,6 +97,11 @@ export function EssayAnswer({
 
       <div className="flex flex-wrap items-center gap-md">
         <Switch checked={answer.onPaper} onChange={(onPaper) => onChange({ onPaper })} label="I'm writing on paper" />
+        {onGrade && (
+          <ProGate isPro={hasPro} feature="Essay marking" onClick={onGrade.busy ? () => {} : onGrade.onClick} className="rounded-lg bg-primary text-on-primary px-md py-xs text-label-md font-semibold hover:bg-primary/90">
+            <CheckCheck size={14} aria-hidden="true" /> {onGrade.busy ? "Finishing…" : onGrade.label}
+          </ProGate>
+        )}
         <span className="inline-flex items-center gap-xs text-label-md text-on-surface-variant">
           <Lock size={14} aria-hidden="true" /> Markbands appear when you finish
         </span>
@@ -110,7 +118,7 @@ export function EssayAnswer({
           }
           className="rounded-lg px-md py-xs text-label-md font-semibold text-on-surface-variant hover:text-primary"
         >
-          Have Bro review my essay
+          Get feedback first
         </ProGate>
         )}
       </div>

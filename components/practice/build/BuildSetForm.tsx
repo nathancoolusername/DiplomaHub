@@ -6,6 +6,7 @@ import { unstable_rethrow, useRouter } from "next/navigation";
 import { Bookmark, BookmarkCheck, CalendarPlus, FolderOpen, KeyRound, Loader2, Play, Share2, Sparkles, WandSparkles, FileDown } from "lucide-react";
 import type { BuildSettings, PaperCode, PracticeSet, PracticeType, SetPreview, StrengthMap, Subject, Suggestion } from "@/lib/data/types";
 import { links } from "@/lib/practice/links";
+import { fitTopics, optionCount, paperWords, shorterBecause } from "@/lib/practice/mock-papers";
 import { goAction, previewSetAction, rebuildSetAction, renameSetAction, saveBuiltSetAction, scheduleSetAction, unsaveSetAction } from "@/app/practice/actions";
 import { BroAvatar } from "@/components/shared/BroAvatar";
 import { ProGate } from "@/components/shared/ProUpsell";
@@ -72,7 +73,7 @@ export function BuildSetForm({
   const calculatorMatters = subject.ibGroup === 4 || subject.ibGroup === 5;
 
   const [s, setS] = useState<BuildSettings>(() => editing?.settings ?? ({
-    subtopicIds: initialTopics,
+    subtopicIds: isMock ? fitTopics(papers[0], level, map.topics, initialTopics) : initialTopics,
     questionType: "mix",
     count: isEssay ? 1 : defaultCount,
     difficulty: "exam",
@@ -85,6 +86,11 @@ export function BuildSetForm({
   }));
   // Editing: what's saved now, to tell whether there are changes.
   const [baseline, setBaseline] = useState(() => (editing ? { key: JSON.stringify(editing.settings), title: editing.title } : null));
+  const mockPaper = isMock ? papers.find((p) => p.code === s.paper) : undefined;
+  const words = isMock ? paperWords(subject, s.paper, level) : null;
+  // Geography Paper 1: the student has to say which options they study.
+  const options = optionCount(mockPaper, level);
+  const pickOptions = options !== null && s.subtopicIds.length === 0;
   const set = (patch: Partial<BuildSettings>) => setS((prev) => ({ ...prev, ...patch }));
   const [customCount, setCustomCount] = useState(false);
 
@@ -291,13 +297,16 @@ export function BuildSetForm({
 
   const auto = () => {
     if (suggestion?.action?.type !== "practice") return;
-    set({ subtopicIds: suggestion.action.subtopicIds, count: defaultCount, difficulty: "exam" });
+    const ids = suggestion.action.subtopicIds;
+    set({ subtopicIds: isMock ? fitTopics(mockPaper, level, map.topics, ids) : ids, count: defaultCount, difficulty: "exam" });
     setNote("Bro picked the topics. Change anything before you hit Go.");
   };
 
   const choosePaper = (paper: PaperCode | null) => {
     const spec = papers.find((p) => p.code === paper);
-    set({ paper, ...(spec ? { calculator: spec.calculator } : {}) });
+    // A mock keeps only the ticked topics its paper covers.
+    const topics = isMock ? { subtopicIds: fitTopics(spec, level, map.topics, s.subtopicIds) } : {};
+    set({ paper, ...topics, ...(spec ? { calculator: spec.calculator } : {}) });
   };
 
   // ── bank status messages ───────────────────────────────────────────────
@@ -306,7 +315,9 @@ export function BuildSetForm({
   const allDone = preview !== null && preview.matching > 0 && preview.unseen === 0;
   const short = preview !== null && wanted !== null && preview.matching > 0 && preview.setSize < wanted;
   const showGenerate = (empty || allDone || short) && !isMock;
-  const mockMarks = isMock ? papers.find((p) => p.code === s.paper)?.totalMarks[level] : undefined;
+  const shorter = mockPaper && preview ? shorterBecause(mockPaper, level, preview.marksInSet, s.subtopicIds.length) : null;
+  /** Nothing to build (yet). A set being edited can still be opened as it is. */
+  const blocked = (empty || pickOptions) && (!editing || (pickOptions && dirty && !editing.locked));
 
   return (
     <div className="flex flex-col gap-lg pb-xl">
@@ -373,8 +384,26 @@ export function BuildSetForm({
                 ))}
               </div>
             </Field>
-            <Field label="Topics (optional)" hint="Questions that mix topics only come up when you tick all of their topics.">
-              <TopicPicker map={map} selected={s.subtopicIds} onChange={(subtopicIds) => set({ subtopicIds })} includeHl={level === "HL"} weakIds={weakIds} />
+            {words && (
+              <p className="-mt-sm text-body-md text-on-surface">
+                {words.shape}
+                {words.gap && <span className="text-on-surface-variant"> {words.gap}</span>}
+              </p>
+            )}
+            <Field
+              label={options ? `Your ${options} options` : "Topics (optional)"}
+              hint={options ? "Pick the ones you study in class." : "Questions that mix topics only come up when you tick all of their topics."}
+            >
+              <TopicPicker
+                key={s.paper}
+                map={map}
+                selected={s.subtopicIds}
+                onChange={(subtopicIds) => set({ subtopicIds })}
+                includeHl={level === "HL" && !mockPaper?.mock?.noHl}
+                weakIds={weakIds}
+                only={mockPaper?.mock?.topics}
+                max={options ?? undefined}
+              />
             </Field>
           </div>
         )}
@@ -508,9 +537,13 @@ export function BuildSetForm({
       {/* Preview + bank status */}
       <div className="flex flex-col gap-sm" aria-live="polite">
         <p className={`text-body-md text-on-surface min-h-6 transition-opacity duration-300 ${stale ? "opacity-50" : "opacity-100"}`}>
-          {preview &&
+          {pickOptions ? (
+            <span className="text-on-surface-variant">Pick your {options} options to build this paper.</span>
+          ) : preview &&
             (empty ? (
-              <span className="text-on-surface-variant">No questions match these settings yet.</span>
+              <span className="text-on-surface-variant">
+                {mockPaper && s.subtopicIds.length === 0 ? `We don't have full Paper ${mockPaper.code.slice(1)} questions for ${subject.shortName} yet.` : "No questions match these settings yet."}
+              </span>
             ) : (
               <span>
                 <span className="font-semibold">
@@ -523,12 +556,8 @@ export function BuildSetForm({
               </span>
             ))}
         </p>
-        {preview && isMock && mockMarks !== undefined && preview.marksInSet < mockMarks && !empty && (
-          <p className="text-label-md text-on-surface-variant">
-            A full Paper {s.paper?.slice(1)} is {mockMarks} marks; the bank has {preview.marksInSet} {s.subtopicIds.length > 0 ? "on these topics" : "so far"}, so this mock is shorter than the real thing{s.subtopicIds.length > 0 ? ". Tick more topics to fill it" : ""}.
-          </p>
-        )}
-        {preview && allDone && !isPro && (
+        {shorter && !pickOptions && <p className="text-label-md text-on-surface-variant">{shorter}</p>}
+        {preview && !pickOptions && allDone && !isPro && (
           <p className="text-label-md text-on-surface-variant">You&apos;ve done every question for these topics. Go will start with the ones you got wrong.</p>
         )}
         {preview && short && !allDone && (
@@ -565,14 +594,14 @@ export function BuildSetForm({
           <FolderOpen size={14} aria-hidden="true" /> My sets
         </button>
         {editing ? (
-          <button type="button" onClick={saveEdits} disabled={busy || !dirty || editing.locked} className={outlineBtn}>
+          <button type="button" onClick={saveEdits} disabled={busy || !dirty || editing.locked || blocked} className={outlineBtn}>
             <BookmarkCheck size={14} aria-hidden="true" /> {dirty ? "Save changes" : "Saved"}
           </button>
         ) : (
         <button
           type="button"
           onClick={toggleSave}
-          disabled={busy || (empty && !isSaved)}
+          disabled={busy || (blocked && !isSaved)}
           aria-pressed={isSaved}
           title={isSaved ? "Remove from My sets" : undefined}
           className={isSaved ? `${outlineBtn} !border-primary text-primary` : outlineBtn}
@@ -580,13 +609,13 @@ export function BuildSetForm({
           {isSaved ? <BookmarkCheck size={14} aria-hidden="true" /> : <Bookmark size={14} aria-hidden="true" />} {isSaved ? "Saved" : "Save"}
         </button>
         )}
-        <button type="button" onClick={doShare} disabled={busy || (empty && !editing) || (dirty && !!editing?.locked)} className={outlineBtn}>
+        <button type="button" onClick={doShare} disabled={busy || blocked || (dirty && !!editing?.locked)} className={outlineBtn}>
           <Share2 size={14} aria-hidden="true" /> Share
         </button>
         <button
           type="button"
           onClick={doPdf}
-          disabled={busy || (empty && !editing) || (dirty && !!editing?.locked)}
+          disabled={busy || blocked || (dirty && !!editing?.locked)}
           title="A printable DiplomaHub paper (saves the set)"
           className={outlineBtn}
         >
@@ -599,6 +628,7 @@ export function BuildSetForm({
           isPro={isPro}
           feature="Scheduling"
           onClick={() => {
+            if (blocked) return setError(pickOptions ? "Pick your options first." : "There are no questions to schedule yet.");
             setScheduleError(null);
             setDialog("schedule");
           }}
@@ -610,7 +640,7 @@ export function BuildSetForm({
         <button
           type="button"
           onClick={() => go()}
-          disabled={going || (empty && !editing)}
+          disabled={going || blocked}
           className="ml-auto inline-flex items-center gap-sm rounded-xl bg-primary text-on-primary px-xl py-sm text-body-md font-bold hover:bg-primary/90 disabled:opacity-50 cursor-pointer"
         >
           {going ? <Loader2 size={16} className="animate-spin" aria-hidden="true" /> : <Play size={16} aria-hidden="true" />}{" "}

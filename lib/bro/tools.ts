@@ -12,6 +12,7 @@ import { REDEEM_MESSAGES } from "@/lib/codes";
 import { normaliseCode, redeemedText } from "./redeem";
 import { buildFocusSet } from "./focus-set";
 import { planMock } from "./mock";
+import { optionCount, paperWords, shorterBecause } from "@/lib/practice/mock-papers";
 import { examPaceSeconds } from "@/lib/practice/pace";
 import { ACCENTS, BACKDROPS, isAccent, isBackdrop } from "@/lib/appearance";
 import { access } from "@/lib/plans";
@@ -150,21 +151,22 @@ export async function runBuildMock(input: Record<string, unknown>): Promise<Resu
   const { subject, level } = us;
   const p = planMock(input, subject, level);
   if (!p.ok) return p;
-  const { settings, paper, ids, unknown, hlDropped, title } = p.plan;
+  const { settings, paper, ids, unknown, hlDropped, notInPaper, title } = p.plan;
   const name = `Paper ${paper.code.slice(1)}`;
   let set;
   try {
     set = await buildSet(subject.id, "mock", level, settings, { writtenCap: null, save: true });
   } catch (e) {
     const none = e instanceof Error && /no questions/i.test(e.message);
-    return { ok: false, reason: none ? `There aren't ${name} questions ${ids.length ? "on those topics" : "in this subject"} yet.` : "Couldn't build that mock." };
+    return { ok: false, reason: none ? `There aren't full ${name} questions ${ids.length ? "on those topics" : "in this subject"} yet. Say so, and offer another paper or a practice set.` : "Couldn't build that mock." };
   }
   if (title) await renameSet(set.id, title).catch(() => undefined);
   const setTitle = title ?? set.title;
   const questions = await getSetQuestions(set.id).catch(() => []);
   const marks = questions.reduce((n, q) => n + q.totalMarks, 0);
   const minutes = Math.round(examPaceSeconds(subject, level, questions) / 60);
-  const full = paper.totalMarks[level] ?? 0;
+  const words = paperWords(subject, paper.code, level);
+  const shorter = shorterBecause(paper, level, marks, ids.length);
   const topics = ids.slice(0, 6).map((id) => {
     const s = findSubtopic(subject.id, id);
     return s ? `${s.code} ${s.shortName}` : id;
@@ -184,7 +186,9 @@ export async function runBuildMock(input: Record<string, unknown>): Promise<Resu
     },
     note:
       `Built "${setTitle}" (practice_set_id ${set.id}): ${subject.shortName} ${level} ${name}, ${set.questionIds.length} questions${marks ? `, ${marks} marks, about ${minutes} minutes` : ""}, on ${ids.length ? ids.join(", ") : "the whole syllabus"}. ` +
-      (marks && marks < full ? `A full ${name} is ${full} marks and there aren't enough questions${ids.length ? " on those topics" : ""} to fill it: tell them it's shorter. ` : "") +
+      (words ? `How it's built: ${words.shape} ${words.gap ? `Different from the exam (say so only if they ask how close it is): ${words.gap} ` : ""}` : "") +
+      (shorter ? `Tell them it's shorter than the real one: ${shorter} ${ids.length < (optionCount(paper, level) ?? 0) ? "Offer the full paper with their other options. " : ""}` : "") +
+      (notInPaper.length ? `Left out because ${name} never asks about them: ${notInPaper.join(", ")}. ` : "") +
       (unknown.length ? `These codes don't exist and were left out: ${unknown.join(", ")}. ` : "") +
       (hlDropped.length ? `Left out as HL only: ${hlDropped.join(", ")}. ` : "") +
       "The student sees it as a card with Start, Edit and PDF, so don't paste a link to it. Markschemes open when they finish. To schedule it, give its study session this practice_set_id in propose_hub_items.",
