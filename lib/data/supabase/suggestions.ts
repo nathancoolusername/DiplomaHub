@@ -5,6 +5,10 @@ import { planTitle } from "@/lib/hub-plan";
 import { getUpcomingItems } from "./calendar";
 import { getBroMemory } from "./bro-memory";
 import { getStrengthMaps } from "./strength";
+import { getMarksWonBack } from "./squads";
+import { check, db, requireUserId } from "./client";
+import { findSubtopic } from "@/lib/catalog";
+import { WIN_BACK_AFTER_DAYS, WIN_BACK_UNTIL_DAYS, winBackPick } from "@/lib/practice/fair-set";
 import { getUserSubjects, getViewer } from "./viewer";
 
 // Suggestions, most urgent first:
@@ -13,6 +17,8 @@ import { getUserSubjects, getViewer } from "./viewer";
 //   2. Pro: a topic the student told Bro they find hard (bro_memory, kind
 //      "struggle"), when its name matches subtopics in one of their subjects
 //      (ranked like something three days away, so a test this week wins),
+//      Home only: marks lost a few days ago in one topic, to win back with 3
+//      questions (after a test in the next two days, before the rest),
 //   3. anything else coming up: deadlines get "Plan time", the rest (uni
 //      events, tests in subjects with nothing to practise) are just
 //      mentioned; all of these are interleaved soonest first,
@@ -201,6 +207,47 @@ function upcomingSuggestion(item: CalendarItem): Suggestion {
   };
 }
 
+const WIN_BACK_RANK = 2.75;
+
+/** Marks lost 2 to 14 days ago and still open, in a subject they take. Null when there are none (or on any error: it's only a nudge). */
+async function winBackSuggestion(subjects: Set<string>): Promise<Suggestion | null> {
+  try {
+    const uid = await requireUserId();
+    const DAY = 86_400_000;
+    const now = Date.now();
+    const { data, error } = await (await db())
+      .from("attempts")
+      .select("id, marked_at, strength_changes")
+      .eq("user_id", uid)
+      .eq("status", "marked")
+      .gte("marked_at", new Date(now - WIN_BACK_UNTIL_DAYS * DAY).toISOString())
+      .order("marked_at", { ascending: false })
+      .limit(40);
+    check(error);
+    const touches = (data ?? []).flatMap((a) =>
+      ((a.strength_changes ?? []) as { subject_id: string; subtopic_code: string }[]).map((c) => ({ attemptId: a.id as string, markedAt: a.marked_at as string, subjectId: c.subject_id, subtopicCode: c.subtopic_code })),
+    );
+    // Working out open marks replays their answers, so only when something could be due.
+    if (!touches.some((t) => now - Date.parse(t.markedAt) >= WIN_BACK_AFTER_DAYS * DAY)) return null;
+    const open = (await getMarksWonBack())?.bySubtopic.filter((t) => subjects.has(t.subjectId)) ?? [];
+    const pick = winBackPick(touches, open, now);
+    const topic = pick && findSubtopic(pick.subjectId, pick.subtopicCode);
+    if (!pick || !topic) return null;
+    const marks = pick.open === 1 ? "a mark" : `${pick.open} marks`;
+    return {
+      id: `rule-win-back-${pick.attemptId}-${pick.subtopicCode}`,
+      text: `You lost ${marks} on ${topic.shortName}. Win ${pick.open === 1 ? "it" : "them"} back with 3 questions?`,
+      headline: `You lost ${marks} on ${topic.shortName}. Win ${pick.open === 1 ? "it" : "them"} back?`,
+      actionLabel: "3 questions",
+      action: { type: "win_back", attemptId: pick.attemptId, subjectId: pick.subjectId, subtopicId: topic.id },
+      source: "rule",
+      reasons: ["Lost marks"],
+    };
+  } catch {
+    return null;
+  }
+}
+
 async function starter(): Promise<Suggestion[]> {
   const first = (await getUserSubjects()).find((s) => s.subject.supportedTypes.length > 0)?.subject;
   if (!first) return [];
@@ -244,7 +291,8 @@ export async function getSuggestions(surface: SuggestionSurface, subjectId?: str
   const fromUpcoming = upcoming
     .filter((i) => i.kind !== "study" && !covered.has(i.id) && !(i.isDeadline && planned.has(planTitle(i.title))))
     .map((i) => ({ rank: daysUntil(i.startsAt) + 0.5, s: upcomingSuggestion(i) }));
-  const out = [...fromFocus, ...fromUpcoming]
+  const back = surface === "home" ? await winBackSuggestion(new Set(ranked.map((f) => f.map.subject.id))) : null;
+  const out = [...fromFocus, ...fromUpcoming, ...(back ? [{ rank: WIN_BACK_RANK, s: back }] : [])]
     .filter((x): x is { rank: number; s: Suggestion } => x.s !== null)
     .sort((a, b) => a.rank - b.rank)
     .slice(0, max)

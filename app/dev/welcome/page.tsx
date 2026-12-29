@@ -1,21 +1,21 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { WelcomeFlow, type WelcomeProps } from "@/components/welcome/WelcomeFlow";
-import { allSubjects } from "@/lib/catalog";
+import { allSubjects, classTopics } from "@/lib/catalog";
 
 export const metadata: Metadata = { title: "Welcome (demo)", robots: { index: false } };
 
 // Dev-only: the new-student screens without signing in. Saves nothing.
 //   /dev/welcome                a new account (name and year asked)
 //   ?year=DP2                   name and year known already
-//   ?at=levels|test|ready       open on a later screen, with six subjects (&eight=1 for eight)
+//   ?at=levels|test|ready|topic       open on a later screen, with six subjects (&eight=1 for eight)
 //   ?only=1                     came for something else: just name and year
 //   ?wait=1                    as over Home: can look around first
 //   ?name=…  ?next=/review      their name; where they were going
 export default async function WelcomeDemo({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
   if (process.env.NODE_ENV === "production") notFound();
   const p = await searchParams;
-  const filled = p.at === "ready" || p.at === "test" || p.at === "levels";
+  const filled = p.at === "ready" || p.at === "topic" || p.at === "test" || p.at === "levels";
   return (
     <WelcomeFlow
       demo
@@ -49,6 +49,7 @@ export default async function WelcomeDemo({ searchParams }: { searchParams: Prom
           : []
       }
       catalog={allSubjects()}
+      topics={Object.fromEntries(allSubjects().map((s) => [s.id, classTopics(s.id)]))}
       practiceIds={["math_aa", "math_ai", "physics", "chemistry", "biology", "economics", "business", "geography", "cs", "ess", "english_a_langlit"]}
     />
   );

@@ -6,8 +6,10 @@ import { createAdminClient } from "@/app/lib/supabase/admin";
 import { rpc } from "./client";
 import { getUserSubjects } from "./viewer";
 import { getSubjectsWithQuestions } from "./practice";
+import { getStrengthMap } from "./strength";
 import { streakSubjectFor } from "@/lib/practice/streak-subject";
 import { toGameStreaks, type GameStreaks, type StreakGame } from "@/lib/games/streaks";
+import { classTopics } from "@/lib/catalog";
 import type { UserSubject } from "@/lib/data/types";
 
 // Practice streaks (migration 20270113120000): days in a row with at least one
@@ -30,7 +32,19 @@ export type PracticeStreak = {
   todayIndex: number | null;
   /** Today's streak-set subject (short name); it rotates daily. Null for the old pick. */
   subject?: string | null;
+  /** That subject's topics, for "Pick a topic"; `covered` once they've answered something on it. */
+  topics?: StreakTopic[];
 };
+
+export type StreakTopic = { code: string; name: string; covered: boolean };
+
+/** Today's subject's topics (its strength map is already loaded for Home and Practice). */
+async function streakTopics(us: UserSubject | null): Promise<StreakTopic[]> {
+  const map = us && (await getStrengthMap(us.subject.id));
+  if (!map) return [];
+  const taught = new Set(classTopics(us.subject.id).map((t) => t.code));
+  return map.topics.filter((t) => taught.has(t.code)).map((t) => ({ code: t.code, name: t.name, covered: t.subtopics.some((s) => s.answeredCount > 0) }));
+}
 
 /** The signed-in student's streak; null before the migration runs. */
 export const getMyStreak = cache(async (): Promise<PracticeStreak | null> => {
@@ -40,9 +54,10 @@ export const getMyStreak = cache(async (): Promise<PracticeStreak | null> => {
       getStreakSubject().catch(() => null),
     ]);
     if (!r) return null;
+    const topics = r.today ? [] : await streakTopics(subject).catch(() => []);
     const week = Array.isArray(r.week) && r.week.length === 7 ? r.week.map((d) => d === true) : null;
     const todayIndex = week && typeof r.today_index === "number" && r.today_index >= 0 && r.today_index <= 6 ? r.today_index : null;
-    return { current: Number(r.current) || 0, best: Number(r.best) || 0, today: !!r.today, week: todayIndex === null ? null : week, todayIndex, subject: subject?.subject.shortName ?? null };
+    return { current: Number(r.current) || 0, best: Number(r.best) || 0, today: !!r.today, week: todayIndex === null ? null : week, todayIndex, subject: subject?.subject.shortName ?? null, topics };
   } catch {
     return null;
   }

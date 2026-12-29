@@ -15,6 +15,7 @@ import { PenMark, hand } from "@/components/home/marked/pen";
 import { Segmented } from "@/components/shared/Segmented";
 import { useMarkOnboardingOpen } from "@/components/shared/onboarding-open";
 import { Spinner } from "@/components/spinner";
+import type { ClassTopic } from "@/lib/catalog";
 import type { CalendarItemKind, ExamSession, Subject } from "@/lib/data/types";
 import { HUB_SESSION_OVERRIDE_KEY_PREFIX, sessionIdFromLabel } from "@/lib/exam-sessions";
 import { NAME_MAX, nameProblem } from "@/lib/names";
@@ -26,13 +27,14 @@ import "./welcome.css";
 
 // A new student's first minute: hello, then one question a screen (name and
 // photo, year, exams, subjects, which are HL, next test), then their own papers
-// laid out on the desk. Nothing is started for them: each paper can be opened
-// for 3 quick questions, or they go and look around.
+// laid out on the desk. Nothing is started for them: a paper opens on "what are
+// you doing in class?", then 3 exam-level questions on that topic, or they go and
+// look around.
 //
 // Shown full screen by /welcome, and by OnboardingGate over Home and Practice
 // for anyone who hasn't finished. `demo` (/dev/welcome) saves nothing.
 
-type Screen = "hello" | "name" | "year" | "exams" | "subjects" | "levels" | "test" | "ready";
+type Screen = "hello" | "name" | "year" | "exams" | "subjects" | "levels" | "test" | "ready" | "topic";
 
 export type WelcomeProps = {
   /** What they're called, or what to offer (their Google first name); "" when unknown. */
@@ -58,6 +60,8 @@ export type WelcomeProps = {
   initialSubjects: SubjectPick[];
   catalog: Subject[];
   practiceIds: string[] | null;
+  /** Each subject's topics, to ask which one they're doing in class. */
+  topics: Record<string, ClassTopic[]>;
   demo?: boolean;
   /** /dev/welcome: open on this screen. */
   startAt?: Screen;
@@ -251,13 +255,25 @@ function Flow({ onLater, ...props }: WelcomeProps & { onLater?: () => void }) {
       }
     });
 
-  const open = (subjectId: string) => {
+  // The paper they picked on the last screen: which topic, then 3 questions on it.
+  const [paper, setPaper] = useState<string>(initialSubjects[0]?.subjectId ?? "");
+  const paperRow = rows.find((r) => r.subjectId === paper) ?? null;
+  const paperTopics = (props.topics[paper] ?? []).filter((t) => paperRow?.level === "HL" || !t.hlOnly);
+
+  const pickPaper = (subjectId: string) => {
     if (leaving) return;
-    if (demo) return leave("", subjectId);
-    setLeaving(subjectId);
+    setPaper(subjectId);
+    show("topic");
+  };
+
+  const open = (subjectId: string, topicCode: string | null) => {
+    if (leaving) return;
+    const why = topicCode ?? "any";
+    if (demo) return leave("", why);
+    setLeaving(why);
     start(async () => {
       try {
-        await startFirstSetAction(subjectId);
+        await startFirstSetAction(subjectId, topicCode);
       } catch (e) {
         unstable_rethrow(e);
         // Setup is saved, so Practice works even when this set couldn't be built.
@@ -287,11 +303,11 @@ function Flow({ onLater, ...props }: WelcomeProps & { onLater?: () => void }) {
       <div className="min-h-dvh flex flex-col">
         <header className="flex items-center justify-between gap-md px-md md:px-xl pt-[calc(env(safe-area-inset-top)+1rem)] h-[calc(env(safe-area-inset-top)+4rem)]">
           <div className="w-24">
-            {at > 0 && screen !== "ready" && (
+            {((at > 0 && screen !== "ready") || screen === "topic") && (
               <button
                 type="button"
-                onClick={() => show(screens[at - 1])}
-                disabled={busy}
+                onClick={() => show(screen === "topic" ? "ready" : screens[at - 1])}
+                disabled={busy || !!leaving}
                 className="-ml-2 inline-flex items-center gap-xs rounded-lg px-2 py-2 text-label-md font-semibold text-on-surface-variant hover:text-on-surface cursor-pointer disabled:opacity-50"
               >
                 <ArrowLeft size={18} aria-hidden="true" /> Back
@@ -629,7 +645,7 @@ function Flow({ onLater, ...props }: WelcomeProps & { onLater?: () => void }) {
               Your desk is ready{firstName && `, ${firstName}`}.
             </h1>
             <p className={lede} style={order(1)}>
-              {quick.size > 0 ? "Open a paper for 3 quick questions, marked as you go. Or have a look around first." : "Everything's in place. Have a look around."}
+              {quick.size > 0 ? "Pick a paper for 3 exam-level questions on what you're doing in class. Or have a look around first." : "Everything's in place. Have a look around."}
             </p>
             <div className="w-full flex justify-center py-md md:py-xl" style={order(0)}>
               <div className="wf-papers" data-busy={leaving ? "" : undefined} data-many={rows.length > 6 ? "" : undefined}>
@@ -641,16 +657,14 @@ function Flow({ onLater, ...props }: WelcomeProps & { onLater?: () => void }) {
                       <span className="text-body-lg font-semibold leading-tight tracking-[-0.02em] break-words">{nameOf(r)}</span>
                       <span className="text-label-md text-on-surface-variant">{r.level === "HL" ? "Higher level" : "Standard level"}</span>
                       <span className="mt-auto pt-sm min-h-8 flex items-center gap-xs">
-                        {leaving === r.subjectId ? (
-                          <Spinner size={16} />
-                        ) : can ? (
+                        {can ? (
                           <span className={`${hand} text-pen text-[1.35rem] leading-none`}>3 questions</span>
                         ) : null}
                       </span>
                     </>
                   );
                   return can ? (
-                    <button key={r.subjectId} type="button" onClick={() => open(r.subjectId)} disabled={!!leaving} data-busy={leaving === r.subjectId ? "" : undefined} className="wf-paper" style={style}>
+                    <button key={r.subjectId} type="button" onClick={() => pickPaper(r.subjectId)} disabled={!!leaving} className="wf-paper" style={style}>
                       {inside}
                     </button>
                   ) : (
@@ -665,6 +679,30 @@ function Flow({ onLater, ...props }: WelcomeProps & { onLater?: () => void }) {
               <button type="button" onClick={() => leave(next ?? "/")} disabled={!!leaving} className={`${quick.size > 0 && !next ? pressQuiet : press} px-xl py-3 text-body-lg cursor-pointer`}>
                 {leaving === "leave" && <Spinner size={18} />}
                 {leaveLabel(next)}
+              </button>
+            </div>
+          </Centre>
+        )}
+
+        {screen === "topic" && paperRow && (
+          <Centre key="topic">
+            <h1 id="welcome-title" ref={heading} tabIndex={-1} className={title} style={order(0)}>
+              What are you doing in {nameOf(paperRow)}?
+            </h1>
+            <p className={lede} style={order(1)}>
+              Tap a topic you&apos;ve started in class. You get 3 exam-level questions on it, marked as you go.
+            </p>
+            <div className="grid sm:grid-cols-2 gap-sm w-full max-w-[40rem] pt-sm" style={order(2)}>
+              {paperTopics.map((t) => (
+                <Choice key={t.code} picked={leaving === t.code} disabled={!!leaving} onClick={() => open(paper, t.code)}>
+                  <span className="pr-8 text-body-lg font-semibold tracking-[-0.01em] text-on-surface">{t.name}</span>
+                </Choice>
+              ))}
+            </div>
+            <div style={order(3)}>
+              <button type="button" onClick={() => open(paper, null)} disabled={!!leaving} className={`${pressQuiet} ${md} cursor-pointer`}>
+                {leaving === "any" && <Spinner size={16} />}
+                Not sure: 3 from across the subject
               </button>
             </div>
           </Centre>

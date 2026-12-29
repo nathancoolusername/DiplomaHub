@@ -378,7 +378,9 @@ export type SuggestionAction =
   | { type: "subject"; subjectId: SubjectId }
   | { type: "add_item" }
   /** Opens Hub's Add item as a study session for this deadline (hub_items.id). */
-  | { type: "plan_time"; itemId: string };
+  | { type: "plan_time"; itemId: string }
+  /** 3 questions on a topic that lost marks in this attempt: a button (WinBackButton), as it builds the set. */
+  | { type: "win_back"; attemptId: string; subjectId: SubjectId; subtopicId: string };
 
 export type Suggestion = {
   id: string;
