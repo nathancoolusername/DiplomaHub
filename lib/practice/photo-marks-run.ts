@@ -6,6 +6,7 @@ import type { AttemptResult } from "@/lib/data/types";
 import { addUsage, anthropic, type Tokens } from "@/lib/review/mark";
 import { REVIEW_MODEL } from "@/lib/review/prompt";
 import { essayReferences, type EssayReference } from "./essay-references";
+import { figureText } from "./figure-text";
 import { PLAN_KEY } from "./marking";
 import { cleanPhotoMarks, photoQuestions, withTypedWork, type PhotoMarks, type RawPhotoMarks } from "./photo-marks";
 
@@ -73,7 +74,7 @@ export function photoTask(result: ToMark, references: Record<string, EssayRefere
     const { question: q, markscheme: ms } = item;
     out.push(`\n<question number="${n}">`, `${q.totalMarks} marks, ${q.calculator ? "calculator allowed" : "no calculator"}.`);
     if (q.stemMd) out.push(clip(q.stemMd, 5000));
-    for (const f of q.figures ?? []) out.push(`[Diagram on the paper: ${clip(f.alt, 900)}]`);
+    for (const f of q.figures ?? []) out.push(`[Diagram on the paper: ${figureText(f)}]`);
     if (q.type === "extended") {
       out.push(clip(q.parts[0]?.textMd, 3000), "Essay. Criteria:");
       for (const c of ms.criteria ?? []) out.push(`"${c.name}", out of ${c.maxMarks}:`, ...c.bands.map((b) => `  ${b.min} to ${b.max}: ${b.descriptor}`));

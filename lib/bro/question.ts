@@ -3,7 +3,10 @@ import "server-only";
 import { createAdminClient } from "@/app/lib/supabase/admin";
 import { findSubtopic, subjectById } from "@/lib/catalog";
 import { toAnswer, toMarkscheme, toQuestion } from "@/lib/data/supabase/map";
+import { mergeMarks } from "@/lib/data/supabase/photo-marks";
 import type { SubjectId } from "@/lib/data/types";
+import { figureText } from "@/lib/practice/figure-text";
+import type { PhotoMarks, PhotoPart } from "@/lib/practice/photo-marks";
 
 // Grounding for Bro: the question a student has open (player, marking or
 // results page), with their answer and, when they're allowed to see it,
@@ -31,9 +34,11 @@ export async function loadQuestionForBro(userId: string, ref: QuestionRef): Prom
   const admin = createAdminClient();
   const { data: attempt } = await admin.from("attempts").select("id, user_id, timed, finished_at, status, set:practice_sets(title)").eq("id", ref.attemptId).maybeSingle();
   if (!attempt || attempt.user_id !== userId) return null;
-  const [{ data: row }, { data: ans }] = await Promise.all([
+  const [{ data: row }, { data: ans }, { data: marked }] = await Promise.all([
     admin.from("questions").select("*").eq("id", ref.questionId).maybeSingle(),
     admin.from("attempt_answers").select("*").eq("attempt_id", ref.attemptId).eq("question_id", ref.questionId).maybeSingle(),
+    // What Bro said when he marked it: the same comments the student sees.
+    admin.from("photo_marks").select("result").eq("attempt_id", ref.attemptId).eq("user_id", userId).not("result", "is", null).order("created_at"),
   ]);
   if (!row || !ans) return null; // not in this attempt
 
@@ -41,7 +46,9 @@ export async function loadQuestionForBro(userId: string, ref: QuestionRef): Prom
   const q = toQuestion(row);
   const finished = !!attempt.finished_at;
   const locked = !finished && (attempt.timed || q.type === "extended");
-  return { block: questionBlock(row, toAnswer(ans), finished ? "set finished, reviewing it" : "set in progress", locked), setTitle };
+  const marks = marked?.length ? marked.map((m) => m.result as PhotoMarks).reduce(mergeMarks) : null;
+  const byBro = marks?.parts[ref.questionId] ? { parts: marks.parts[ref.questionId], essay: marks.essays[ref.questionId] } : null;
+  return { block: questionBlock(row, toAnswer(ans), finished ? "set finished, reviewing it" : "set in progress", locked, byBro), setTitle };
 }
 
 /**
@@ -98,9 +105,12 @@ function ticked(row: any, picks: Record<string, number[]>): number {
   }, 0);
 }
 
+/** Bro's own marking of one question, by part; essays also have a mark per criterion. */
+export type BroMarking = { parts: Record<string, PhotoPart>; essay?: Record<string, number> };
+
 /** The question, their answer and (unless locked) the markscheme, as Bro reads it. */
 // eslint-disable-next-line @typescript-eslint/no-explicit-any -- a questions row, as toQuestion takes it
-function questionBlock(row: any, answer: ReturnType<typeof toAnswer>, where: string, locked: boolean): string {
+export function questionBlock(row: any, answer: ReturnType<typeof toAnswer>, where: string, locked: boolean, byBro: BroMarking | null = null): string {
   const q = toQuestion(row);
   const subject = subjectById(q.subjectId as SubjectId)?.shortName ?? q.subjectId;
   const sub = findSubtopic(q.subjectId as SubjectId, q.subtopicId);
@@ -113,9 +123,13 @@ function questionBlock(row: any, answer: ReturnType<typeof toAnswer>, where: str
   );
   lines.push("QUESTION:");
   if (q.stemMd) lines.push(clip(q.stemMd, 4000));
+  for (const f of q.figures ?? []) lines.push(`[Diagram: ${figureText(f)}]`);
+  if (q.figures?.length)
+    lines.push(
+      "(They see the diagram itself; you have it in words, with what's printed on it. Work from those numbers, and check what they read off it against them. Where something isn't in the words, ask what they see: never say they misread it on a guess.)",
+    );
   for (const p of q.parts) lines.push(`(${p.label}) [${p.marks} mark${p.marks === 1 ? "" : "s"}] ${clip(p.textMd, 2000)}`);
   if (q.options) for (const o of q.options) lines.push(`Option ${o.key}: ${clip(o.textMd, 500)}`);
-  if (q.figures?.length) lines.push(`(The question has ${q.figures.length} diagram${q.figures.length === 1 ? "" : "s"} you can't see.)`);
 
   const theirs: string[] = [];
   if (answer.selectedOption) theirs.push(`chose option ${answer.selectedOption}`);
@@ -126,7 +140,9 @@ function questionBlock(row: any, answer: ReturnType<typeof toAnswer>, where: str
   if (plan) theirs.push(`Their plan: ${clip(plan, 2000)}`);
   if (answer.onPaper) theirs.push("worked on paper (not typed here)");
   lines.push(theirs.length ? `THEIR ANSWER: ${theirs.join("\n")}` : "THEIR ANSWER: nothing typed yet.");
-  if (answer.marksAwarded !== null) lines.push(`MARKS: ${answer.marksAwarded}/${q.totalMarks}${answer.markedBy === "self" ? " (they marked it themselves)" : ""}.`);
+  if (answer.marksAwarded !== null) lines.push(`MARKS: ${answer.marksAwarded}/${q.totalMarks}${answer.markedBy === "self" ? " (they marked it themselves)" : answer.markedBy === "bro" ? " (you marked it)" : ""}.`);
+  const perCriterion = Object.entries(answer.criterionMarks);
+  if (perCriterion.length) lines.push(`Marks by criterion: ${perCriterion.map(([name, m]) => `${name} ${m}`).join("; ")}.`);
 
   if (locked) {
     lines.push(
@@ -146,8 +162,19 @@ function questionBlock(row: any, answer: ReturnType<typeof toAnswer>, where: str
       lines.push(`  ${m.implied ? `(${m.code})` : m.code}: ${clip(m.text, 600)}${m.note ? ` [note: ${clip(m.note, 300)}]` : ""}${answer.marksAwarded !== null ? (ticked.includes(i) ? " ✓ awarded" : " ✗ not awarded") : ""}`),
     );
   }
-  if (ms.criteria) for (const c of ms.criteria) lines.push(`Criterion ${clip(JSON.stringify(c), 800)}`);
-  if (ms.feedbackPoints?.length) lines.push(`A strong answer includes: ${ms.feedbackPoints.map((f) => clip(f, 300)).join("; ")}`);
+  for (const c of ms.criteria ?? []) lines.push(`Criterion "${c.name}", out of ${c.maxMarks}:`, ...c.bands.map((b) => `  ${b.min} to ${b.max}: ${clip(b.descriptor, 900)}`));
+  if (ms.feedbackPoints?.length) lines.push(`A strong answer includes: ${ms.feedbackPoints.map((f) => clip(f, 400)).join("; ")}`);
   if (ms.workedSolutionMd) lines.push(`WORKED SOLUTION: ${clip(ms.workedSolutionMd, 4000)}`);
+  if (byBro) {
+    lines.push("YOUR MARKING OF THIS (they've read it, so stay consistent with it; if you now think it was wrong, say so plainly):");
+    for (const [label, p] of Object.entries(byBro.parts)) {
+      const points = ms.parts.find((x) => x.label === label)?.markPoints ?? [];
+      const got = p.points.reduce((n, i) => n + (points[i]?.marks ?? 0), 0);
+      const max = q.parts.find((x) => x.label === label)?.marks;
+      const given = byBro.essay ? Object.entries(byBro.essay).map(([name, m]) => `${name} ${m}`).join("; ") : p.check ? "you couldn't read it well enough to mark" : `${max === undefined ? got : Math.min(got, max)}${max === undefined ? "" : `/${max}`}`;
+      const now = answer.partAnswers[label]?.trim();
+      lines.push(`(${label}) ${given}${p.comment ? `. You said: ${clip(p.comment, 900)}` : ""}${now && now !== p.work.trim() ? " (They've changed this answer since.)" : ""}`);
+    }
+  }
   return lines.join("\n");
 }

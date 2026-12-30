@@ -55,12 +55,12 @@ export function reviewText(w: { kind: string; title: string; question: string },
     "Criteria:",
     ...r.criteria.map((c) => (c.not_assessed ? `- ${name(c.id)}: not assessed` : lines([`- ${name(c.id)}: ${range(c.mark_low, c.mark_high)}${names[c.id] ? ` of ${names[c.id].max}` : ""}. ${clip(c.why, 500)}`, list("Good", c.strengths, 180), list("To raise it", c.to_raise)]))),
     "Comments on the pages:",
-    ...r.comments.slice(0, 30).map((c) => `- p. ${c.page} (${c.kind}, ${name(c.criterion_id)})${c.quote ? ` "${clip(c.quote, 120)}"` : ""}: ${clip(c.comment, 280)}`),
+    ...r.comments.slice(0, 40).map((c) => `- p. ${c.page} (${c.kind}, ${name(c.criterion_id)})${c.quote ? ` "${clip(c.quote, 120)}"` : ""}: ${clip(c.comment, 280)}`),
   ]);
 }
 
 export type OralSat = { at: string; kind: "full" | "warmup"; report: OralReport | null };
-export function oralText(o: { course: OralCourse; issue: string; texts: string[] }, sat: OralSat, all: OralSat[], said: { turns: OralTurn[]; talk: string } | null, day: Day): string {
+export function oralText(o: { course: OralCourse; issue: string; texts: string[]; extracts?: { title: string; text: string; visual?: boolean }[]; outline?: string[] }, sat: OralSat, all: OralSat[], said: { turns: OralTurn[]; talk: string } | null, day: Day): string {
   const names = Object.fromEntries(oralCriteria(o.course).map((c) => [c.id, c]));
   const sum = (r: OralReport) => `${range(r.criteria.reduce((n, c) => n + c.mark_low, 0), r.criteria.reduce((n, c) => n + c.mark_high, 0))} of ${oralCriteria(o.course).reduce((n, c) => n + c.max, 0)}`;
   const r = sat.report;
@@ -80,8 +80,10 @@ export function oralText(o: { course: OralCourse; issue: string; texts: string[]
           ...(r.fixes ?? []).slice(0, 10).map((f) => `- Language: "${clip(f.said, 100)}" → "${clip(f.better, 100)}" (${clip(f.why, 140)})`),
         ]
       : ["No written feedback on this one."]),
-    said?.turns.length ? `The questions and answers:\n${said.turns.slice(0, 16).map((t) => `${t.who === "examiner" ? "Examiner" : "Student"}: ${clip(t.text, 280)}`).join("\n")}` : "",
-    said?.talk ? `How their talk began: ${clip(said.talk, 700)}` : "",
+    said?.turns.length ? `The questions and answers:\n${said.turns.slice(0, 16).map((t) => `${t.who === "examiner" ? "Examiner" : "Student"}: ${clip(t.text, 900)}`).join("\n")}` : "",
+    said?.talk ? `Their talk, as it was heard: ${clip(said.talk, 9000)}` : "",
+    o.outline?.some((x) => x.trim()) ? `Their notes: ${clip(o.outline.filter((x) => x.trim()).join(" / "), 1500)}` : "",
+    ...(o.extracts ?? []).filter((x) => x.text.trim()).map((x) => `${x.visual ? "The picture, in words" : "The extract"}${x.title ? ` (${clip(x.title, 80)})` : ""}: ${clip(x.text, 5000)}`),
   ]);
 }
 
