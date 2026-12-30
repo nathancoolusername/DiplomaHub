@@ -3,7 +3,7 @@ import { notFound, redirect } from "next/navigation";
 import type { Metadata } from "next";
 import { ChevronLeft } from "lucide-react";
 import type { BuildSettings, PracticeType } from "@/lib/data/types";
-import { getFinishedSetCount, getSavedSets, getSet, getSetQuestions, getStrengthMap, getSubjectsWithQuestions, getSuggestions, getUserSubject, getViewer, hasOpenAttempt } from "@/lib/data";
+import { getFinishedSetCount, getSavedSets, getSet, getSetQuestions, getStrengthMap, getSubjectsWithQuestions, getSuggestions, getUserSubject, getViewer, hasOpenAttempt, subjectHasMixed } from "@/lib/data";
 import { links } from "@/lib/practice/links";
 import { onPaper, PRACTICE_TYPES } from "@/lib/practice/practice-types";
 import { BuildSetForm } from "@/components/practice/build/BuildSetForm";
@@ -30,7 +30,7 @@ export default async function BuildPage({ params, searchParams }: Props) {
   if (!isPracticeType(type)) notFound();
 
   // All at once (they're all reads); the checks below still run in order.
-  const [viewer, us, practiceIds, map, allSuggestions, savedSets, set, finished] = await Promise.all([
+  const [viewer, us, practiceIds, map, allSuggestions, savedSets, set, finished, hasMixed] = await Promise.all([
     getViewer(),
     getUserSubject(subjectId),
     getSubjectsWithQuestions().catch(() => null),
@@ -39,6 +39,7 @@ export default async function BuildPage({ params, searchParams }: Props) {
     getSavedSets(subjectId),
     setId ? getSet(setId) : Promise.resolve(null),
     getFinishedSetCount().catch(() => 0),
+    type === "mcq_short" ? subjectHasMixed(subjectId).catch(() => false) : false,
   ]);
   if (!us || !us.subject.supportedTypes.includes(type)) notFound();
   // No questions for this subject yet: the subject page explains it.
@@ -82,6 +83,7 @@ export default async function BuildPage({ params, searchParams }: Props) {
         paper: b.paper ?? null,
         calculator: b.calculator ?? true,
         includeHl: b.includeHl ?? us.level === "HL",
+        ...(b.mixed ? { mixed: true } : {}),
         timer: set.settings.timer,
         mcqFeedback: set.settings.mcqFeedback,
         answerOn: set.settings.answerOn,
@@ -112,6 +114,7 @@ export default async function BuildPage({ params, searchParams }: Props) {
         map={map}
         initialTopics={initialTopics}
         weakIds={weakIds}
+        hasMixed={hasMixed}
         isPro={viewer.isPro}
         suggestion={suggestions[0] ?? null}
         savedSets={savedSets}

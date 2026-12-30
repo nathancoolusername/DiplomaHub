@@ -12,6 +12,8 @@ import {
   redeemShareCode,
   confirmMarks,
   createRedoSet,
+  createSimilarSet,
+  reportQuestion,
   getAttemptResult,
   getSetQuestions,
   startOrResumeAttempt,
@@ -42,6 +44,8 @@ import {
   type SubjectChoice,
 } from "@/lib/data";
 import { links } from "@/lib/practice/links";
+import { REPORT_KINDS, REPORT_NOTE_MAX, type ReportKind } from "@/lib/practice/report";
+import { checkRateLimit } from "@/app/lib/ratelimit";
 import { buildFocusSet, buildReviewSet, buildTopicSet } from "./quick-set";
 
 // Thin wrappers. Server actions are reachable by direct POST, so each one
@@ -133,6 +137,27 @@ export async function redoWrongAction(attemptId: string): Promise<never> {
   await getViewer();
   const set = await createRedoSet(attemptId);
   redirect(links.play(set.id));
+}
+
+/** "Try similar questions": a new question for each one that lost marks. */
+export async function similarSetAction(attemptId: string): Promise<never> {
+  await getViewer();
+  const set = await createSimilarSet(attemptId);
+  redirect(links.play(set.id));
+}
+
+/** "Report a problem" on a question: lands in Admin → Practice. */
+export async function reportQuestionAction(questionId: string, kind: ReportKind, note: string): Promise<{ ok: true } | { ok: false; error: string }> {
+  const viewer = await getViewer();
+  if (typeof questionId !== "string" || !Object.hasOwn(REPORT_KINDS, kind)) return { ok: false, error: "Pick what's wrong first." };
+  const limit = await checkRateLimit("write", viewer.id);
+  if (!limit.allowed) return { ok: false, error: limit.error };
+  try {
+    await reportQuestion(questionId, kind, String(note ?? "").trim().slice(0, REPORT_NOTE_MAX));
+    return { ok: true };
+  } catch {
+    return { ok: false, error: "Couldn't send it. Try again in a moment." };
+  }
 }
 
 export async function saveSetAction(setId: string): Promise<void> {
@@ -359,20 +384,20 @@ export async function scheduleSavedSetAction(setId: string, slot: { title: strin
 }
 
 /**
- * Schedule a redo from the results page (Pro): the questions they lost marks
- * on (a new redo set) or the whole set again, saved to My sets and put on
+ * Schedule a redo from the results page (Pro): new questions like the ones they
+ * lost marks on, those same questions (a new redo set) or the whole set again, saved to My sets and put on
  * the Hub as a study session that opens it.
  */
 export async function scheduleRedoAction(
   attemptId: string,
-  which: "wrong" | "all",
+  which: "similar" | "wrong" | "all",
   slot: { title: string; startAt: string; endAt: string },
 ): Promise<{ title: string; itemId: string; setId: string }> {
   await requirePro("Scheduling is part of DiplomaPro");
   const clean = checkSlot(slot);
   const result = await getAttemptResult(attemptId);
   if (!result || result.attempt.status !== "marked") throw new Error("Set not found");
-  const setId = which === "wrong" ? (await createRedoSet(attemptId)).id : result.set.id;
+  const setId = which === "similar" ? (await createSimilarSet(attemptId)).id : which === "wrong" ? (await createRedoSet(attemptId)).id : result.set.id;
   await saveSet(setId);
   const itemId = await scheduleSet(setId, clean);
   revalidatePath("/hub");

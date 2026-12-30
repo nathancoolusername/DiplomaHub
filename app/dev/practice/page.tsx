@@ -1,7 +1,9 @@
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
-import type { Attempt, AttemptAnswer, AttemptResult, PracticeSet, Question } from "@/lib/data/types";
-import { getSubject } from "@/lib/data";
+import type { Attempt, AttemptAnswer, AttemptResult, PracticeSet, Question, StrengthMap } from "@/lib/data/types";
+import { getSubject, getTopicTree } from "@/lib/data";
+import { BuildSetForm } from "@/components/practice/build/BuildSetForm";
+import { QuestionReports } from "@/components/admin/QuestionReports";
 import { ResultsView } from "@/components/practice/results/ResultsView";
 import "@/components/design/desk.css";
 import { MarkingStep } from "@/components/practice/results/MarkingStep";
@@ -171,13 +173,34 @@ function sampleResult(): AttemptResult {
   };
 }
 
-export default async function PracticePlayerDemo({ searchParams }: { searchParams: Promise<{ marks?: string; results?: string; won?: string; home?: string; skeleton?: string; photo?: string; pro?: string; free?: string; fail?: string; out?: string; essay?: string }> }) {
+export default async function PracticePlayerDemo({ searchParams }: { searchParams: Promise<{ marks?: string; results?: string; won?: string; home?: string; skeleton?: string; photo?: string; pro?: string; free?: string; fail?: string; out?: string; essay?: string; build?: string; reports?: string }> }) {
   if (process.env.NODE_ENV === "production") notFound();
   const sp = await searchParams;
   if (sp.results) {
     return (
       <div className="dh-page-bg bg-surface-container-low">
         <ResultsView result={sampleResult()} isPro={false} points={42} wonBack={Number(sp.won) || 0} />
+      </div>
+    );
+  }
+  if (sp.build) {
+    // ?build=1: "Build your set". The live count needs an account.
+    const subject = getSubject("math_aa")!;
+    const topics = getTopicTree("math_aa").map((t) => ({ ...t, subtopics: t.subtopics.map((s) => ({ ...s, score: null, level: "none" as const, answeredCount: 0 })) }));
+    return (
+      <div className="max-w-[1200px] mx-auto px-md md:px-xl py-14">
+        <BuildSetForm subject={subject} practiceType="mcq_short" map={{ subject, level: "HL", topics } as unknown as StrengthMap} initialTopics={[]} weakIds={[]} isPro={!!sp.pro} suggestion={null} savedSets={[]} hasMixed />
+      </div>
+    );
+  }
+  if (sp.reports) {
+    // ?reports=1: Admin's list of reported questions.
+    const q = QUESTIONS[0];
+    return (
+      <div className="max-w-[900px] mx-auto px-md py-14">
+        <QuestionReports
+          questions={[{ id: q.id, subject: q.subjectId, subtopic: q.subtopicId, type: q.type, stemMd: "", parts: [{ label: "whole", textMd: q.parts[0].textMd, answerMd: "$39$" }], options: q.options!, correctOption: "B", reports: [{ id: "r1", what: "The answer or markscheme is wrong", note: "I get 43", by: "Sample student", at: "2026-12-30T10:00:00Z" }] }]}
+        />
       </div>
     );
   }

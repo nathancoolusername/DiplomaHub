@@ -7,16 +7,17 @@ import { PhotoWork } from "./BroComment";
 import { McqReview } from "./McqReview";
 import Link from "next/link";
 import { useState, useTransition } from "react";
-import { ArrowDown, ArrowRight, ArrowUp, Bookmark, CalendarPlus, Check, FileDown, RotateCcw, Trophy, Users } from "lucide-react";
+import { ArrowDown, ArrowRight, ArrowUp, Bookmark, CalendarPlus, Check, FileDown, RotateCcw, Shuffle, Trophy, Users } from "lucide-react";
 import { Spinner } from "@/components/spinner";
 import type { AttemptResult, LeaderboardStanding, StrengthChange } from "@/lib/data/types";
 import type { PhotoMarks } from "@/lib/practice/photo-marks";
 import { links } from "@/lib/practice/links";
 import { formatMinutes } from "@/lib/practice/pace";
 import { STRENGTH_LABELS } from "@/lib/practice/strength";
-import { redoWrongAction, saveSetAction, scheduleRedoAction } from "@/app/practice/actions";
+import { redoWrongAction, saveSetAction, scheduleRedoAction, similarSetAction } from "@/app/practice/actions";
 import { ScheduleDialog, suggestMinutes } from "@/components/practice/build/ScheduleDialog";
 import { ShareButton } from "@/components/codes/ShareButton";
+import { ReportQuestion } from "../ReportQuestion";
 import { MathMarkdown } from "@/components/shared/MathMarkdown";
 import { QuestionFigures } from "@/components/shared/QuestionFigures";
 import { StrengthTile } from "@/components/shared/strength/StrengthTile";
@@ -71,15 +72,15 @@ export function ResultsView({
   const [open, setOpen] = useState<string | null>(null);
   const [saved, setSaved] = useState(false);
   const [busy, start] = useTransition();
-  const [doing, setDoing] = useState<"redo" | "save" | null>(null);
+  const [doing, setDoing] = useState<"similar" | "redo" | "save" | null>(null);
   // Which button is working; its spinner shows while `busy` (Redo keeps it until the redirect lands).
-  const run = (what: "redo" | "save", fn: () => Promise<void>) => {
+  const run = (what: "similar" | "redo" | "save", fn: () => Promise<void>) => {
     setDoing(what);
     start(fn);
   };
   // Schedule a redo (Pro): the ones they lost marks on, or the whole set.
   const [scheduling, setScheduling] = useState(false);
-  const [redoWhich, setRedoWhich] = useState<"wrong" | "all">(wrongCount > 0 ? "wrong" : "all");
+  const [redoWhich, setRedoWhich] = useState<"similar" | "wrong" | "all">(wrongCount > 0 ? "similar" : "all");
   const [scheduleBusy, startSchedule] = useTransition();
   const [scheduleError, setScheduleError] = useState<string | null>(null);
   const [scheduled, setScheduled] = useState<string | null>(null);
@@ -272,6 +273,7 @@ export function ResultsView({
                         <MathMarkdown>{markscheme.workedSolutionMd}</MathMarkdown>
                       </div>
                     )}
+                    <ReportQuestion questionId={question.id} />
                   </div>
                 )}
               </li>
@@ -283,14 +285,25 @@ export function ResultsView({
       {/* Actions */}
       <section className="flex flex-wrap items-center gap-sm">
         {wrongCount > 0 && (
-          <button
-            type="button"
-            disabled={busy}
-            onClick={() => run("redo", () => redoWrongAction(result.attempt.id))}
-            className="inline-flex items-center gap-xs rounded-lg bg-primary text-on-primary px-md py-sm text-label-md font-semibold hover:bg-primary/90 disabled:opacity-60 cursor-pointer"
-          >
-            {busy && doing === "redo" ? <Spinner size={14} /> : <RotateCcw size={14} aria-hidden="true" />} Redo the {wrongCount === 1 ? "one" : `${wrongCount}`} I got wrong
-          </button>
+          <>
+            {/* New ones first: the same question again mostly tests whether they remember the answer. */}
+            <button
+              type="button"
+              disabled={busy}
+              onClick={() => run("similar", () => similarSetAction(result.attempt.id))}
+              className="inline-flex items-center gap-xs rounded-lg bg-primary text-on-primary px-md py-sm text-label-md font-semibold hover:bg-primary/90 disabled:opacity-60 cursor-pointer"
+            >
+              {busy && doing === "similar" ? <Spinner size={14} /> : <Shuffle size={14} aria-hidden="true" />} Try {wrongCount === 1 ? "a similar question" : `${wrongCount} similar questions`}
+            </button>
+            <button
+              type="button"
+              disabled={busy}
+              onClick={() => run("redo", () => redoWrongAction(result.attempt.id))}
+              className="inline-flex items-center gap-xs rounded-lg border border-outline-variant px-md py-sm text-label-md font-semibold text-on-surface hover:border-primary disabled:opacity-60 cursor-pointer"
+            >
+              {busy && doing === "redo" ? <Spinner size={14} /> : <RotateCcw size={14} aria-hidden="true" />} Redo the same {wrongCount === 1 ? "one" : `${wrongCount}`}
+            </button>
+          </>
         )}
         <button
           type="button"
@@ -347,7 +360,7 @@ export function ResultsView({
           heading="Schedule a redo"
           daysAhead={3}
           defaultTitle={`Redo: ${set.title}`.slice(0, 200)}
-          suggestedMinutes={suggestMinutes(redoWhich === "wrong" ? wrongMarks : marksPossible)}
+          suggestedMinutes={suggestMinutes(redoWhich === "all" ? marksPossible : wrongMarks)}
           busy={scheduleBusy}
           error={scheduleError}
           onClose={() => setScheduling(false)}
@@ -358,7 +371,8 @@ export function ResultsView({
               <legend className="mb-xs text-label-md font-semibold text-on-surface">Redo</legend>
               {(
                 [
-                  ["wrong", `The ${wrongCount === 1 ? "one" : wrongCount} I lost marks on`],
+                  ["similar", `New questions like the ${wrongCount === 1 ? "one" : wrongCount} I lost marks on`],
+                  ["wrong", `The same ${wrongCount === 1 ? "one" : wrongCount} again`],
                   ["all", `The whole set (${items.length} questions)`],
                 ] as const
               ).map(([value, label]) => (

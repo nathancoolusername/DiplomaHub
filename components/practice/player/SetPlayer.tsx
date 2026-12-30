@@ -2,8 +2,8 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, useTransition } from "react";
-import { useRouter } from "next/navigation";
-import { BookOpen, CheckCheck, ChevronLeft, ChevronRight, Flag, LayoutGrid, Lightbulb, Table2, X } from "lucide-react";
+import { unstable_rethrow, useRouter } from "next/navigation";
+import { ArrowRight, BookOpen, CheckCheck, ChevronLeft, ChevronRight, Flag, LayoutGrid, Lightbulb, Table2, X } from "lucide-react";
 import type { Attempt, AttemptAnswer, Level, Markscheme, PracticeSet, Question } from "@/lib/data/types";
 import { topicOfSubtopic, type Booklet } from "@/lib/booklets";
 import { isAnswered } from "@/lib/practice/marking";
@@ -22,6 +22,8 @@ import type { MarkedQuestion, PhotoAllowance } from "@/lib/data/supabase/photo-m
 import { hasTyped, type PhotoMarks } from "@/lib/practice/photo-marks";
 import { EssayAnswer } from "./EssayAnswer";
 import { paperLabel } from "./question-format";
+import { ReportQuestion } from "../ReportQuestion";
+import { forgetUnsaved, keepUnsaved, readUnsaved } from "@/lib/practice/unsaved";
 import { BookletPanel } from "./BookletPanel";
 import { ReferenceViewer } from "./ReferenceViewer";
 import { useHintTurn } from "@/components/shared/FirstTimeHint";
@@ -30,6 +32,10 @@ import { card, press, pressQuiet, sm } from "@/components/design/kit";
 import { NoteThisButton } from "@/components/desk-notes/NoteThisButton";
 
 const SAVE_DELAY_MS = 600;
+/** Waits between tries when an answer doesn't save; the last one repeats. */
+const RETRY_MS = [2_000, 5_000, 10_000, 20_000];
+/** Failed tries before the student hears about it. */
+const QUIET_TRIES = 3;
 const BOTTOM_BAR_PX = 72;
 // Whether the booklet was left open, so it stays open from set to set (this browser only).
 const BOOKLET_OPEN_KEY = "dp-booklet-open";
@@ -102,8 +108,14 @@ export function SetPlayer({
   });
   const [schemes, setSchemes] = useState<Record<string, Markscheme>>(initialSchemes);
   const [revealing, setRevealing] = useState<string | null>(null);
-  const [showSolution, setShowSolution] = useState<string | null>(null);
+  // MCQ explanations the student opened or closed; untouched ones open by themselves after a wrong answer.
+  const [solutions, setSolutions] = useState<Record<string, boolean>>({});
+  // Options crossed out while working a multiple-choice question out (this visit only).
+  const [crossed, setCrossed] = useState<Record<string, string[]>>({});
   const [saveState, setSaveState] = useState<SaveState>("saved");
+  // Saving failed QUIET_TRIES times in a row: only then a small line says so, until it has saved.
+  const [stuck, setStuck] = useState(false);
+  const [finishError, setFinishError] = useState<string | null>(null);
   const [elapsed, setElapsed] = useState(() => initialAnswers.reduce((s, a) => s + a.timeSpentS, 0));
   const [sheetOpen, setSheetOpen] = useState(false);
   // Reopens if it was left open (closed on the server, which can't see localStorage).
@@ -136,6 +148,7 @@ export function SetPlayer({
   const [confirmExit, setConfirmExit] = useState(false);
   const [leaving, setLeaving] = useState<"save" | "delete" | null>(null);
   const [exitError, setExitError] = useState<string | null>(null);
+  const [leaveUnsaved, setLeaveUnsaved] = useState(false);
   const [finishing, startFinish] = useTransition();
 
   // Refs mirror state for the save queue (read only in handlers/timers).
@@ -143,6 +156,11 @@ export function SetPlayer({
   const timeRef = useRef<Record<string, number>>(Object.fromEntries(initialAnswers.map((a) => [a.questionId, a.timeSpentS])));
   const pending = useRef(new Map<string, ReturnType<typeof setTimeout>>());
   const inFlight = useRef(0);
+  const failed = useRef(new Set<string>());
+  const retry = useRef<{ timer: ReturnType<typeof setTimeout> | null; tries: number }>({ timer: null, tries: 0 });
+  const retryNow = useRef(() => {});
+  // Runs once the question's current answer has landed (opening an MCQ's explanation).
+  const afterSave = useRef(new Map<string, () => void>());
   const indexRef = useRef(index);
 
   useBroOverride(timed, BOTTOM_BAR_PX);
@@ -152,6 +170,11 @@ export function SetPlayer({
   useBroQuestion(!timed && question ? { attemptId: attempt.id, questionId: question.id, label: `Question ${index + 1}` } : null);
   const answer = answers[question.id];
   const scheme = schemes[question.id] ?? null;
+  // The right option, once feedback shows (then the pick is locked).
+  const mcqCorrect = instantMcq ? (scheme?.correctOption ?? (answer.revealed ? (mcqKeys[question.id] ?? null) : null)) : null;
+  const mcqLocked = mcqCorrect !== null;
+  // A wrong answer explains itself.
+  const solutionOpen = solutions[question.id] ?? (mcqLocked && answer.selectedOption !== mcqCorrect);
 
   // ── saving ──────────────────────────────────────────────────────────────
   const send = useCallback(
@@ -170,11 +193,31 @@ export function SetPlayer({
           timeSpentS: timeRef.current[qid] ?? 0,
         });
         inFlight.current -= 1;
-        if (inFlight.current === 0 && pending.current.size === 0) setSaveState("saved");
+        if (failed.current.delete(qid)) keepUnsaved(attempt.id, failed.current, answersRef.current);
+        if (failed.current.size === 0) {
+          retry.current.tries = 0;
+          setStuck(false);
+          setFinishError(null);
+          if (inFlight.current === 0 && pending.current.size === 0) setSaveState("saved");
+        }
+        // Not after an older save of the same question: the answer it carried isn't the one on screen.
+        if (answersRef.current[qid].selectedOption === a.selectedOption) {
+          const then = afterSave.current.get(qid);
+          afterSave.current.delete(qid);
+          then?.();
+        }
         return true;
       } catch {
         inFlight.current -= 1;
+        failed.current.add(qid);
+        // Kept in this browser too, so closing the page doesn't lose it.
+        keepUnsaved(attempt.id, failed.current, answersRef.current);
         setSaveState("error");
+        if (!retry.current.timer) {
+          retry.current.timer = setTimeout(() => retryNow.current(), RETRY_MS[Math.min(retry.current.tries, RETRY_MS.length - 1)]);
+          retry.current.tries += 1;
+          if (retry.current.tries >= QUIET_TRIES) setStuck(true);
+        }
         return false;
       }
     },
@@ -219,12 +262,38 @@ export function SetPlayer({
     [saveNow, attempt.id],
   );
 
-  const flushAll = useCallback(async () => {
-    const qids = new Set([...pending.current.keys(), questions[indexRef.current].id]);
+  /** Saves everything still waiting; false if any of it didn't save. */
+  const flushAll = useCallback(async (): Promise<boolean> => {
+    const qids = new Set([...pending.current.keys(), ...failed.current, questions[indexRef.current].id]);
     pending.current.forEach((t) => clearTimeout(t));
     pending.current.clear();
-    await Promise.all([...qids].map((qid) => send(qid)));
+    return (await Promise.all([...qids].map((qid) => send(qid)))).every(Boolean);
   }, [questions, send]);
+
+  // Answers that didn't save are sent again by themselves: after a wait, and as soon as the connection is back.
+  useEffect(() => {
+    const state = retry.current;
+    const again = () => {
+      if (state.timer) clearTimeout(state.timer);
+      state.timer = null;
+      failed.current.forEach((qid) => void send(qid));
+    };
+    retryNow.current = again;
+    window.addEventListener("online", again);
+    return () => {
+      window.removeEventListener("online", again);
+      if (state.timer) clearTimeout(state.timer);
+      state.timer = null;
+    };
+  }, [send]);
+
+  // The browser asks before closing the page on answers that aren't saved.
+  useEffect(() => {
+    if (!stuck) return;
+    const ask = (e: BeforeUnloadEvent) => e.preventDefault();
+    window.addEventListener("beforeunload", ask);
+    return () => window.removeEventListener("beforeunload", ask);
+  }, [stuck]);
 
   const update = (qid: string, patch: Partial<AttemptAnswer>) => {
     answersRef.current = { ...answersRef.current, [qid]: { ...answersRef.current[qid], ...patch } };
@@ -280,6 +349,37 @@ export function SetPlayer({
     [attempt.id],
   );
 
+  /** Picks an option. With instant feedback that also locks it and opens the markscheme. */
+  const answerMcq = (qid: string, key: string) => {
+    const known = instantMcq ? mcqKeys[qid] : undefined;
+    // Known answer: right/wrong shows now (the pick locks), and the rest happens in the background.
+    update(qid, known ? { selectedOption: key, revealed: true } : { selectedOption: key });
+    setCrossed((c) => (c[qid]?.includes(key) ? { ...c, [qid]: c[qid].filter((k) => k !== key) } : c));
+    if (!instantMcq) return;
+    // The server locks an MCQ once its markscheme is opened, so the answer is saved first (a retry
+    // counts too): opening it before the save landed would leave the MCQ unanswered.
+    afterSave.current.set(qid, () => void reveal(qid).catch(() => {}));
+    void saveNow(qid);
+  };
+
+  // Answers that never reached the server last time (the connection dropped and the page was closed).
+  const restore = useRef(() => {});
+  useEffect(() => {
+    restore.current = () => {
+      for (const [qid, draft] of Object.entries(readUnsaved(attempt.id))) {
+        const q = questions.find((x) => x.id === qid);
+        if (!q || answersRef.current[qid].revealed) continue;
+        if (q.type === "mcq") {
+          if (draft.selectedOption) answerMcq(qid, draft.selectedOption);
+        } else update(qid, draft);
+      }
+    };
+  });
+  useEffect(() => {
+    const t = setTimeout(() => restore.current(), 0);
+    return () => clearTimeout(t);
+  }, []);
+
   // ── marking one answer from a photo ─────────────────────────────────────
   const [jobs, setJobs] = useState<Record<string, PhotoJob>>({});
   const [photoRead, setPhotoRead] = useState<PhotoMarks["parts"]>(photos?.marks?.parts ?? {});
@@ -334,13 +434,15 @@ export function SetPlayer({
     indexRef.current = next;
     setIndex(next);
     setSheetOpen(false);
-    setShowSolution(null);
     window.scrollTo({ top: 0, behavior: "smooth" });
   };
 
-  // ← / → move between questions, except while typing an answer.
+  // ← / → move between questions and 1–4 pick an option, except while typing an answer.
   const goToRef = useRef(goTo);
   const toggleBookletRef = useRef(() => {});
+  const pickRef = useRef((n: number) => {
+    void n;
+  });
   const openViewerRef = useRef((item?: string) => {
     void item;
   });
@@ -352,18 +454,26 @@ export function SetPlayer({
     openViewerRef.current = (item?: string) => {
       if (item === "periodic" ? hasPeriodicTable : hasViewer) setViewer({ item });
     };
+    pickRef.current = (n) => {
+      const option = question.type === "mcq" ? question.options?.[n] : undefined;
+      if (option && !mcqLocked && !confirmFinish && !confirmExit && !sheetOpen && !viewer) answerMcq(question.id, option.key);
+    };
   });
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       const booklet = e.key === "b" || e.key === "B";
       const table = e.key === "p" || e.key === "P";
       const data = e.key === "d" || e.key === "D";
-      if (e.key !== "ArrowLeft" && e.key !== "ArrowRight" && !booklet && !table && !data) return;
+      const option = /^[1-9]$/.test(e.key);
+      if (e.key !== "ArrowLeft" && e.key !== "ArrowRight" && !booklet && !table && !data && !option) return;
       if (e.metaKey || e.ctrlKey || e.altKey || e.shiftKey) return;
       const el = e.target as HTMLElement | null;
       if (el && (el.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(el.tagName))) return;
+      // An open window (Report a problem, Bro) has the keys to itself.
+      if (option && (e.repeat || document.querySelector('[aria-modal="true"]'))) return;
       e.preventDefault();
-      // B opens or closes the formula booklet; P opens the periodic table, D the tables and diagrams (the viewer closes itself).
+      if (option) return pickRef.current(Number(e.key) - 1);
+      // 1 to 4 pick an option; B opens or closes the formula booklet; P opens the periodic table, D the tables and diagrams (the viewer closes itself).
       if (booklet) toggleBookletRef.current();
       else if (table) openViewerRef.current("periodic");
       else if (data) openViewerRef.current();
@@ -377,7 +487,11 @@ export function SetPlayer({
   // where you left off"; Delete throws the attempt (and an unsaved set) away.
   const exit = async () => {
     setLeaving("save");
-    await flushAll();
+    if (!(await flushAll()) && !leaveUnsaved) {
+      setLeaving(null);
+      setLeaveUnsaved(true);
+      return setExitError("Your last answers aren't saved yet. Check your connection and try again. If you leave now, they stay in this browser and are sent when you open this set here again (within a day).");
+    }
     router.push(links.practice());
   };
 
@@ -388,6 +502,8 @@ export function SetPlayer({
     pending.current.clear();
     try {
       await discardAttemptAction(attempt.id);
+      failed.current.clear();
+      forgetUnsaved(attempt.id);
       router.push(links.practice());
     } catch {
       setLeaving(null);
@@ -438,10 +554,21 @@ export function SetPlayer({
 
   const finish = () => {
     setConfirmFinish(false);
+    setFinishError(null);
     startFinish(async () => {
       await Promise.all(running.current);
-      await flushAll();
-      await finishAttemptAction(attempt.id);
+      // Finishing locks the answers, so never with some of them missing.
+      if (!(await flushAll())) {
+        setConfirmExit(false);
+        return setFinishError("Your set isn't finished yet: some answers haven't saved. Check your connection, then finish again.");
+      }
+      try {
+        await finishAttemptAction(attempt.id);
+      } catch (e) {
+        unstable_rethrow(e); // the redirect to the results
+        setConfirmExit(false);
+        setFinishError("Couldn't finish the set. Your answers are saved: try again in a moment.");
+      }
     });
   };
 
@@ -459,7 +586,7 @@ export function SetPlayer({
           </span>
           <PlayerTimer timed={timed} elapsedS={elapsed} examPaceS={examPaceS} marksAttempted={marksAttempted} marksTotal={marksTotal} />
           <span className="hidden md:inline text-label-sm text-on-surface-variant w-16 text-right" aria-live="polite">
-            {saveState === "saving" ? "Saving…" : saveState === "error" ? "Not saved" : "Saved"}
+            {stuck ? "Not saved" : saveState === "saved" ? "Saved" : "Saving…"}
           </span>
           {booklet && (
             <span className="relative">
@@ -545,12 +672,21 @@ export function SetPlayer({
           )}
           <button
             type="button"
-            onClick={() => setConfirmExit(true)}
+            onClick={() => {
+              setExitError(null);
+              setLeaveUnsaved(false);
+              setConfirmExit(true);
+            }}
             className="inline-flex items-center gap-xs text-label-md font-semibold text-on-surface-variant hover:text-primary cursor-pointer"
           >
             <X size={16} aria-hidden="true" /> Exit
           </button>
         </div>
+        {(stuck || finishError) && (
+          <p role="status" className={`${rowWidth} mx-auto px-md pb-xs text-label-sm text-on-surface-variant`}>
+            {finishError ?? "Your last answers haven't saved yet. Still trying."}
+          </p>
+        )}
       </div>
 
       <div className={`${rowWidth} mx-auto px-md pt-lg flex gap-lg`}>
@@ -574,6 +710,7 @@ export function SetPlayer({
               <p className="text-label-sm text-on-surface-variant">
                 {paperLabel(question)}
                 {question.type === "mcq" ? " · Multiple choice" : question.type === "extended" ? " · Essay" : ""}
+                {question.subtopicIds && ` · Mixed topics (${question.subtopicIds.join(", ")})`}
               </p>
             </div>
             <div className="flex items-center gap-xs">
@@ -610,33 +747,50 @@ export function SetPlayer({
               <McqAnswer
                 options={question.options}
                 selected={answer.selectedOption}
-                correctOption={
-                  instantMcq ? (scheme?.correctOption ?? (answer.revealed ? (mcqKeys[question.id] ?? null) : null)) : null
+                correctOption={mcqCorrect}
+                onSelect={(key) => answerMcq(question.id, key)}
+                crossed={crossed[question.id]}
+                onCross={(key) =>
+                  setCrossed((c) => {
+                    const now = c[question.id] ?? [];
+                    return { ...c, [question.id]: now.includes(key) ? now.filter((k) => k !== key) : [...now, key] };
+                  })
                 }
-                onSelect={(key) => {
-                  const qid = question.id;
-                  const known = instantMcq ? mcqKeys[qid] : undefined;
-                  // Known answer: right/wrong shows now (the pick locks), and the rest happens in the background.
-                  update(qid, known ? { selectedOption: key, revealed: true } : { selectedOption: key });
-                  // The server locks an MCQ once its markscheme is opened, so the answer is saved first:
-                  // opening it before the save landed would leave the MCQ unanswered.
-                  if (instantMcq) {
-                    void saveNow(qid).then((saved) => {
-                      if (saved) void reveal(qid).catch(() => {});
-                    });
-                  }
-                }}
               />
-              {instantMcq && scheme && (
+              {answer.selectedOption === null && (
+                <p className="hidden md:block text-label-sm text-on-surface-variant">
+                  Press <kbd className="font-mono font-semibold">1</kbd> to <kbd className="font-mono font-semibold">{question.options.length}</kbd> to answer.
+                </p>
+              )}
+              {/* On the last question with everything answered, the card below already leads to the results. */}
+              {answer.selectedOption !== null && !(isLast && unanswered === 0) && (
+                <button type="button" onClick={afterMarking.onClick} disabled={afterMarking.disabled} className={`self-start ${press} ${sm} disabled:opacity-60 cursor-pointer`}>
+                  {afterMarking.label} <ArrowRight size={14} aria-hidden="true" />
+                </button>
+              )}
+              {instantMcq && answer.selectedOption !== null && (
                 <div className="flex flex-col gap-sm">
-                  <button
-                    type="button"
-                    onClick={() => setShowSolution((s) => (s === question.id ? null : question.id))}
-                    className="self-start inline-flex items-center gap-xs text-label-md font-semibold text-primary hover:underline cursor-pointer"
-                  >
-                    <Lightbulb size={14} aria-hidden="true" /> {showSolution === question.id ? "Hide explanation" : "Explain this"}
-                  </button>
-                  {showSolution === question.id && (
+                  {scheme ? (
+                    <button
+                      type="button"
+                      onClick={() => setSolutions((s) => ({ ...s, [question.id]: !solutionOpen }))}
+                      aria-expanded={solutionOpen}
+                      className="self-start inline-flex items-center gap-xs text-label-md font-semibold text-primary hover:underline cursor-pointer"
+                    >
+                      <Lightbulb size={14} aria-hidden="true" /> {solutionOpen ? "Hide explanation" : "Explain this"}
+                    </button>
+                  ) : revealing === question.id || (saveState !== "saved" && !stuck) ? (
+                    <p className="text-label-md text-on-surface-variant">Loading the explanation…</p>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => answerMcq(question.id, answer.selectedOption!)}
+                      className="self-start inline-flex items-center gap-xs text-label-md font-semibold text-primary hover:underline cursor-pointer"
+                    >
+                      <Lightbulb size={14} aria-hidden="true" /> Load the explanation
+                    </button>
+                  )}
+                  {scheme && solutionOpen && (
                     <div className="rounded-xl bg-surface-container-low border border-outline-variant p-md text-body-md text-on-surface">
                       <MathMarkdown>{scheme.workedSolutionMd}</MathMarkdown>
                     </div>
@@ -717,6 +871,8 @@ export function SetPlayer({
               </button>
             </div>
           )}
+
+          <ReportQuestion key={`report-${question.id}`} questionId={question.id} />
         </article>
 
         {booklet && bookletOpen && (
@@ -856,7 +1012,7 @@ export function SetPlayer({
                     : "rounded-lg bg-primary text-on-primary px-md py-sm text-label-md font-semibold hover:bg-primary/90 disabled:opacity-60 cursor-pointer"
                 }
               >
-                {leaving === "save" ? "Saving…" : "Save and exit"}
+                {leaving === "save" ? "Saving…" : leaveUnsaved ? "Leave anyway" : "Save and exit"}
               </button>
               {/* Everything answered: 93 students once left here without ever seeing their results. */}
               {allAnswered && (

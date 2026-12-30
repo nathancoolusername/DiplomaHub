@@ -67,7 +67,7 @@ export const getAdminInbox = cache(async function getAdminInbox(): Promise<Inbox
   const weekAgo = new Date(now - 7 * 24 * HOUR).toISOString();
   const today = utcToday();
 
-  const [pendingResources, pendingArticles, broFlags, deadline, ffDrafts, runway, failedReviews, stuckMarking, stuckReviews, feedback, ambMessages, failedOrals, stuckOrals, stuckPhotos] = await Promise.all([
+  const [pendingResources, pendingArticles, broFlags, deadline, ffDrafts, runway, failedReviews, stuckMarking, stuckReviews, feedback, ambMessages, failedOrals, stuckOrals, stuckPhotos, questionReports] = await Promise.all([
     count(admin.from("resources").select("id", { count: "exact", head: true }).eq("pending_review", true)),
     count(admin.from("articles").select("id", { count: "exact", head: true }).eq("pending_review", true)),
     count(admin.from("bro_flags").select("id", { count: "exact", head: true }).eq("status", "open")),
@@ -82,6 +82,7 @@ export const getAdminInbox = cache(async function getAdminInbox(): Promise<Inbox
     count(admin.from("oral_sessions").select("id", { count: "exact", head: true }).eq("status", "failed").gte("started_at", weekAgo)),
     count(admin.from("oral_sessions").select("id", { count: "exact", head: true }).eq("status", "marking").lt("marking_at", hourAgo).gte("marking_at", weekAgo)),
     count(admin.from("photo_marks").select("id", { count: "exact", head: true }).is("usd", null).eq("refunded", false).lt("created_at", hourAgo).gte("created_at", weekAgo)),
+    count(admin.from("question_reports").select("id", { count: "exact", head: true }).is("resolved_at", null)),
   ]);
 
   const pending = pendingResources + pendingArticles;
@@ -100,6 +101,7 @@ export const getAdminInbox = cache(async function getAdminInbox(): Promise<Inbox
     { key: "dl-review", tab: "/admin/deadline", href: "/admin/deadline/review", count: deadline.review, label: `Deadline ${deadline.review === 1 ? "answer" : "answers"} to check`, hint: "Rejected answers players may deserve" },
     { key: "dl-reports", tab: "/admin/deadline", href: "/admin/deadline/reports", count: deadline.reports, label: `reported Deadline chat ${deadline.reports === 1 ? "message" : "messages"}` },
     { key: "ff-drafts", tab: "/admin/forty-five", href: "/admin/forty-five/puzzles", count: ffDrafts, label: `Forty-Five ${ffDrafts === 1 ? "draft" : "drafts"} to review` },
+    { key: "question-reports", tab: "/admin/practice", href: "/admin/practice#reports", count: questionReports, label: `question ${questionReports === 1 ? "report" : "reports"} to check`, hint: "Students who hit Report a problem" },
     { key: "stuck-marking", tab: "/admin/practice", href: "/admin/practice", count: stuckMarking, label: `practice ${stuckMarking === 1 ? "set" : "sets"} stuck marking`, hint: "Over an hour in marking, last 7 days", urgent: true },
     { key: "stuck-reviews", tab: "/admin/reviews", href: "/admin/reviews", count: stuckReviews, label: `coursework ${stuckReviews === 1 ? "review" : "reviews"} stuck`, hint: "Over an hour reviewing, last 7 days", urgent: true },
     { key: "failed-reviews", tab: "/admin/reviews", href: "/admin/reviews", count: failedReviews, label: `coursework ${failedReviews === 1 ? "review" : "reviews"} failed`, hint: "Last 7 days" },

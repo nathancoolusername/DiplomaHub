@@ -155,12 +155,12 @@ const TOOLS: Anthropic.Beta.BetaTool[] = [
   {
     name: "redo_set",
     description:
-      'Give the student a set to do again, shown as a card with Start, Edit and PDF: "wrong" makes a new set of the questions they lost marks on last time they finished it; "all" is the same set again. Use it when they want to redo or retry a set (e.g. from their recent practice). To schedule the redo, call this first, wait for its practice_set_id, then propose_hub_items.',
+      'Give the student a set to do again, shown as a card with Start, Edit and PDF: "similar" makes a set of new questions like the ones they lost marks on last time they finished it (the best choice for redoing mistakes: with the same questions they may just remember the answers); "wrong" is exactly those same questions; "all" is the same set again. Use it when they want to redo or retry a set (e.g. from their recent practice). To schedule the redo, call this first, wait for its practice_set_id, then propose_hub_items.',
     input_schema: {
       type: "object",
       properties: {
         practice_set_id: { type: "string", description: "The finished set's id (from the student context)" },
-        which: { type: "string", enum: ["wrong", "all"] },
+        which: { type: "string", enum: ["similar", "wrong", "all"] },
       },
       required: ["practice_set_id", "which"],
       additionalProperties: false,

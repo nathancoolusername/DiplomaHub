@@ -22,6 +22,8 @@ import { findSubtopic, subjectById } from "@/lib/catalog";
 import { isAnswered } from "@/lib/practice/marking";
 import { examPaceSeconds } from "@/lib/practice/pace";
 import { levelFor } from "@/lib/practice/strength";
+import { createAdminClient } from "@/app/lib/supabase/admin";
+import type { ReportKind } from "@/lib/practice/report";
 import { check, db, requireUserId, rpc } from "./client";
 import { SET_COLUMNS, toAnswer, toAttempt, toMarkscheme, toQuestion, toSet } from "./map";
 
@@ -138,6 +140,20 @@ export async function getSubjectsWithQuestions(): Promise<string[]> {
   return (await rpc<string[]>("subjects_with_questions")) ?? [];
 }
 
+/** Whether a subject has questions that mix topics (the "mixed questions" switch). Only a yes or no leaves here. */
+export async function subjectHasMixed(subjectId: string): Promise<boolean> {
+  const { data, error } = await createAdminClient()
+    .from("questions")
+    .select("id")
+    .eq("subject_id", subjectId)
+    .eq("status", "verified")
+    .is("owner_id", null)
+    .neq("subtopic_codes", "{}")
+    .limit(1);
+  check(error);
+  return !!data?.length;
+}
+
 // ── Building ────────────────────────────────────────────────────────────
 
 export async function previewSet(subjectId: SubjectId, practiceType: PracticeType, _level: Level, b: BuildSettings): Promise<SetPreview> {
@@ -177,6 +193,21 @@ export async function createRedoSet(attemptId: string): Promise<PracticeSet> {
   const set = await getSet(id);
   if (!set) throw new Error("Couldn't load the new set");
   return set;
+}
+
+/** create_similar_set: a new question like each one that lost marks (the same one only when there's nothing else). */
+export async function createSimilarSet(attemptId: string): Promise<PracticeSet> {
+  const id = await rpc<string>("create_similar_set", { p_attempt_id: attemptId });
+  const set = await getSet(id);
+  if (!set) throw new Error("Couldn't load the new set");
+  return set;
+}
+
+/** "Report a problem" on a question. Reporting it again while the first is open changes nothing. */
+export async function reportQuestion(questionId: string, kind: ReportKind, note: string): Promise<void> {
+  const uid = await requireUserId();
+  const { error } = await (await db()).from("question_reports").insert({ question_id: questionId, user_id: uid, kind, note });
+  if (error?.code !== "23505") check(error);
 }
 
 // ── Attempts ────────────────────────────────────────────────────────────
