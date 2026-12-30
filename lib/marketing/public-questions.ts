@@ -178,13 +178,13 @@ export const getPublicEssays = unstable_cache(
   { revalidate: 86_400 },
 );
 
-/** How many verified questions the bank has for each public subject. */
+/** How many questions the bank has for each public subject, spare versions for "Try similar questions" included. */
 export const getPublicCounts = unstable_cache(
   async (): Promise<Record<SubjectId, number>> => {
     const db = createAdminClient();
     const rows = await Promise.all(
       PUBLIC_SUBJECTS.map(async ({ id }) => {
-        const { count, error } = await db.from("questions").select("id", { count: "exact", head: true }).eq("subject_id", id).eq("status", "verified").is("owner_id", null);
+        const { count, error } = await db.from("questions").select("id", { count: "exact", head: true }).eq("subject_id", id).in("status", ["verified", "similar"]).is("owner_id", null);
         if (error) throw new Error(error.message);
         return [id, count ?? 0] as const;
       }),
