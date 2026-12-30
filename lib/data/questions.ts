@@ -58,7 +58,7 @@ export type ExportQuestion = {
   /** Questions in the same subtopic that differ only in numbers/wording share a group (pipeline scripts/variant_groups.py). */
   variant_group?: string;
   /** Server-only: dropped by exportToRow except for its status. */
-  verification: { status: "verified" | "needs_review" | "rejected" } & Record<string, unknown>;
+  verification: { status: "verified" | "similar" | "needs_review" | "rejected" } & Record<string, unknown>;
 };
 
 /**
@@ -99,7 +99,8 @@ export type QuestionRow = {
   criteria: { name: string; max_marks: number; bands: { min: number; max: number; descriptor: string }[] }[] | null;
   feedback_points: string[] | null;
   // ── server-only
-  status: "pending" | "verified" | "rejected";
+  /** "similar": a spare version of a question, only used by "Try similar questions". */
+  status: "pending" | "verified" | "similar" | "rejected";
   owner_id: string | null; // null = shared bank
   created_by: "pipeline" | "generation" | "student";
 };
