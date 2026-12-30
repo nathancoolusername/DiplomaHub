@@ -66,6 +66,9 @@ export function trialEndsAt(): string {
   return new Date(Date.parse(CAMPAIGN_ENDS_AT) + CONFIRM_DAYS * 86_400_000).toISOString();
 }
 
+/** "6 January": the last full day (UTC) to approve a payment. The trial ends as the next day starts. */
+export const approveByLabel = new Date(Date.parse(trialEndsAt()) - 1).toLocaleDateString("en-GB", { day: "numeric", month: "long", timeZone: "Europe/Dublin" });
+
 export function campaignOpen(now = Date.now()): boolean {
   return now < Date.parse(CAMPAIGN_ENDS_AT);
 }
