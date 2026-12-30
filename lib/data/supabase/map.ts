@@ -12,6 +12,7 @@ export function toQuestion(j: any): Question {
     id: j.id,
     subjectId: j.subject_id,
     subtopicId: j.subtopic_code,
+    ...(j.subtopic_codes?.length > 1 ? { subtopicIds: j.subtopic_codes as string[] } : {}),
     type: j.type,
     paper: j.paper,
     calculator: !!j.calculator,

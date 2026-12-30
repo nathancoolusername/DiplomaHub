@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useEffect, useRef, useState, useTransition } from "react";
 import { unstable_rethrow, useRouter } from "next/navigation";
-import { Bookmark, BookmarkCheck, CalendarPlus, FolderOpen, KeyRound, Loader2, Play, Share2, Sparkles, WandSparkles, FileDown } from "lucide-react";
+import { Bookmark, BookmarkCheck, CalendarPlus, ChevronDown, FolderOpen, KeyRound, Loader2, Play, Share2, WandSparkles, FileDown } from "lucide-react";
 import type { BuildSettings, PaperCode, PracticeSet, PracticeType, SetPreview, StrengthMap, Subject, Suggestion } from "@/lib/data/types";
 import { links } from "@/lib/practice/links";
 import { fitTopics, optionCount, paperWords, shorterBecause } from "@/lib/practice/mock-papers";
@@ -49,6 +49,7 @@ export function BuildSetForm({
   editing = null,
   defaultCount = 10,
   paper = false,
+  hasMixed = false,
 }: {
   /** One of your sets opened here to change it (?set=<id>). */
   editing?: { setId: string; title: string; locked: boolean; settings: BuildSettings } | null;
@@ -64,6 +65,8 @@ export function BuildSetForm({
   defaultCount?: number;
   /** Opens with "Answer on: Paper" chosen. */
   paper?: boolean;
+  /** The subject has questions that mix topics, so there's a switch for them. */
+  hasMixed?: boolean;
 }) {
   const level = map.level;
   const papers = subject.papers.filter((p) => p.duration[level] !== undefined);
@@ -80,6 +83,7 @@ export function BuildSetForm({
     paper: isMock ? (papers[0]?.code ?? "P1") : null,
     calculator: true,
     includeHl: level === "HL",
+    ...(isMcqShort && hasMixed ? { mixed: true } : {}),
     timer: isMock ? "exam_pace" : "off",
     mcqFeedback: "each",
     answerOn: paper ? "paper" : "screen",
@@ -314,10 +318,34 @@ export function BuildSetForm({
   const empty = preview !== null && preview.matching === 0;
   const allDone = preview !== null && preview.matching > 0 && preview.unseen === 0;
   const short = preview !== null && wanted !== null && preview.matching > 0 && preview.setSize < wanted;
-  const showGenerate = (empty || allDone || short) && !isMock;
   const shorter = mockPaper && preview ? shorterBecause(mockPaper, level, preview.marksInSet, s.subtopicIds.length) : null;
   /** Nothing to build (yet). A set being edited can still be opened as it is. */
   const blocked = (empty || pickOptions) && (!editing || (pickOptions && dirty && !editing.locked));
+
+  // ── More options: closed at first, with what isn't on its usual setting in the summary ──
+  const [moreOpen, setMoreOpen] = useState(false);
+  const changed = [
+    isMcqShort && s.questionType !== "mcq" && s.paper && `Paper ${s.paper.slice(1)}`,
+    calculatorMatters && !s.calculator && "No calculator",
+    level === "HL" && !s.includeHl && "No HL-only content",
+    s.timer === "exam_pace" && "Timer at exam pace",
+    isMcqShort && s.questionType !== "short" && s.timer !== "exam_pace" && s.mcqFeedback === "end" && "Feedback at the end",
+    s.answerOn === "paper" && "Answering on paper",
+  ].filter((x): x is string => !!x);
+  const moreHint = isEssay ? "Timer, screen or paper" : `Paper, ${calculatorMatters ? "calculator, " : ""}timer, feedback, screen or paper`;
+  const answerOn = (
+    <Field label="Answer on" hint={s.answerOn === "paper" ? `Write your answers by hand. At the end, mark them yourself${isPro ? " or take a photo and Bro marks them" : ", or have Bro do it from a photo with DiplomaPro"}.` : undefined}>
+      <Segmented
+        label="Answer on"
+        value={s.answerOn}
+        onChange={(answerOn) => set({ answerOn })}
+        options={[
+          { value: "screen", label: "Screen" },
+          { value: "paper", label: "Paper" },
+        ]}
+      />
+    </Field>
+  );
 
   return (
     <div className="flex flex-col gap-lg pb-xl">
@@ -353,6 +381,12 @@ export function BuildSetForm({
         {!isMock ? (
           <Field label="Topics">
             <TopicPicker map={map} selected={s.subtopicIds} onChange={(subtopicIds) => set({ subtopicIds })} includeHl={s.includeHl} weakIds={weakIds} />
+            {isMcqShort && hasMixed && s.questionType !== "mcq" && (
+              <div className="mt-sm flex flex-col gap-xs">
+                <Switch checked={!!s.mixed} onChange={(mixed) => set({ mixed })} label="Include exam-style mixed questions" />
+                <span className="text-label-sm text-on-surface-variant">Long questions that start from your topics and bring in others too, like in the real papers.</span>
+              </div>
+            )}
           </Field>
         ) : (
           <div className="flex flex-col gap-lg">
@@ -477,60 +511,64 @@ export function BuildSetForm({
             </Field>
           )}
 
-          {isMcqShort && s.questionType !== "mcq" && papers.length > 1 && (
-            <Field label="Paper">
-              <Segmented
-                label="Paper"
-                value={s.paper ?? "any"}
-                onChange={(v) => choosePaper(v === "any" ? null : (v as PaperCode))}
-                options={[{ value: "any", label: "Any" }, ...papers.map((p) => ({ value: p.code, label: `Paper ${p.code.slice(1)}` }))]}
-              />
-            </Field>
+          {isMock ? (
+            answerOn
+          ) : (
+            <details className="group rounded-xl border border-outline-variant" open={moreOpen} onToggle={(e) => setMoreOpen(e.currentTarget.open)}>
+              <summary className="flex items-center gap-sm px-md py-sm cursor-pointer list-none [&::-webkit-details-marker]:hidden rounded-xl hover:bg-surface-container-low">
+                <span className="flex-1 min-w-0">
+                  <span className="block text-label-md font-semibold text-on-surface">More options</span>
+                  <span className="block text-label-sm text-on-surface-variant">{changed.length > 0 ? changed.join(" · ") : moreHint}</span>
+                </span>
+                <ChevronDown size={16} className="shrink-0 text-on-surface-variant transition-transform group-open:rotate-180" aria-hidden="true" />
+              </summary>
+              <div className="flex flex-col gap-lg px-md pt-sm pb-md">
+                {isMcqShort && s.questionType !== "mcq" && papers.length > 1 && (
+                  <Field label="Paper">
+                    <Segmented
+                      label="Paper"
+                      value={s.paper ?? "any"}
+                      onChange={(v) => choosePaper(v === "any" ? null : (v as PaperCode))}
+                      options={[{ value: "any", label: "Any" }, ...papers.map((p) => ({ value: p.code, label: `Paper ${p.code.slice(1)}` }))]}
+                    />
+                  </Field>
+                )}
+
+                <div className="flex flex-col gap-sm">
+                  {calculatorMatters && !isMock && (
+                    <Switch
+                      checked={s.calculator}
+                      onChange={(calculator) => set({ calculator })}
+                      label={s.calculator ? "Calculator allowed" : "No calculator"}
+                    />
+                  )}
+                  {level === "HL" && !isMock && <Switch checked={s.includeHl} onChange={(includeHl) => set({ includeHl })} label="Include HL-only content" />}
+                  {!isMock && (
+                    <Switch
+                      checked={s.timer === "exam_pace"}
+                      onChange={(on) => set({ timer: on ? "exam_pace" : "off" })}
+                      label="Timer at exam pace"
+                    />
+                  )}
+                </div>
+
+                {isMcqShort && s.questionType !== "short" && (
+                  <Field label="MCQ feedback" hint={s.timer === "exam_pace" ? "Timed sets show feedback at the end, like the exam." : undefined}>
+                    <Segmented
+                      label="MCQ feedback"
+                      value={s.timer === "exam_pace" ? "end" : s.mcqFeedback}
+                      onChange={(mcqFeedback) => set({ mcqFeedback })}
+                      options={[
+                        { value: "each", label: "After each question", disabled: s.timer === "exam_pace" },
+                        { value: "end", label: "At the end" },
+                      ]}
+                    />
+                  </Field>
+                )}
+                {answerOn}
+              </div>
+            </details>
           )}
-
-          <div className="flex flex-col gap-sm">
-            {calculatorMatters && !isMock && (
-              <Switch
-                checked={s.calculator}
-                onChange={(calculator) => set({ calculator })}
-                label={s.calculator ? "Calculator allowed" : "No calculator"}
-              />
-            )}
-            {level === "HL" && !isMock && <Switch checked={s.includeHl} onChange={(includeHl) => set({ includeHl })} label="Include HL-only content" />}
-            {!isMock && (
-              <Switch
-                checked={s.timer === "exam_pace"}
-                onChange={(on) => set({ timer: on ? "exam_pace" : "off" })}
-                label="Timer at exam pace"
-              />
-            )}
-          </div>
-
-          {isMcqShort && s.questionType !== "short" && (
-            <Field label="MCQ feedback" hint={s.timer === "exam_pace" ? "Timed sets show feedback at the end, like the exam." : undefined}>
-              <Segmented
-                label="MCQ feedback"
-                value={s.timer === "exam_pace" ? "end" : s.mcqFeedback}
-                onChange={(mcqFeedback) => set({ mcqFeedback })}
-                options={[
-                  { value: "each", label: "After each question", disabled: s.timer === "exam_pace" },
-                  { value: "end", label: "At the end" },
-                ]}
-              />
-            </Field>
-          )}
-
-          <Field label="Answer on" hint={s.answerOn === "paper" ? `Write your answers by hand. At the end, mark them yourself${isPro ? " or take a photo and Bro marks them" : ", or have Bro do it from a photo with DiplomaPro"}.` : undefined}>
-            <Segmented
-              label="Answer on"
-              value={s.answerOn}
-              onChange={(answerOn) => set({ answerOn })}
-              options={[
-                { value: "screen", label: "Screen" },
-                { value: "paper", label: "Paper" },
-              ]}
-            />
-          </Field>
         </div>
       </div>
 
@@ -564,16 +602,6 @@ export function BuildSetForm({
           <p className="text-label-md text-on-surface-variant">
             Only {preview.matching} {preview.matching === 1 ? "question matches" : "questions match"}, so the set will be shorter than {wanted}.
           </p>
-        )}
-        {showGenerate && isPro && (
-          <button
-            type="button"
-            disabled
-            title="Generating new questions arrives with DiplomaBro"
-            className="self-start inline-flex items-center gap-xs rounded-lg border border-outline-variant text-on-surface-variant px-md py-xs text-label-md font-semibold opacity-60 cursor-not-allowed"
-          >
-            <Sparkles size={14} aria-hidden="true" /> Generate more (coming soon)
-          </button>
         )}
       </div>
 

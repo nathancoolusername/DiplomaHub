@@ -1,7 +1,7 @@
 import "server-only";
 
 import { subjectById, findSubtopic, topicTree } from "@/lib/catalog";
-import { buildSet, createRedoSet, getSet, getSetQuestions, getUserSubjects, renameSet, saveSet } from "@/lib/data";
+import { buildSet, createRedoSet, createSimilarSet, getSet, getSetQuestions, getUserSubjects, renameSet, saveSet } from "@/lib/data";
 import { allSubjects } from "@/lib/catalog";
 import { sessionIdFromLabel, sessionLabelFromId } from "@/lib/exam-sessions";
 import type { BuildSettings, SubjectId } from "@/lib/data/types";
@@ -216,13 +216,13 @@ export async function runRenameSet(input: Record<string, unknown>): Promise<{ ok
 /**
  * redo_set: a set to do again. "wrong": a new set of the questions they lost
  * marks on in their latest finished attempt of it (same as Redo on the
- * results page); "all": the same set. Saved to My sets, shown as a set card.
+ * results page); "similar": new questions like those; "all": the same set. Saved to My sets, shown as a set card.
  */
 export async function runRedoSet(input: Record<string, unknown>): Promise<Result<SetCard>> {
   const set = await ownSet(input.practice_set_id);
   if (!set) return { ok: false, reason: "That isn't one of their practice sets." };
   let id = set.id;
-  if (input.which === "wrong") {
+  if (input.which === "wrong" || input.which === "similar") {
     const uid = await requireUserId();
     const { data } = await (await db())
       .from("attempts")
@@ -235,7 +235,7 @@ export async function runRedoSet(input: Record<string, unknown>): Promise<Result
       .maybeSingle();
     if (!data) return { ok: false, reason: "They haven't finished that set yet, so there's nothing to redo." };
     try {
-      id = (await createRedoSet((data as { id: string }).id)).id;
+      id = (await (input.which === "similar" ? createSimilarSet : createRedoSet)((data as { id: string }).id)).id;
     } catch {
       return { ok: false, reason: "They didn't lose any marks on that set, or it couldn't be copied." };
     }
@@ -261,7 +261,7 @@ export async function runRedoSet(input: Record<string, unknown>): Promise<Result
       topics: codes.length > 6 ? [...topics, `+${codes.length - 6} more`] : topics,
       timed: redo.settings.timer === "exam_pace",
     },
-    note: `${input.which === "wrong" ? "Made a redo set" : "Here's the set again"}: "${redo.title}" (practice_set_id ${redo.id}), ${redo.questionIds.length} questions, shown as a card with Start, Edit and PDF. To schedule it, give its study session this practice_set_id in propose_hub_items.`,
+    note: `${input.which === "similar" ? "Made a set of similar questions" : input.which === "wrong" ? "Made a redo set" : "Here's the set again"}: "${redo.title}" (practice_set_id ${redo.id}), ${redo.questionIds.length} questions, shown as a card with Start, Edit and PDF. To schedule it, give its study session this practice_set_id in propose_hub_items.`,
   };
 }
 

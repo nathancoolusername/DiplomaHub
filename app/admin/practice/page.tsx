@@ -1,5 +1,7 @@
 import Link from "next/link";
 import { getPracticeStats, getRunningLow, parseRange } from "@/app/lib/admin-stats";
+import { getQuestionReports } from "@/app/lib/admin-question-reports";
+import { QuestionReports } from "@/components/admin/QuestionReports";
 import { LineChart } from "@/components/admin/charts/LineChart";
 import { BarChart } from "@/components/admin/charts/BarChart";
 import { CHART_1, CHART_2, CHART_3, Empty, PageHeader, Panel, RangeSelect, StatCard, StatGrid, StatsError, percent } from "@/components/admin/ui";
@@ -13,7 +15,7 @@ const td = "px-md py-sm text-body-md text-on-surface tabular-nums";
 
 export default async function AdminPracticePage({ searchParams }: Props) {
   const range = parseRange((await searchParams).range);
-  const [result, lowResult] = await Promise.all([getPracticeStats(range), getRunningLow()]);
+  const [result, lowResult, reported] = await Promise.all([getPracticeStats(range), getRunningLow(), getQuestionReports()]);
   const header = (
     <PageHeader
       title="Practice"
@@ -35,6 +37,11 @@ export default async function AdminPracticePage({ searchParams }: Props) {
   return (
     <>
       {header}
+      <div id="reports" className="scroll-mt-24">
+        <Panel title="Reported questions" description="Students who hit Report a problem on a question, most reported first. Fix the question in the bank and the pipeline file, then mark it as dealt with.">
+          {!reported.ok ? <StatsError error={reported.error} /> : reported.questions.length === 0 ? <Empty>No reports waiting.</Empty> : <QuestionReports questions={reported.questions} />}
+        </Panel>
+      </div>
       <StatGrid>
         <StatCard accent label="Practised (30 days)" value={p.practisers_30d} hint={`${p.practisers_7d.toLocaleString()} in the last 7 days · ${p.practisers_all.toLocaleString()} ever`} />
         <StatCard label={`Attempts (${range} days)`} value={p.attempts_window} hint={`${p.attempts_total.toLocaleString()} in total`} />

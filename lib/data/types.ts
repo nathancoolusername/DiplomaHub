@@ -110,6 +110,8 @@ export type Question = {
   id: string;
   subjectId: SubjectId;
   subtopicId: string;
+  /** Every subtopic of a question that mixes topics, its main one included. Absent for ordinary ones. */
+  subtopicIds?: string[];
   type: QuestionType;
   paper: PaperCode;
   calculator: boolean;
@@ -195,6 +197,8 @@ export type BuildSettings = {
   /** false = calculator not allowed (non-calculator questions only); true = either. */
   calculator: boolean;
   includeHl: boolean;
+  /** Topic practice: also exam-style questions whose main topic is ticked but that use others too. Off when absent. */
+  mixed?: boolean;
   timer: SetSettings["timer"];
   mcqFeedback: SetSettings["mcqFeedback"];
   answerOn: SetSettings["answerOn"];
