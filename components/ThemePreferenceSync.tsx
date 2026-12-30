@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
+import { usePathname } from "next/navigation";
 import { useTheme } from "next-themes";
 import { setThemeAction } from "@/app/actions/viewer";
 import { loadViewerPrefs, useAuthKey } from "./shared/use-is-pro";
@@ -25,12 +26,17 @@ const isDefault = (a: Appearance) => same(a, DEFAULT_APPEARANCE);
 export function ThemePreferenceSync() {
   const { theme, setTheme } = useTheme();
   const authKey = useAuthKey();
+  const pathname = usePathname();
+  // The sign-in already synced. Until one succeeds, each new page tries again.
+  const synced = useRef<string | null>(null);
 
   useEffect(() => {
-    if (!theme) return;
+    if (!theme || synced.current === authKey) return;
     let live = true;
     void loadViewerPrefs().then((prefs) => {
-      if (!live || midnightPreview.active) return;
+      // Couldn't be read: leave the theme alone.
+      if (!live || !prefs || midnightPreview.active) return;
+      synced.current = authKey;
       const stored = readStoredAppearance();
       if (!prefs.signedIn) {
         if (theme === "midnight" && !access("midnight_theme", false).allowed) setTheme("dark");
@@ -52,7 +58,7 @@ export function ThemePreferenceSync() {
     };
     // On load and on sign-in changes only: later picks are saved by the theme picker itself.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [theme === undefined, authKey]);
+  }, [theme === undefined, authKey, pathname]);
 
   return null;
 }

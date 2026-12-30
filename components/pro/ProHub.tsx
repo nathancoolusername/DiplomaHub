@@ -18,6 +18,7 @@ import { KIND_LABELS } from "@/lib/review/labels";
 import { isB } from "@/lib/oral/types";
 import { criteriaFor as oralCriteria, range } from "@/lib/oral/report";
 import { reportTotal } from "@/lib/review/report";
+import { ThemeSwitcher } from "@/components/ThemeSwitcher";
 import { ProBroCard } from "./ProBroCard";
 
 // /pro for students who have DiplomaPro, laid out as their desk: the oral
@@ -276,11 +277,14 @@ export function ProHub({
           {campaign}
         </section>
 
+        {/* The menu's own picker, right here: there is no settings page. */}
+        <div className="flex flex-wrap items-center gap-md">
+          <ThemeSwitcher popoverAlign="left" />
+          <span className="text-body-md font-semibold text-on-surface">Midnight theme and backgrounds</span>
+        </div>
+
         <p className="flex flex-wrap items-center gap-x-lg gap-y-sm text-body-md text-on-surface-variant">
           Also yours:
-          <Link href="/settings" className="font-semibold text-on-surface hover:text-primary">
-            Midnight theme and backgrounds
-          </Link>
           <Link href="/practice" className="font-semibold text-on-surface hover:text-primary">
             Sets you can schedule
           </Link>

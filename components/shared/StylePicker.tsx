@@ -60,7 +60,7 @@ export function StylePicker({ isPro, onClose, className = "" }: { isPro: boolean
     if (!allowed && next.backdrop !== "plain") return setUpsell(true);
     storeAppearance(next);
     void loadViewerPrefs().then((p) => {
-      if (p.signedIn) void setAppearanceAction(next).catch(() => {});
+      if (p?.signedIn) void setAppearanceAction(next).catch(() => {});
     });
   };
 

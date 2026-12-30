@@ -65,17 +65,21 @@ export function ThemeSwitcher({
   }, [open]);
   const shown = mounted && OPTIONS.some((o) => o.value === current) ? current : "system";
 
-  const choose = (value: string) => {
+  const choose = async (value: string) => {
     if (value === "midnight" && !hasMidnight) {
-      setOpen(false);
-      setUpsell(true);
-      return;
+      // Plan not known yet: ask before showing the upsell to someone who has Pro.
+      const known = isPro ?? (await loadViewerPrefs())?.isPro;
+      if (known === false) {
+        setOpen(false);
+        setUpsell(true);
+        return;
+      }
     }
     setPressed(value);
     void switchTheme(setTheme, value).then(() => setPressed(null));
     // Saved to the account so it follows them to other devices (signed-in only).
     void loadViewerPrefs().then((p) => {
-      if (p.signedIn) void setThemeAction(value as "system" | "light" | "dark" | "midnight").catch(() => {});
+      if (p?.signedIn) void setThemeAction(value as "system" | "light" | "dark" | "midnight").catch(() => {});
     });
   };
 
@@ -98,7 +102,7 @@ export function ThemeSwitcher({
               aria-checked={active}
               aria-label={locked ? `${label} (DiplomaPro)` : label}
               title={locked ? `${label} · DiplomaPro` : label}
-              onClick={() => choose(value)}
+              onClick={() => void choose(value)}
               className={`relative p-1.5 rounded-[50%] cursor-pointer transition-colors ${
                 active ? "bg-primary text-on-primary" : "text-on-surface-variant hover:text-primary"
               }`}
