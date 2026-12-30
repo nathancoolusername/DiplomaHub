@@ -6,7 +6,7 @@ import { DiplomaBroMark } from "@/components/shared/bro/DiplomaBroIcon";
 import { WaitlistForm } from "@/components/pro/WaitlistForm";
 import { ParentPitch } from "@/components/pro/ParentPitch";
 import { parentPayUrl } from "@/lib/stripe/parent-link";
-import { CAMPAIGN_ENDS_AT, TIERS, campaignEndLabel, campaignOpen, currentTier, euros, examOptions, freeUntilLabel, joinPrice, monthsUntilExams, payOnceTotal, trialEndsAt } from "@/lib/campaign";
+import { CAMPAIGN_ENDS_AT, TIERS, approveByLabel, campaignEndLabel, campaignOpen, currentTier, euros, examOptions, freeUntilLabel, joinPrice, monthsUntilExams, payOnceTotal } from "@/lib/campaign";
 import { describePaymentMethod, fulfilSetup, getSignup, hasSignedUp } from "@/lib/stripe/signup";
 import { fulfilPayment } from "@/lib/stripe/charge";
 import { finishJoin, paidUntil } from "@/lib/stripe/join";
@@ -492,7 +492,7 @@ async function planCardFor(uid: string, joined: number): Promise<{ card: React.R
     const pi = signup.paymentIntentId ? await stripe().paymentIntents.retrieve(signup.paymentIntentId).catch(() => null) : null;
     const declined = !!pi?.last_payment_error && pi.last_payment_error.code !== "authentication_required";
     return {
-      card: <ApprovePayment amount={euros((signup.amountCents ?? 0) / 100)} deadline={longDate(trialEndsAt())} method={method} declined={declined} />,
+      card: <ApprovePayment amount={euros((signup.amountCents ?? 0) / 100)} deadline={approveByLabel} method={method} declined={declined} />,
       urgent: true,
     };
   }

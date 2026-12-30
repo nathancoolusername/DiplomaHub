@@ -43,15 +43,19 @@ export function enabledEmails(): StudyEmailKind[] {
   return (["next-day", "back-to-school"] as const).filter((k) => on.includes(k));
 }
 
+/** Their first name, or "" when it isn't a name they chose: the sign-up placeholder, or the start of their address. */
+export function firstName(displayName: string | null, email: string): string {
+  const full = (displayName ?? "").trim();
+  const named = full && full !== NAME_PLACEHOLDER && full.toLowerCase() !== email.split("@")[0].toLowerCase();
+  return named ? full.split(/\s+/)[0] : "";
+}
+
 /** What the email says, from the database's answer. */
 export function emailInput(row: Pick<DueRow, "display_name" | "email" | "payload">, now: Date, reviewsOpen: boolean): StudyEmailInput {
   const p = row.payload;
-  const full = (row.display_name ?? "").trim();
-  // Not a name they chose: the sign-up placeholder, or the start of their address.
-  const named = full && full !== NAME_PLACEHOLDER && full.toLowerCase() !== row.email.split("@")[0].toLowerCase();
   const sub = p.weakest && findSubtopic(p.weakest.subject_id, p.weakest.code);
   return {
-    name: named ? full.split(/\s+/)[0] : "",
+    name: firstName(row.display_name, row.email),
     setUp: p.set_up,
     unfinished: p.unfinished && { setId: p.unfinished.set_id, title: p.unfinished.title },
     weakest: p.weakest && sub ? { subjectId: p.weakest.subject_id, subject: SUBJECTS[p.weakest.subject_id]?.shortName ?? "", code: p.weakest.code, topic: sub.shortName } : null,

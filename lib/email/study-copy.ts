@@ -67,10 +67,14 @@ export function studyEmail(kind: StudyEmailKind, i: StudyEmailInput): StudyEmail
 
 const esc = (v: string) => v.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
 
+const PAYMENT_REASON = "You get this because it's about your DiplomaPro payment. Questions? Just reply.";
 export const SENDER_ADDRESS = "DiplomaHub, Am Lenkert 21B, 53177 Bonn, Germany";
 
-/** The finished email. `origin` like "https://www.diplomahub.org"; `unsubscribeUrl` is this student's own link. */
-export function renderStudyEmail(e: StudyEmail, { origin, unsubscribeUrl }: { origin: string; unsubscribeUrl: string }): { html: string; text: string } {
+/**
+ * The finished email. `origin` like "https://www.diplomahub.org"; `unsubscribeUrl` is this student's own link,
+ * or null for an email about their own payment (lib/email/billing.ts), which isn't something to unsubscribe from.
+ */
+export function renderStudyEmail(e: StudyEmail, { origin, unsubscribeUrl }: { origin: string; unsubscribeUrl: string | null }): { html: string; text: string } {
   const url = (path: string) => `${origin}${path}${path.includes("?") ? "&" : "?"}utm_source=email`;
   const font = "font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif";
   const p = (t: string) => `<p style="margin:0 0 16px;${font};font-size:16px;line-height:1.55;color:#33415c">${esc(t)}</p>`;
@@ -89,14 +93,14 @@ ${e.paragraphs.map(p).join("\n")}
 <p style="margin:24px 0 0"><a href="${esc(url(e.button.path))}" style="display:inline-block;background:#002c98;color:#ffffff;text-decoration:none;${font};font-size:16px;font-weight:600;padding:12px 22px;border-radius:6px">${esc(e.button.label)}</a></p>
 ${e.aside ? `<p style="margin:28px 0 0;padding:20px 0 0;border-top:1px solid #e6eaf0;${font};font-size:15px;line-height:1.55;color:#33415c">${esc(e.aside.text)} <a href="${esc(url(e.aside.path))}" style="color:#002c98;font-weight:600">${esc(e.aside.label)}</a></p>` : ""}
 </td></tr></table></td></tr>
-<tr><td style="padding:20px 4px 0;${font};font-size:13px;line-height:1.6;color:#64708a">You get this because you have a DiplomaHub account. <a href="${esc(unsubscribeUrl)}" style="color:#64708a">Stop these emails</a><br>${esc(SENDER_ADDRESS)} · <a href="${origin}/legal/impressum" style="color:#64708a">Impressum</a></td></tr>
+<tr><td style="padding:20px 4px 0;${font};font-size:13px;line-height:1.6;color:#64708a">${unsubscribeUrl ? `You get this because you have a DiplomaHub account. <a href="${esc(unsubscribeUrl)}" style="color:#64708a">Stop these emails</a>` : esc(PAYMENT_REASON)}<br>${esc(SENDER_ADDRESS)} · <a href="${origin}/legal/impressum" style="color:#64708a">Impressum</a></td></tr>
 </table></td></tr></table></body></html>`;
   const text = [
     e.heading,
     ...e.paragraphs,
     `${e.button.label}: ${url(e.button.path)}`,
     ...(e.aside ? [`${e.aside.text}\n${e.aside.label}: ${url(e.aside.path)}`] : []),
-    `You get this because you have a DiplomaHub account. Stop these emails: ${unsubscribeUrl}\n${SENDER_ADDRESS}\n${origin}/legal/impressum`,
+    `${unsubscribeUrl ? `You get this because you have a DiplomaHub account. Stop these emails: ${unsubscribeUrl}` : PAYMENT_REASON}\n${SENDER_ADDRESS}\n${origin}/legal/impressum`,
   ].join("\n\n");
   return { html, text };
 }
