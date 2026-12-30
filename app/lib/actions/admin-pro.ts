@@ -376,7 +376,7 @@ export async function runCampaignChargesNow(): Promise<ActionResult<ChargeRun>> 
 }
 
 /** The launch message for everyone on the waitlist (also how a second click recognises who already has it). */
-const WAITLIST_LAUNCH_MESSAGE = `DiplomaPro is live, and you're first in: start free until ${campaignEndLabel}. Every student who joins brings the price down for everyone.`;
+const WAITLIST_LAUNCH_MESSAGE = `New in DiplomaPro: mock orals, answers marked from a photo, and Bro out loud. Free until ${campaignEndLabel}, and your first coursework review is free without a card.`;
 /** The same after the launch campaign. Skips anyone who got the launch message above; the 49 told on 30 November ("until 14 December") do get this one. */
 const WAITLIST_OPEN_MESSAGE = `DiplomaPro is open: your IA, EE and TOK drafts marked against the IB criteria, and Bro on every page. ${euros(LIST_PRICE)} a month, cancel any time.`;
 
