@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { usePathname } from "next/navigation";
-import { getViewerPrefsAction, type ViewerPrefs } from "@/app/actions/viewer";
+import type { ViewerPrefs } from "@/app/actions/viewer";
 
 // Plan and saved theme, shared by every caller and asked again whenever the
 // sign-in changes (login and logout redirect without a full page load, so a
@@ -10,7 +10,7 @@ import { getViewerPrefsAction, type ViewerPrefs } from "@/app/actions/viewer";
 // Supabase sign-in cookie, so signed-out visitors never trigger a server call.
 
 const SIGNED_OUT: ViewerPrefs = { signedIn: false, isPro: false, theme: null, appearance: null, midnightTip: false, styleTip: false, news: null };
-let cached: { key: string; prefs: Promise<ViewerPrefs> } | null = null;
+let cached: { key: string; prefs: Promise<ViewerPrefs | null> } | null = null;
 
 /** The Supabase auth cookies as one string: "" when signed out; changes on sign-in, sign-out or account switch. */
 function authKey(): string {
@@ -26,10 +26,29 @@ function authKey(): string {
     .join(";");
 }
 
-export function loadViewerPrefs(): Promise<ViewerPrefs> {
+async function fetchViewerPrefs(): Promise<ViewerPrefs> {
+  const res = await fetch("/api/viewer", { cache: "no-store" });
+  if (!res.ok) throw new Error(`Viewer prefs: ${res.status}`);
+  return res.json();
+}
+
+/**
+ * null when it couldn't be read. That is not "signed out": nobody should lose
+ * Midnight over a failed request. A failure isn't kept, so the next caller asks again.
+ */
+export function loadViewerPrefs(): Promise<ViewerPrefs | null> {
   const key = authKey();
   if (!cached || cached.key !== key) {
-    cached = { key, prefs: key ? getViewerPrefsAction().catch(() => SIGNED_OUT) : Promise.resolve(SIGNED_OUT) };
+    const entry: NonNullable<typeof cached> = {
+      key,
+      prefs: key
+        ? fetchViewerPrefs().catch(() => {
+            if (cached === entry) cached = null;
+            return null;
+          })
+        : Promise.resolve(SIGNED_OUT),
+    };
+    cached = entry;
   }
   return cached.prefs;
 }
@@ -41,9 +60,10 @@ export function useAuthKey(): string {
   return useMemo(() => authKey(), [pathname]);
 }
 
-/** null while loading. */
+/** null while loading, or while it can't be read (asked again on the next page). */
 export function useViewerPrefs(): ViewerPrefs | null {
   const key = useAuthKey();
+  const pathname = usePathname();
   const [prefs, setPrefs] = useState<ViewerPrefs | null>(null);
   useEffect(() => {
     let live = true;
@@ -53,7 +73,7 @@ export function useViewerPrefs(): ViewerPrefs | null {
     return () => {
       live = false;
     };
-  }, [key]);
+  }, [key, pathname]);
   return prefs;
 }
 
