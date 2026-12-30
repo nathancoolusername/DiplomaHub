@@ -90,7 +90,7 @@ async function oral(id: string | null, day: Day, found: Say): Promise<Found> {
   if (!sat) return found("They set this oral up but haven't sat it yet.");
   const said = await getSitting(sat.id).catch(() => null);
   const as = (s: typeof sat) => ({ at: s.startedAt, kind: s.kind, report: s.report });
-  return found(oralText({ course: o.course, issue: o.issue, texts: o.extracts.map((x) => (x.by ? `${x.title} by ${x.by}` : x.title)).filter(Boolean) }, as(sat), o.sittings.map(as), said, day));
+  return found(oralText({ course: o.course, issue: o.issue, texts: o.extracts.map((x) => (x.by ? `${x.title} by ${x.by}` : x.title)).filter(Boolean), extracts: o.extracts, outline: o.outline }, as(sat), o.sittings.map(as), said, day));
 }
 
 async function practice(input: Record<string, unknown>, id: string | null, day: Day, found: Say): Promise<Found> {
