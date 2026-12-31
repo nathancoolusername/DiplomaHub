@@ -15,6 +15,7 @@ import { Switch } from "@/components/shared/Switch";
 import { EnterCodeDialog, MySetsDialog } from "./SetDialogs";
 import { createShareCodeAction } from "@/app/codes/actions";
 import { ShareCodeDialog } from "@/components/codes/ShareCodeDialog";
+import { CountField } from "./CountField";
 import { TopicPicker } from "./TopicPicker";
 import { ScheduleDialog, suggestMinutes } from "./ScheduleDialog";
 import { DeleteSetButton } from "@/components/practice/sets/DeleteSetButton";
@@ -96,7 +97,6 @@ export function BuildSetForm({
   const options = optionCount(mockPaper, level);
   const pickOptions = options !== null && s.subtopicIds.length === 0;
   const set = (patch: Partial<BuildSettings>) => setS((prev) => ({ ...prev, ...patch }));
-  const [customCount, setCustomCount] = useState(false);
 
   // ── live preview (debounced) ────────────────────────────────────────────
   // The last result stays on screen while a new one loads; it only fades if
@@ -302,7 +302,7 @@ export function BuildSetForm({
   const auto = () => {
     if (suggestion?.action?.type !== "practice") return;
     const ids = suggestion.action.subtopicIds;
-    set({ subtopicIds: isMock ? fitTopics(mockPaper, level, map.topics, ids) : ids, count: defaultCount, difficulty: "exam" });
+    set({ subtopicIds: isMock ? fitTopics(mockPaper, level, map.topics, ids) : ids, count: isEssay ? 1 : defaultCount, difficulty: "exam" });
     setNote("Bro picked the topics. Change anything before you hit Go.");
   };
 
@@ -460,38 +460,7 @@ export function BuildSetForm({
 
           {!isMock && (
             <Field label={isEssay ? "Number of prompts" : "Number of questions"}>
-              <div className="flex flex-wrap items-center gap-sm">
-                <Segmented
-                  label="Number of questions"
-                  value={customCount ? "custom" : String(s.count)}
-                  onChange={(v) => {
-                    if (v === "custom") setCustomCount(true);
-                    else {
-                      setCustomCount(false);
-                      set({ count: Number(v) });
-                    }
-                  }}
-                  options={
-                    isEssay
-                      ? [1, 2, 3].map((n) => ({ value: String(n), label: String(n) }))
-                      : [
-                          ...[5, 10, 20].map((n) => ({ value: String(n), label: String(n) })),
-                          { value: "custom", label: "Custom" },
-                        ]
-                  }
-                />
-                {customCount && (
-                  <input
-                    type="number"
-                    min={1}
-                    max={50}
-                    value={s.count}
-                    onChange={(e) => set({ count: Math.max(1, Math.min(50, Number(e.target.value) || 1)) })}
-                    aria-label="Custom number of questions"
-                    className="w-20 rounded-lg border border-outline-variant bg-surface-container-lowest px-sm py-xs text-body-md text-on-surface tabular-nums"
-                  />
-                )}
-              </div>
+              <CountField value={s.count} onChange={(count) => set({ count })} isEssay={isEssay} />
             </Field>
           )}
 
