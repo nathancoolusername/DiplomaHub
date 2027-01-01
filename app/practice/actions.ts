@@ -40,12 +40,15 @@ import {
   getSubjectsWithQuestions,
   getPastSets,
   getStreakSubject,
+  getClassTopics,
+  setClassTopics,
   getStrengthMap,
   type SubjectChoice,
 } from "@/lib/data";
 import { links } from "@/lib/practice/links";
 import { REPORT_KINDS, REPORT_NOTE_MAX, type ReportKind } from "@/lib/practice/report";
 import { checkRateLimit } from "@/app/lib/ratelimit";
+import { onlyInClass } from "@/lib/practice/fair-set";
 import { buildFocusSet, buildReviewSet, buildTopicSet } from "./quick-set";
 
 // Thin wrappers. Server actions are reachable by direct POST, so each one
@@ -276,18 +279,40 @@ export async function goAction(subjectId: SubjectId, practiceType: PracticeType,
  * left out (getStreakSubject); with none of those, the subject of their latest
  * set (else their first core subject with questions).
  *
- * With no topic it goes over what they've practised before, shakiest first,
- * never a topic they haven't met. With one (they picked it), exam-level questions
- * on that topic. Feedback after each, and it opens the player.
+ * With a topic (they picked it), exam-level questions on it, and it joins the
+ * topics they've done in class. With none, it goes over what they've practised
+ * before, shakiest first, and only topics they've done in class: older sets
+ * asked about any topic, so an answer alone doesn't mean they were taught it.
+ *
+ * `subjectId` is the subject the card showed, so a card left open past
+ * midnight still opens what it says.
  */
-export async function streakSetAction(topicCode: string | null = null): Promise<never> {
+export async function streakSetAction(topicCode: string | null = null, subjectId: string | null = null): Promise<never> {
   await getViewer();
-  const us = (await getStreakSubject().catch(() => null)) ?? (await fallbackStreakSubject());
+  const shown = typeof subjectId === "string" ? await getUserSubject(subjectId) : null;
+  const us = shown ?? (await getStreakSubject().catch(() => null)) ?? (await fallbackStreakSubject());
   if (!us) redirect(links.practice());
   const label = "Streak set";
   const topic = typeof topicCode === "string" ? topicCode : null;
-  const review = topic ? null : await buildReviewSet(us, await getStrengthMap(us.subject.id).catch(() => null), label);
-  redirect(links.play(review ?? (await buildTopicSet(us, label, topic))));
+  const inClass = (await getClassTopics(us.subject.id).catch(() => undefined)) ?? null;
+  if (topic) {
+    // Never in the way of practising: if this doesn't save, the set still opens.
+    if (inClass && !inClass.includes(topic)) await setClassTopics(us.subject.id, [...inClass, topic]).catch(() => {});
+    redirect(links.play(await buildTopicSet(us, label, topic)));
+  }
+  const map = await getStrengthMap(us.subject.id).catch(() => null);
+  const review = await buildReviewSet(us, map && inClass ? onlyInClass(map, inClass) : map, label);
+  if (review) redirect(links.play(review));
+  // Nothing practised yet on what they've done in class: start with the first of those topics.
+  redirect(links.play(await buildTopicSet(us, label, inClass?.[0] ?? null)));
+}
+
+/** The topics they've done in class in one of their subjects (the streak card asks once; they can change it there). */
+export async function saveClassTopicsAction(subjectId: string, codes: string[]): Promise<void> {
+  await getViewer();
+  const us = typeof subjectId === "string" ? await getUserSubject(subjectId) : null;
+  if (!us || !Array.isArray(codes)) throw new Error("You don't take this subject");
+  await setClassTopics(us.subject.id, codes.filter((c) => typeof c === "string"));
 }
 
 /**

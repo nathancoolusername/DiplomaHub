@@ -7,6 +7,7 @@ import { rpc } from "./client";
 import { getUserSubjects } from "./viewer";
 import { getSubjectsWithQuestions } from "./practice";
 import { getStrengthMap } from "./strength";
+import { getClassTopics } from "./class-topics";
 import { streakSubjectFor } from "@/lib/practice/streak-subject";
 import { toGameStreaks, type GameStreaks, type StreakGame } from "@/lib/games/streaks";
 import { classTopics } from "@/lib/catalog";
@@ -32,8 +33,11 @@ export type PracticeStreak = {
   todayIndex: number | null;
   /** Today's streak-set subject (short name); it rotates daily. Null for the old pick. */
   subject?: string | null;
+  subjectId?: string | null;
   /** That subject's topics, for "Pick a topic"; `covered` once they've answered something on it. */
   topics?: StreakTopic[];
+  /** Topic codes they've done in class: null when not asked yet, undefined before migration 20270222120000. */
+  inClass?: string[] | null;
 };
 
 export type StreakTopic = { code: string; name: string; covered: boolean };
@@ -54,10 +58,13 @@ export const getMyStreak = cache(async (): Promise<PracticeStreak | null> => {
       getStreakSubject().catch(() => null),
     ]);
     if (!r) return null;
-    const topics = r.today ? [] : await streakTopics(subject).catch(() => []);
+    const [topics, inClass] = await Promise.all([
+      r.today ? [] : streakTopics(subject).catch(() => []),
+      r.today || !subject ? undefined : getClassTopics(subject.subject.id).catch(() => undefined),
+    ]);
     const week = Array.isArray(r.week) && r.week.length === 7 ? r.week.map((d) => d === true) : null;
     const todayIndex = week && typeof r.today_index === "number" && r.today_index >= 0 && r.today_index <= 6 ? r.today_index : null;
-    return { current: Number(r.current) || 0, best: Number(r.best) || 0, today: !!r.today, week: todayIndex === null ? null : week, todayIndex, subject: subject?.subject.shortName ?? null, topics };
+    return { current: Number(r.current) || 0, best: Number(r.best) || 0, today: !!r.today, week: todayIndex === null ? null : week, todayIndex, subject: subject?.subject.shortName ?? null, subjectId: subject?.subject.id ?? null, topics, inClass };
   } catch {
     return null;
   }

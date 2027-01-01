@@ -1,11 +1,11 @@
 "use client";
 
 import { useState, useSyncExternalStore, useTransition } from "react";
-import { Flame } from "lucide-react";
+import { ArrowLeft, Check, Flame } from "lucide-react";
 import { useSeen } from "@/components/home/marked/useSeen";
-import { press, pressQuiet, sm } from "@/components/design/kit";
+import { press, sm } from "@/components/design/kit";
 import { Dialog } from "@/components/shared/Dialog";
-import { streakSetAction } from "@/app/practice/actions";
+import { saveClassTopicsAction, streakSetAction } from "@/app/practice/actions";
 import { Spinner } from "@/components/spinner";
 import type { PracticeStreak, StreakTopic } from "@/lib/data";
 
@@ -16,15 +16,15 @@ import type { PracticeStreak, StreakTopic } from "@/lib/data";
  * streak ends at midnight and offers 3 quick questions to keep it, in today's
  * subject (it rotates daily through the student's subjects, no languages).
  *
- * One tap goes over topics they've practised before. "Pick a topic" is for a
- * new one, and is what the button opens while there's nothing to go over: we
- * never guess a topic they may not have been taught.
+ * The button always asks: an old topic or a new one. The first time a subject
+ * comes up it asks which topics they've done in class, and old topics only come
+ * from those: we never guess a topic they may not have been taught.
  */
 export function StreakCard({ streak }: { streak: PracticeStreak }) {
   const [starting, start] = useTransition();
   const [picking, setPicking] = useState(false);
+  const [inClass, setInClass] = useState(streak.inClass);
   const topics = streak.topics ?? [];
-  const canReview = topics.length === 0 || topics.some((t) => t.covered);
   const { current, best, today } = streak;
   const days = (n: number) => `${n} ${n === 1 ? "day" : "days"}`;
 
@@ -58,7 +58,7 @@ export function StreakCard({ streak }: { streak: PracticeStreak }) {
         <button
           type="button"
           disabled={starting}
-          onClick={() => (canReview ? start(() => streakSetAction()) : setPicking(true))}
+          onClick={() => (topics.length ? setPicking(true) : start(() => streakSetAction(null, streak.subjectId)))}
           className={`${press} ${sm} shrink-0 disabled:opacity-60`}
         >
           {starting && !picking && <Spinner size={14} />}
@@ -72,64 +72,200 @@ export function StreakCard({ streak }: { streak: PracticeStreak }) {
                 ? "Keep it: 3 questions"
                 : "3 quick questions"}
         </button>
-        {canReview && topics.length > 0 && (
-          <button type="button" disabled={starting} onClick={() => setPicking(true)} className={`${pressQuiet} ${sm} shrink-0`}>
-            Pick a topic
-          </button>
-        )}
         </div>
       )}
       {picking && (
         <TopicDialog
           subject={streak.subject ?? "today's subject"}
+          subjectId={streak.subjectId ?? null}
           topics={topics}
+          inClass={inClass}
+          onSaved={setInClass}
           busy={starting}
           onClose={() => !starting && setPicking(false)}
-          onPick={(code) => start(() => streakSetAction(code))}
+          onPick={(code) => start(() => streakSetAction(code, streak.subjectId))}
         />
       )}
     </section>
   );
 }
 
-/** Today's subject, topic by topic: go over one, or start a new one. */
-function TopicDialog({ subject, topics, busy, onClose, onPick }: { subject: string; topics: StreakTopic[]; busy: boolean; onClose: () => void; onPick: (code: string) => void }) {
-  const [picked, setPicked] = useState<string | null>(null);
-  const groups = [
-    { name: "New to you here", note: "Pick one you've started in class.", list: topics.filter((t) => !t.covered) },
-    { name: "Go over again", note: null, list: topics.filter((t) => t.covered) },
-  ].filter((g) => g.list.length > 0);
-  return (
-    <Dialog title={`3 ${subject} questions on…`} onClose={onClose}>
-      <div className="flex flex-col gap-lg">
-        {groups.map((g) => (
-          <section key={g.name} className="flex flex-col gap-sm" aria-label={g.name}>
-            <p className="text-label-md text-on-surface-variant">
-              <span className="font-semibold text-on-surface">{g.name}</span>
-              {g.note && ` · ${g.note}`}
-            </p>
-            <ul className="grid gap-xs">
-              {g.list.map((t) => (
+type Step = "ask" | "old" | "new" | "class";
+const row =
+  "w-full min-h-11 flex items-center justify-between gap-sm rounded-lg border border-outline-variant bg-surface-container-lowest px-md py-sm text-left text-body-md font-semibold text-on-surface hover:border-primary disabled:opacity-60 cursor-pointer";
+
+/** An old topic or a new one? Then which. Starts with what they've done in class, the first time. */
+function TopicDialog({
+  subject,
+  subjectId,
+  topics,
+  inClass,
+  onSaved,
+  busy,
+  onClose,
+  onPick,
+}: {
+  subject: string;
+  subjectId: string | null;
+  topics: StreakTopic[];
+  inClass: string[] | null | undefined;
+  onSaved: (codes: string[]) => void;
+  busy: boolean;
+  onClose: () => void;
+  /** Null: we pick, from the old ones. */
+  onPick: (code: string | null) => void;
+}) {
+  const [step, setStep] = useState<Step>(inClass === null && subjectId ? "class" : "ask");
+  const [picked, setPicked] = useState<string | null | undefined>(undefined);
+  const [ticked, setTicked] = useState<string[]>(inClass ?? []);
+  const [saving, startSaving] = useTransition();
+  const [failed, setFailed] = useState(false);
+
+  // Before the list exists (the migration), old means practised before.
+  const isOld = (t: StreakTopic) => (inClass ? inClass.includes(t.code) : t.covered);
+  const old = topics.filter(isOld);
+  const fresh = topics.filter((t) => !isOld(t));
+
+  const pick = (code: string | null) => {
+    setPicked(code);
+    onPick(code);
+  };
+  const save = () =>
+    startSaving(async () => {
+      setFailed(false);
+      try {
+        await saveClassTopicsAction(subjectId!, ticked);
+        onSaved(ticked);
+        setStep("ask");
+      } catch {
+        setFailed(true);
+      }
+    });
+
+  if (step === "class") {
+    return (
+      <Dialog
+        title={`What have you done in ${subject}?`}
+        onClose={onClose}
+        footer={
+          <button type="button" disabled={saving || ticked.length === 0} onClick={save} className={`${press} ${sm}`}>
+            {saving && <Spinner size={14} />}
+            {saving ? "Saving…" : "Save"}
+          </button>
+        }
+      >
+        <div className="flex flex-col gap-md">
+          <p className="text-body-md text-on-surface-variant">Tick the topics you&apos;ve done in class. Your streak questions stay on these, and you can change them any time.</p>
+          <ul className="grid gap-xs">
+            {topics.map((t) => {
+              const on = ticked.includes(t.code);
+              return (
                 <li key={t.code}>
                   <button
                     type="button"
-                    disabled={busy}
-                    onClick={() => {
-                      setPicked(t.code);
-                      onPick(t.code);
-                    }}
-                    className="w-full min-h-11 flex items-center justify-between gap-sm rounded-lg border border-outline-variant bg-surface-container-lowest px-md py-sm text-left text-body-md font-semibold text-on-surface hover:border-primary disabled:opacity-60 cursor-pointer"
+                    role="checkbox"
+                    aria-checked={on}
+                    disabled={saving}
+                    onClick={() => setTicked((c) => (on ? c.filter((x) => x !== t.code) : [...c, t.code]))}
+                    className={row}
                   >
                     {t.name}
-                    {busy && picked === t.code && <Spinner size={16} />}
+                    <span
+                      aria-hidden="true"
+                      className={`shrink-0 w-5 h-5 rounded flex items-center justify-center border ${on ? "bg-primary border-primary text-on-primary" : "border-outline"}`}
+                    >
+                      {on && <Check size={14} strokeWidth={3} />}
+                    </span>
                   </button>
                 </li>
-              ))}
-            </ul>
-          </section>
-        ))}
+              );
+            })}
+          </ul>
+          {failed && (
+            <p role="alert" className="text-body-md text-error">
+              That didn&apos;t save. Try again.
+            </p>
+          )}
+        </div>
+      </Dialog>
+    );
+  }
+
+  if (step === "ask") {
+    return (
+      <Dialog title={`3 ${subject} questions`} onClose={onClose}>
+        <div className="flex flex-col gap-md">
+          <p className="text-body-md text-on-surface-variant">Old topic or new topic?</p>
+          <div className="grid gap-sm sm:grid-cols-2">
+            <Choice title="Old topic" note={old.length ? "Go over something you've done." : "Nothing here yet. Start with a new one."} disabled={!old.length} onClick={() => setStep("old")} />
+            <Choice title="New topic" note={fresh.length ? "Start one you haven't done yet." : "You've done them all."} disabled={!fresh.length} onClick={() => setStep("new")} />
+          </div>
+          {inClass && (
+            <button
+              type="button"
+              onClick={() => {
+                setTicked(inClass);
+                setStep("class");
+              }}
+              className="self-start text-label-lg font-semibold text-primary hover:underline cursor-pointer"
+            >
+              Change what you&apos;ve done in class
+            </button>
+          )}
+        </div>
+      </Dialog>
+    );
+  }
+
+  const list = step === "old" ? old : fresh;
+  return (
+    <Dialog title={step === "old" ? "Which old topic?" : "Which new topic?"} onClose={onClose}>
+      <div className="flex flex-col gap-md">
+        <ul className="grid gap-xs">
+          {step === "old" && (
+            <li>
+              <button type="button" disabled={busy} onClick={() => pick(null)} className={row}>
+                <span className="flex flex-col">
+                  Pick for me
+                  <span className="text-label-md font-normal text-on-surface-variant">Your weakest first</span>
+                </span>
+                {busy && picked === null && <Spinner size={16} />}
+              </button>
+            </li>
+          )}
+          {list.map((t) => (
+            <li key={t.code}>
+              <button type="button" disabled={busy} onClick={() => pick(t.code)} className={row}>
+                {t.name}
+                {busy && picked === t.code && <Spinner size={16} />}
+              </button>
+            </li>
+          ))}
+        </ul>
+        <button
+          type="button"
+          disabled={busy}
+          onClick={() => setStep("ask")}
+          className="self-start inline-flex items-center gap-xs text-label-lg font-semibold text-primary hover:underline disabled:opacity-60 cursor-pointer"
+        >
+          <ArrowLeft size={16} /> Back
+        </button>
       </div>
     </Dialog>
+  );
+}
+
+function Choice({ title, note, disabled, onClick }: { title: string; note: string; disabled: boolean; onClick: () => void }) {
+  return (
+    <button
+      type="button"
+      disabled={disabled}
+      onClick={onClick}
+      className="flex flex-col gap-0.5 rounded-xl border border-outline-variant bg-surface-container-lowest p-lg text-left enabled:hover:border-primary disabled:opacity-60 enabled:cursor-pointer"
+    >
+      <span className="text-body-lg font-semibold text-on-surface">{title}</span>
+      <span className="text-body-md text-on-surface-variant">{note}</span>
+    </button>
   );
 }
 

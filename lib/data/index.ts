@@ -91,6 +91,7 @@ export { getSuggestions } from "./supabase/suggestions";
 export { getBroBrief } from "./supabase/brief";
 
 // Leaderboard (practice points)
+export { getClassTopics, setClassTopics } from "./supabase/class-topics";
 export { getMyStreak, getStreakSubject, syncStreakTimeZone, getStreaksFor, getMyGameStreaks, type PracticeStreak, type StreakTopic } from "./supabase/streak";
 export { getLeaderboard, getMyStanding, getAttemptPoints, setLeaderboardHidden, getContributionBoard, getMyContribution } from "./supabase/leaderboard";
 
