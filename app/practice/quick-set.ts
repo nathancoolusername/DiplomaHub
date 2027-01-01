@@ -31,6 +31,7 @@ async function buildFrom(us: UserSubject, title: string, subtopicIds: string[], 
     paper: null,
     calculator: true,
     includeHl: us.level === "HL",
+    long: false, // 3 quick questions, unseen ones first
     timer: "off",
     mcqFeedback: "each",
     answerOn: "screen",
