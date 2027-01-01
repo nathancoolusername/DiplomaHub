@@ -46,8 +46,23 @@ export function coveredSubtopics(subtopics: SubtopicStrength[], max = 5): Subtop
     .slice(0, max);
 }
 
-/** The strength map with only the topics done in class: an answer on a topic doesn't mean they've been taught it. */
-export const onlyInClass = <T extends Pick<StrengthMap, "topics">>(map: T, inClass: string[]): T => ({ ...map, topics: map.topics.filter((t) => inClass.includes(t.code)) });
+/**
+ * The subtopics they've really practised, from the sets they finished. Left
+ * out: the one-tap sets named after the whole subject. Until 29 December 2026
+ * those asked about any topic, taught or not ("First look" still does for
+ * "not sure"), and since then a streak set only goes back over older ones, so
+ * neither says anything about what they've been taught.
+ */
+export function practisedOnPurpose(rows: { subtopic: string; setTitle: string | null }[], subjectName: string): string[] {
+  const random = new Set([`Streak set: ${subjectName}`, `First look: ${subjectName}`]);
+  return [...new Set(rows.filter((r) => !r.setTitle || !random.has(r.setTitle)).map((r) => r.subtopic))];
+}
+
+/** The strength map with only these subtopics. */
+export const onlySubtopics = <T extends Pick<StrengthMap, "topics">>(map: T, ids: string[]): T => ({
+  ...map,
+  topics: map.topics.map((t) => ({ ...t, subtopics: t.subtopics.filter((s) => ids.includes(s.id)) })),
+});
 
 /** How hard a set on topics they've met should be, from their score there (0–1): exam level, then hard once it's solid. */
 export function fairDifficulty(score: number | null): number {

@@ -3,15 +3,15 @@ import "server-only";
 import { cache } from "react";
 import { headers } from "next/headers";
 import { createAdminClient } from "@/app/lib/supabase/admin";
-import { rpc } from "./client";
+import { check, db, requireUserId, rpc } from "./client";
 import { getUserSubjects } from "./viewer";
 import { getSubjectsWithQuestions } from "./practice";
 import { getStrengthMap } from "./strength";
-import { getClassTopics } from "./class-topics";
+import { onlySubtopics, practisedOnPurpose } from "@/lib/practice/fair-set";
 import { streakSubjectFor } from "@/lib/practice/streak-subject";
 import { toGameStreaks, type GameStreaks, type StreakGame } from "@/lib/games/streaks";
 import { classTopics } from "@/lib/catalog";
-import type { UserSubject } from "@/lib/data/types";
+import type { StrengthMap, UserSubject } from "@/lib/data/types";
 
 // Practice streaks (migration 20270113120000): days in a row with at least one
 // practice question answered. Games don't count here: Forty-Five and Flags keep
@@ -33,21 +33,42 @@ export type PracticeStreak = {
   todayIndex: number | null;
   /** Today's streak-set subject (short name); it rotates daily. Null for the old pick. */
   subject?: string | null;
-  subjectId?: string | null;
-  /** That subject's topics, for "Pick a topic"; `covered` once they've answered something on it. */
+  /** That subject's topics, for "Pick a topic"; `covered` once they've practised it. */
   topics?: StreakTopic[];
-  /** Topic codes they've done in class: null when not asked yet, undefined before migration 20270222120000. */
-  inClass?: string[] | null;
 };
 
 export type StreakTopic = { code: string; name: string; covered: boolean };
+
+/**
+ * The strength map with only what they've really practised, for the streak set
+ * (see practisedOnPurpose). The whole map if the sets can't be read.
+ */
+export const getPractisedMap = cache(async (us: UserSubject): Promise<StrengthMap | null> => {
+  const map = await getStrengthMap(us.subject.id);
+  if (!map) return null;
+  try {
+    const { data, error } = await (await db())
+      .from("practice_activity")
+      .select("subtopic, attempts(practice_sets(title))")
+      .eq("user_id", await requireUserId())
+      .eq("subject", us.subject.id)
+      .order("created_at", { ascending: false })
+      .limit(1000);
+    check(error);
+    const rows = (data ?? []) as unknown as { subtopic: string; attempts: { practice_sets: { title: string } | null } | null }[];
+    return onlySubtopics(map, practisedOnPurpose(rows.map((r) => ({ subtopic: r.subtopic, setTitle: r.attempts?.practice_sets?.title ?? null })), us.subject.shortName));
+  } catch {
+    return map;
+  }
+});
 
 /** Today's subject's topics (its strength map is already loaded for Home and Practice). */
 async function streakTopics(us: UserSubject | null): Promise<StreakTopic[]> {
   const map = us && (await getStrengthMap(us.subject.id));
   if (!map) return [];
+  const practised = new Set((await getPractisedMap(us))?.topics.filter((t) => t.subtopics.some((s) => s.answeredCount > 0)).map((t) => t.code));
   const taught = new Set(classTopics(us.subject.id).map((t) => t.code));
-  return map.topics.filter((t) => taught.has(t.code)).map((t) => ({ code: t.code, name: t.name, covered: t.subtopics.some((s) => s.answeredCount > 0) }));
+  return map.topics.filter((t) => taught.has(t.code)).map((t) => ({ code: t.code, name: t.name, covered: practised.has(t.code) }));
 }
 
 /** The signed-in student's streak; null before the migration runs. */
@@ -58,13 +79,10 @@ export const getMyStreak = cache(async (): Promise<PracticeStreak | null> => {
       getStreakSubject().catch(() => null),
     ]);
     if (!r) return null;
-    const [topics, inClass] = await Promise.all([
-      r.today ? [] : streakTopics(subject).catch(() => []),
-      r.today || !subject ? undefined : getClassTopics(subject.subject.id).catch(() => undefined),
-    ]);
+    const topics = r.today ? [] : await streakTopics(subject).catch(() => []);
     const week = Array.isArray(r.week) && r.week.length === 7 ? r.week.map((d) => d === true) : null;
     const todayIndex = week && typeof r.today_index === "number" && r.today_index >= 0 && r.today_index <= 6 ? r.today_index : null;
-    return { current: Number(r.current) || 0, best: Number(r.best) || 0, today: !!r.today, week: todayIndex === null ? null : week, todayIndex, subject: subject?.subject.shortName ?? null, subjectId: subject?.subject.id ?? null, topics, inClass };
+    return { current: Number(r.current) || 0, best: Number(r.best) || 0, today: !!r.today, week: todayIndex === null ? null : week, todayIndex, subject: subject?.subject.shortName ?? null, topics };
   } catch {
     return null;
   }
