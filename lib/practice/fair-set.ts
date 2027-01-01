@@ -1,4 +1,4 @@
-import type { AttemptResult, Question, SubtopicStrength } from "@/lib/data/types";
+import type { AttemptResult, Question, StrengthMap, SubtopicStrength } from "@/lib/data/types";
 
 // Choosing questions a student can fairly be asked, for the short sets that
 // start with one tap: the first set, the streak set, and "3 more on this" from
@@ -45,6 +45,9 @@ export function coveredSubtopics(subtopics: SubtopicStrength[], max = 5): Subtop
     .sort((a, b) => (a.score ?? 0) - (b.score ?? 0))
     .slice(0, max);
 }
+
+/** The strength map with only the topics done in class: an answer on a topic doesn't mean they've been taught it. */
+export const onlyInClass = <T extends Pick<StrengthMap, "topics">>(map: T, inClass: string[]): T => ({ ...map, topics: map.topics.filter((t) => inClass.includes(t.code)) });
 
 /** How hard a set on topics they've met should be, from their score there (0–1): exam level, then hard once it's solid. */
 export function fairDifficulty(score: number | null): number {
