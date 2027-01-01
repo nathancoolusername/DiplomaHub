@@ -199,6 +199,8 @@ export type BuildSettings = {
   includeHl: boolean;
   /** Topic practice: also exam-style questions whose main topic is ticked but that use others too. Off when absent. */
   mixed?: boolean;
+  /** Topic practice: false leaves out the places kept for long questions (the one-tap sets). On when absent. */
+  long?: boolean;
   timer: SetSettings["timer"];
   mcqFeedback: SetSettings["mcqFeedback"];
   answerOn: SetSettings["answerOn"];
