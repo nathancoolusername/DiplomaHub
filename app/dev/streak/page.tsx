@@ -33,9 +33,9 @@ export default function StreakDemoPage() {
       <p className="text-label-md text-on-surface-variant">Before migration 20270117120000 (last 7 days, current run only):</p>
       <StreakCard streak={{ current: 4, best: 9, today: false, week: null, todayIndex: null }} />
 
-      <p className="text-label-md text-on-surface-variant">With topics (the button asks old or new): class topics saved, then not asked yet:</p>
-      <StreakCard streak={{ current: 2, best: 9, today: false, week: [true, false, true, true, false, false, false], todayIndex: 4, subject: "Physics", subjectId: "physics", inClass: classTopics("physics").slice(0, 2).map((t) => t.code), topics: classTopics("physics").map((t, i) => ({ ...t, covered: i < 2 })) }} />
-      <StreakCard streak={{ current: 0, best: 0, today: false, week: [false, false, false, false, false, false, false], todayIndex: 2, subject: "Biology", subjectId: "biology", inClass: null, topics: classTopics("biology").map((t) => ({ ...t, covered: false })) }} />
+      <p className="text-label-md text-on-surface-variant">With topics: some practised before, then none yet (the button asks which topic):</p>
+      <StreakCard streak={{ current: 2, best: 9, today: false, week: [true, false, true, true, false, false, false], todayIndex: 4, subject: "Physics", topics: classTopics("physics").map((t, i) => ({ ...t, covered: i < 2 })) }} />
+      <StreakCard streak={{ current: 0, best: 0, today: false, week: [false, false, false, false, false, false, false], todayIndex: 2, subject: "Biology", topics: classTopics("biology").map((t) => ({ ...t, covered: false })) }} />
 
       <h2 className="font-serif font-bold text-body-lg text-on-surface">With the rank beside it (Practice)</h2>
       <div className="grid gap-md items-center lg:grid-cols-[minmax(0,1fr)_minmax(0,25rem)] lg:w-[72rem] lg:-ml-28">

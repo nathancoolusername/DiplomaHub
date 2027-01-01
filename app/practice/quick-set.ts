@@ -85,6 +85,12 @@ export async function buildTopicSet(us: UserSubject, label: string, topicCode: s
   return id;
 }
 
+/** 3 exam-level questions on these subtopics and nothing else. Null: there are none. */
+export async function buildPartsSet(us: UserSubject, title: string, subtopicIds: string[]): Promise<string | null> {
+  if (!subtopicIds.length) return null; // no subtopics would mean the whole subject
+  return buildFrom(us, title, subtopicIds, rungsFor(EXAM_LEVEL, QUICK_TYPES), (pool) => closestTo(pool, EXAM_LEVEL));
+}
+
 /** The streak set on what they've already practised: shakiest subtopics, at exam level, or hard once they're solid there. Null: nothing practised yet. */
 export async function buildReviewSet(us: UserSubject, map: StrengthMap | null, label: string): Promise<string | null> {
   const covered = coveredSubtopics(map?.topics.flatMap((t) => t.subtopics) ?? []);
