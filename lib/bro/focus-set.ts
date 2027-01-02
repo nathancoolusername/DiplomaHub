@@ -23,6 +23,7 @@ type Row = {
   skills: string[] | null;
   stem_md: string | null;
   parts: unknown;
+  figures: unknown[] | null;
 };
 
 /** How a focus term is compared: lower case, letters and digits only. */
@@ -34,6 +35,13 @@ function matches(q: Row, terms: string[]): boolean {
   if (terms.some((t) => tags.some((tag) => tag.includes(t) || (tag.length > 3 && t.includes(tag))))) return true;
   const text = norm(`${q.stem_md ?? ""} ${JSON.stringify(q.parts ?? "")}`);
   return terms.some((t) => t.length > 3 && text.includes(t));
+}
+
+/** The parts of a question without a situation or figure of its own, as in the database's dp_part_keys:
+ *  "Define the term ..." can be in several questions, and twice in a set is a repeat. */
+function partKeys(q: Row): string[] {
+  if ((q.stem_md ?? "").trim() || (q.figures?.length ?? 0) > 0) return [];
+  return ((q.parts ?? []) as { text_md?: string }[]).map((p) => norm(p.text_md ?? "")).filter(Boolean);
 }
 
 const DIFFICULTY: Record<BuildSettings["difficulty"], [number, number]> = { easier: [1, 2], exam: [2, 4], harder: [4, 5], mixed: [1, 5] };
@@ -57,7 +65,7 @@ export async function buildFocusSet(opts: {
   const [lo, hi] = DIFFICULTY[s.difficulty];
   let q = admin
     .from("questions")
-    .select("id, type, marks, hl_only, difficulty, calculator, variant_group, subtopic_codes, skills, stem_md, parts")
+    .select("id, type, marks, hl_only, difficulty, calculator, variant_group, subtopic_codes, skills, stem_md, parts, figures")
     .eq("subject_id", opts.subjectId)
     .eq("status", "verified")
     .is("owner_id", null)
@@ -103,6 +111,7 @@ export async function buildFocusSet(opts: {
     const fam = r.variant_group ?? r.id;
     if (b !== undefined) famBest.set(fam, Math.max(famBest.get(fam) ?? 0, b));
   }
+  const seenParts = new Set(hits.filter((r) => best.has(r.id)).flatMap(partKeys));
   const rankInFam = new Map<string, number>();
   const ordered = hits
     .map((r) => ({ r, k: Math.random() }))
@@ -113,11 +122,24 @@ export async function buildFocusSet(opts: {
       const rank = (rankInFam.get(`${g}:${fam}`) ?? 0) + 1;
       rankInFam.set(`${g}:${fam}`, rank);
       const fb = famBest.get(fam);
-      const order = g === 1 ? 6 : g === 2 ? 7 : rank > 2 ? 5 : rank === 2 ? 4 : fb === undefined ? 0 : fb < 1 ? 1 : 3;
+      const order = g === 1 ? 6 : g === 2 ? 7 : rank > 2 ? 5 : rank === 2 ? 4 : fb === undefined ? (partKeys(r).some((k) => seenParts.has(k)) ? 2 : 0) : fb < 1 ? 1 : 3;
       return { r, order, rank, k };
     })
     .sort((a, b) => a.order - b.order || a.rank - b.rank || a.k - b.k);
-  const picked = ordered.slice(0, s.count).map(({ r }) => r);
+  // Unseen questions that share a part with the set wait until nothing else unseen is left.
+  const inSet = new Set<string>();
+  const unseen: Row[] = [];
+  const later: Row[] = [];
+  for (const { r, order } of ordered) {
+    if (order >= 6) continue;
+    const keys = partKeys(r);
+    if (unseen.length >= s.count || keys.some((k) => inSet.has(k))) later.push(r);
+    else {
+      unseen.push(r);
+      keys.forEach((k) => inSet.add(k));
+    }
+  }
+  const picked = [...unseen, ...later, ...ordered.filter((x) => x.order >= 6).map(({ r }) => r)].slice(0, s.count);
 
   const { data: set, error: e2 } = await admin
     .from("practice_sets")
