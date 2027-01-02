@@ -1,11 +1,11 @@
 // The Hub and DiplomaPro name the same subjects differently: the Hub has one
 // "English", DiplomaPro splits languages into courses (english_a_lit,
 // english_a_langlit, english_b …). These pure helpers translate between them
-// (the database triggers in migration 21 use the same rules). Safe for client
+// (the database functions dp_hub_id and dp_catalog_id use the same rules). Safe for client
 // and server.
 
-const LANGUAGES = ["english", "french", "german", "spanish"] as const;
-const COURSE = /^(english|french|german|spanish)_(a_lit|a_langlit|b)$/;
+const LANGUAGES = ["english", "french", "german", "spanish", "mandarin"] as const;
+const COURSE = /^(english|french|german|spanish|mandarin)_(a_lit|a_langlit|b|ab)$/;
 
 /** DiplomaPro subject id → the Hub's id ("english_b" → "english"; everything else is the same). */
 export function toHubSubjectId(id: string): string {
@@ -19,6 +19,7 @@ const LIKELIEST: Record<string, string> = {
   french: "french_b",
   german: "german_b",
   spanish: "spanish_b",
+  mandarin: "mandarin_ab",
 };
 
 /**

@@ -25,7 +25,7 @@ type SubjectOption = {
 
 const IB_GROUPS: { group: number; label: string }[] = [
   { group: 1, label: "Language A" },
-  { group: 2, label: "Language B" },
+  { group: 2, label: "Language B and ab initio" },
   { group: 3, label: "Individuals and societies" },
   { group: 4, label: "Sciences" },
   { group: 5, label: "Mathematics" },

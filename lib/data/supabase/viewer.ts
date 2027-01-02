@@ -1,4 +1,5 @@
 import "server-only";
+import { allowedLevel, slOnly } from "@/lib/subject-level";
 
 import { cache } from "react";
 import type { CalendarItemKind, ExamSession, GettingStarted, Level, Subject, SubjectId, UserSubject, Viewer } from "@/lib/data/types";
@@ -108,7 +109,7 @@ function toRow(uid: string, c: SubjectChoice, isCore: boolean) {
   return {
     user_id: uid,
     subject_id: c.subjectId,
-    level: c.level,
+    level: allowedLevel(subjectById(c.subjectId), c.level),
     is_core: isCore,
     custom_name: isCustomSubjectId(c.subjectId) ? c.name!.trim() : null,
   };
@@ -124,7 +125,7 @@ export const getUserSubjects = cache(async (): Promise<UserSubject[]> => {
   check(error);
   const list = (data ?? []).flatMap((r): UserSubject[] => {
     const subject = r.custom_name ? customSubject(r.subject_id, r.custom_name) : subjectById(r.subject_id);
-    return subject ? [{ subject, level: (r.level ?? "SL") as Level, levelSet: r.level !== null, isCore: r.is_core }] : [];
+    return subject ? [{ subject, level: allowedLevel(subject, (r.level ?? "SL") as Level), levelSet: r.level !== null || slOnly(subject), isCore: r.is_core }] : [];
   });
   return [...list.filter((s) => s.isCore), ...list.filter((s) => !s.isCore)];
 });
@@ -161,6 +162,7 @@ export async function addExtraClass(choice: SubjectChoice): Promise<void> {
 /** Sets HL/SL on one of the student's subjects (core or extra). */
 export async function setSubjectLevel(subjectId: SubjectId, level: Level): Promise<void> {
   if (level !== "HL" && level !== "SL") throw new Error("Unknown level");
+  if (level === "HL" && slOnly(subjectById(subjectId))) throw new Error("This subject only exists at SL");
   const uid = await requireUserId();
   const { data, error } = await (await db()).from("user_subjects").update({ level }).eq("user_id", uid).eq("subject_id", subjectId).select("subject_id");
   check(error);
@@ -199,7 +201,8 @@ export type OnboardingAnswers = {
   timezone?: string;
 };
 
-export async function completeOnboarding(a: OnboardingAnswers): Promise<void> {
+export async function completeOnboarding(answers: OnboardingAnswers): Promise<void> {
+  const a = { ...answers, subjects: answers.subjects.map((s) => ({ ...s, level: allowedLevel(subjectById(s.subjectId), s.level) })) };
   try {
     await rpc("complete_onboarding", { p: a });
   } catch (e) {

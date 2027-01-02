@@ -77,6 +77,7 @@ export const SUBJECT_COLORS: Record<string, SubjectColor> = {
   sport_science: colorFrom("#b3572f"), // burnt orange
   german: colorFrom("#6b7a3f"), // olive drab
   spanish: colorFrom("#b53f3f"), // brick red
+  mandarin: colorFrom("#b0743a"), // copper
 };
 
 // Used for items with no subject (e.g. university deadlines) — deliberately
@@ -109,7 +110,7 @@ function hashString(s: string): number {
 
 // DiplomaPro's language courses ("english_a_lit", "french_b" …) use their
 // language's colour, so every English course reads as English.
-const LANGUAGE_COURSE = /^(english|french|german|spanish)_(a_lit|a_langlit|b)$/;
+const LANGUAGE_COURSE = /^(english|french|german|spanish|mandarin)_(a_lit|a_langlit|b|ab)$/;
 
 export function getSubjectColor(subjectId: SubjectId | null): SubjectColor {
   if (!subjectId) return NEUTRAL_COLOR;

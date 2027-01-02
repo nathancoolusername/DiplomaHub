@@ -1,5 +1,6 @@
 import "server-only";
 
+import { slOnly } from "@/lib/subject-level";
 import { allSubjects, findSubtopic, subjectById, topicTree } from "@/lib/catalog";
 import { getBoundaryOverrides, getBroMemory, getExamSession, getExamSessions, getProStatus, getThemePreference, getResults, getUpcomingItems, getUserSubjects, getViewer, getWeakestTopics } from "@/lib/data";
 import { chartGrade, describeResult, RESULT_KIND_LABEL } from "@/lib/results";
@@ -257,7 +258,7 @@ export async function buildBroContext(timeZone = "UTC"): Promise<string> {
   lines.push(
     `Settings: theme ${theme ?? "not set"}; plan: ${{ free: "free, no DiplomaPro", trial: "DiplomaPro trial (smaller limits)", pro: "DiplomaPro", unlimited: "DiplomaPro" }[limitTier(pro ?? { isPro: false })]}; Pro badge ${pro?.badgeHidden ? "hidden" : "shown"}; exam sessions to pick from: ${sessions.map((x) => x.label).join(", ")}.`,
   );
-  lines.push(`All IB subjects (ids for add_classes / swap_core): ${allSubjects().map((x) => `${x.shortName} [${x.id}]`).join("; ")}`);
+  lines.push(`All IB subjects (ids for add_classes / swap_core): ${allSubjects().map((x) => `${x.shortName}${slOnly(x) ? " (SL only)" : ""} [${x.id}]`).join("; ")}`);
   if (sets.length) lines.push(`Their Hub sets: ${sets.map((st) => `"${st.name}" [${st.id}]`).join("; ")}`);
   if (pSets.length) {
     lines.push(

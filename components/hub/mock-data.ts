@@ -56,6 +56,7 @@ export const SUBJECTS: Subject[] = [
   { id: "sport_science", name: "Sport Science", shortName: "Sport Sci", group: "science", hasResources: false },
   { id: "german", name: "German", shortName: "German", group: "language", hasResources: false },
   { id: "spanish", name: "Spanish", shortName: "Spanish", group: "language", hasResources: false },
+  { id: "mandarin", name: "Mandarin", shortName: "Mandarin", group: "language", hasResources: false },
 ];
 
 export const SUBJECT_GROUP_LABELS: Record<SubjectGroup, string> = {

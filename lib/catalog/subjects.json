@@ -4134,6 +4134,451 @@
       "supportedTypes": [],
       "papers": [],
       "topics": []
+    },
+    {
+      "id": "english_ab",
+      "name": "English ab initio",
+      "shortName": "English ab initio",
+      "ibGroup": 2,
+      "resourceTag": null,
+      "supportedTypes": [
+        "mcq_short",
+        "essay",
+        "mock",
+        "grade_own"
+      ],
+      "papers": [
+        {
+          "code": "P1",
+          "duration": {
+            "SL": 60
+          },
+          "totalMarks": {
+            "SL": 30
+          },
+          "calculator": false
+        },
+        {
+          "code": "P2",
+          "duration": {
+            "SL": 105
+          },
+          "totalMarks": {
+            "SL": 65
+          },
+          "calculator": false
+        }
+      ],
+      "topics": [
+        {
+          "code": "TH",
+          "name": "Themes",
+          "subtopics": [
+            {
+              "code": "F.TH.1",
+              "name": "Identities",
+              "hlOnly": false
+            },
+            {
+              "code": "F.TH.2",
+              "name": "Experiences",
+              "hlOnly": false
+            },
+            {
+              "code": "F.TH.3",
+              "name": "Human ingenuity",
+              "hlOnly": false
+            },
+            {
+              "code": "F.TH.4",
+              "name": "Social organization",
+              "hlOnly": false
+            },
+            {
+              "code": "F.TH.5",
+              "name": "Sharing the planet",
+              "hlOnly": false
+            }
+          ]
+        },
+        {
+          "code": "SK",
+          "name": "Skills",
+          "subtopics": [
+            {
+              "code": "F.SK.1",
+              "name": "Reading comprehension",
+              "hlOnly": false
+            },
+            {
+              "code": "F.SK.2",
+              "name": "Listening comprehension",
+              "hlOnly": false
+            },
+            {
+              "code": "F.SK.3",
+              "name": "Text types for writing",
+              "hlOnly": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "french_ab",
+      "name": "French ab initio",
+      "shortName": "French ab initio",
+      "ibGroup": 2,
+      "resourceTag": null,
+      "supportedTypes": [
+        "mcq_short",
+        "essay",
+        "mock",
+        "grade_own"
+      ],
+      "papers": [
+        {
+          "code": "P1",
+          "duration": {
+            "SL": 60
+          },
+          "totalMarks": {
+            "SL": 30
+          },
+          "calculator": false
+        },
+        {
+          "code": "P2",
+          "duration": {
+            "SL": 105
+          },
+          "totalMarks": {
+            "SL": 65
+          },
+          "calculator": false
+        }
+      ],
+      "topics": [
+        {
+          "code": "TH",
+          "name": "Themes",
+          "subtopics": [
+            {
+              "code": "F.TH.1",
+              "name": "Identities",
+              "hlOnly": false
+            },
+            {
+              "code": "F.TH.2",
+              "name": "Experiences",
+              "hlOnly": false
+            },
+            {
+              "code": "F.TH.3",
+              "name": "Human ingenuity",
+              "hlOnly": false
+            },
+            {
+              "code": "F.TH.4",
+              "name": "Social organization",
+              "hlOnly": false
+            },
+            {
+              "code": "F.TH.5",
+              "name": "Sharing the planet",
+              "hlOnly": false
+            }
+          ]
+        },
+        {
+          "code": "SK",
+          "name": "Skills",
+          "subtopics": [
+            {
+              "code": "F.SK.1",
+              "name": "Reading comprehension",
+              "hlOnly": false
+            },
+            {
+              "code": "F.SK.2",
+              "name": "Listening comprehension",
+              "hlOnly": false
+            },
+            {
+              "code": "F.SK.3",
+              "name": "Text types for writing",
+              "hlOnly": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "german_ab",
+      "name": "German ab initio",
+      "shortName": "German ab initio",
+      "ibGroup": 2,
+      "resourceTag": null,
+      "supportedTypes": [
+        "mcq_short",
+        "essay",
+        "mock",
+        "grade_own"
+      ],
+      "papers": [
+        {
+          "code": "P1",
+          "duration": {
+            "SL": 60
+          },
+          "totalMarks": {
+            "SL": 30
+          },
+          "calculator": false
+        },
+        {
+          "code": "P2",
+          "duration": {
+            "SL": 105
+          },
+          "totalMarks": {
+            "SL": 65
+          },
+          "calculator": false
+        }
+      ],
+      "topics": [
+        {
+          "code": "TH",
+          "name": "Themes",
+          "subtopics": [
+            {
+              "code": "F.TH.1",
+              "name": "Identities",
+              "hlOnly": false
+            },
+            {
+              "code": "F.TH.2",
+              "name": "Experiences",
+              "hlOnly": false
+            },
+            {
+              "code": "F.TH.3",
+              "name": "Human ingenuity",
+              "hlOnly": false
+            },
+            {
+              "code": "F.TH.4",
+              "name": "Social organization",
+              "hlOnly": false
+            },
+            {
+              "code": "F.TH.5",
+              "name": "Sharing the planet",
+              "hlOnly": false
+            }
+          ]
+        },
+        {
+          "code": "SK",
+          "name": "Skills",
+          "subtopics": [
+            {
+              "code": "F.SK.1",
+              "name": "Reading comprehension",
+              "hlOnly": false
+            },
+            {
+              "code": "F.SK.2",
+              "name": "Listening comprehension",
+              "hlOnly": false
+            },
+            {
+              "code": "F.SK.3",
+              "name": "Text types for writing",
+              "hlOnly": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "spanish_ab",
+      "name": "Spanish ab initio",
+      "shortName": "Spanish ab initio",
+      "ibGroup": 2,
+      "resourceTag": null,
+      "supportedTypes": [
+        "mcq_short",
+        "essay",
+        "mock",
+        "grade_own"
+      ],
+      "papers": [
+        {
+          "code": "P1",
+          "duration": {
+            "SL": 60
+          },
+          "totalMarks": {
+            "SL": 30
+          },
+          "calculator": false
+        },
+        {
+          "code": "P2",
+          "duration": {
+            "SL": 105
+          },
+          "totalMarks": {
+            "SL": 65
+          },
+          "calculator": false
+        }
+      ],
+      "topics": [
+        {
+          "code": "TH",
+          "name": "Themes",
+          "subtopics": [
+            {
+              "code": "F.TH.1",
+              "name": "Identities",
+              "hlOnly": false
+            },
+            {
+              "code": "F.TH.2",
+              "name": "Experiences",
+              "hlOnly": false
+            },
+            {
+              "code": "F.TH.3",
+              "name": "Human ingenuity",
+              "hlOnly": false
+            },
+            {
+              "code": "F.TH.4",
+              "name": "Social organization",
+              "hlOnly": false
+            },
+            {
+              "code": "F.TH.5",
+              "name": "Sharing the planet",
+              "hlOnly": false
+            }
+          ]
+        },
+        {
+          "code": "SK",
+          "name": "Skills",
+          "subtopics": [
+            {
+              "code": "F.SK.1",
+              "name": "Reading comprehension",
+              "hlOnly": false
+            },
+            {
+              "code": "F.SK.2",
+              "name": "Listening comprehension",
+              "hlOnly": false
+            },
+            {
+              "code": "F.SK.3",
+              "name": "Text types for writing",
+              "hlOnly": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "mandarin_ab",
+      "name": "Mandarin ab initio",
+      "shortName": "Mandarin ab initio",
+      "ibGroup": 2,
+      "resourceTag": null,
+      "supportedTypes": [
+        "mcq_short",
+        "essay",
+        "mock",
+        "grade_own"
+      ],
+      "papers": [
+        {
+          "code": "P1",
+          "duration": {
+            "SL": 60
+          },
+          "totalMarks": {
+            "SL": 30
+          },
+          "calculator": false
+        },
+        {
+          "code": "P2",
+          "duration": {
+            "SL": 105
+          },
+          "totalMarks": {
+            "SL": 65
+          },
+          "calculator": false
+        }
+      ],
+      "topics": [
+        {
+          "code": "TH",
+          "name": "Themes",
+          "subtopics": [
+            {
+              "code": "F.TH.1",
+              "name": "Identities",
+              "hlOnly": false
+            },
+            {
+              "code": "F.TH.2",
+              "name": "Experiences",
+              "hlOnly": false
+            },
+            {
+              "code": "F.TH.3",
+              "name": "Human ingenuity",
+              "hlOnly": false
+            },
+            {
+              "code": "F.TH.4",
+              "name": "Social organization",
+              "hlOnly": false
+            },
+            {
+              "code": "F.TH.5",
+              "name": "Sharing the planet",
+              "hlOnly": false
+            }
+          ]
+        },
+        {
+          "code": "SK",
+          "name": "Skills",
+          "subtopics": [
+            {
+              "code": "F.SK.1",
+              "name": "Reading comprehension",
+              "hlOnly": false
+            },
+            {
+              "code": "F.SK.2",
+              "name": "Listening comprehension",
+              "hlOnly": false
+            },
+            {
+              "code": "F.SK.3",
+              "name": "Text types for writing",
+              "hlOnly": false
+            }
+          ]
+        }
+      ]
     }
   ]
 }
