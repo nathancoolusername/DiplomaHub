@@ -26,7 +26,7 @@ import { ThemeProvider } from "@/components/ThemeProvider";
 import { APPEARANCE_SCRIPT } from "@/lib/appearance";
 
 const description =
-  "Find your lost marks. Win them back. IB-style questions marked like the markscheme, then practice on exactly what you dropped, before every test.";
+  "Everything for the IB in one place: exam-style questions marked like the markscheme, a planner for every test, coursework feedback, and free IA and EE exemplars, notes and guides.";
 
 export const metadata: Metadata = {
   // www is the canonical domain — apex 308-redirects to it (see

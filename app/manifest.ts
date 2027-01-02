@@ -8,7 +8,7 @@ export default function manifest(): MetadataRoute.Manifest {
     id: "/",
     name: "DiplomaHub",
     short_name: "DiplomaHub",
-    description: "Find your lost marks and win them back: IB-style practice, a planner for every test, and student-made resources.",
+    description: "Everything for the IB in one place: exam-style questions, a planner for every test, coursework feedback and student-made resources.",
     start_url: "/",
     scope: "/",
     display: "standalone",
