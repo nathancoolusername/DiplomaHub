@@ -38,10 +38,12 @@ export const REACTIONS = ["😂", "💀", "🔥", "👏", "😭", "😮", "🫡"
 export const SUBJECT_LABELS: Record<string, string> = {
   mixed: "IB general", biology: "Biology", chemistry: "Chemistry", physics: "Physics", math: "Maths", geography: "Geography",
   history: "History", economics: "Economics", psychology: "Psychology", "computer science": "Computer Science", business: "Business",
-  tok: "TOK", ess: "ESS", english: "English", flags: "Flags",
+  tok: "TOK", ess: "ESS", english: "English", french: "French", spanish: "Spanish", flags: "Flags",
 };
 /** Flags mode: each prompt is one flag ("flag:<code>"); a mode of its own, never in Mixed. */
 export const FLAGS_SUBJECT = "flags";
+/** Subjects Mixed never draws from (mirrors migration 20270224): Flags, and the languages not everyone takes. */
+export const OUTSIDE_MIXED = [FLAGS_SUBJECT, "french", "spanish"];
 /** The flag code when a prompt is a flag, else null. */
 export const flagCodeOf = (subject: string, prompt: string): string | null =>
   subject === FLAGS_SUBJECT && /^flag:[a-z]{2}(-[a-z]{2,3})?$/.test(prompt) ? prompt.slice(5) : null;
