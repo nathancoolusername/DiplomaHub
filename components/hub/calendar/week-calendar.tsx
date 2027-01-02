@@ -262,7 +262,7 @@ export default function WeekCalendar({
                   className={`absolute left-0 right-0 text-[11px] text-outline pl-1 ${i === 0 ? "" : "-translate-y-1/2"}`}
                   style={{ top: (h - START_HOUR) * PX_PER_HOUR }}
                 >
-                  {String(h).padStart(2, "0")}:00
+                  {String(h % 24).padStart(2, "0")}:00
                 </div>
               ))}
             </div>
