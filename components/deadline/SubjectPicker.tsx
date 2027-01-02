@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { Check, Flag, Flame } from "lucide-react";
-import { FEW_PROMPTS, FLAGS_SUBJECT, subjectLabel } from "@/lib/deadline/config";
+import { FEW_PROMPTS, FLAGS_SUBJECT, OUTSIDE_MIXED, subjectLabel } from "@/lib/deadline/config";
 import type { RoomActions } from "@/lib/deadline/types";
 
 /**
@@ -69,7 +69,7 @@ export function SubjectPicker({ chosen: confirmed, isHost, actions, gameNo = 0 }
   const mixed = chosen.length === 0;
   const flagsOnly = chosen.length === 1 && chosen[0] === FLAGS_SUBJECT;
   const total = mixed
-    ? list?.filter((s) => s.subject !== FLAGS_SUBJECT).reduce((n, s) => n + s.prompts, 0) ?? 0
+    ? list?.filter((s) => !OUTSIDE_MIXED.includes(s.subject)).reduce((n, s) => n + s.prompts, 0) ?? 0
     : list?.filter((s) => chosen.includes(s.subject)).reduce((n, s) => n + s.prompts, 0) ?? 0;
 
   async function set(next: string[]) {
@@ -142,7 +142,7 @@ export function SubjectPicker({ chosen: confirmed, isHost, actions, gameNo = 0 }
       </div>
       <p className="text-label-md text-on-surface-variant min-h-[2lh]">
         {mixed
-          ? "Mixed draws from every IB subject: the hardest game. Tick subjects to play only those, or Flags for a flag each turn."
+          ? "Mixed draws from every IB subject except languages: the hardest game. Tick subjects to play only those, or Flags for a flag each turn."
           : flagsOnly
             ? `Flags: a flag each turn, name the country before your deadline. ${total} flags, on their own.`
           : total < FEW_PROMPTS && !outNote
