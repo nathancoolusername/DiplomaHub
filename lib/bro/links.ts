@@ -9,6 +9,7 @@ import { SITE } from "@/lib/site-guide";
 const SUBJECT_IDS = new Set([
   "english_a_lit", "english_a_langlit", "english_b", "french_a_lit", "french_a_langlit", "french_b",
   "german_a_lit", "german_a_langlit", "german_b", "spanish_a_lit", "spanish_a_langlit", "spanish_b",
+  "english_ab", "french_ab", "german_ab", "spanish_ab", "mandarin_ab",
   "math_aa", "physics", "chemistry", "economics", "math_ai", "history", "geography", "cs", "biology",
   "business", "psychology", "philosophy", "ess", "sport_science", "theatre",
 ]);

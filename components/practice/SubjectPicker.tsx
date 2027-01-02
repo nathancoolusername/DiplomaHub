@@ -5,16 +5,17 @@ import { Check, Plus, X } from "lucide-react";
 import type { Level, Subject, SubjectId } from "@/lib/data/types";
 import { makeCustomSubjectId } from "@/components/hub/mock-data";
 import { getSubjectColor } from "@/components/hub/subject-colors";
+import { allowedLevel, slOnly } from "@/lib/subject-level";
 
 // The Hub's subject picker (same subject-coloured pills and "Add your own"),
 // for DiplomaPro's subjects, grouped by IB group so Language A (Literature or
 // Language & Literature) and Language B can't be mixed up. Picks are capped
-// and each gets HL or SL. TOK, EE and CAS aren't listed: everyone has them.
+// and each gets HL or SL (ab initio only exists at SL). TOK, EE and CAS aren't listed: everyone has them.
 // Custom subjects use the Hub's "custom:xxxx" ids.
 
 const IB_GROUPS: { group: number; label: string }[] = [
   { group: 1, label: "Group 1 · Language A (studies in language and literature)" },
-  { group: 2, label: "Group 2 · Language B (language acquisition)" },
+  { group: 2, label: "Group 2 · Language B and ab initio (language acquisition)" },
   { group: 3, label: "Group 3 · Individuals and societies" },
   { group: 4, label: "Group 4 · Sciences" },
   { group: 5, label: "Group 5 · Mathematics" },
@@ -139,7 +140,7 @@ export function SubjectPicker({
 
   const toggle = (id: SubjectId) => {
     if (picked.has(id)) onChange(value.filter((v) => v.subjectId !== id));
-    else if (max === 1) onChange([{ subjectId: id, level: value[0]?.level ?? "SL" }]);
+    else if (max === 1) onChange([{ subjectId: id, level: allowedLevel(catalog.find((s) => s.id === id), value[0]?.level ?? "SL") }]);
     else if (!atCap) onChange([...value, { subjectId: id, level: "SL" }]);
   };
 
@@ -173,7 +174,13 @@ export function SubjectPicker({
                 return (
                   <span key={s.id} className="inline-flex items-center rounded-full" style={{ backgroundColor: getSubjectColor(s.id).base }}>
                     {pill}
-                    <LevelToggle id={s.id} name={s.name} level={levelOf(s.id)} onChange={(l) => setLevel(s.id, l)} />
+                    {slOnly(s) ? (
+                      <span className="pl-0.5 pr-3 text-label-sm font-bold" style={{ color: getSubjectColor(s.id).onBase }}>
+                        SL only
+                      </span>
+                    ) : (
+                      <LevelToggle id={s.id} name={s.name} level={levelOf(s.id)} onChange={(l) => setLevel(s.id, l)} />
+                    )}
                   </span>
                 );
               })}

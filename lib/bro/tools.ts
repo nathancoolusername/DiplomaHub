@@ -1,4 +1,5 @@
 import "server-only";
+import { allowedLevel, slOnly } from "@/lib/subject-level";
 
 import { subjectById, findSubtopic, topicTree } from "@/lib/catalog";
 import { buildSet, createRedoSet, createSimilarSet, getSet, getSetQuestions, getUserSubjects, renameSet, saveSet } from "@/lib/data";
@@ -702,11 +703,12 @@ export async function runProposeSettings(input: Record<string, unknown>): Promis
     const u = mine.find((x) => x.subject.id === r.subject_id);
     const level = lvl(r.level);
     if (!u || !level) return { ok: false, reason: `Levels need one of their subject ids and HL or SL.` };
+    if (level === "HL" && slOnly(u.subject)) return { ok: false, reason: `${u.subject.shortName} only exists at SL.` };
     if (u.level !== level || !u.levelSet) ops.push({ op: "level", subjectId: u.subject.id, level, label: u.subject.shortName, before: u.levelSet ? u.level : "Not set", after: level });
   }
   for (const r of Array.isArray(input.add_classes) ? (input.add_classes as Record<string, unknown>[]).slice(0, 4) : []) {
     const sub = all.find((x) => x.id === r.subject_id);
-    const level = lvl(r.level) ?? "SL";
+    const level = allowedLevel(sub, lvl(r.level) ?? "SL");
     if (!sub) return { ok: false, reason: `Unknown subject ${String(r.subject_id)}. Use an id from the syllabus list.` };
     if (mine.some((x) => x.subject.id === sub.id)) return { ok: false, reason: `They already take ${sub.shortName}.` };
     ops.push({ op: "add_class", subjectId: sub.id, level, label: "Extra class", before: "—", after: `${sub.shortName} ${level}` });
@@ -723,7 +725,7 @@ export async function runProposeSettings(input: Record<string, unknown>): Promis
     if (!from) return { ok: false, reason: `${String(r.from)} isn't one of their main subjects.` };
     if (!to) return { ok: false, reason: `Unknown subject ${String(r.to)}.` };
     if (mine.some((x) => x.isCore && x.subject.id === to.id)) return { ok: false, reason: `${to.shortName} is already one of their main subjects.` };
-    const level = lvl(r.level) ?? from.level;
+    const level = allowedLevel(to, lvl(r.level) ?? from.level);
     ops.push({ op: "swap_core", from: from.subject.id, to: to.id, level, label: "Subject", before: `${from.subject.shortName} ${from.level}`, after: `${to.shortName} ${level}` });
   }
   // Main subjects added and dropped: one of each is a swap; the rest must leave six to eight.
@@ -735,7 +737,7 @@ export async function runProposeSettings(input: Record<string, unknown>): Promis
   for (const r of adds) {
     if (!all.some((x) => x.id === r.subject_id)) return { ok: false, reason: `Unknown subject ${String(r.subject_id)}.` };
     if (core.some((x) => x.subject.id === r.subject_id)) return { ok: false, reason: "They already have that as a main subject." };
-    if (!lvl(r.level) && drops.length === 0) return { ok: false, reason: "Ask whether they take it at HL or SL first." };
+    if (!lvl(r.level) && drops.length === 0 && !slOnly(all.find((x) => x.id === r.subject_id))) return { ok: false, reason: "Ask whether they take it at HL or SL first." };
   }
   if (drops.length || adds.length) {
     const count = core.length - drops.length + adds.length;
@@ -745,10 +747,12 @@ export async function runProposeSettings(input: Record<string, unknown>): Promis
       const from = core.find((x) => x.subject.id === drops[i]);
       const to = adds[i] && all.find((x) => x.id === adds[i].subject_id);
       if (from && to) {
-        const level = lvl(adds[i].level) ?? from.level;
+        const level = allowedLevel(to, lvl(adds[i].level) ?? from.level);
         ops.push({ op: "swap_core", from: from.subject.id, to: to.id, level, label: "Subject", before: `${from.subject.shortName} ${from.level}`, after: `${to.shortName} ${level}` });
-      } else if (to) ops.push({ op: "add_core", subjectId: to.id, level: lvl(adds[i].level)!, label: "New main subject", before: "—", after: `${to.shortName} ${lvl(adds[i].level)}` });
-      else if (from) ops.push({ op: "drop_core", subjectId: from.subject.id, label: "Main subject", before: from.subject.shortName, after: "Removed" });
+      } else if (to) {
+        const level = allowedLevel(to, lvl(adds[i].level) ?? "SL");
+        ops.push({ op: "add_core", subjectId: to.id, level, label: "New main subject", before: "—", after: `${to.shortName} ${level}` });
+      } else if (from) ops.push({ op: "drop_core", subjectId: from.subject.id, label: "Main subject", before: from.subject.shortName, after: "Removed" });
     }
   }
   if (input.accent !== undefined || input.background !== undefined) {

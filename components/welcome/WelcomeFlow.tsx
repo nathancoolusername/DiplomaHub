@@ -21,6 +21,7 @@ import { HUB_SESSION_OVERRIDE_KEY_PREFIX, sessionIdFromLabel } from "@/lib/exam-
 import { NAME_MAX, nameProblem } from "@/lib/names";
 import { streakRotation } from "@/lib/practice/streak-subject";
 import { MAX_SUBJECTS, MIN_SUBJECTS } from "@/lib/subject-count";
+import { slOnly } from "@/lib/subject-level";
 import { SETUP_LATER_COOKIE, type IbYear } from "@/lib/welcome";
 import "@/components/design/desk.css";
 import "./welcome.css";
@@ -541,12 +542,14 @@ function Flow({ onLater, ...props }: WelcomeProps & { onLater?: () => void }) {
               <div className="wf-papers" data-many={rows.length > 6 ? "" : undefined}>
                 {rows.map((r, i) => {
                   const high = r.level === "HL";
+                  const only = slOnly(catalog.find((s) => s.id === r.subjectId)); // ab initio: no HL to pick
                   return (
                     <button
                       key={r.subjectId}
                       type="button"
                       aria-pressed={high}
-                      aria-label={`${nameOf(r)}: Higher Level`}
+                      aria-label={only ? `${nameOf(r)}: Standard Level only` : `${nameOf(r)}: Higher Level`}
+                      disabled={only}
                       onClick={() => setRows(rows.map((x) => (x.subjectId === r.subjectId ? { ...x, level: high ? "SL" : "HL" } : x)))}
                       className="wf-paper"
                       style={dealt(r.subjectId, i, rows.length)}
@@ -556,7 +559,7 @@ function Flow({ onLater, ...props }: WelcomeProps & { onLater?: () => void }) {
                         {high ? (
                           <span className={`dm-pop ${hand} text-pen text-[3rem] leading-[0.9]`}>HL</span>
                         ) : (
-                          <span className="text-label-lg text-on-surface-variant">SL</span>
+                          <span className="text-label-lg text-on-surface-variant">{only ? "SL only" : "SL"}</span>
                         )}
                       </span>
                     </button>
