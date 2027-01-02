@@ -13,7 +13,7 @@ const KINDS: { value: HubItemKind; label: string }[] = [
   { value: "mock", label: "Mock" },
 ];
 import { ITEM_TYPE_META } from "./item-type-meta";
-import { toDateInputValue } from "./calendar/calendar-utils";
+import { endTimeOn, toDateInputValue } from "./calendar/calendar-utils";
 
 function getFocusable(root: HTMLElement | null): HTMLElement[] {
   if (!root) return [];
@@ -67,7 +67,10 @@ export default function AddItemDialog({
     item && !item.allDay
       ? `${String(item.end.getHours()).padStart(2, "0")}:${String(item.end.getMinutes()).padStart(2, "0")}`
       : defaultStartTime
-        ? `${String(Math.min(23, Number(defaultStartTime.slice(0, 2)) + 1)).padStart(2, "0")}:${defaultStartTime.slice(3, 5)}`
+        ? // An hour later, or midnight if that comes first.
+          Number(defaultStartTime.slice(0, 2)) >= 23
+          ? "00:00"
+          : `${String(Number(defaultStartTime.slice(0, 2)) + 1).padStart(2, "0")}:${defaultStartTime.slice(3, 5)}`
         : "10:00",
   );
   const [error, setError] = useState<string | null>(null);
@@ -126,11 +129,9 @@ export default function AddItemDialog({
       end = item.end;
     } else {
       const [sh, sm] = startTime.split(":").map(Number);
-      const [eh, em] = endTime.split(":").map(Number);
       start = new Date(`${date}T00:00:00`);
       start.setHours(sh, sm, 0, 0);
-      end = new Date(`${date}T00:00:00`);
-      end.setHours(eh, em, 0, 0);
+      end = endTimeOn(start, endTime);
       if (end.getTime() <= start.getTime()) {
         setError("End time must be after the start time.");
         return;

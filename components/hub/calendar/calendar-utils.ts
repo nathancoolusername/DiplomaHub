@@ -1,5 +1,5 @@
-export const START_HOUR = 7;
-export const END_HOUR = 22;
+export const START_HOUR = 6;
+export const END_HOUR = 24;
 export const PX_PER_HOUR = 56;
 export const PX_PER_MIN = PX_PER_HOUR / 60;
 export const CALENDAR_BODY_HEIGHT = (END_HOUR - START_HOUR) * PX_PER_HOUR;
@@ -66,12 +66,15 @@ export function snapTo15(minutes: number): number {
 }
 
 // Slides a start/end pair (preserving duration) so it fits within the
-// visible 07:00-22:00 window for whatever day `start` falls on.
-export function clampToVisibleRange(start: Date, end: Date): { start: Date; end: Date } {
+// visible START_HOUR-END_HOUR window of `day`. The day is passed in because a
+// drag past the bottom edge pushes `start` itself into the next day.
+export function clampToVisibleRange(start: Date, end: Date, day: Date): { start: Date; end: Date } {
   const durationMs = end.getTime() - start.getTime();
-  const dayStart = startOfDay(start);
-  const rangeStart = addMinutes(dayStart, START_HOUR * 60);
-  const rangeEnd = addMinutes(dayStart, END_HOUR * 60);
+  // setHours, not added minutes: the day the clocks change isn't 24 hours long.
+  const rangeStart = startOfDay(day);
+  rangeStart.setHours(START_HOUR);
+  const rangeEnd = startOfDay(day);
+  rangeEnd.setHours(END_HOUR);
 
   let s = start;
   let e = end;
@@ -146,6 +149,17 @@ export function toDateInputValue(d: Date): string {
   const m = String(d.getMonth() + 1).padStart(2, "0");
   const day = String(d.getDate()).padStart(2, "0");
   return `${y}-${m}-${day}`;
+}
+
+// An "HH:MM" end time for something starting at `start`. 00:00 means the
+// midnight that closes that day, not the one that opened it. `day` is the day
+// the end falls on, when that isn't the start's own day.
+export function endTimeOn(start: Date, time: string, day: Date = start): Date {
+  const [h, m] = time.split(":").map(Number);
+  if (h === 0 && m === 0) return addDays(startOfDay(start), 1);
+  const end = startOfDay(day);
+  end.setHours(h, m, 0, 0);
+  return end;
 }
 
 export function toTimeInputValue(d: Date): string {

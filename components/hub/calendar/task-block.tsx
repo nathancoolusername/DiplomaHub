@@ -7,6 +7,7 @@ import { ITEM_TYPE_META } from "../item-type-meta";
 import { getItemColor, tint } from "../subject-colors";
 import { getDueStatus } from "../format";
 import {
+  addDays,
   addMinutes,
   clampToVisibleRange,
   durationToHeight,
@@ -150,7 +151,7 @@ export default function TaskBlock({
       newEnd.setDate(newEnd.getDate() + appliedDayDelta);
     }
 
-    const clamped = clampToVisibleRange(newStart, newEnd);
+    const clamped = clampToVisibleRange(newStart, newEnd, addDays(drag.originalStart, appliedDayDelta));
     onDragPreview(item.id, {
       start: clamped.start,
       end: clamped.end,

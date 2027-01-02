@@ -25,7 +25,7 @@ import { getSubject } from "./mock-data";
 import { getItemColor } from "./subject-colors";
 import { ITEM_TYPE_META } from "./item-type-meta";
 import { formatDueLabel, getDueStatus } from "./format";
-import { toTimeInputValue } from "./calendar/calendar-utils";
+import { endTimeOn, toTimeInputValue } from "./calendar/calendar-utils";
 
 function getFocusable(root: HTMLElement | null): HTMLElement[] {
   if (!root) return [];
@@ -200,12 +200,15 @@ function PanelContent({
 
   function handleTimeChange(field: "start" | "end", value: string) {
     if (!value) return;
-    const [h, m] = value.split(":").map(Number);
-    const base = field === "start" ? item.start : item.end;
-    const next = new Date(base);
-    next.setHours(h, m, 0, 0);
-    if (field === "start") onUpdateTime(item.id, next, item.end);
-    else onUpdateTime(item.id, item.start, next);
+    if (field === "start") {
+      const [h, m] = value.split(":").map(Number);
+      const next = new Date(item.start);
+      next.setHours(h, m, 0, 0);
+      onUpdateTime(item.id, next, item.end);
+    } else {
+      // A millisecond back, so an end at midnight counts as the day it closes.
+      onUpdateTime(item.id, item.start, endTimeOn(item.start, value, new Date(item.end.getTime() - 1)));
+    }
   }
 
   return (
